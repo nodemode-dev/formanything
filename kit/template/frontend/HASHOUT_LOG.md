@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Five control classes, and the dock borrows them · 0.1.0 (src/styles/controls.css)
+
+`ui-btn`, `ui-btn-primary`, `ui-icon-btn`, `ui-input` and `ui-note` are every control the starter draws, sized by the control tokens and coloured by the theme tokens. They are also the classes the dock adapter hands the shared dock module (`classes` in its adapter), so the dock's buttons and fields look like the window's without the module knowing any of this app's names. `ui-icon` sizes every inline icon from `--icon`. Focus is drawn with the accent line on `:focus-visible` only, so a click does not leave a ring and a key press always does.
+
 ## Messages go through one notice channel to the status bar · 0.1.0 (src/ui/notice.ts)
 
 Any module can say one sentence to the person (`notice(text, tone)`) without knowing where it is shown; the status bar listens and shows the latest. An engine refusal is shown in the engine's own words, because the engine knows why it said no. The starter has no toast stack: one line in a bar that is always there cannot push the layout, and a template should not carry a second way to say the same thing.
