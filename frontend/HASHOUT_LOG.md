@@ -12,6 +12,7 @@ frontend/
 ├── vite.config.ts        port 5660 (preview 5661), host false, /api proxied to 127.0.0.1:8660
 ├── tsconfig.json         strict
 ├── public/fonts/         Inter and JetBrains Mono woff2
+├── public/splash.html    the desktop shell's splash page, formanythingSplashDone
 └── src/
     ├── main.ts           the style sheets in cascade order, then boot()
     ├── version.ts        VERSION
@@ -21,6 +22,14 @@ frontend/
     ├── shell/            boot, pane discovery and host, top bar, sidebar, status bar, theme, DOM helpers
     └── panes/<name>/     one folder per pane, found by the shell (home)
 ```
+
+---
+
+## The splash page · 0.1.0 (public/splash.html)
+
+`tauri.conf.json` declares a `splash` window on `splash.html` (360 by 200, transparent, undecorated), and `src-tauri/src/reveal.rs` runs `window.formanythingSplashDone && window.formanythingSplashDone()` in it once the main window has painted and 2.6 s have passed since launch, waits 220 ms, then shows the main window and closes the splash. The page was missing, so the splash had nothing to load. It is form.ext's `frontend/public/splash.html` adapted as a new file: a 16 px rounded card on `#0a0a0a` (the shell's `BACKGROUND`, so the native ground and the page agree and no frame of another colour shows), the words "Starting FormAnything" and the family gradient bar, which eases from 4% to 92% over 2.6 s, the same length as the shell's `SPLASH_MIN`. `formanythingSplashDone` freezes the bar where the ease has it, then lets it run to full width in 200 ms, inside the shell's 220 ms wait. With reduced motion the bar sits at 92% and fills without a transition.
+
+The mark is the top bar's own (`MARK` in `src/icons.ts`), inline as SVG with `currentColor`, no image file. The splash cannot load the style sheets, so the token colours are written in: the mark in `--hue-app` (`#8fe147`), the words in `--ink-soft` (`#a4a4a4`), the bar's track in `--edge` (`#2a2a2a`), the type in `--font-ui`'s stack. Nothing on it blinks or changes colour; the only motion is the bar's one ease.
 
 ---
 
