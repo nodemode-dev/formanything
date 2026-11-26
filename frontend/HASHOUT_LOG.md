@@ -27,6 +27,12 @@ frontend/
 
 ---
 
+## A finding opened from Check puts focus in the viewer · 0.2.0 (src/panes/project/index.ts, src/panes/project/viewer.ts)
+
+A person who reaches a finding with the keyboard and presses Enter lands in another pane; focus stayed on the Check pane's button, which is now hidden, so the next Tab started from nowhere useful. When the Project pane opens a file because it was asked to (`ctx.openPane('project', {path, line})`), it moves focus to the viewer's body once the file is in (or its refusal is shown), without scrolling, since the body has already been scrolled to the line. The body is a focusable region, so the arrow keys then scroll the text. A file opened from the tree leaves focus on the tree.
+
+---
+
 ## No unused or doubled words · 0.2.0 (src/strings.ts, src/shell/projects.ts, src/panes/project/index.ts)
 
 A pass over `S` for keys no module reads found two: Home's "Open now", left from a row design that marked the shown project with words (it is marked by the icon's colour), and the Project pane's contract lead, which is now the line under the contract card's head. "The engine is not reachable" was in `S.common` and `S.engine`; the projects module now reads the engine's, and the common one is gone.

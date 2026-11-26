@@ -82,6 +82,10 @@ export class Viewer {
     this.goto(line);
   }
 
+  focus(): void {
+    this.body.focus({ preventScroll: true });
+  }
+
   goto(line: number): void {
     const n = line > 0 && line <= Math.max(this.lines, 1) ? line : 0;
     setText(this.where, n ? P.line(n) : '');

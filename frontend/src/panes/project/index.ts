@@ -108,7 +108,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
   }
 
-  async function openFile(path: string, line: number): Promise<void> {
+  async function openFile(path: string, line: number, focus = false): Promise<void> {
     if (!shown) return;
     const id = shown.id;
     const token = ++fileToken;
@@ -124,6 +124,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       if (token !== fileToken) return;
       viewer.error(path, errorText(err));
     }
+    if (focus) viewer.focus();
   }
 
   function reveal(path: string, line: number): void {
@@ -132,7 +133,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       return;
     }
     if (tree.has(path)) tree.reveal(path);
-    void openFile(path, line);
+    void openFile(path, line, true);
   }
 
   function paintCheck(run: CheckRun | null): void {
