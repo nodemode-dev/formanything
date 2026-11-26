@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Window commands are a short second list, for what only the window can do · 0.1.0 (src/ui/commands.ts)
+
+Opening the palette, switching the theme, showing the dock, undo and redo are not work on the document, so they are not in the engine's catalogue; they are registered here by the module that owns them, with a title, a sentence, an icon, a group and an optional key. The palette and the menu list them after the engine's commands, so a person finds both in one place. Keys are written `Mod+K`, `Mod+Shift+Z`, where `Mod` is Command on a Mac and Control elsewhere, and are shown that way. A module that registers an id already taken replaces it, so an app can change a starter command without editing this file.
+
 ## The document store mirrors the engine and names what changed · 0.1.0 (src/ui/doc-store.ts)
 
 The starter's one document is a list of notes the engine owns; the window keeps a copy only to know what to repaint. The store fetches `GET /api/doc` at start, whenever the live channel reports a revision other than the one shown, and whenever the channel reopens (a restarted engine may have a different document and sends nothing until the next change). It compares the new notes with the old by id and tells its listeners which ids are new or edited and which left, so the view patches those rows and leaves the rest alone. Fetches never overlap: a revision that arrives during a fetch sets a flag and the store fetches once more when the first one lands, so a burst of edits from an agent costs at most two requests. Nothing in the window writes to the store; every change goes to the engine as a command and comes back as a revision.
