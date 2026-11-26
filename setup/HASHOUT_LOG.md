@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## The launcher's cli arm · 0.2.0 (../formanything, ../formanything.bat)
+
+The launcher lists only commands that work (DEV_PLAN revision v0.2.0), so `cli` joins it now that the command line exists: `./formanything cli ...` runs `setup/cli` with every argument. Before it changes to the repository the launcher exports `FORMANYTHING_CALLER_DIR` (kept when already set), so relative paths given to the command line mean the folder the person was in. `formanything.bat` sets the same variable before its `cd /d` and sends `cli` to a label that gathers every argument after the word `cli` with `shift`, because a batch file's `%*` does not move with `shift` and the `%2`...`%9` the other arms use would cut a long `projects new` at eight words; an empty argument ends the list. Checked with `bash -n`, `./formanything help`, and `cli projects list` and `cli projects forget` run from `/tmp`. The batch file was not run (no Windows here).
+
+---
+
 ## The command line script · 0.2.0 (setup/cli, setup/cli.bat)
 
 `setup/cli` runs the engine's command line, `backend/formanything_engine.py cli ...`, with the engine venv's Python, the same entry the frozen sidecar answers, so a source run and a packaged app take one path into `app.cli` (`backend/HASHOUT_LOG.md`, `#cli`). It needs the venv because a call with no running engine runs the engine's routes in-process, which imports FastAPI; without the venv it says to run the install. It keeps `FORMANYTHING_CALLER_DIR`, the folder the person typed the command in, which the launcher sets before it changes to the repository, so `projects open ../app` and `check .` mean what the person meant; run on its own it takes its own working folder. `cli.bat` is its twin: it sets the caller folder before `cd /d` and passes every argument through with `%*`. Checked with `bash -n setup/cli` and `projects open fa-proj` run from `/tmp`. `cli.bat` was not run (no Windows here).
