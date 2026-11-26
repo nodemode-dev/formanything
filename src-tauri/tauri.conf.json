@@ -6,7 +6,7 @@
   "identifier": "ai.nodemode.formanything",
   "build": {
     "frontendDist": "../frontend/dist",
-    "devUrl": "http://localhost:5660"
+    "devUrl": "http://localhost:6269"
   },
   "app": {
     "windows": [
