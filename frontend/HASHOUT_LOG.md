@@ -4,6 +4,32 @@ Living log for the window: the shell, the shared styles, the engine client, the 
 
 Current build version: v0.1.0
 
+## Org-navi-map
+
+```
+frontend/
+├── index.html            every shell region in its final element, the theme set before first paint
+├── vite.config.ts        port 5650 (preview 5651), host false, /api proxied to 127.0.0.1:8650
+├── tsconfig.json         strict
+├── public/fonts/         Inter and JetBrains Mono woff2
+└── src/
+    ├── main.ts           the style sheets in cascade order, then boot()
+    ├── version.ts        VERSION
+    ├── engine.ts         the one engine client: address, window key, requests, health watch
+    ├── icons.ts          inline currentColor SVG icons and the app mark
+    ├── styles/           tokens, base, scrollbars, layout, topbar, sidebar, statusbar, components
+    ├── shell/            boot, pane discovery and host, top bar, sidebar, status bar, theme, DOM helpers
+    └── panes/<name>/     one folder per pane, found by the shell (home)
+```
+
+---
+
+## Checks run · 0.1.0 (the whole folder)
+
+Ran here: `npm install` (22 packages, 0 vulnerabilities), `npm run typecheck` (no errors), `npm run build` (30 modules; the index, one style sheet, the entry script and the desktop shell's ready call as a separate chunk). `npm run dev` served the index on `localhost:5650`, `/src/main.ts` and a font answered 200, and `/api/health` answered 502 through the proxy with no engine; with a stand-in on 127.0.0.1:8650 answering the agreed health body, the same request through the proxy answered 200 with that body. The server was then stopped.
+
+Not run: the window in a browser or in the desktop shell, so neither the reveal nor the Engine card's change from down to up was seen, and the zero-flash check under 4x CPU throttling was not done. No docs pane was made: there is no manual yet to show.
+
 ---
 
 ## Home · 0.1.0 (src/panes/home/index.ts, src/panes/home/home.css)
@@ -136,7 +162,7 @@ Inter 400, 500 and 600 and JetBrains Mono 400 and 500, latin woff2, are copied f
 
 One file holds every colour, space, radius, type size, control size and layer of the window. The palette is the family's Studio Dark as form.ext and FormPortal carry it (`#111111` ground, `#050505` main, `#0c0c0c` bars, `#2a2a2a` edges, `#f7f7f7` ink), cut down to the names this window reads; the light theme is the family's warm paper (`#ecebe6`) under `:root[data-theme="light"]`, overriding the same names, so no rule anywhere knows which theme is on. Dark is the default whatever the system says.
 
-FormAnything's hue `--hue-app` is `#8fe147` in dark and `#4d9310` in light: hue 92, the middle of the widest free gap (74 to 109) between the saturated hues in FormPortal's `app-hues.json` (FormSlide and FormDAM sit on either side). It is the accent here (focus ring, current page, the live dot's neighbour), with dark ink on it in dark and white in light. The owner may change it; it is one line per theme, and FormPortal's file will need the same value when the app is listed.
+FormAnything's hue `--hue-app` is `#8fe147` in dark and `#4d9310` in light: hue 92, the middle of the widest free gap (74 to 109) between the saturated hues in FormPortal's `app-hues.json` (FormSlide and FormDAM sit on either side). It is the accent here (the focus ring, the current page's icon, the app mark and the version chip), with dark ink on it in dark and white in light. The owner may change it; it is one line per theme, and FormPortal's file will need the same value when the app is listed.
 
 Layers are one named scale: `--z-base` 0, `--z-raised` 100, `--z-shell` 300, `--z-menu` 400, `--z-scrim` 500, `--z-dialog` 600, `--z-palette` 700, `--z-toast` 800, `--z-tooltip` 900, with `--z-pane` an alias of the base. The numbers match the family's site scale, so a module copied from another app keeps its place. No other file writes a number into `z-index`.
 
