@@ -6,6 +6,14 @@ Current build version: v0.1.0
 
 ---
 
+## Settings · 0.1.0 (app/services/settings.py, app/routers/settings.py)
+
+Settings hold only what is real at 0.1.0: `theme`, `dark` by default or `light`, so the engine owns the choice and every window, the command line and agents see the same one. `settings.json` in the data folder keeps only the keys a person changed; defaults live in `DEFAULTS`. Writes go to a temporary file and are moved into place in one rename, under a lock, and emit `settings.changed` with the merged result for the live stream. An unknown key or a theme outside the list is a `ValueError`, which `main.py` turns into 400, so a typo is refused instead of stored and ignored. Unknown keys already in the file are not read back.
+
+`GET /api/settings` answers the settings with `home` (the data folder, read only); `PUT /api/settings` takes a partial object and ignores `home`. The PUT needs the window key like every write; the router does nothing of its own for that. form.ext's seal, author, licence, registry and editor settings are left out until a feature here uses them; the licence default for new apps arrives with `projects new` in Phase 3.
+
+---
+
 ## The live stream · 0.1.0 (app/routers/live.py)
 
 `/api/live` is the websocket the window keeps open to render engine state. On connect it sends `hello` with the app and version, then every bus event as `{name, data, at}` in the order emitted. It answers `ping` (plain or `{"name":"ping"}`) with `pong`. A first message `{"type": "window", "key"}` is answered `window.admitted` or `window.refused`, so the window learns early that its key is wrong; the stream itself carries only events and takes no commands, so it needs no key, as in form.ext. The Host and Origin guard already refuses a socket from any other site before it is accepted. form.ext's consent bookkeeping on admission is left out: FormAnything has no outside-agent consent yet, and it returns with the MCP route in Phase 5 if the plan keeps it.
