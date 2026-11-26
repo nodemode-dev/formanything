@@ -6,6 +6,10 @@ Current build version: v0.1.0
 
 ---
 
+## Engine install · 0.1.0 (setup/install_backend, setup/install_backend.bat)
+
+Makes `backend/venv` with the first Python of 3.12 or newer it finds (on Windows `py -3.12`, else `python`), pins pip to 26.3 as FormCAD does, and installs `backend/requirements.txt`, which the backend lane pins to exact versions. There is no hash-checked lock yet: FormCAD added `requirements.lock` at 0.20.1 once its tree was settled, and the same step fits here when the engine's dependencies stop moving. The venv is reused when it exists, so a second run only brings the packages up to the file.
+
 ## Shared helpers · 0.1.0 (setup/lib.sh)
 
 Every bash script under `setup/` sources `lib.sh`, which sets `FORMANYTHING_ROOT` to the repository root and gives the `fa_` helpers: `fa_say` and `fa_die` print with the `[formanything]` prefix, `fa_os` names macos, linux or windows (Git Bash and MSYS count as windows), `fa_python` finds a Python of 3.12 or newer, `fa_venv` and `fa_venv_python` reach `backend/venv` on both layouts (`bin/` and `Scripts/`), `fa_node_ok` accepts Node 20.19 or 22.12 and newer (what the pinned Vite 8.3.5 needs and what `frontend/package.json` says), `fa_listening` probes a loopback port with bash's `/dev/tcp`, `fa_version` reads `frontend/src/version.ts` as FormCAD's launcher does, and the Rust pair `fa_rust_env` and `fa_rust_fresh` is FormCAD's: it clears the compiler wrappers a shell may carry, honours a `rust-toolchain.toml` if one is ever added, and cleans the Rust folder when the compiler changed. The shape follows FormCAD 0.31.0's `setup/lib.sh` (the family's newer form, with the launcher as a dispatcher over `setup/`); names and messages follow form.ext's. Ports are written once here: window 5650, preview 5651, engine 8650 (`FORMANYTHING_PORT` moves the engine).

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+py="$(fa_python)" || fa_die "Python 3.12 or newer is required"
+cd "$FORMANYTHING_ROOT/backend"
+[ -f requirements.txt ] || fa_die "backend/requirements.txt is missing"
+[ -f venv/bin/activate ] || [ -f venv/Scripts/activate ] || "$py" -m venv venv
+fa_venv
+python -m pip install -q pip==26.3
+python -m pip install -q -r requirements.txt
+fa_say "engine installed in backend/venv"
