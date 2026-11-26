@@ -12,6 +12,7 @@ The kit is licensed under the Apache License 2.0 (`LICENSE` in this folder), alt
 | `schema/submission.schema.json` | `submission.json` of a submission folder in formanything-registry (format `formanything-submission`, version 1) |
 | `schema/products-row.schema.json` | `apps/products-row.json`, the app's proposed row in FormPortal's product list |
 | `schema/contract-report.schema.json` | The JSON report `tools/formapp.py validate --json` prints |
+| `schema/template.schema.json` | `template/TEMPLATE.json`, the template's identity and rename map (format `form-app-template`, version 1) |
 | `template/` | FormStarter, the smallest real Form app, which `formapp.py new` copies under a new app's names |
 | `template/TEMPLATE.json` | The template's identity and rename map: its tokens, what is copied byte for byte and what is never copied |
 | `tools/formapp.py` | The checker and the maker: `validate`, `entry`, `new`, `--version` |
