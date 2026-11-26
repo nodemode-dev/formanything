@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## kit.sha256 leaves out installed folders · 0.2.0 (tools/kit_hashes.py)
+
+With `template/` in the kit, an install inside the template (`npm ci`, a `venv`, a desktop build) puts thousands of files under it that are never committed. The hash list now leaves out the same installed and generated folders the template never copies (`node_modules`, `venv`, `.venv`, `dist`, `target`, `dist-engine`, `.vite`, `.git`, beside `__pycache__`), so `--check` passes on a template someone has booted, and the registry's vendored copy, which has none of them, gets the same list.
+
 ## The template's rename map · 0.2.0 (template/TEMPLATE.json)
 
 `TEMPLATE.json` is the one place that says how FormStarter is spelled, so `formapp.py new` reads its tokens from there instead of carrying its own copy. Tokens are applied longest and most specific first: the identifier before the id, the summary line before the name it contains, the environment prefix (`FORMSTARTER`) and the display name before the lower-case id, so no shorter token cuts a longer one in half. Ports are replaced only as whole numbers, so 16280 or a hash holding 6280 is left alone. The kind and the licence are short common words, so they are replaced only as the value of a `kind`, `license` or `licence` key, never as free text: "starter" in a sentence and "Apache-2.0" in a dependency's `NOTICE.md` row stay as they are. The two lock files carry the window package's and the shell crate's own name (`"name": "formstarter"`, `name = "formstarter"`), which clause 7.2 reads and `npm ci` and `cargo build --locked` compare, so in them the id alone is replaced and nothing else: their hashes and versions stay byte for byte, and no toolchain is needed to regenerate them. The dock module, `LICENSE` and every binary file are copied unchanged. Installed and generated folders, caches and `TEMPLATE.json` itself are never copied.

@@ -7,7 +7,7 @@ from pathlib import Path
 
 KIT = Path(__file__).resolve().parent.parent
 LIST_NAME = "kit.sha256"
-SKIPPED_DIRS = {"__pycache__"}
+SKIPPED_DIRS = {"__pycache__", "node_modules", "venv", ".venv", "dist", "target", "dist-engine", ".vite", ".git"}
 
 
 def kit_files(kit: Path) -> list[str]:
