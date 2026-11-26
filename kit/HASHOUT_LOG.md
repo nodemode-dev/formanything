@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## Clause 4.18: the preview port follows the window port · 0.2.0 (CONTRACT.md, tools/formapp.py)
+
+`new` takes one window port and gives the preview the next, because FormCAD, FormVis, FormSculpt and this repository all write the preview as `FRONTEND_PORT + 1`, and a pair that always moves together is one number fewer for an author to choose and for the family's port table to clash on. The tool reads both blocks' ports (a number, or a constant plus or minus a number) and compares them. FormDeck pairs 5197 with 5297, so this is a SHOULD, added after 4.17 as version 1 allows. Ran validate on the four released apps, the template and this repository: FormDeck alone is reported.
+
 ## Clause 6.1 reads what the server starts · 0.2.0 (tools/formapp.py)
 
 Clause 6.1 has said since version 1 that the `<id>` server in `.mcp.json` starts the app's server, "the launcher's mcp command, or the engine's /mcp address", but the tool only looked for the name. Writing the template's registration showed how easily the name and the command part ways (a renamed launcher, `serve` for `mcp`), so the tool now reads the entry: a stdio entry passes when its program's file name is `<app>` or `<app>.bat` (any folder before it, `${CLAUDE_PROJECT_DIR:-.}` included) and its first argument is `mcp`; an HTTP entry passes when its URL is `/mcp` on 127.0.0.1, localhost or `[::1]`. This is the check the clause already described, not a stricter rule, so the contract stays version 1. FormCAD, FormVis, FormSculpt (stdio) and FormDeck (HTTP) pass, as does the template; a copy whose argument was changed to `serve` fails.

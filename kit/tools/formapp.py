@@ -58,6 +58,7 @@ CLAUSES: list[tuple[str, str, str, str]] = [
     ("4.15", "MUST", "review", "no interface framework"),
     ("4.16", "SHOULD", "tool", "no raw colour literal in CSS outside a custom property and the dock module"),
     ("4.17", "SHOULD", "tool", "the frozen engine entry answers --selfcheck"),
+    ("4.18", "SHOULD", "tool", "the preview port is the window port plus one"),
     ("5.1", "MUST", "review", "one command catalogue feeds palette, MCP tools, command line and skill references"),
     ("5.2", "MUST", "review", "every command has a title, a description and a read-only flag"),
     ("5.3", "MUST", "tool", "an MCP server lists tools and a pack carries the generated tool or command reference"),
@@ -534,6 +535,21 @@ def pinned_port(text: str, value: str) -> bool:
     return name.isdigit() or bool(re.search(r"\bconst\s+" + re.escape(name) + r"\s*=\s*[0-9]+\s*;?\s*$", text, re.MULTILINE))
 
 
+def port_number(text: str, value: str) -> int | None:
+    m = re.fullmatch(r"([0-9]+|[A-Za-z_$][A-Za-z0-9_$]*)(?:\s*([+-])\s*([0-9]+))?", value)
+    if not m:
+        return None
+    if m.group(1).isdigit():
+        base = int(m.group(1))
+    else:
+        const = re.search(r"\bconst\s+" + re.escape(m.group(1)) + r"\s*=\s*([0-9]+)\s*;?\s*$", text, re.MULTILINE)
+        if not const:
+            return None
+        base = int(const.group(1))
+    step = int(m.group(3) or 0)
+    return base - step if m.group(2) == "-" else base + step
+
+
 def check_engine_window(app: App, r: Report) -> None:
     r.check("4.1", "4.2", "4.3", "4.4", "4.5", "4.6", "4.7", "4.8", "4.9", "4.10", "4.11")
     for rel in ("backend/app/main.py", "frontend/index.html", "frontend/src/main.ts"):
@@ -558,6 +574,7 @@ def check_engine_window(app: App, r: Report) -> None:
         r.fail("4.4", "frontend/vite.config.ts is missing", "frontend/vite.config.ts")
     else:
         vite = app.text(vite_rel) or ""
+        ports: dict[str, int | None] = {}
         for m in re.finditer(r"\bhost\s*:\s*([^,\n}]+)", vite):
             if m.group(1).strip() != "false":
                 r.fail("4.4", f"host is {m.group(1).strip()}, not false", vite_rel, vite.count("\n", 0, m.start()) + 1)
@@ -577,6 +594,11 @@ def check_engine_window(app: App, r: Report) -> None:
                 r.fail("4.4", f"the {block} block pins no port", vite_rel, line)
             elif not pinned_port(vite, port.group(1).strip()):
                 r.fail("4.4", f"the {block} port {port.group(1).strip()} is not a number or a constant set to one", vite_rel, line)
+            else:
+                ports[block] = port_number(vite, port.group(1).strip())
+        r.check("4.18")
+        if ports.get("server") is not None and ports.get("preview") is not None and ports["preview"] != ports["server"] + 1:
+            r.fail("4.18", f"the preview port {ports['preview']} is not the window port {ports['server']} plus one", vite_rel, line_of(vite, r"\bpreview\s*:\s*\{"))
     conf_rel = "src-tauri/tauri.conf.json"
     conf = app.json(conf_rel)
     conf_text = app.text(conf_rel)
