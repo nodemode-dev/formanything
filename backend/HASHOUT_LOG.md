@@ -6,6 +6,16 @@ Current build version: v0.1.0
 
 ---
 
+## The application and its found routers · 0.1.0 (app/main.py)
+
+`app.main` builds the FastAPI app and includes `router` from every module it finds in `app/routers/` with `pkgutil` (names starting with `_` are skipped). A feature is a new file there; `main.py` is never edited to add one. The core modules load first in a fixed order (`health`, `window`, `settings`, `live`, whichever exist), then the rest alphabetically, so route precedence never depends on a file name. A module that fails to import is skipped, logged with its traceback and reported as `router_errors` in `GET /api/health` and `--selfcheck`, so one module's fault never stops the engine; a module without `router` is ignored.
+
+Middleware, outermost first: CORS with exactly the window's origins (`origin.ORIGINS`, no loopback pattern, unlike form.ext; see `#origin`), the Host and Origin guard, then the window key guard. A plain `ValueError` from a route becomes 400 `{detail}`. The lifespan attaches the bus to the server's loop and emits `engine.started`.
+
+When a built window exists (`paths.frontend_dist()`), it is served at `/` with a fallback to `index.html` for unknown paths, hashed `assets/` cached for a year and everything else `no-cache`; `/api/*` misses stay JSON 404. The catch-all is registered after every router so it never shadows one. This is how the desktop window is loaded from the engine's own address, one origin for the page and its `/api`.
+
+---
+
 ## Host and Origin limited to the window's own origins · 0.1.0 (app/services/origin.py) {#origin}
 
 form.ext checks Host and Origin on its terminal, Claude and `/mcp` routes. FormAnything checks them once for the whole engine, in an ASGI guard added in `main.py`, so every route and every websocket (which CORS does not cover) gets the check without a line of its own. A request is refused (403 JSON, or close code 4403 before a websocket is accepted) when its Host is not `localhost`, `127.0.0.1` or `::1` (any port), which stops a page on another site from reaching the engine through a name that resolves to this computer. When an Origin is sent it must be one of the window's own origins: `http://localhost:5650` and `http://127.0.0.1:5650` (the Vite window), `tauri://localhost`, `http://tauri.localhost` and `https://tauri.localhost` (the desktop shell's pages on macOS, Linux and Windows), or the engine's own address as the Host names it (the desktop window is loaded from the engine at `http://127.0.0.1:<port>`, and the port is chosen at start). Requests without an Origin (the command line, curl, agents) pass this guard and still meet the window key for writes.
