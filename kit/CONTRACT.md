@@ -271,7 +271,7 @@ An app proposes the two files the family needs to build and list it, in its own 
 `apps/products-row.json` is the app's row in FormPortal's product list: `id`, `name`, `kind`, `summary`, `identifier`, `repository` (`https://github.com/nodemode-dev/<repo>`), `licence`, and where they apply `alt_of`, `note`, `group`, `status`, `project_extensions`, `minimum_os`. `schema/products-row.schema.json` is its schema.
 
 - **11.1** MUST, tool. `apps/<app>.json` exists and is one JSON object.
-- **11.2** MUST, tool. It has every field the table marks for a new app and no field the table does not name (`tag_trigger`, `file_names`, `windows_start_check`, `with_portal`, `image`, `disabled_reason` and `updater` contents other than the table's are left for the owners to add).
+- **11.2** MUST, tool. It has every field the table marks for a new app and no field the table does not name. The other fields formcompiler knows (`tag_trigger`, `file_names`, `windows_start_check`, `with_portal`, `image`, `disabled_reason`) are the owners' to add.
 - **11.3** MUST, tool. `app` is `<app>`; `repository` is `nodemode-dev/<repo>`; `release` is `draft`; `version.file` is `src-tauri/tauri.conf.json`; every workflow named in `checks` exists under `.github/workflows/`; every platform is on the list.
 - **11.4** MUST, tool. `build.mode` is `contract`, `build.cli` is `<app>`, `build.install` and `build.install_desktop` are true, and `build.windows_shell` is `bash` or `cmd`.
 - **11.5** MUST, tool. `agents.skills` is the skills folder of clause 6.8, and `agents.mcp` is true exactly when the manifest's `mcp` is not null.
@@ -279,3 +279,23 @@ An app proposes the two files the family needs to build and list it, in its own 
 - **11.7** MUST, tool. `apps/products-row.json` exists and follows `schema/products-row.schema.json`, and its `id`, `kind`, `identifier`, `licence` and `project_extensions` are those of the entry's `catalog`.
 - **11.8** MUST, review. formcompiler's `scripts/registry.py check` accepts the entry placed in a clone of formcompiler, and the products row fits FormPortal's catalogue schema.
 - **11.9** MUST, review. A new app's catalogue `state` and FormPortal `status` are the ones the owners give at approval; until then the app proposes `public` and `in-development`.
+
+## 12. Releases, and what the family adds
+
+An app never releases itself. formcompiler builds a release when an owner pushes a `compile_v<version>` branch on a commit already on `main` whose version file names that version and whose `checks` passed; it signs the installers, makes the release on the app's repository as a draft, and an owner publishes it. The publishing pipeline then feeds the download store, the update feed and FormPortal's catalogue.
+
+Beside the installers and `SHA256SUMS.txt`, the family adds two files to every release of an app whose entry has `agents`:
+
+- `form-app.json`, format `form-app`, format version 2: the app, its version, repository, tag and commit, whether it has an MCP server and how an installed copy starts it, and its skills archive with each pack's name, description and file count.
+- `<app>-skills-v<version>.zip`: every pack of the skills folder at the top of the archive, sorted and dated 1980-01-01 so the same tree always gives the same bytes.
+
+formcompiler writes both from the app's checkout at the release commit. The app does not write them, and it keeps its packs within the gates of clause 6.10 so the archive can be made.
+
+- **12.1** MUST, review. No workflow of the app signs, notarises, publishes or uploads a release, and no signing key or release token is kept in the app's repository or its secrets.
+- **12.2** SHOULD, tool. If the app keeps a copy of `form-app.json` under `apps/` (for its own bundle), its `version` is the app's version.
+- **12.3** MUST, review. The release notes are the `CHANGELOG.md` section of the version, written plainly: what changed for the person, then what changed for developers.
+- **12.4** MUST, review. Before its first release the app installs and starts on macOS, Windows and Linux from the installers the family's candidate build makes.
+
+## Versions of this contract
+
+This is version 1. A clause may be added to version 1 only as a SHOULD; a new MUST, or a MUST made stricter, is version 2, and the kit's checker reports the version it checks by (`formapp.py --version`). A clause keeps its number for the life of a version.
