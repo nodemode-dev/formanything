@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The terminal routes are FormCAD's, path for path · 0.1.0 (src/io/terminal-api.ts)
+
+The engine lane ports FormCAD's terminal and agent services under the same paths, so this client is FormCAD's `io/terminal-api.ts` with the starter's key: `GET /api/terminal` lists the caller's tabs as `{terminals}`, `POST /api/terminal` opens a shell with `{cols, rows}`, `POST /api/terminal/agent` opens an agent program with `{kind, cols, rows}` and an optional `prompt` or `resume`, `POST /api/terminal/{id}/restart` restarts one, `DELETE /api/terminal/{id}` closes one, `GET /api/agents/status` reports the agent programs (and the dock contract version under `contract`), and each tab streams over the WebSocket `/api/terminal/{id}/stream` with the key in its query. Antigravity is listed beside Claude Code, Codex and Cursor because the 2.2 module knows it and FormCAD offers it.
+
 ## The dock is themed and placed by one file outside its folder · 0.1.0 (src/styles/dock-tokens.css, index.html)
 
 As in FormVis's `dock-tokens.css` and FormCAD's `agent-dock.css`, the dock module reads only `--dock-*` properties and this file sets every one it needs from the window's tokens, on `:root` and on `.ft-dock`, so the dock follows the theme with nothing written in the module. The sizes the module would otherwise default (control height, icons) are set from the window's control and icon tokens too. Placement: the module writes `data-ft-dock`, `data-ft-dock-side` and `--ft-dock-size` or `--ft-dock-wsize` on `<html>`, and this file turns them into the shell grid's dock row (under the panel and the main area, at most 70 percent of the height) or dock column (beside them, at most 60 percent of the width). The track is zero while the dock is closed, so a closed dock takes no space and opening it resizes the grid rather than covering the notes. `dock.css` and this file are linked last so they win over the shell's rules where they meet.
