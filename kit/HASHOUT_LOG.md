@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## A second reading against the GPL-3.0-only sources · 0.1.0 (CONTRACT.md sections 6, 11 and 12)
+
+After the version rule, the whole of `CONTRACT.md` and every `description` in the three schemas were read against formcompiler's `docs/REGISTRY.md`, formadaptor's `docs/SPEC.md` and FormPortal's `catalog/README.md`, sentence by sentence and with a word-run comparison. Four places followed a source sentence clause for clause and were written again: the agent manifest's rules (now a table of what the kit expects under each key, then one sentence on missing and extra keys and on names), the sentence that says which folders are packs, the skills archive bullet of section 12, and the `platforms` row of section 11. What still matches is data, not prose: field names, the platform names, the manifest's keys and enumerations, which the kit must name to check them. The schema descriptions were already the kit's own.
+
 ## The version rule in the kit's own words · 0.1.0 (CONTRACT.md section 7, tools/formapp.py)
 
 A review found that the version paragraph of section 7 repeated, nearly word for word and with the same example numbers, the rule sentence of formcompiler's `scripts/versions.py` and `docs/REGISTRY.md`, which are GPL-3.0-only, inside a folder that is Apache-2.0. The rule itself is a fact the kit has to state, so the paragraph keeps its meaning and was written again in different sentences with its own examples (2.40.9 to 2.41.0, 3.99.9 to 4.0.0), and the checker's 7.1 message was reworded the same way. The check (`FAMILY_VERSION_RE`) is unchanged.

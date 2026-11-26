@@ -129,7 +129,16 @@ An agent reaches a Form app three ways: its MCP server, its skill packs, and the
 }
 ```
 
-The seven keys are all required and no other key is allowed. `mcp` is `null` when there is no server; otherwise `tools` lists every tool the server lists, `read_only` and `approval_gated` are subsets of `tools`, `transports` holds `stdio`, `http` or both, and an optional `dispatch` list of `{"tool", "reaches"}` names tools that run many commands by name, with how many commands each reaches that `tools` does not list. `skills` lists every skill folder in the order of the skills folder, each with its sub-skills. `dock.positions` uses `left`, `right`, `bottom` and `floating`. `extensions` is `null` or `{"host_api": "<version>"}`. Every name matches `^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$` and appears once in its list.
+| Key | What the kit expects |
+| --- | --- |
+| `format`, `version` | `"form-agent-manifest"` and `1` |
+| `app` | `<app>` |
+| `mcp` | `null` for an app with no server. Otherwise an object holding `tools` (the full set of tool names the server offers), `read_only` and `approval_gated` (each drawn from `tools`) and `transports` (`stdio`, `http`, or the pair). An app whose tools include one that runs commands by name may add `dispatch`: one `{"tool", "reaches"}` object per such tool, `reaches` being the count of commands it opens up beyond `tools`. |
+| `skills` | one `{"name", "sub_skills"}` object per pack, in the sorted order of the skills folder |
+| `dock` | `present` (true or false), `positions` (any of `left`, `right`, `bottom`, `floating`) and `tabs` |
+| `extensions` | `null`, or `{"host_api": "<version>"}` for an app that hosts extensions |
+
+Nothing in the table may be missing, and nothing beside it may be added except `dispatch`. A name in any of the lists starts with a letter or a digit, goes on with letters, digits, `.`, `_` and `-` up to 80 characters in all (`^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$`), and no list repeats a name.
 
 - **6.5** MUST, tool. `./<app> agents sync` writes the manifest, the generated references and the mirrors, and `./<app> agents sync --check` exits non-zero on drift: the agents script under `setup/` handles `sync` and `--check`.
 - **6.6** MUST, tool. `agents/manifest.json` has the shape above.
@@ -137,7 +146,7 @@ The seven keys are all required and no other key is allowed. `mcp` is `null` whe
 
 ### Skill packs
 
-The skills folder is `skills/` when the app has one, else `.claude/skills`; it is the folder the registry entry names in `agents.skills`. Each folder in it with a `SKILL.md` is one pack. A pack's `SKILL.md` routes to its sub-skills, each at `sub-skills/<name>/SUB-SKILL.md`, and keeps its long material in `references/`. Every app has at least a harness pack, for changing the app's own code, and a driving pack, for using the running app through its MCP tools.
+The skills folder is `skills/` when the app has one, else `.claude/skills`; it is the folder the registry entry names in `agents.skills`. A pack is any folder directly inside it that holds a `SKILL.md`. A pack's `SKILL.md` routes to its sub-skills, each at `sub-skills/<name>/SUB-SKILL.md`, and keeps its long material in `references/`. Every app has at least a harness pack, for changing the app's own code, and a driving pack, for using the running app through its MCP tools.
 
 `SKILL.md` starts with front matter:
 
@@ -257,7 +266,7 @@ An app proposes the two files the family needs to build and list it, in its own 
 | `release` | `"draft"`: a release waits for an owner to publish it |
 | `version` | `{"file": "src-tauri/tauri.conf.json", "pattern": ""}` |
 | `checks` | `["ci.yml"]` |
-| `platforms` | from `macos-arm64`, `macos-x64`, `macos-universal`, `linux-x64`, `linux-arm64`, `windows-x64`, `windows-x86`, `windows-arm64`; a trailing `?` marks one experimental |
+| `platforms` | any of `macos-arm64`, `macos-x64`, `macos-universal`, `linux-x64`, `linux-arm64`, `windows-x64`, `windows-x86`, `windows-arm64`; a name ending in `?` is a platform whose build may fail without stopping the release |
 | `toolchain` | `node` `"22"`, `python` `"3.12"`, `rust` true, `rust_targets`, `rust_cache` `["src-tauri"]`, `go`, `linux_packages`, `windows_msvc` |
 | `build` | `mode` `"contract"`, `cli` `<app>`, `install` true, `install_args`, `install_desktop` true, `windows_shell` `"bash"` or `"cmd"`, empty `macos`, `linux` and `windows`, `tauri_config` |
 | `setup`, `post_build` | `{"macos": "", "linux": "", "windows": ""}` |
@@ -288,7 +297,7 @@ An app never releases itself. formcompiler builds a release when an owner pushes
 Beside the installers and `SHA256SUMS.txt`, the family adds two files to every release of an app whose entry has `agents`:
 
 - `form-app.json`, format `form-app`, format version 2: the app, its version, repository, tag and commit, whether it has an MCP server and how an installed copy starts it, and its skills archive with each pack's name, description and file count.
-- `<app>-skills-v<version>.zip`: every pack of the skills folder at the top of the archive, sorted and dated 1980-01-01 so the same tree always gives the same bytes.
+- `<app>-skills-v<version>.zip`: one top-level folder per pack of the skills folder. The archive fixes the order of its entries and gives each the date 1980-01-01, so two builds from one tree produce identical files.
 
 formcompiler writes both from the app's checkout at the release commit. The app does not write them, and it keeps its packs within the gates of clause 6.10 so the archive can be made.
 
