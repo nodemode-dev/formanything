@@ -20,6 +20,14 @@ backend/
 
 ---
 
+## A project's files, read only · 0.2.0 (app/services/project_files.py)
+
+`tree(root)` walks the project without following links and answers `{"entries": [{"path", "type", "size"}], "truncated"}` sorted by path. `type` is `dir`, `file` or `link`: a symbolic link is shown as what it is and never entered or sized, so a link to `/` cannot pull the whole disk into the list. `node_modules`, `venv`, `.venv`, `dist`, `target`, `.git` and `__pycache__` are left out by name at any depth. The walk stops at 5000 entries or 16 levels and says `truncated`, so a huge folder answers quickly.
+
+`read_text(root, path)` is form.ext's `clean_rel` and `safe_join` with the fixed codes: a path that is empty or longer than 400 characters is `invalid_path`; an absolute path, a drive letter or a `..` part is `outside_project`; any part that is a symbolic link is `symbolic_link`; and the resolved path must still be inside the resolved root. The file is then opened with `O_NOFOLLOW`, so a link put in place after the check is still not followed, and must be a regular file. Text only: a NUL byte in the first 8 KB or bytes that are not UTF-8 are `not_text`. At most 1 MB is returned; a longer file answers its first 1 MB (cut back to a whole character) with `truncated: true`.
+
+---
+
 ## The projects list · 0.2.0 (app/services/projects.py) {#projects}
 
 The engine keeps the projects a person works on in `projects.json` in the data folder (`{"format": "formanything-projects", "format_version": 1, "projects": [...]}`). Unlike form.ext's workspace, FormAnything never keeps a project inside its data folder: every project is a folder the person chose, and the list only remembers it. Each row holds `id`, `name`, `path`, `version`, `licence`, `kind` and `opened_at` (UTC, seconds). Listing sorts by `opened_at`, newest first, which is the plan's "recent", and re-reads each folder's identity so a version bumped in the folder shows at once; `exists` is false when the folder or its `src-tauri/tauri.conf.json` is gone, and such a row stays until it is forgotten.
