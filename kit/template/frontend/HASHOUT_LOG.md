@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## One fetch wrapper carries the window key to every route · 0.1.0 (src/io/api.ts)
+
+After FormCAD's `io/api.ts`. The engine refuses a write without the window key (contract 4.14), so `call` sends `X-FormStarter-Token` on every request, reads and writes alike, and `socketUrl` puts the same key in the `token` query of a WebSocket address, because a browser cannot set headers on a socket. The key is found in this order: `window.__FORMSTARTER_TOKEN` (set by the desktop shell before the page loads, then deleted so no other script reads it), the `formstarter-token` meta tag the dev server writes, and the copy kept in session storage, which survives a reload of the same tab. A failed request becomes an `ApiError` with the HTTP status, the engine's sentence (FastAPI's `detail`, or `message`) and its fixed `code` when it gives one, which the dock adapter maps to the dock's error kinds. Every request gives up after 30 seconds with its own sentence. The routes are the starter's whole surface: health, the command catalogue, the notes document, running a command by name, undo and redo.
+
 ## The DOM helpers only write when the value changes · 0.1.0 (src/ui/dom.ts)
 
 A subset of FormCAD's `ui/dom.ts`. Every setter compares before it writes, so a refresh that changes nothing touches no node and the browser has nothing to repaint; this is how the window keeps the zero flash law while the engine pushes revisions at it. `patchList` matches children by `data-key`, updates the ones it finds in place, creates only the new ones, moves nodes only when the order changed and removes the ones that left; it skips leading children without a key, so a list may keep a fixed header or an empty-state line as its first child. `revealApp` adds `app-ready` to the body two frames after it is called and, inside the desktop shell, then tells the shell through `app_ready` that the main window may be shown and the splash closed.
