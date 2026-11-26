@@ -37,6 +37,15 @@ The code lives in:
 | `kit/` | the Form App Contract, its schemas and checker (Apache-2.0) |
 | `setup/` | the install, boot, build, freeze, doctor and clean scripts behind `./formanything` |
 
+### Adding an engine operation
+
+An operation is a service in `backend/app/services/` that does the work and a router in `backend/app/routers/` that
+answers it; `main.py` finds the router, so neither file edits the core. Refuse with `errors.OpError` and a code from
+`errors.STATUS` (add a code there when no existing one fits), so every caller sees `{"error": {"code", "message",
+"field"}}`. Run the kit's tools only through `services/kit_tool.py`. Give the command line (`backend/app/cli.py`) a
+subcommand that calls the route, so the window and `./formanything cli` stay one engine, and try both, with curl
+against the engine on 8269 and with `./formanything cli`, including each refusal.
+
 ## Before you open a pull request
 
 Run the same checks CI runs:
