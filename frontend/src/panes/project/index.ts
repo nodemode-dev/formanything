@@ -1,0 +1,188 @@
+import './project.css';
+import { ago, errorText, esc, icon, listState, qs, setAttr, setText, S } from '../../shell';
+import type { CheckRun, PaneDef, Project, ShellContext } from '../../shell';
+import { FileTree } from './tree';
+import type { Entry } from './tree';
+import { Viewer } from './viewer';
+import { clausesHtml, paintClauses } from './clauses';
+
+const P = S.project;
+const TREE_WAIT_MS = 10000;
+const FILE_WAIT_MS = 10000;
+
+const ROWS = ['name', 'id', 'path', 'version', 'licence', 'kind', 'opened'] as const;
+
+function render(el: HTMLElement): void {
+  el.innerHTML = `
+    <div class="pane-page wide project">
+      <header class="pane-head">
+        <span class="pane-head-icon">${icon('project')}</span>
+        <div class="pane-head-text"><h1 class="project-title">${esc(P.noneTitle)}</h1><p class="muted project-lead">${esc(P.noneLead)}</p></div>
+        <span class="chip project-version" data-tone="accent" data-empty>&nbsp;</span>
+      </header>
+      <section class="card project-identity" aria-label="${esc(P.title)}">
+        <dl class="kv project-kv">${ROWS.map((key) => `<dt>${esc(P.rows[key])}</dt><dd data-row="${key}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
+        <p class="note project-missing" data-tone="down"><span class="note-glyph">${icon('warn')}</span><span class="note-text"></span></p>
+      </section>
+      <section class="card project-browser" aria-labelledby="project-files">
+        <div class="card-head">${icon('folder')}<h2 id="project-files">${esc(P.files)}</h2>
+          <button class="btn ghost" type="button" data-act="refresh">${esc(P.refresh)}</button>
+        </div>
+        <div class="project-split">
+          <div class="list project-tree-box" data-state="empty">
+            <div class="project-tree" role="tree" aria-label="${esc(P.treeLabel)}"></div>
+            <div class="list-state"><span class="list-state-text">${esc(P.treeNone)}</span></div>
+          </div>
+          <div class="viewer"></div>
+        </div>
+      </section>
+      <section class="card project-contract" aria-labelledby="project-contract">
+        <div class="card-head">${icon('contract')}<h2 id="project-contract">${esc(P.contract)}</h2>
+          <button class="btn" type="button" data-act="check">${icon('play')}<span>${esc(P.runCheck)}</span></button>
+          <button class="btn ghost" type="button" data-act="open-check">${esc(P.openCheck)}</button>
+        </div>
+        <p class="project-summary">${esc(P.summaryNone)}</p>
+        <div class="clauses">${clausesHtml()}</div>
+      </section>
+    </div>`;
+}
+
+function mount(el: HTMLElement, ctx: ShellContext): () => void {
+  render(el);
+  const treeBox = qs(el, '.project-tree-box');
+  const tree = new FileTree(qs(el, '.project-tree'), (path) => void openFile(path, 0));
+  const viewer = new Viewer(qs(el, '.viewer'));
+  const clauses = qs(el, '.clauses');
+  const summary = qs(el, '.project-summary');
+  const checkBtn = qs<HTMLButtonElement>(el, '[data-act="check"]');
+  const refreshBtn = qs<HTMLButtonElement>(el, '[data-act="refresh"]');
+  let shown: Project | null = null;
+  let treeToken = 0;
+  let fileToken = 0;
+  let treeReady = false;
+  let pending: { path: string; line: number } | null = null;
+
+  function identity(p: Project | null): void {
+    setText(qs(el, '.project-title'), p ? p.name : P.noneTitle);
+    setText(qs(el, '.project-lead'), p ? p.path : P.noneLead);
+    const chip = qs(el, '.project-version');
+    setText(chip, p?.version || ' ');
+    setAttr(chip, 'data-empty', p?.version ? null : '');
+    const values: Record<string, string> = p
+      ? { name: p.name, id: p.id, path: p.path, version: p.version ?? '', licence: p.licence, kind: p.kind, opened: p.opened_at ? ago(p.opened_at) : '' }
+      : {};
+    for (const key of ROWS) {
+      const dd = qs(el, `[data-row="${key}"]`);
+      const v = values[key] ?? '';
+      setText(dd, v || S.common.none);
+      setAttr(dd, 'data-empty', v ? null : '');
+      setAttr(dd, 'title', v || null);
+    }
+    const missing = qs(el, '.project-missing');
+    setText(qs(missing, '.note-text'), p && !p.exists ? P.missing : '');
+    setAttr(missing, 'data-show', p && !p.exists ? '' : null);
+    checkBtn.disabled = !p || !p.exists;
+    refreshBtn.disabled = !p || !p.exists;
+  }
+
+  async function loadTree(p: Project): Promise<void> {
+    const token = ++treeToken;
+    treeReady = false;
+    listState(treeBox, 'loading', P.treeLoading);
+    try {
+      const raw = await ctx.engine.get<{ entries?: Entry[] }>(`/api/projects/${encodeURIComponent(p.id)}/tree`, TREE_WAIT_MS);
+      if (token !== treeToken) return;
+      const entries = Array.isArray(raw?.entries) ? raw.entries : [];
+      tree.set(entries);
+      treeReady = true;
+      listState(treeBox, entries.length ? 'ready' : 'empty', entries.length ? '' : P.treeEmpty);
+      if (pending) {
+        const go = pending;
+        pending = null;
+        reveal(go.path, go.line);
+      }
+    } catch (err) {
+      if (token !== treeToken) return;
+      listState(treeBox, 'error', errorText(err));
+    }
+  }
+
+  async function openFile(path: string, line: number): Promise<void> {
+    if (!shown) return;
+    const id = shown.id;
+    const token = ++fileToken;
+    viewer.loading(path);
+    try {
+      const raw = await ctx.engine.get<{ path?: string; text?: string; truncated?: boolean }>(
+        `/api/projects/${encodeURIComponent(id)}/file?path=${encodeURIComponent(path)}`,
+        FILE_WAIT_MS,
+      );
+      if (token !== fileToken) return;
+      viewer.show(raw?.path ?? path, typeof raw?.text === 'string' ? raw.text : '', raw?.truncated === true, line);
+    } catch (err) {
+      if (token !== fileToken) return;
+      viewer.error(path, errorText(err));
+    }
+  }
+
+  function reveal(path: string, line: number): void {
+    if (!treeReady) {
+      pending = { path, line };
+      return;
+    }
+    if (tree.has(path)) tree.reveal(path);
+    void openFile(path, line);
+  }
+
+  function paintCheck(run: CheckRun | null): void {
+    const report = run?.report ?? null;
+    paintClauses(clauses, report);
+    const running = run?.state === 'running';
+    checkBtn.disabled = running || !shown || !shown.exists;
+    if (running) setText(summary, P.states.running);
+    else if (run?.state === 'error') setText(summary, run.error);
+    else if (report) setText(summary, P.summary(report.counts.must_failed, report.counts.should_failed, report.counts.review));
+    else setText(summary, P.summaryNone);
+  }
+
+  function show(p: Project | null): void {
+    const changed = (p?.id ?? '') !== (shown?.id ?? '');
+    shown = p;
+    identity(p);
+    if (!changed) return;
+    treeToken++;
+    fileToken++;
+    tree.clear();
+    viewer.empty();
+    treeReady = false;
+    if (p && p.exists) void loadTree(p);
+    else listState(treeBox, 'empty', p ? P.missing : P.treeNone);
+    paintCheck(p ? ctx.checks.last(p.id) : null);
+  }
+
+  refreshBtn.addEventListener('click', () => {
+    if (shown) void loadTree(shown);
+  });
+  checkBtn.addEventListener('click', () => {
+    if (shown) void ctx.checks.run(shown.id);
+  });
+  qs(el, '[data-act="open-check"]').addEventListener('click', () => ctx.openPane('check'));
+
+  const offProjects = ctx.projects.watch((s) => show(s.list.find((p) => p.id === s.currentId) ?? null));
+  const offChecks = ctx.checks.watch((run) => {
+    if (shown && run.id === shown.id) paintCheck(run);
+  });
+  const offOpen = ctx.onOpen('project', (args) => {
+    const path = typeof args.path === 'string' ? args.path : '';
+    const line = typeof args.line === 'number' ? args.line : 0;
+    if (path) reveal(path, line);
+  });
+
+  return () => {
+    offProjects();
+    offChecks();
+    offOpen();
+  };
+}
+
+export const pane: PaneDef = { id: 'project', title: 'Project', icon: 'project', order: 20, mount };

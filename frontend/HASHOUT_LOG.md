@@ -25,6 +25,16 @@ frontend/
 
 ---
 
+## Project: the pane · 0.2.0 (src/panes/project/index.ts, src/panes/project/project.css)
+
+Order 20. Four regions, all in their final box at mount: the head (the project's name and folder, or "No project open" and where to get one, and a version chip that is hidden, not absent, until there is a version); the identity card (Name, Id, Folder, Version, Licence, Kind, Opened, each a fixed `.kv` row reading None until known, and a two-line note, always reserved, that shows when the folder is gone); the files card (Refresh, then the tree and the viewer side by side in a `--browser-h` box, each scrolling inside itself); and the contract card (Run the check, Open Check, a one-line summary and the clauses).
+
+The pane shows `ctx.projects`' current project. When that changes, the tree and the viewer are cleared and the tree is fetched (10 s wait), the clause states are painted from the checks module's last run for that project, and any answer still on its way for the previous project is dropped by a token. When only the project's data changes (the list refreshed), only the identity texts are written. Run the check calls `ctx.checks.run`; its state comes back through the checks module, so the summary says "Checking", then the counts (MUST failed, SHOULD not held, left to review) or the refusal, and the clause chips change in place. A missing folder disables Refresh and Run the check.
+
+`ctx.openPane('project', {path, line})` reveals the path in the tree and opens the file at the line; if the tree is still loading, the request waits for it and runs once it is in. The whole pane's words are `S.project`.
+
+---
+
 ## Project: the contract clause by clause · 0.2.0 (src/panes/project/clauses.ts)
 
 Every clause of the contract is a row written once at mount from `CONTRACT`, grouped under its section's heading: number, MUST or SHOULD, its words on one line (the whole clause in the tooltip), who checks it (tool, review, or both) and a state chip of fixed width. A report changes only each row's `data-state`, the chip's text and its tone. The state of a clause from the last report: Fails when a MUST finding names it, Does not hold when only a SHOULD finding does, At review when the report lists it under `review` or the tool does not check it, and Holds for every other clause the tool checks. Before any report every row reads Not checked. A clause checked by both the tool and an owner reads At review when the tool found nothing, because the tool's pass is only half of it.
