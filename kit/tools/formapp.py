@@ -739,6 +739,19 @@ def manifest_problems(m: dict) -> list[tuple[str, str]]:
     return out
 
 
+def starts_server(server: object, name: str) -> bool:
+    if not isinstance(server, dict):
+        return False
+    url = server.get("url")
+    if isinstance(url, str):
+        return bool(re.fullmatch(r"https?://(127\.0\.0\.1|localhost|\[::1\])(:[0-9]+)?/mcp/?", url))
+    command, args = server.get("command"), server.get("args")
+    if not isinstance(command, str) or not isinstance(args, list) or not args:
+        return False
+    program = re.split(r"[/\\]", command)[-1]
+    return program.lower() in (name.lower(), f"{name.lower()}.bat") and args[0] == "mcp"
+
+
 def check_agents(app: App, r: Report) -> None:
     r.check("6.1", "6.2", "6.5", "6.6", "6.7", "5.4")
     lid = (app.name or "").lower()
@@ -747,6 +760,8 @@ def check_agents(app: App, r: Report) -> None:
         r.fail("6.1", ".mcp.json is missing or has no mcpServers", ".mcp.json")
     elif lid and lid not in mcp_conf["mcpServers"]:
         r.fail("6.1", f"mcpServers has no server named {lid}", ".mcp.json", json_line(app.text(".mcp.json"), "mcpServers"))
+    elif lid and not starts_server(mcp_conf["mcpServers"][lid], app.name or ""):
+        r.fail("6.1", f"the {lid} server neither runs the launcher's mcp command nor names a loopback /mcp address", ".mcp.json", json_line(app.text(".mcp.json"), lid))
     codex = app.text(".codex/config.toml")
     if codex is None or not re.search(r"^\[mcp_servers\." + re.escape(lid) + r"\]", codex, re.MULTILINE):
         r.fail("6.2", f".codex/config.toml does not register the {lid} server", ".codex/config.toml")
