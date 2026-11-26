@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## The theme switch · 0.1.0 (src/shell/theme.ts)
+
+Two themes, dark (the default) and light, chosen by the button at the right of the top bar. Switching sets `data-theme` and `color-scheme` on the root and stores the choice in `localStorage['formanything.theme']`; every colour follows through the tokens, so no element is rebuilt or re-rendered, only restyled. The button shows the theme it switches to (a sun in dark, a moon in light), its label says so, and `aria-pressed` is true in light; its icon is replaced only when it changes. A second window of the same origin follows a switch through the `storage` event. The choice is read again before first paint by the index's inline script, which this module mirrors.
+
+---
+
 ## The engine client · 0.1.0 (src/engine.ts)
 
 `engine.ts` is the only file that calls `fetch`. The engine is `http://127.0.0.1:8650` and the address is found as form.ext finds it. When the page was loaded over http (the Vite server on 5650, the preview on 5651, or the engine itself serving the built window, which is how form.ext's desktop shell opens its window) every call goes to `/api/...` on the page's own origin: Vite's proxy carries it to 8650 in development, and in the packaged app the origin already is the engine, so the browser never makes a cross-origin call and the engine needs no CORS rule. When the page was loaded any other way (a `tauri:` or `file:` origin, should the shell ever load the bundled files directly) calls go to `ENGINE_ORIGIN` itself. `engineAddress()` names the engine for the interface: the page's host when the engine served it, otherwise `127.0.0.1:8650`.

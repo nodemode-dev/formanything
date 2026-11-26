@@ -1,0 +1,41 @@
+import { storage } from './storage';
+import { icon } from '../icons';
+import { qs, setAttr, setHtml } from './dom';
+
+export type ThemeMode = 'dark' | 'light';
+export const THEME_KEY = 'formanything.theme';
+
+export function themeMode(): ThemeMode {
+  return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+}
+
+function paintSwitch(): void {
+  const btn = qs<HTMLButtonElement>(document, '[data-action="theme"]');
+  const dark = themeMode() === 'dark';
+  setHtml(btn, icon(dark ? 'sun' : 'moon'));
+  const label = dark ? 'Use the light theme' : 'Use the dark theme';
+  setAttr(btn, 'title', label);
+  setAttr(btn, 'aria-label', label);
+  setAttr(btn, 'aria-pressed', dark ? 'false' : 'true');
+}
+
+export function setTheme(mode: ThemeMode): void {
+  if (mode === themeMode()) return;
+  const root = document.documentElement;
+  root.dataset.theme = mode;
+  root.style.colorScheme = mode;
+  storage.set(THEME_KEY, mode);
+  paintSwitch();
+}
+
+export function toggleTheme(): void {
+  setTheme(themeMode() === 'light' ? 'dark' : 'light');
+}
+
+export function mountThemeSwitch(): void {
+  paintSwitch();
+  qs(document, '[data-action="theme"]').addEventListener('click', toggleTheme);
+  window.addEventListener('storage', (ev) => {
+    if (ev.key === THEME_KEY && (ev.newValue === 'light' || ev.newValue === 'dark')) setTheme(ev.newValue);
+  });
+}
