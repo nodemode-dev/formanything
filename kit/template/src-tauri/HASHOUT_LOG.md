@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the desktop shell, newest first. Read before editing.
 
+## The splash, the hidden reveal and the macOS title bar · 0.2.0 (src/reveal.rs, src/traffic_lights.rs)
+
+FormCAD's two modules with the starter's names. The splash is shown at once (rounded on macOS by its layer, since a transparent undecorated window has square corners there) and stays at least 2.6 seconds; the main window is built hidden, or on macOS shown at alpha 0 so its web view paints, and is revealed when the window calls `app_ready` after its first paint, or after 20 seconds if that never comes. Before closing the splash the shell calls `window.formstarterSplashDone()` in it, which the window lane's `splash.html` defines to finish its bar. That is zero flash at the shell's level: no window is shown before it has painted. `traffic_lights.rs` places the macOS window buttons inside the window's own 38 pixel title row, because the main window uses the overlay title bar; on other systems it does nothing.
+
 ## Finding the engine, and ending it with the shell on Windows · 0.2.0 (src/packaged.rs, src/win_job.rs)
 
 `packaged.rs` is FormCAD's with the starter's names: the frozen engine `formstarter-engine` is looked for in the places each platform's bundle puts `engine/` (macOS `Resources`, Windows beside the program, Linux packages under `lib/FormStarter` or `lib/formstarter`). A debug build alone also walks up to six folders for `backend/formstarter_engine.py` and runs it with the backend's venv Python, which is what `./formstarter desktop dev` relies on; a release build never runs a script it happens to find. `win_job.rs` is FormCAD's unchanged: one job object with kill-on-close holds the engine, so Windows ends the engine (and anything it started, such as the dock's terminals) however the shell goes.
