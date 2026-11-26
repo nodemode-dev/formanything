@@ -8,6 +8,7 @@ from pathlib import Path
 
 LOG_NAME = "formstarter-engine.log"
 LOCK_NAME = "engine.lock"
+PORT_NAME = "engine.port"
 LOG_BYTES = 1_048_576
 LOG_KEEP = 3
 STARTED = time.time()
@@ -113,9 +114,10 @@ def claim(data: Path) -> Path:
 
 
 def release(data: Path) -> None:
-    lock = data / LOCK_NAME
-    try:
-        if int(json.loads(lock.read_text()).get("pid", 0)) == os.getpid():
-            lock.unlink()
-    except (OSError, ValueError, AttributeError):
-        pass
+    for name in (LOCK_NAME, PORT_NAME):
+        held = data / name
+        try:
+            if int(json.loads(held.read_text()).get("pid", 0)) == os.getpid():
+                held.unlink()
+        except (OSError, ValueError, AttributeError):
+            pass

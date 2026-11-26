@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## engine.port is removed by the lifespan, not after server.run · 0.2.0 (app/core/runtime.py)
+
+Stopping the frozen engine with SIGTERM left `engine.port` in the data folder. uvicorn captures the signal while it serves and raises it again once the server has shut down, so the process ends inside `server.run()` and the entry's `finally` block, which FormCAD also relies on to remove the port file, never runs. The lifespan's shutdown does run, and it already calls `runtime.release`, so `release` now removes `engine.port` as well as `engine.lock`, each only when it holds this process's id. Checked: booted the entry on 8280, sent SIGTERM, and both files were gone. The same gap is likely in FormCAD's `formcad_engine.py` (not checked there).
+
 ## The frozen engine's entry and its self-check · 0.2.0 (formstarter_engine.py)
 
 FormCAD's `formcad_engine.py` with the kernel, mesher, control port and settings-folder lead taken out. With a first word that is not a switch it is the command line (`formstarter_engine.py run ...`, `formstarter_engine.py mcp`, also `formstarter_engine.py cli ...`), so the frozen program is the engine, the command line and the stdio MCP server in one file. `--selfcheck` prints one JSON object (Python, the four libraries the engine imports, the app version, whether a built window is bundled, the router, command and tool counts) and exits 0, or 1 when a library is missing or a router does not import; `ci.yml` and the freeze step run it. Without a word it claims the data folder, watches the shell that started it (on POSIX, by `FORMSTARTER_SHELL_PID` or the parent) so it ends with the shell, prints the window key for the shell when asked, binds `FORMSTARTER_HOST`, which is 127.0.0.1 unless changed (with a warning when it is not loopback; the guard still answers only loopback Host names), on `FORMSTARTER_PORT` or a free port, and writes `engine.port` for the bridge. The desktop shell starts it with port 0 and reads the chosen port from uvicorn's "running on" line.
