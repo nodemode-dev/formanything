@@ -17,7 +17,7 @@ usage: ./formanything [command] [options]
   build                 production build of the window into frontend/dist
   freeze                freeze the engine into the desktop sidecar (src-tauri/binaries/formanything-engine-<target>)
   desktop dev|build     run the desktop window, or bundle the desktop app (build passes --config <file> to Tauri)
-  cli ...               the command line, JSON out: projects list|new|open|forget, check <id-or-path>; cli --help
+  cli ...               the command line, JSON out: projects list|new|open|forget|show|tree|file, check <id-or-path>; cli --help
   doctor                check the toolchain, the tree, the installs and the ports
   clean [--all]         remove build output (--all also the venv and node_modules)
   version               the version and commit (also --version)
