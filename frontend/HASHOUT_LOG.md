@@ -6,6 +6,14 @@ Current build version: v0.1.0
 
 ---
 
+## Boot · 0.1.0 (src/shell/shell.ts, src/shell/index.ts)
+
+`boot()` runs in this order while `#app` is still hidden: find the panes, build one section per pane and one sidebar button per pane, paint the top bar's mark and the theme switch, fill the status bar's address and version, mount every pane, open the first pane (hash, then the last pane, then Home), start the window key and the engine watcher. It then waits for the fonts and the first health answer, at most 600 ms, and reveals the window on the next animation frame by adding `app-ready` to the body. If the engine answers within that time (it normally does, on loopback), the first frame shows its real state and version; if not, the first frame shows "starting" in boxes already sized for the answer, which is then written in place. Inside the desktop shell the window also calls the shell's `app_ready` command on the frame after the reveal, so the native window can stay hidden until the page is complete; the call is ignored if the shell has no such command.
+
+`src/shell/index.ts` is the surface a pane imports from (`../../shell`): the two types, the compare-before-write helpers, `icon`, `mark` and `VERSION`. Panes reach the engine only through `ctx.engine`.
+
+---
+
 ## The status bar · 0.1.0 (src/shell/status.ts, src/styles/statusbar.css)
 
 Three items, all present in the index at their final size: the engine (a dot and a label), the engine's address in the code face, and the app's name and version at the right. The engine item has a fixed width of 22 characters, wider than its longest label ("Engine not reachable"), so "Engine starting" becoming "Engine 0.1.0" moves nothing beside it; the address and version items keep minimum widths for the same reason. The dot is amber while the first check runs, green when the engine answers as FormAnything, red otherwise. The item is a button that checks again at once (the watcher also checks on its own), and its tooltip carries the reason when the engine is down. Only the dot's `data-state`, the label's text and the tooltip are ever written, each only when it changes.

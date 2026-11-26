@@ -1,0 +1,56 @@
+import { buildPaneHost, discoverPanes, hasPane, hashPane, initialPane, mountAll, onPaneChange, showPane } from './panes';
+import { buildSidebar, markCurrent } from './sidebar';
+import { mountTopBar } from './topbar';
+import { mountThemeSwitch } from './theme';
+import { mountStatusBar } from './status';
+import { checkEngine, engine, engineAddress, loadWindowKey, startEngineWatch, watchEngine } from '../engine';
+import { VERSION } from '../version';
+import type { ShellContext } from './types';
+
+const REVEAL_WAIT_MS = 600;
+
+export function openPane(id: string): void {
+  showPane(id);
+}
+
+function goHome(): void {
+  if (hasPane('home')) openPane('home');
+}
+
+const ctx: ShellContext = {
+  engine: { get: engine.get, post: engine.post, address: engineAddress, watch: watchEngine },
+  openPane,
+  version: VERSION,
+};
+
+function reveal(): void {
+  document.body.classList.add('app-ready');
+  if ('__TAURI_INTERNALS__' in window) {
+    requestAnimationFrame(() => {
+      import('@tauri-apps/api/core').then((m) => m.invoke('app_ready')).catch(() => undefined);
+    });
+  }
+}
+
+export function boot(): void {
+  const defs = discoverPanes();
+  buildPaneHost(defs);
+  buildSidebar(defs, openPane);
+  mountTopBar(goHome);
+  mountThemeSwitch();
+  mountStatusBar();
+  onPaneChange(markCurrent);
+  mountAll(ctx);
+  const first = initialPane(defs);
+  if (first) openPane(first);
+  window.addEventListener('hashchange', () => {
+    const id = hashPane();
+    if (id && hasPane(id)) openPane(id);
+  });
+
+  void loadWindowKey();
+  startEngineWatch();
+  const settled = Promise.all([document.fonts.ready, checkEngine()]);
+  const cap = new Promise((done) => window.setTimeout(done, REVEAL_WAIT_MS));
+  void Promise.race([settled, cap]).then(() => requestAnimationFrame(reveal));
+}
