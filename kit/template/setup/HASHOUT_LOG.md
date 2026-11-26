@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## Freezing the engine · 0.1.0 (freeze_backend, freeze_backend.bat)
+
+The desktop app carries the engine as a PyInstaller onedir folder, `src-tauri/engine/`, with `formstarter-engine` inside, which the shell starts beside the window: FormCAD's layout, chosen over a single-file sidecar because a onedir engine starts without unpacking itself to a temporary folder on every launch. The built window is added as `frontend_dist` so the frozen engine can serve it. The pseudo-terminal packages of the agent dock are named as hidden imports only when the venv has them (`ptyprocess` on macOS and Linux, `winpty` on Windows), so an app that drops the dock does not have to edit this script. On macOS the folder is flattened (the Python framework replaced by its library, links by copies), because Tauri copies resources without links, and then every Mach-O file is signed from the deepest up, ad hoc unless `APPLE_SIGNING_IDENTITY` is set, as formcompiler's signing expects. The script ends by running the frozen engine's `--selfcheck`, so a freeze that left a module out fails here and not in a person's hands.
+
 ## Boot · 0.1.0 (boot_all, boot_backend, boot_frontend, their .bat twins)
 
 `./formstarter` with no command starts the engine with uvicorn's reload on 127.0.0.1 and the window's Vite server together, and stops both when either is stopped. It checks both ports first and stops with a sentence when one is taken, because Vite's `strictPort` and uvicorn would otherwise fail one at a time with less to go on. The engine's port is `FORMSTARTER_PORT`; the window's Vite config reads the engine's port from `FORMSTARTER_BACKEND_PORT`, so `boot_frontend` sets that from `FORMSTARTER_PORT` when it is not set, and moving the engine moves the window's proxy with it. On Windows the twin opens the two servers in two console windows, as FormCAD's does, because `cmd` has no job control to stop them together.
