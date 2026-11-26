@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## Boot · 0.1.0 (boot_all, boot_backend, boot_frontend, their .bat twins)
+
+`./formstarter` with no command starts the engine with uvicorn's reload on 127.0.0.1 and the window's Vite server together, and stops both when either is stopped. It checks both ports first and stops with a sentence when one is taken, because Vite's `strictPort` and uvicorn would otherwise fail one at a time with less to go on. The engine's port is `FORMSTARTER_PORT`; the window's Vite config reads the engine's port from `FORMSTARTER_BACKEND_PORT`, so `boot_frontend` sets that from `FORMSTARTER_PORT` when it is not set, and moving the engine moves the window's proxy with it. On Windows the twin opens the two servers in two console windows, as FormCAD's does, because `cmd` has no job control to stop them together.
+
 ## Install · 0.1.0 (install_all, install_backend, install_frontend, their .bat twins, ../formstarter_oc_install and its twin)
 
 `install` is what formcompiler runs first on a fresh checkout, so it asks nothing and fails with a non-zero exit at the first error. It installs the engine, then the window. The engine install reads `backend/requirements.lock` with `--require-hashes` when the app has one, as FormCAD does since 0.20.1, and `backend/requirements.txt` otherwise: the template starts with the pinned list alone, because a lock made on one computer has to be checked on all three platforms before it is trusted, and an app adds it when it has done that. pip is pinned to 26.3 in both twins so two installs on two days run the same installer. Any argument but `--lite` is refused rather than ignored, so a mistyped flag in a registry entry shows up in the first build. `formstarter_oc_install` is the one line a person runs after cloning; it is `install` with nothing else.
