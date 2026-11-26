@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.core import config, guard, runtime
 from app.routers.live import hub
+from app.services import terminal
 
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("text/javascript", ".mjs")
@@ -22,6 +23,7 @@ ROUTERS = [
     ("app.routers.live", "/api"),
     ("app.routers.commands", "/api/commands"),
     ("app.routers.doc", "/api"),
+    ("app.routers.terminal", "/api"),
 ]
 
 
@@ -32,7 +34,9 @@ async def lifespan(_: FastAPI):
     guard.write_token(data)
     loop = asyncio.get_running_loop()
     hub.bind(loop)
+    terminal.bind(loop)
     yield
+    terminal.close_all()
     runtime.stop_logging()
     runtime.release(data)
 
