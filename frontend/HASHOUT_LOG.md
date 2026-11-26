@@ -25,6 +25,12 @@ frontend/
 
 ---
 
+## One strings module · 0.2.0 (src/strings.ts)
+
+Every sentence and label the 0.2.0 panes and the modules under them show lives in `src/strings.ts`, as one object `S` with a section per pane and a `common` section, so the words of the window can be read and reworded in one place and a later translation has one file to replace. Sentences that take a value are small functions in the same object. Modules import `S` and never write interface text inline. The 0.1.0 shell's few labels (the status bar, the theme switch) stay where they are until those files change for another reason.
+
+---
+
 ## A pane can be opened with arguments · 0.2.0 (src/shell/bus.ts, src/shell/shell.ts, src/shell/types.ts, src/shell/index.ts)
 
 Check opens a file at a line in the Project pane, and New opens the project it made; both need to hand the next pane something. form.ext does this with `ctx.openPane(id, args)` and a `pane.open` event every pane hears. Here `ctx.openPane(id, args)` shows the pane and then calls the handlers that pane registered with `ctx.onOpen(id, cb)`; only the named pane hears it, and nothing is called when there are no arguments, so the sidebar's plain `openPane(id)` is unchanged. A handler that throws is logged and does not stop the others. `onOpen` returns its unsubscribe for the pane's cleanup. Arguments are not put in the hash: a reload opens the pane, not the file at the line, which is the state the engine does not keep either.
