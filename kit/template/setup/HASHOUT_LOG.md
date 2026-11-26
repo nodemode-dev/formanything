@@ -4,7 +4,7 @@ Why the install, boot, build and check scripts are the way they are, newest firs
 
 ## What the execute tool reaches · 0.1.0 (agents.py)
 
-The engine gives every command a tool of its own, named `formstarter_` and the command's name with dots and hyphens as underscores, and also offers `formstarter_execute`, which runs any command by name. The manifest's `dispatch.reaches` is the count of commands the execute tool opens up beyond the tools, so `agents.py` compares each command with the tool name made that way; counting command names against tool names directly called every command unreached.
+The engine gives every command a tool of its own (`cmd_` and the command's name with dots as underscores) and also offers `formstarter_execute`, which runs any command by name. The manifest's `dispatch.reaches` is the count of commands the execute tool opens up beyond the tools, so `agents.py` asks the engine's own `app.automation.forms.tool_name` for each command's tool name rather than guessing the rule; counting command names against tool names directly called every command unreached.
 
 ## The check workflow · 0.1.0 (../.github/workflows/ci.yml)
 

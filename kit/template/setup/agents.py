@@ -132,7 +132,11 @@ def http_route():
 
 
 def own_tool(command):
-    return SERVER + "_" + re.sub(r"[.-]", "_", command)
+    if BACKEND not in sys.path:
+        sys.path.insert(0, BACKEND)
+    from app.automation.forms import tool_name
+
+    return tool_name(command)
 
 
 def dispatch_of(tools, commands):
