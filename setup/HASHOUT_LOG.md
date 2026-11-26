@@ -1,0 +1,13 @@
+# HASHOUT_LOG · setup (the launchers, setup/, build_app and the check workflow)
+
+Living record of decisions for the install, boot, build and check scripts, newest entry first. The scripts carry no comments; what they would have said is here. Read before editing.
+
+Current build version: v0.1.0
+
+---
+
+## Shared helpers · 0.1.0 (setup/lib.sh)
+
+Every bash script under `setup/` sources `lib.sh`, which sets `FORMANYTHING_ROOT` to the repository root and gives the `fa_` helpers: `fa_say` and `fa_die` print with the `[formanything]` prefix, `fa_os` names macos, linux or windows (Git Bash and MSYS count as windows), `fa_python` finds a Python of 3.12 or newer, `fa_venv` and `fa_venv_python` reach `backend/venv` on both layouts (`bin/` and `Scripts/`), `fa_node_ok` accepts Node 20.19 or 22.12 and newer (what the pinned Vite 8.3.5 needs and what `frontend/package.json` says), `fa_listening` probes a loopback port with bash's `/dev/tcp`, `fa_version` reads `frontend/src/version.ts` as FormCAD's launcher does, and the Rust pair `fa_rust_env` and `fa_rust_fresh` is FormCAD's: it clears the compiler wrappers a shell may carry, honours a `rust-toolchain.toml` if one is ever added, and cleans the Rust folder when the compiler changed. The shape follows FormCAD 0.31.0's `setup/lib.sh` (the family's newer form, with the launcher as a dispatcher over `setup/`); names and messages follow form.ext's. Ports are written once here: window 5650, preview 5651, engine 8650 (`FORMANYTHING_PORT` moves the engine).
+
+The `.bat` twins cannot source a bash file, so each carries its own few lines. They are written with LF line ends; the family stores `.bat` files as CRLF through `.gitattributes` (`*.bat text eol=crlf`), which this repository does not have yet.
