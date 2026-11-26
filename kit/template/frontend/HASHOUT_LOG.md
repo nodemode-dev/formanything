@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Outside agents are asked in the window, FormVis's way at the starter's size · 0.1.0 (src/io/outside-agents.ts)
+
+The engine lane made outside agents wait for the person (dock contract clause 15) with FormVis's routes, so this is FormVis's `outsideAgents` without its window preferences and legacy keys. A question arrives on the live channel as `consent` with `{id, tool, client, wait}` and becomes the dock's request: "It asked to use cmd note add", the agent's name, deny, once or always (always for this agent, or for every agent when it gave no name), Escape as deny, and the engine's remaining wait as the expiry. `consent_done` (answered elsewhere, timed out, refused because the engine stopped) withdraws it. When the dock subscribes, and whenever the live channel reopens, the module asks `GET /api/mcp/bridge/questions` what is still waiting, shows what is new and withdraws what is gone, which covers a reload of the window. An answer posts `{id, result: {allowed, once}}`; always is `once: false`, which the engine stores as a standing yes for the agent by name. The standing choice (ask, allowed, blocked) is the engine's: read from `GET /api/agents` with its broken seal flag, set with `POST /api/agents/choice`, so FormVis's local fallback for a blocked state is not needed.
+
 ## The Chat client uses FormVis's paths, where the engine lane put them · 0.1.0 (src/io/chat-api.ts)
 
 FormCAD has no Chat, so the engine lane ported FormVis's Claude Code service, at FormVis's paths under `/api/agent/claude`: `GET status`, `POST start {mode, fresh}`, `POST send {text}`, `POST stop`, `POST permission {id, allow}`, and the WebSocket `stream` with the key in its query. This client is those six calls and nothing else; the dock module draws the conversation from the events the stream sends (dock contract clause 12). The modes are FormVis's three, ask, auto-edits and plan.
