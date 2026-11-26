@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## Engine freeze · 0.1.0 (setup/freeze_backend, setup/freeze_backend.bat)
+
+form.ext's freeze, the closest relative's: PyInstaller 6.22.3, one file, named `formanything-engine`, copied to `src-tauri/binaries/formanything-engine-<target triple>[.exe]`, the name Tauri's `externalBin` looks for, then run once with `--selfcheck` against an empty temporary `FORMANYTHING_HOME` so a broken freeze stops the build here and not on a person's machine. The target triple comes from `rustc -vV` or `FORMANYTHING_TARGET` (formcompiler's cross builds set it). The window build goes in as `frontend_dist` and `kit/` as `kit` when it exists, the two names `backend/app/services/paths.py` looks for under `sys._MEIPASS`. `app`, `uvicorn` and `websockets` are collected whole because routers are found at run time by `pkgutil`, which PyInstaller cannot follow. On Windows the engine is frozen without a console window (`FORMANYTHING_ENGINE_WINDOWED=0` keeps it for debugging).
+
+FormCAD freezes a folder into `src-tauri/engine` instead, which suits its large native packages; FormAnything's engine is two pure packages, so the one-file sidecar is simpler and is what the shell lane set up (`src-tauri/binaries/`). The Windows twin runs this script through Git for Windows' bash, as form.ext's `build_app.bat` does, so the freeze has one definition.
+
 ## Clean · 0.1.0 (setup/clean, setup/clean.bat)
 
 Removes what a build makes and nothing a person wrote: `frontend/dist`, `backend/build`, `backend/dist-engine`, `src-tauri/target`, `src-tauri/gen`, `src-tauri/engine`, the frozen engine files in `src-tauri/binaries/` (the folder's `.gitkeep` stays), `build_app.log` and the Python caches under `backend/` and `kit/`. `--all` also removes `frontend/node_modules` and `backend/venv`, so the next `./formanything` installs again. Every path is one the root `.gitignore` already ignores. Both the sidecar folder (form.ext's one-file layout) and `src-tauri/engine` (FormCAD's folder layout) are cleaned, so the script stays right whichever the shell uses.

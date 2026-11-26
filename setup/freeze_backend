@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$0")/lib.sh"
+PYINSTALLER_VERSION="6.22.3"
+os="$(fa_os)"
+ext="$(fa_exe)"
+sep=":"
+[ "$os" = windows ] && sep=";"
+py="$(fa_venv_python)" || fa_die "engine venv missing, run ./formanything install"
+"$py" -m pip install -q -r "$FORMANYTHING_ROOT/backend/requirements.txt"
+"$py" -c "import PyInstaller" 2>/dev/null || "$py" -m pip install -q "pyinstaller==$PYINSTALLER_VERSION"
+triple="$(fa_target_triple)" || fa_die "rustc not found; install Rust (./formanything install-desktop) or set FORMANYTHING_TARGET"
+[ -f "$FORMANYTHING_ROOT/frontend/dist/index.html" ] || "$FORMANYTHING_ROOT/setup/build_frontend"
+src="$(fa_native_path "$FORMANYTHING_ROOT")"
+data=(--add-data "$src/frontend/dist${sep}frontend_dist")
+[ ! -d "$FORMANYTHING_ROOT/kit" ] || data+=(--add-data "$src/kit${sep}kit")
+extra=()
+if [ "$os" = windows ] && [ "${FORMANYTHING_ENGINE_WINDOWED:-1}" != 0 ]; then extra+=(--noconsole); fi
+cd "$FORMANYTHING_ROOT/backend"
+rm -rf build/pyinstaller dist-engine
+"$py" -m PyInstaller --noconfirm --clean --onefile --name formanything-engine \
+  --distpath dist-engine --workpath build/pyinstaller --specpath build/pyinstaller \
+  "${data[@]}" \
+  --paths "$src/backend" \
+  --collect-submodules app --collect-submodules uvicorn --collect-submodules websockets \
+  --exclude-module tkinter \
+  ${extra[@]+"${extra[@]}"} \
+  "$src/backend/formanything_engine.py"
+mkdir -p "$FORMANYTHING_ROOT/src-tauri/binaries"
+out="$FORMANYTHING_ROOT/src-tauri/binaries/formanything-engine-${triple}${ext}"
+cp "dist-engine/formanything-engine${ext}" "$out"
+FORMANYTHING_HOME="$(mktemp -d)" "$out" --selfcheck || fa_die "the frozen engine failed its self-check"
+fa_say "sidecar ready: $out"
