@@ -1,5 +1,7 @@
 export type { PaneDef, ShellContext } from './types';
 export type { PaneArgs } from './bus';
+export type { Project, NewProject, ProjectsState, ProjectsApi } from './projects';
+export { S } from '../strings';
 export type { EngineStatus, EngineState } from '../engine';
 export { esc, qs, setText, setAttr, setHtml } from './dom';
 export { patchList, listState } from './keyed';

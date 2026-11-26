@@ -8,6 +8,7 @@ import { VERSION } from '../version';
 import type { ShellContext } from './types';
 import { emitOpen, onOpen } from './bus';
 import type { PaneArgs } from './bus';
+import { projects } from './projects';
 
 const REVEAL_WAIT_MS = 600;
 
@@ -23,6 +24,7 @@ const ctx: ShellContext = {
   engine: { get: engine.get, post: engine.post, del: engine.del, address: engineAddress, watch: watchEngine },
   openPane,
   onOpen,
+  projects,
   version: VERSION,
 };
 
@@ -53,6 +55,7 @@ export function boot(): void {
 
   void loadWindowKey();
   startEngineWatch();
+  projects.start();
   const settled = Promise.all([document.fonts.ready, checkEngine()]);
   const cap = new Promise((done) => window.setTimeout(done, REVEAL_WAIT_MS));
   void Promise.race([settled, cap]).then(() => requestAnimationFrame(reveal));

@@ -25,6 +25,14 @@ frontend/
 
 ---
 
+## The projects module: the engine's list and the window's choice · 0.2.0 (src/shell/projects.ts, src/shell/types.ts, src/shell/shell.ts, src/shell/index.ts)
+
+The engine owns the projects: `GET /api/projects` lists them (`id`, `name`, `path`, `version`, `licence`, `kind`, `opened_at`, `exists`), `POST /api/projects/new` and `POST /api/projects/open` (`{path}`) answer `{project}`, and `DELETE /api/projects/{id}` forgets one and deletes no file. `ctx.projects` is the window's one door to those routes and holds the last list the engine gave, the way the engine watcher holds the last health, so Home, New, Project and Check read the same answer instead of each asking. Subscribers hear only a change (the state is compared as a whole before it is sent), so a refresh that returns the same list causes no work in any pane.
+
+The one thing the window keeps is which project it is showing, `currentId`, in `localStorage['formanything.project']`; that is a view choice, like the open pane, not engine state. Opening a recent project goes through `POST /api/projects/open` with its path, so the engine records the open (`opened_at`) and the CLI and MCP server see the same recent list. Making a project waits up to 60 s. The list is fetched when the engine first answers and again each time it comes back; while the engine is down at start the list's state is `error` with a plain sentence, and a list already shown is kept through a failed refresh rather than blanked.
+
+---
+
 ## One strings module · 0.2.0 (src/strings.ts)
 
 Every sentence and label the 0.2.0 panes and the modules under them show lives in `src/strings.ts`, as one object `S` with a section per pane and a `common` section, so the words of the window can be read and reworded in one place and a later translation has one file to replace. Sentences that take a value are small functions in the same object. Modules import `S` and never write interface text inline. The 0.1.0 shell's few labels (the status bar, the theme switch) stay where they are until those files change for another reason.
