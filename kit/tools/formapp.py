@@ -1671,8 +1671,14 @@ def cmd_new(args: argparse.Namespace) -> int:
         root = open_destination(Path(args.dest), template)
         files = write_new(template, root, plan, renamer)
     except (NewError, OSError) as e:
-        print(f"formapp new: {e}", file=sys.stderr)
+        if args.json:
+            print(json.dumps({"error": str(e)}, ensure_ascii=False))
+        else:
+            print(f"formapp new: {e}", file=sys.stderr)
         return 1
+    if args.json:
+        print(json.dumps({"path": str(root), "id": values["id"], "name": values["name"], "files": files}, indent=2, ensure_ascii=False))
+        return 0
     print(f"made {root}: {values['name']} ({values['id']}) from the {data['template']['name']} template")
     print(f"  identifier {values['identifier']} · window {values['window_port']} · preview {values['preview_port']} · engine {values['engine_port']} · kind {values['kind']} · licence {values['licence']}")
     print(f"  {len(files)} files; nothing was installed, built or regenerated")
@@ -1702,6 +1708,7 @@ def main(argv: list[str] | None = None) -> int:
     n.add_argument("--window-port", type=int, help="the window's port; the preview takes the next one (default the template's)")
     n.add_argument("--engine-port", type=int, help="the engine's port (default the template's)")
     n.add_argument("--family-ids", help="a file of ids the family's apps already use: one per line, or JSON (a list of ids, or of objects with id or app, or an object with apps)")
+    n.add_argument("--json", action="store_true", help="print {path, id, name, files} as JSON, or {error} when nothing was made")
     n.add_argument("--template", help=argparse.SUPPRESS)
     n.set_defaults(fn=cmd_new)
     args = ap.parse_args(argv)
