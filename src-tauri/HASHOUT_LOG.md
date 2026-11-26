@@ -6,6 +6,14 @@ Current build version: v0.1.0
 
 ---
 
+## The lock, and what was not built here · 0.1.0 (Cargo.lock) {#verify}
+
+`Cargo.lock` was written by the first `cargo check` in the build sandbox, which resolved the crate graph (495 packages, Tauri 2.12.7) and is committed as generated so every machine builds the same versions. It was not copied from form.ext's lock, so its versions are the newest matching ones on 26 November 2026, not form.ext's.
+
+The build sandbox has no WebKitGTK or GTK development files, so `cargo check` stops in the system crates before it reaches this crate: `error: failed to run custom build command for gdk-sys v0.18.2` (`gdk-3.0` not found by pkg-config). The shell's sources were parsed with rustfmt; they were not compiled, and the icons the bundle needs are missing (`#config`). The first compile check is the owner's first desktop build, as it was for form.ext.
+
+---
+
 ## Starting and stopping the engine, and the main window · 0.1.0 (src/lib.rs, src/main.rs) {#engine}
 
 `main.rs` only calls `formanything_lib::run()` and, in release builds, marks the program a Windows GUI program so no console opens. `lib.rs` is form.ext's `main.rs` with FormAnything's names.
