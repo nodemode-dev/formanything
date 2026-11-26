@@ -6,6 +6,16 @@ Current build version: v0.1.0
 
 ---
 
+## Splash, then the main window with no blank frame · 0.1.0 (src/reveal.rs) {#splash}
+
+The family's splash, as form.ext and formvis have it. `mark_launch` (the first line of `run`) starts the clock. `round_splash` makes the macOS splash non-opaque with a clear background and masks its content layer to 16 px corners, then shows it (elsewhere it is simply shown). The main window is built behind it: on macOS hidden and then put on screen at alpha 0 with clicks passing through, because a hidden web view stops its animation frames and the page could never report its first paint; elsewhere built visible behind the splash. Both carry the page's ground (`BACKGROUND`, `#0a0a0a`), so no white frame shows.
+
+The window calls the `app_ready` command once its first pane has painted (the frontend lane's shell). The shell then waits out `SPLASH_MIN` (2.6 s from launch, the length of the splash bar's ease), runs `window.formanythingSplashDone()` in the splash so its bar completes, waits `BAR_FINISH` (220 ms), shows and focuses the main window and closes the splash. `REVEALED` makes this happen once. If the page never reports, `FALLBACK` shows the main window after 20 s anyway. `close_splash` is for the failure path.
+
+What the frontend lane supplies: `frontend/public/splash.html`, a 360 by 200 page on `#0a0a0a` with a 16 px radius, the app's mark, the words "Starting FormAnything" and the family gradient bar easing to 92% over 2.6 s, that defines `window.formanythingSplashDone` to finish the bar; and a call to `invoke("app_ready")` after the first frame. form.ext's `frontend/public/splash.html` is the model.
+
+---
+
 ## The engine ends with the shell on Windows · 0.1.0 (src/win_job.rs)
 
 Windows has no parent-death signal and `TerminateProcess` on the engine leaves the frozen engine's own child behind. The shell therefore puts the engine in a job object made with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` (`hold`, right after spawning): when the shell exits by any route, a crash included, the system closes the job and ends every process in it. `end` terminates the job at once on a normal exit. A job that cannot be made leaves `hold` returning false and the engine still ends through its own shell watch (`startup.watch`, the engine log's `#startup`). form.ext's module, unchanged but for the crate; compiled on Windows only.
