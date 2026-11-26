@@ -25,6 +25,14 @@ frontend/
 
 ---
 
+## Project: the file tree · 0.2.0 (src/panes/project/tree.ts)
+
+`GET /api/projects/{id}/tree` answers a flat list, `{entries: [{path, type, size}]}`. `FileTree` makes a node per path (adding any parent folder the list leaves out, so a list of files alone still nests), sorts each folder's children folders first and then by name, and shows only the rows whose folders are all open. Those visible rows go through `patchList`, keyed by path, into the one `role="tree"` element: opening a folder inserts its children's rows after it, closing one removes them, and every other row stays the same element, untouched unless its own data changed. The list is never rebuilt, and a refresh with the same files writes nothing.
+
+A row is `role="treeitem"` with `aria-level`, `aria-expanded` on folders and `aria-selected`; its depth is one custom property that the sheet turns into the indent, its chevron and icon are drawn only when they change, and a file shows its size. Keys follow the tree pattern with a roving tab stop (one row is in the tab order, the focused one or else the first): Up and Down, Home and End move; Right opens a folder or steps into it; Left closes it or steps out to its parent; Enter and Space open a folder or a file. A click does the same without moving focus by script. `reveal(path)` opens every folder above a path, selects it, and scrolls its row into view, for Check's "open the file at the line". Open folders are kept across a refresh while they still exist.
+
+---
+
 ## New: the form behind projects new · 0.2.0 (src/panes/new/index.ts, src/panes/new/new.css)
 
 Order 10. One card holds every field `POST /api/projects/new` takes, in a two-column grid written once at mount: Name and Id, Folder across the row (with Choose in the desktop shell, from `chooseFolder`), Identifier and Kind, Summary across, Licence across, Window port and Engine port, then Create app and a one-line status. Each field is a label, the input, a hint and the reserved error line, so a refusal never moves the field below it. The licence is a read-only input that reads Apache-2.0, with the sentence that other licences come later and are weighed at review; the body always sends `licence: "Apache-2.0"`. Empty optional fields (identifier, kind, summary, ports) are left out of the body so the engine's defaults apply; a port typed is sent as a number.
