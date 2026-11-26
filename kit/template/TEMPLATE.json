@@ -29,7 +29,7 @@
   "names": ["formstarter", "FormStarter"],
   "locks": ["frontend/package-lock.json", "src-tauri/Cargo.lock"],
   "verbatim": {
-    "folders": ["frontend/src/dock"],
+    "folders": ["frontend/src/dock", "frontend/public/fonts"],
     "files": ["LICENSE"],
     "suffixes": [".png", ".ico", ".icns", ".jpg", ".jpeg", ".gif", ".webp", ".woff", ".woff2", ".ttf", ".otf", ".eot", ".pdf", ".wasm"]
   },
