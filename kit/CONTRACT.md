@@ -19,3 +19,27 @@ A Form app is a desktop program for one kind of work, built and released by the 
 - **1.2** SHOULD, tool. A new app's registry name is lower case, matches `^[a-z][a-z0-9-]{1,31}$`, and is also its catalogue id, so one word names the app everywhere. Older apps that differ keep their names.
 - **1.3** MUST, review. The app does one kind of work well, says plainly what it sends over the network if it sends anything, keeps no tracking, and looks and behaves like a member of the family.
 - **1.4** MUST, review. The app is built from its own source by formcompiler with the `contract` build mode (clause 2.4), on macOS, Linux and Windows, from a public repository that the family forks into `nodemode-dev` on approval (section 11).
+
+## 2. Launcher and scripts
+
+The launcher is a short bash dispatcher at the root, `./<app>`, that changes to its own folder and hands each command to a script in `setup/`. Its `.bat` twin does the same under Windows' `cmd`. formcompiler's `contract` build mode calls exactly three things, on every platform, from the root of a fresh checkout:
+
+```
+./<app> install <install_args>        (install_args is usually --lite, or empty)
+./<app> install-desktop
+./<app> desktop build --config <file>
+```
+
+or `call <app>.bat ...` with the same words when the registry entry sets `windows_shell` to `cmd`.
+
+- **2.1** MUST, tool. `<app>` is at the root, is executable, and starts with `#!/usr/bin/env bash`.
+- **2.2** MUST, tool. The launcher handles these commands: no command (boot the engine and the window together), `install`, `install-desktop`, `desktop dev`, `desktop build`, `doctor` (check the toolchain, installs and ports), `mcp` (the MCP server on stdio), `agents` (with `sync`, `sync --check` and `install`, clause 6.5) and `help`.
+- **2.3** SHOULD, tool. It also handles `backend`, `frontend`, `build` (the window's production build), `serve`, `freeze` (the engine frozen for the desktop bundle), `clean` and `version`, the commands every released app but one or two has.
+- **2.4** MUST, tool. `install` and `desktop build` pass every further argument on (`"$@"`), so `--lite` and `--config <file>` reach the scripts; the script behind `desktop build` passes them on to the desktop build.
+- **2.5** MUST, tool. Every script the launcher hands a command to under `setup/` exists.
+- **2.6** MUST, tool. `<app>.bat` is at the root and handles `install`, `install-desktop` and `desktop`.
+- **2.7** SHOULD, tool. `<app>.bat` handles every command of clause 2.2.
+- **2.8** MUST, tool. `<app>_oc_install` and `<app>_oc_install.bat` are at the root: the one-step install a person runs after cloning.
+- **2.9** SHOULD, tool. `build_app` and `build_app.bat` are at the root and build the installable desktop app start to finish.
+- **2.10** SHOULD, tool. Every bash script in `setup/` starts with `#!/usr/bin/env bash` and has a `.bat` twin, except `lib.sh` and scripts that exist for one platform only.
+- **2.11** MUST, review. The three commands formcompiler calls run with no question asked, no window opened and nothing typed, and they fail with a non-zero exit when they fail.
