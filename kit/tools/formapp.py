@@ -1497,6 +1497,68 @@ class Renamer:
         return "/".join(self._apply(self.path, part) for part in rel.split("/"))
 
 
+NEW_ID_RE = re.compile(r"^[a-z][a-z0-9]{1,31}\Z")
+DISPLAY_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{1,39}\Z")
+KIND_RE = re.compile(r"^[a-z][a-z-]{1,23}\Z")
+SUMMARY_BANNED = set('"\\<>&`$') | {EM_DASH, EN_DASH}
+NEW_LICENCES = ["Apache-2.0"]
+
+
+def port_value(label: str, value: int) -> int:
+    if not 1024 <= value <= 65535:
+        raise NewError(f"the {label} port {value} is outside 1024 to 65535")
+    return value
+
+
+def new_values(args: argparse.Namespace, data: dict, taken: set[str]) -> dict[str, str]:
+    base = data["template"]
+    app_id = args.id
+    if not NEW_NAME_RE.match(app_id):
+        raise NewError(f"the id {app_id!r} does not match the catalogue pattern ^[a-z][a-z0-9-]{{1,31}}$")
+    if not NEW_ID_RE.match(app_id):
+        raise NewError(f"the id {app_id!r} holds a hyphen: the template writes the id inside Python, Rust and tool names, so new takes lower-case letters and digits only")
+    if app_id == base["id"]:
+        raise NewError(f"the id {app_id!r} is the template's own")
+    if app_id in taken:
+        raise NewError(f"the id {app_id!r} is taken by a family app")
+    name = args.name
+    if not DISPLAY_NAME_RE.match(name):
+        raise NewError(f"the name {name!r} is not one word of letters and digits starting with a letter, 2 to 40 characters (FormDemo, not \"Form Demo\")")
+    if name.lower() == str(base["name"]).lower():
+        raise NewError(f"the name {name!r} is the template's own")
+    identifier = args.identifier or f"ai.nodemode.{app_id}"
+    if not IDENT_RE.match(identifier):
+        raise NewError(f"the identifier {identifier!r} does not match ^[a-z0-9]+(\\.[a-z0-9-]+)+$")
+    if identifier == base["identifier"]:
+        raise NewError(f"the identifier {identifier!r} is the template's own")
+    kind = args.kind or str(base["kind"])
+    if not KIND_RE.match(kind):
+        raise NewError(f"the kind {kind!r} does not match ^[a-z][a-z-]{{1,23}}$")
+    summary = str(base["summary"]) if args.summary is None else args.summary
+    if not 1 <= len(summary) <= 160 or not summary.isprintable() or SUMMARY_BANNED.intersection(summary) or PICTOGRAPH_RE.search(summary):
+        raise NewError("the summary is one printable line of 1 to 160 characters, without quotes, backslashes, <, >, &, `, $, dashes U+2013 or U+2014, or pictographs")
+    licence = args.licence or str(base["licence"])
+    if licence not in NEW_LICENCES:
+        raise NewError(f"the licence {licence!r} cannot be written yet: the kit carries no licence text but Apache-2.0, so new accepts only {', '.join(NEW_LICENCES)} for now")
+    window = port_value("window", int(base["window_port"]) if args.window_port is None else args.window_port)
+    preview = port_value("preview", window + 1)
+    engine = port_value("engine", int(base["engine_port"]) if args.engine_port is None else args.engine_port)
+    if engine in (window, preview):
+        raise NewError(f"the engine port {engine} is the window port {window} or the preview port {preview}")
+    return {
+        "id": app_id,
+        "name": name,
+        "env": app_id.upper(),
+        "identifier": identifier,
+        "kind": kind,
+        "summary": summary,
+        "licence": licence,
+        "window_port": str(window),
+        "preview_port": str(preview),
+        "engine_port": str(engine),
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="formapp", description="Check a Form app folder against the Form App Contract. Reads files only; runs nothing from the folder.")
     ap.add_argument("--version", action="version", version=f"Form App Contract {CONTRACT_VERSION}")
