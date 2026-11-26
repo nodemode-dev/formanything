@@ -160,6 +160,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (p && p.exists) void loadTree(p);
     else listState(treeBox, 'empty', p ? P.missing : P.treeNone);
     paintCheck(p ? ctx.checks.last(p.id) : null);
+    if (p && p.exists) void ctx.checks.load(p.id);
   }
 
   refreshBtn.addEventListener('click', () => {

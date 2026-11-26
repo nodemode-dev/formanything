@@ -323,8 +323,27 @@ def create(body) -> dict:
     return {"project": project, "files": files, "note": licences.note(spec["licence"])}
 
 
+def _report_file(pid: str) -> Path:
+    return paths.home() / "checks" / f"{pid}.json"
+
+
 def check(pid: str) -> dict:
-    return check_folder(folder(pid))
+    path = folder(pid)
+    report = check_folder(path)
+    target = _report_file(pid)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_name(f"{pid}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps({"format": "formanything-last-check", "format_version": 1, "id": pid, "path": str(path), "checked_at": _now(), "report": report}, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(tmp, target)
+    return report
+
+
+def last_check(pid: str) -> dict:
+    row = find(pid)
+    kept = _read_json(_report_file(pid))
+    if not isinstance(kept, dict) or kept.get("path") != row["path"] or not isinstance(kept.get("report"), dict):
+        return {"id": pid, "checked_at": None, "report": None}
+    return {"id": pid, "checked_at": kept.get("checked_at"), "report": kept["report"]}
 
 
 def check_folder(path: Path) -> dict:

@@ -27,6 +27,12 @@ frontend/
 
 ---
 
+## The Project pane reads the engine's last check · 0.2.0 (src/shell/checks.ts, src/panes/project/index.ts)
+
+When the Project pane shows a project the window has not checked in this session, `checks.load` asks `GET /api/projects/{id}/check` and, when the engine kept a report, publishes it as a finished run with the engine's time, so the clause states and the summary survive a reload and the Check pane sees the same run. A run already known to the window is never replaced by the kept one.
+
+---
+
 ## The tree shows a link as a link · 0.2.0 (src/panes/project/tree.ts, src/strings.ts)
 
 The engine's tree route sends `link` for a symbolic link (file or folder) because it never follows one, but the tree knew only `file` and `dir`, so a link drew as a file of no size and choosing it asked the engine for a file it then refused. A link now draws with the arrow glyph and the words "link, not followed" where a size would be; choosing it selects the row and asks the engine for nothing.

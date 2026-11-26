@@ -84,5 +84,19 @@ function watch(cb: (run: CheckRun) => void): () => void {
   return () => listeners.delete(cb);
 }
 
-export const checks = { run, last, watch };
+async function load(id: string): Promise<CheckRun> {
+  if (runs.has(id)) return last(id);
+  try {
+    const raw = await engine.get<{ checked_at?: string | null; report?: unknown }>(`/api/projects/${encodeURIComponent(id)}/check`);
+    if (runs.has(id) || !raw?.report) return last(id);
+    const at = Date.parse(raw.checked_at ?? '');
+    const kept: CheckRun = { id, state: 'done', report: readReport(raw.report), error: '', at: Number.isNaN(at) ? 0 : at };
+    publish(kept);
+    return kept;
+  } catch {
+    return last(id);
+  }
+}
+
+export const checks = { run, last, watch, load };
 export type ChecksApi = typeof checks;

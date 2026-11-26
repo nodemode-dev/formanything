@@ -22,6 +22,12 @@ backend/
 
 ---
 
+## The engine keeps each project's last check · 0.2.0 (app/services/projects.py, app/routers/check.py)
+
+A check's report lived only in the window's memory, so after a reload every clause read "not checked". `projects.check` now writes the report, with the folder and the time, to `checks/<id>.json` in the data folder (a temporary file, then a rename), and `GET /api/projects/{id}/check` gives `{id, checked_at, report}`, with `report` null when there is none or when it was made for another folder under the same id. It is a read, so it needs no window key; the command line's check writes it too, since it calls the same service. Checked with curl on 8269: null before a check, the report after one, `not_found` for an unknown id.
+
+---
+
 ## A project's identity is read without following links · 0.2.0 (app/services/projects.py)
 
 `identity` read `src-tauri/tauri.conf.json`, `apps/*.json` and `frontend/package.json` through whatever links the folder held, so a folder whose `src-tauri` pointed elsewhere took its name and version from another app. It now reads each through `_read_inside`, which gives nothing when any part of the path below the project is a symbolic link or the file is over 1 MB, the same rule the file route keeps. A folder whose `tauri.conf.json` is only reachable through a link is therefore `not_a_project`. Checked with curl on 8269: a folder whose `src-tauri` was a link to a real app's was refused, and the real app opened.
