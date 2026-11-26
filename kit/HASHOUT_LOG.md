@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## kit.sha256 lists what git tracks, or else what a copy holds · 0.2.0 (tools/kit_hashes.py)
+
+Skipping folders by name was not enough once the template could be installed and built in place: `src-tauri/engine` and `backend/build` hold build output under names too common to skip everywhere, and any untracked scratch file would enter the list. Inside a git checkout the tool now hashes exactly the files `git ls-files` reports under the kit, so the list is what a commit carries and nothing a local install or build made. In a plain vendored copy with no git (how formanything-registry runs `--check`) it walks the folder without following links and leaves out `node_modules`, `venv`, `.venv`, `dist`, `target`, `dist-engine`, `.vite`, `.git` and `__pycache__` wherever they are, `template/src-tauri/engine`, `template/src-tauri/gen` and `template/backend/build` by their place, and `.pyc` files; a vendored copy made from a commit has none of these, so both ways give the same list. Checked by listing both ways in this checkout (the walk found only the untracked skill mirrors beside the tracked files) and on a copy under `/tmp` with no git (the walk was used).
+
 ## Clause 4.18: the preview port follows the window port · 0.2.0 (CONTRACT.md, tools/formapp.py)
 
 `new` takes one window port and gives the preview the next, because FormCAD, FormVis, FormSculpt and this repository all write the preview as `FRONTEND_PORT + 1`, and a pair that always moves together is one number fewer for an author to choose and for the family's port table to clash on. The tool reads both blocks' ports (a number, or a constant plus or minus a number) and compares them. FormDeck pairs 5197 with 5297, so this is a SHOULD, added after 4.17 as version 1 allows. Ran validate on the four released apps, the template and this repository: FormDeck alone is reported.

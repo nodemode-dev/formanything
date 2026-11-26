@@ -2,24 +2,58 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
+import subprocess
 import sys
 from pathlib import Path
 
 KIT = Path(__file__).resolve().parent.parent
 LIST_NAME = "kit.sha256"
 SKIPPED_DIRS = {"__pycache__", "node_modules", "venv", ".venv", "dist", "target", "dist-engine", ".vite", ".git"}
+SKIPPED_PATHS = {"template/src-tauri/engine", "template/src-tauri/gen", "template/backend/build"}
+
+
+def tracked_files(kit: Path) -> list[str] | None:
+    try:
+        top = subprocess.run(["git", "-C", str(kit), "rev-parse", "--show-toplevel"], capture_output=True, text=True, timeout=30)
+        if top.returncode != 0:
+            return None
+        listed = subprocess.run(["git", "-C", str(kit), "ls-files", "-z", "--full-name", "--", "."], capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if listed.returncode != 0:
+        return None
+    root = Path(top.stdout.strip()).resolve()
+    prefix = kit.resolve().relative_to(root).as_posix()
+    found = []
+    for raw in listed.stdout.decode("utf-8", errors="surrogateescape").split("\0"):
+        if not raw:
+            continue
+        rel = raw[len(prefix) + 1:] if prefix not in ("", ".") else raw
+        path = kit / rel
+        if rel == LIST_NAME or path.is_symlink() or not path.is_file():
+            continue
+        found.append(rel)
+    return sorted(found)
+
+
+def walked_files(kit: Path) -> list[str]:
+    found = []
+    for top, dirs, names in os.walk(kit, followlinks=False):
+        base = Path(top)
+        dirs[:] = [d for d in dirs if d not in SKIPPED_DIRS and (base / d).relative_to(kit).as_posix() not in SKIPPED_PATHS]
+        for n in names:
+            path = base / n
+            rel = path.relative_to(kit).as_posix()
+            if rel == LIST_NAME or path.is_symlink() or not path.is_file() or n.endswith(".pyc"):
+                continue
+            found.append(rel)
+    return sorted(found)
 
 
 def kit_files(kit: Path) -> list[str]:
-    found = []
-    for path in sorted(kit.rglob("*")):
-        rel = path.relative_to(kit)
-        if path.is_symlink() or not path.is_file() or SKIPPED_DIRS.intersection(rel.parts) or path.suffix == ".pyc":
-            continue
-        if rel.as_posix() == LIST_NAME:
-            continue
-        found.append(rel.as_posix())
-    return sorted(found)
+    tracked = tracked_files(kit)
+    return tracked if tracked is not None else walked_files(kit)
 
 
 def sha256_of(path: Path) -> str:
