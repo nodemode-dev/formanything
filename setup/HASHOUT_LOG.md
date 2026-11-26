@@ -6,6 +6,10 @@ Current build version: v0.1.0
 
 ---
 
+## Desktop toolchain · 0.1.0 (setup/install_desktop, setup/install_desktop.bat)
+
+formcompiler runs `./formanything install-desktop` after `install --lite` and before `desktop build`. It puts PyInstaller 6.22.3 (the version FormCAD and form.ext freeze with) into `backend/venv`, or `backend/requirements_desktop.txt` if the engine lane ever adds one, then checks for Rust and, on Linux, the WebKitGTK headers Tauri needs, printing the apt line when they are missing. It does not install Rust itself; `build_app` does that for a person, and formcompiler installs its own. The Tauri command line comes from the window's packages (`@tauri-apps/cli` 2.11.4 in `frontend/package.json`).
+
 ## Window build · 0.1.0 (setup/build_frontend, setup/build_frontend.bat)
 
 `./formanything build` runs the window's `npm run build`, which type checks (`tsc --noEmit`) and then builds into `frontend/dist`. The freeze and the desktop build call this script, so the one build path is the same from the launcher, from `build_app` and from formcompiler.

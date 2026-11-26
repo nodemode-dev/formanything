@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+fa_venv_python >/dev/null || "$FORMANYTHING_ROOT/setup/install_backend"
+fa_venv
+cd "$FORMANYTHING_ROOT/backend"
+if [ -f requirements_desktop.txt ]; then python -m pip install -q -r requirements_desktop.txt; else python -m pip install -q pyinstaller==6.22.3; fi
+fa_rust_env
+if ! command -v cargo >/dev/null 2>&1; then
+  fa_say "Rust is not installed. Install it from https://rustup.rs then run ./formanything install-desktop again"
+  exit 1
+fi
+if [ "$(fa_os)" = linux ] && ! pkg-config --exists webkit2gtk-4.1 2>/dev/null; then
+  fa_say "Tauri needs system libraries. On Debian or Ubuntu run:"
+  fa_say "sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf"
+  exit 1
+fi
+[ -x "$FORMANYTHING_ROOT/frontend/node_modules/.bin/tauri" ] || "$FORMANYTHING_ROOT/setup/install_frontend"
+fa_say "desktop toolchain ready: rustc $(rustc --version | awk '{print $2}'), PyInstaller $(python -m PyInstaller --version)"
