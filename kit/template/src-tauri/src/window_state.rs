@@ -1,5 +1,4 @@
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -126,11 +125,6 @@ const CRASH_PAGE: &str = "<!doctype html><html><head><meta charset=\"utf-8\"><ti
 
 #[cfg(target_os = "macos")]
 static STOPS: Mutex<Vec<Instant>> = Mutex::new(Vec::new());
-static LOOP_SHOWN: AtomicBool = AtomicBool::new(false);
-
-pub fn loop_page_shown() -> bool {
-    LOOP_SHOWN.load(Ordering::SeqCst)
-}
 
 pub enum Choice {
     Restart,
@@ -143,11 +137,7 @@ fn crash_loop() -> bool {
     let Ok(mut stops) = STOPS.lock() else { return true };
     stops.retain(|at| now.duration_since(*at) < CRASH_WINDOW);
     stops.push(now);
-    let looping = stops.len() > 1;
-    if looping {
-        LOOP_SHOWN.store(true, Ordering::SeqCst);
-    }
-    looping
+    stops.len() > 1
 }
 
 pub fn shell_choice(url: &tauri::Url) -> Option<Choice> {
