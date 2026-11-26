@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## Writing into the page without re-rendering · 0.1.0 (src/shell/dom.ts, src/shell/storage.ts)
+
+Every write the shell and the panes make into a live element goes through `setText`, `setAttr` or `setHtml`, which compare first and write only when the value differs. A health check that answers the same thing every few seconds therefore touches nothing: no text node is replaced, no attribute mutation fires, no style is recalculated. `esc` escapes anything placed into markup. `storage` wraps `localStorage` because it throws in some private modes and in a webview with storage off; a failed read is the default and a failed write is dropped. Keys are prefixed `formanything.`.
+
+---
+
 ## Icons · 0.1.0 (src/icons.ts)
 
 Every icon is a hand-written 24 by 24 stroke path set, drawn with `currentColor` at stroke 1.75 inside one `<svg>` template, so an icon takes the colour of the text around it and follows the theme with no rule of its own. `home`, `sun` and `moon` are form.ext's paths; `engine` (two stacked units), `check`, `error`, `wait` and `panes` (the fallback for a pane that names an icon the set does not have) are new. The app mark is a rounded square holding a capital A, stroke only, drawn on a 32 grid. There is no icon library and no three-star sparkle glyph, which the family bans. Icons are only ever placed into a box whose size the style sheet fixes, so painting one never moves anything.
