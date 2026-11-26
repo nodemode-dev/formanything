@@ -3,7 +3,8 @@ FORMANYTHING_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export FORMANYTHING_ROOT
 FORMANYTHING_WINDOW_PORT=5660
 FORMANYTHING_PREVIEW_PORT=5661
-FORMANYTHING_ENGINE_PORT="${FORMANYTHING_PORT:-8660}"
+FORMANYTHING_PORT="${FORMANYTHING_PORT:-8660}"
+export FORMANYTHING_PORT
 fa_say() { printf '[formanything] %s\n' "$*"; }
 fa_die() { printf '[formanything] error: %s\n' "$*" >&2; exit 1; }
 fa_os() {
