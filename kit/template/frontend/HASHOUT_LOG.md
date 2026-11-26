@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Thin scrollbars in the theme's line colour · 0.1.0 (src/styles/scrollbars.css)
+
+FormCAD hides every scrollbar; the starter keeps them, thin and in `--line-2`, because its lists (the notes, the panel, the menu) are the kind a person scrolls with a mouse and should see the end of. Both the standard properties and the WebKit pseudo-elements are set, since the desktop shell renders with WebKit on two of its three systems. `transparent` is a colour keyword, not a raw colour, and every visible colour comes from the tokens.
+
 ## The status bar says whether the engine is there, and the last thing worth saying · 0.1.0 (src/ui/status.ts, src/styles/status.css)
 
 Four cells in a fixed grid: the live channel's state as a dot and a sentence (connecting, connected, not reachable), the latest notice, the document's revision and the app's name and version from `version.ts`. Every cell is created at mount and only its text or a data attribute changes, so a stream of revisions repaints one cell. A notice clears itself after six seconds unless it is an error; an error stays until the next notice or until the engine is reached again, so a person who looked away still sees why their note did not appear. The message cell is a polite live region so a screen reader hears refusals too. The dock places its own controls before this bar.
