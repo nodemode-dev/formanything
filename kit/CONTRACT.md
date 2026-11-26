@@ -69,3 +69,23 @@ apps/         <app>.json and products-row.json, the proposed registry files (sec
 - **3.7** MUST, tool. `.github/workflows/ci.yml` exists, runs on a push to `main` and to `compile_v*` branches and on pull requests, and sets `permissions: contents: read`. formcompiler builds a commit only when the workflows its entry names in `checks` passed on that commit (clause 11.4).
 - **3.8** SHOULD, tool. Every third-party action in the workflows is pinned to a full 40-character commit SHA with its version as a trailing comment, and no `${{ }}` expression appears inside a `run:` script.
 - **3.9** MUST, review. Every pull request to the app runs `ci.yml`, and `ci.yml` type-checks and builds the window, byte-compiles and self-checks the engine, and runs the app's own consistency checks.
+
+## 4. The engine and the window
+
+The engine is a Python and FastAPI service bound to this computer. It owns every document, every process and every piece of state, and every command runs in it. The window is vanilla TypeScript built with Vite, inside a Tauri 2 shell: it renders what the engine says and sends the engine commands, and keeps no truth of its own. The command line, the MCP server and the window all reach the same engine, so they always see the same documents. For the desktop app the engine is frozen into a program the shell starts beside the window.
+
+- **4.1** MUST, tool. `backend/app/main.py`, `frontend/index.html` and `frontend/src/main.ts` exist.
+- **4.2** MUST, tool. A frozen entry for the engine, `backend/<name>_engine.py`, exists; it SHOULD be `backend/<id>_engine.py`.
+- **4.3** MUST, tool. The engine binds to `127.0.0.1` by default: its frozen entry names `127.0.0.1` and never `0.0.0.0`.
+- **4.4** MUST, tool. `frontend/vite.config.ts` (or `.js`, `.mjs`) pins the port and sets `host: false` and `strictPort: true`, for the dev server and the preview server.
+- **4.5** MUST, tool. `src-tauri/tauri.conf.json` has `productName`, an `identifier` matching `^[a-z0-9]+(\.[a-z0-9-]+)+$`, a `version` (section 7), and `build.frontendDist` set to `../frontend/dist`.
+- **4.6** SHOULD, tool. The identifier is `ai.nodemode.<id>`, which is what the family's signing and FormPortal expect for an app built in `nodemode-dev`.
+- **4.7** MUST, tool. Every colour, spacing and layer comes from one tokens file, `frontend/src/styles/tokens.css`, which defines the layer scale as `--z-*` custom properties. No other CSS file under `frontend/src` sets a numeric `z-index`, and no TypeScript sets a numeric `zIndex`.
+- **4.8** MUST, tool. The window is dark by default and themeable: `frontend/index.html` puts a `data-theme` attribute on `<html>` and boots the theme in an inline script before the module script, so the first paint is already in the right theme.
+- **4.9** SHOULD, tool. The shell's first window is a hidden splash (`splash.html`) and the main window is shown once it has painted.
+- **4.10** MUST, tool. The window's dependencies are pinned to exact versions in `frontend/package.json`, and none is an icon library (no dependency whose name contains `icon`): icons are inline SVG drawn with `currentColor` from the app's own icon module, which SHOULD be `frontend/src/ui/icons.ts`.
+- **4.11** MUST, tool. Every line of `backend/requirements.txt` pins its package with `==`, and the lock files `frontend/package-lock.json` and `src-tauri/Cargo.lock` are in the tree.
+- **4.12** MUST, review. The engine owns all state and work; the window renders engine state and dispatches. Features are modules that register themselves (routers mounted from one list or found by `main.py`, panes found by the shell), not edits spread through a core.
+- **4.13** MUST, review. Zero DOM flash: every container exists in its final layout before the first paint and script fills it in place; a live container is patched, never rebuilt. Checked by a hard reload under 4x CPU and network throttling.
+- **4.14** MUST, review. Every engine route that changes something needs the window's key, unless it is on a short open list, and outside agents come in only through the MCP route (clause 6.3).
+- **4.15** MUST, review. The window uses no interface framework: vanilla TypeScript, CSS and HTML.
