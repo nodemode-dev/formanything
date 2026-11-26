@@ -161,3 +161,25 @@ The dock is the family's shared module (Terminal, Claude Code, the other agent p
 - **6.14** MUST, tool. When the manifest says `dock.present`, `frontend/src/dock/MANIFEST.json` names the module `dock` and a version, and every file in the folder matches its listed SHA-256, with none missing and none extra: the module was not edited.
 - **6.15** SHOULD, tool. The module is at version 2.2.1 or later, and the app reaches it through `frontend/src/dock-adapter.ts`.
 - **6.16** MUST, review. The engine meets the dock module's sixteen engine clauses, or says in its port notes which it leaves out and the adapter leaves the matching member out.
+
+## 7. Versions
+
+A version is `x.yy.z`: x from 0 to 9, yy from 0 to 99, z from 0 to 9, with no zero padding. A fix after z reaches 9 is the next yy with z 0 (0.15.9 is followed by 0.16.0, never 0.15.10); after yy 99 comes the next x. A prerelease part (`-beta.N`, `-rc.N`) may follow. formcompiler refuses any other version.
+
+The version sites, all written by hand in the same change:
+
+| File | Where the version is |
+| --- | --- |
+| `src-tauri/tauri.conf.json` | `version`; the site formcompiler reads |
+| `src-tauri/Cargo.toml` | `version` of `[package]` |
+| `src-tauri/Cargo.lock` | the `version` of the shell's own package |
+| `frontend/package.json` | `version` |
+| `frontend/package-lock.json` | `version`, and `packages[""].version` |
+| `frontend/src/version.ts` | `export const VERSION = '<version>';` |
+| `backend/app/__init__.py` | `__version__ = "<version>"` |
+| `CHANGELOG.md` | the first `## <version>` heading |
+
+- **7.1** MUST, tool. The version in `src-tauri/tauri.conf.json` keeps the rule above.
+- **7.2** MUST, tool. Every version site in the table but `CHANGELOG.md` holds the same version.
+- **7.3** SHOULD, tool. `CHANGELOG.md` has a `## <version>` section for the current version, which formcompiler uses as the release notes.
+- **7.4** MUST, review. A release is a version bump at every site, by hand, in one commit, and a new version is strictly above the last one released.
