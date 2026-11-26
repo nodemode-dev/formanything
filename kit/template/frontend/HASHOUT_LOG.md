@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The first page and the scroll bars are written for the starter · 0.2.0 (index.html, src/styles/scrollbars.css)
+
+A provenance review found the page's first style block, its theme script and the scroll bar rules matching FormAnything's GPL-3.0-only window, which this Apache-2.0 template may not take from. Both are written again: the ground colour sits on `:root` for each theme, the script only switches to light when that was the kept choice (the page starts dark), and the scroll bars are thin, on the line colour, with no border literal.
+
 ## A parameter's length limit reaches its field · 0.1.0 (src/io/catalogue.ts, src/ui/param-form.ts)
 
 The engine's catalogue gives each parameter as `{name, type, summary, required}` and, for text with a limit, `maxLength`. The reader keeps it and the parameter form sets it on the field, so a person cannot type past what the engine will accept and then read a refusal; a field reused for a parameter without a limit has the attribute removed. The engine still checks, since the command line and agents do not go through this form.
