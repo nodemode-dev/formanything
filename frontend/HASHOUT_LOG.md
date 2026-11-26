@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## The note's glyph has its own box · 0.1.0 (src/styles/components.css)
+
+A `.note` is now `.note-glyph` (a fixed 16 px box) and `.note-text`. Changing the note's icon replaces only the SVG inside the glyph box and changing its sentence only the text node, so neither touches the other and the paragraph itself is never rebuilt.
+
+---
+
 ## setHtml compares with what it wrote · 0.1.0 (src/shell/dom.ts)
 
 `setHtml` compared the new markup with `innerHTML`, but the browser serialises SVG differently from the source string (`<path/>` reads back as `<path></path>`), so every icon write looked like a change and replaced the element. It now remembers, per element, the last string it wrote and skips an equal one. Markup is only ever written into an element through this helper, so the remembered string is the element's content.

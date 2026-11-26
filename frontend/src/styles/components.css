@@ -61,7 +61,9 @@
   min-height: calc(2 * var(--fs-13) * var(--line));
   color: var(--ink-soft);
 }
-.note > svg { width: var(--icon-s); height: var(--icon-s); margin-top: 2px; color: var(--ink-faint); }
-.note[data-tone="down"] > svg { color: var(--error); }
-.note[data-tone="up"] > svg { color: var(--success); }
-.note[data-tone="wait"] > svg { color: var(--warning); }
+.note-glyph { display: inline-grid; flex: none; width: var(--icon-s); height: var(--icon-s); margin-top: 2px; color: var(--ink-faint); }
+.note-glyph svg { width: var(--icon-s); height: var(--icon-s); }
+.note-text { min-width: 0; }
+.note[data-tone="down"] .note-glyph { color: var(--error); }
+.note[data-tone="up"] .note-glyph { color: var(--success); }
+.note[data-tone="wait"] .note-glyph { color: var(--warning); }
