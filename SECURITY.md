@@ -29,7 +29,7 @@ FormAnything runs on your own machine. At 0.1.0 it is the scaffold of the studio
 its health, and the contract kit. The things that matter most are the ways something outside the machine, or a page
 that is not FormAnything's window, could get further than it should:
 
-- **The engine** binds to loopback (127.0.0.1, port 8650 from source, or `FORMANYTHING_PORT`). Anything that makes
+- **The engine** binds to loopback (127.0.0.1, port 8660 from source, or `FORMANYTHING_PORT`). Anything that makes
   it reachable from another machine, or lets a web page you visit call it: getting past the Host check, the Origin
   check or CORS, which allow only `localhost`, `127.0.0.1` and `::1` as hosts and only the window's own origins.
 - **The window key**: every write to the engine needs the key the engine makes at each start, except on the short

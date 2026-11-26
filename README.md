@@ -30,8 +30,8 @@ It is not a code generator and not a code editor. It gives a working app shell a
 
 0.1.0 is the scaffold. It is not released and has no installers.
 
-- **The window** boots on http://localhost:5650: the shell with its top bar, sidebar, Home pane and status bar, dark by default with a light theme, laid out complete before the first paint.
-- **The engine** runs on 127.0.0.1:8650 and answers `GET /api/health` with its version, data folder and the routers it mounted. The status bar shows the engine's state live.
+- **The window** boots on http://localhost:5660: the shell with its top bar, sidebar, Home pane and status bar, dark by default with a light theme, laid out complete before the first paint.
+- **The engine** runs on 127.0.0.1:8660 and answers `GET /api/health` with its version, data folder and the routers it mounted. The status bar shows the engine's state live.
 - **The launcher** installs, boots, builds the window, freezes the engine and builds the desktop app (`./formanything help`). `./formanything doctor` checks the toolchain, the tree and the ports.
 - **The Form App Contract kit** in `kit/` (Apache-2.0): the contract's schemas and `kit/tools/formapp.py`, which checks an app folder from the command line on its own.
 
@@ -60,16 +60,16 @@ These are planned and are being built now; none of them is in 0.1.0:
 git clone git@github.com:nodemode-dev/formanything.git
 cd formanything
 ./formanything_oc_install   # engine venv and window packages
-./formanything              # window at http://localhost:5650, engine on 127.0.0.1:8650
+./formanything              # window at http://localhost:5660, engine on 127.0.0.1:8660
 ```
 
 On Windows use `formanything_oc_install.bat` and `formanything.bat`. `./formanything desktop dev` opens the desktop window over the source engine, and `./build_app` builds the desktop app start to finish, logging to `build_app.log`.
 
 | Service | URL | Notes |
 |---|---|---|
-| Window | http://localhost:5650 | Vite dev server, localhost only, strict port |
-| Preview | http://localhost:5651 | `vite preview` of the built window |
-| Engine | http://127.0.0.1:8650 | FastAPI, loopback only; `FORMANYTHING_PORT` moves it |
+| Window | http://localhost:5660 | Vite dev server, localhost only, strict port |
+| Preview | http://localhost:5661 | `vite preview` of the built window |
+| Engine | http://127.0.0.1:8660 | FastAPI, loopback only; `FORMANYTHING_PORT` moves it |
 
 `FORMANYTHING_HOME` moves the data folder. The contract checker needs only Python: `python3 -I kit/tools/formapp.py validate path/to/app`.
 
