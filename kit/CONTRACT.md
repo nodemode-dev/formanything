@@ -183,3 +183,24 @@ The version sites, all written by hand in the same change:
 - **7.2** MUST, tool. Every version site in the table but `CHANGELOG.md` holds the same version.
 - **7.3** SHOULD, tool. `CHANGELOG.md` has a `## <version>` section for the current version, which formcompiler uses as the release notes.
 - **7.4** MUST, review. A release is a version bump at every site, by hand, in one commit, and a new version is strictly above the last one released.
+
+## 8. Licences and `NOTICE.md`
+
+The family's licence law, for everything a distributed build carries:
+
+- Permissive licences (MIT, BSD, ISC, Apache-2.0, zlib and the like) may be used anywhere; fonts under OFL-1.1.
+- MPL-licensed files are used unedited.
+- LGPL code is used only as a separate, replaceable library that is not patched.
+- GPL and AGPL code never goes into a distributed build. A tool that is only run at build time, or a program the person installs themselves, is not distributed.
+- Every dependency gets a row in `NOTICE.md` (the work, its licence, where it is used) before it is used, and the row is removed when it goes.
+- Where a capability exists only under a licence that is not allowed, it is written clean room from a functional spec (section 10).
+
+An app is open source under one licence, in `LICENSE` at its root. Apache-2.0 is the family's default for apps; any other open-source licence on the registry's list may be chosen, and the owners weigh it at review. An app under a copyleft licence cannot take code from the family's Apache-2.0 apps into an Apache-2.0 app, nor give code to one.
+
+- **8.1** MUST, tool. `LICENSE` at the root is the text of a licence the checker recognises: Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, GPL-3.0 or AGPL-3.0.
+- **8.2** MUST, tool. The licence is named the same everywhere it is named: `license` in `frontend/package.json`, `bundle.license` in `src-tauri/tauri.conf.json` when set, `catalog.licence` in `apps/<app>.json` and `licence` in `apps/products-row.json`.
+- **8.3** MUST, tool. `NOTICE.md` has at least one table whose header names a licence column.
+- **8.4** SHOULD, tool. Every direct dependency of the window (`dependencies` of `frontend/package.json`) and of the engine (`backend/requirements.txt`) is named in `NOTICE.md`.
+- **8.5** MUST, tool. No package the window ships (a package in `frontend/package-lock.json` that is not marked `dev`) is offered only under GPL or AGPL: its licence expression has at least one choice that the law above allows.
+- **8.6** MUST, review. The rest of the law above holds, for the engine's frozen packages and the shell's crates as well as the window's packages.
+- **8.7** MUST, review. An Apache-2.0 app copies code only from Apache-2.0 (or more permissive) sources, family or not, and credits each in `NOTICE.md`; it copies nothing from a GPL-3.0-only family repository.
