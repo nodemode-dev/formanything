@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## The status bar · 0.1.0 (src/shell/status.ts, src/styles/statusbar.css)
+
+Three items, all present in the index at their final size: the engine (a dot and a label), the engine's address in the code face, and the app's name and version at the right. The engine item has a fixed width of 22 characters, wider than its longest label ("Engine not reachable"), so "Engine starting" becoming "Engine 0.1.0" moves nothing beside it; the address and version items keep minimum widths for the same reason. The dot is amber while the first check runs, green when the engine answers as FormAnything, red otherwise. The item is a button that checks again at once (the watcher also checks on its own), and its tooltip carries the reason when the engine is down. Only the dot's `data-state`, the label's text and the tooltip are ever written, each only when it changes.
+
+---
+
 ## The sidebar · 0.1.0 (src/shell/sidebar.ts, src/styles/sidebar.css)
 
 One button per discovered pane, in pane order, built while the window is still hidden, so the list is complete in the first frame. A pane's `icon` is a name from `icons.ts` or a whole `<svg>` string. Each button has a fixed height (`--nav-h`) and an ellipsis label, so a long title never wraps or pushes the next row. The current pane is marked with `aria-current="page"` (the raised row and the accent icon), changed on the two buttons concerned and nowhere else. The column is a fixed `--sidebar-w`; a rail mode like form.ext's waits until there are enough panes to need it.
