@@ -6,6 +6,14 @@ Current build version: v0.1.0
 
 ---
 
+## The window title and the macOS traffic lights · 0.1.0 (src/traffic_lights.rs)
+
+On macOS the main window's title bar is an overlay with a hidden title, so the page's own top bar runs to the window's edge, and the three traffic lights are centred in the page's 38 px title row, 14 px from the left. Tao's own `traffic_light_position` is not used: it sizes the title bar container to the button height plus y and moves the buttons sideways only, and it reapplies that from its view's `drawRect`, so the buttons kept the system's height. Instead the container is made the whole row and every button's origin is set on both axes, each time AppKit lays the title bar out again (title, page load, resize, focus, theme, scale change, all wired in `lib.rs`) and once more 120 ms later, when AppKit has settled. This is form.ext's module with its comments moved here.
+
+`set_window_title` is the page's way to name the window (the open project, for example): the title is set, then the lights are placed again, since a new title makes AppKit lay the bar out anew. On Windows and Linux `place` does nothing and the system title bar stays. The frontend lane's top bar reserves the 38 px row and the lights' width on macOS.
+
+---
+
 ## Splash, then the main window with no blank frame · 0.1.0 (src/reveal.rs) {#splash}
 
 The family's splash, as form.ext and formvis have it. `mark_launch` (the first line of `run`) starts the clock. `round_splash` makes the macOS splash non-opaque with a clear background and masks its content layer to 16 px corners, then shows it (elsewhere it is simply shown). The main window is built behind it: on macOS hidden and then put on screen at alpha 0 with clicks passing through, because a hidden web view stops its animation frames and the page could never report its first paint; elsewhere built visible behind the splash. Both carry the page's ground (`BACKGROUND`, `#0a0a0a`), so no white frame shows.
