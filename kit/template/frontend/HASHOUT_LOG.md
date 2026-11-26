@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The palette lists the engine's catalogue first, then the window's own commands · 0.1.0 (src/ui/command-palette.ts, src/styles/palette.css)
+
+FormCAD's palette, with its fuzzy scorer copied unchanged in substance (word starts and camel humps score higher, gaps cost, long titles cost a little) and made safe for `noUncheckedIndexedAccess`. It searches each catalogue command by title and by name, and each window command by title and group, puts recently run ones first while the query is empty, and runs the choice through `invoke`, so a command with parameters opens its form. The twelve result rows are built once and filled in place; the list keeps the height of twelve rows whatever the count, so typing never moves the dialog. The palette asks the engine for the catalogue again each time it opens and repaints if the answer changed while it is open, so a command added to a running engine shows without a reload. Opened with `Mod+K`.
+
 ## Every change is a request; the window waits for the revision · 0.1.0 (src/ui/run.ts)
 
 `runCommand(name, params)` posts `{name, params}` to `/api/commands/run`; `undo` and `redo` post to `/api/undo` and `/api/redo`. None of them changes what the window shows. The engine applies the change, bumps the document's revision and says so on the live channel, and the document store fetches and the view patches. One path for every change means a note added from the window, from the command line or by an agent through MCP arrives the same way, and the window can never show a change the engine refused. A refusal goes to the status bar in the engine's words. `invoke(cmd)` is what the palette, the menu and the left panel call: it runs a command with no parameters at once and opens the parameter form otherwise.
