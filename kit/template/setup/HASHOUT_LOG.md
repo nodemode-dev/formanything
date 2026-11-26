@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## The check workflow · 0.1.0 (../.github/workflows/ci.yml)
+
+formcompiler builds a commit only when the workflows its entry names in `checks` passed on it, and this app's entry names `ci.yml`, so the workflow runs on pushes to `main` and `compile_v*` and on every pull request, with `contents: read` and nothing more. Four jobs: the window (install from the lock, type check, build), the engine (install, byte-compile, `--selfcheck`, then boot it and probe `/api/health`), the scripts (`bash -n` and the executable bit on every tracked shell script, no em or en dash in markdown, no pictograph in any text) and the agents kit (`./formstarter agents check`, which fails when the manifest, the generated command reference or a mirror has drifted from the catalogue). Every action is pinned to the 40-character commit formcompiler pins, with its version beside it, and no `${{ }}` expression appears inside a `run:` script, so a branch name cannot become shell. There is no test job: the template carries no tests, and an app adds one when its owner asks for tests.
+
 ## build_app for a person · 0.1.0 (../build_app, ../build_app.bat)
 
 `build_app` is the start-to-finish desktop build a person runs, where `desktop build` is the step formcompiler runs. It is FormCAD's with four things left out: it does not install Rust with a piped installer (it says where to get it, since running a downloaded script is the person's choice to make), it makes no icons (there is no icon art yet), it packs no disk image (formcompiler makes the release installers), and it has no Rust freshness stamp, which FormCAD needs only for its cross builds. It writes every step to `build_app.log`, signs ad hoc on macOS unless `APPLE_SIGNING_IDENTITY` is set, and copies the app into Applications unless `--no-install` is given. `--config FILE` goes to `tauri build` as given, on both twins.
