@@ -19,7 +19,7 @@ use std::os::windows::process::CommandExt;
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-const DEV_URL: &str = "http://localhost:5650";
+const DEV_URL: &str = "http://localhost:5660";
 const DEV_URL_ENV: &str = "FORMANYTHING_DEV_URL";
 const SIDECAR_ENV: &str = "FORMANYTHING_SIDECAR";
 const PORT_ENV: &str = "FORMANYTHING_PORT";

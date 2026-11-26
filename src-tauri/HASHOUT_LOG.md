@@ -29,6 +29,12 @@ Icons are missing (`#config`): the owner supplies them.
 
 ---
 
+## The development window moves to 5660 · 0.1.0 (src/lib.rs, tauri.conf.json, capabilities/default.json)
+
+The Vite window was first placed at the bottom of formsubstrate's block, which owns 5650 to 5659 (formslot's contract, section Ports, and formsubstrate's `vite.config.ts`), so the two apps could not run side by side. The family keeps its blocks by tens: 5620 formMCP, 5630 formskills, 5640 formslot and form.ext, 5650 formsubstrate, 5660 FormAnything. `DEV_URL`, `devUrl` and the capability's remote address are now `http://localhost:5660`; the source engine is on 8660. Release builds are unchanged: they still start the engine on a free port. The older entries below are corrected in place.
+
+---
+
 ## The lock, and what was not built here · 0.1.0 (Cargo.lock) {#verify}
 
 `Cargo.lock` was written by the first `cargo check` in the build sandbox, which resolved the crate graph (495 packages, Tauri 2.12.7) and is committed as generated so every machine builds the same versions. It was not copied from form.ext's lock, so its versions are the newest matching ones on 26 November 2026, not form.ext's.
@@ -41,11 +47,11 @@ The build sandbox has no WebKitGTK or GTK development files, so `cargo check` st
 
 `main.rs` only calls `formanything_lib::run()` and, in release builds, marks the program a Windows GUI program so no console opens. `lib.rs` is form.ext's `main.rs` with FormAnything's names.
 
-Release builds start the frozen engine found by `packaged.rs` with `FORMANYTHING_PORT=0` (the system picks a free port, so a second Form app or an old engine on 8650 never blocks the start), `FORMANYTHING_WINDOW_KEY_STDOUT=1`, `FORMANYTHING_SHELL_PID` (this process, so the engine stops when the shell is gone and its lock knows its shell), `FORMANYTHING_LAUNCHER` and unbuffered output, with no console on Windows and inside the job object there. The shell reads the engine's standard output and error line by line and waits for two lines: `formanything-window-key: <key>` and `formanything-engine: http://127.0.0.1:<port>` (90 s for the address, then 10 s for the key; `engine_start.rs`). It then builds the main window on that address, so the page and its `/api` share one origin and no CORS is involved, and injects the key as `window.__FORMANYTHING_WINDOW_KEY` by an initialisation script that sets it only when the page's origin is the engine's. The engine's later output is drained and dropped. Any failure shows one error dialog with the reason, the engine's last lines and its log's path, then the shell closes the splash, ends the engine and exits 1.
+Release builds start the frozen engine found by `packaged.rs` with `FORMANYTHING_PORT=0` (the system picks a free port, so a second Form app or an old engine on 8660 never blocks the start), `FORMANYTHING_WINDOW_KEY_STDOUT=1`, `FORMANYTHING_SHELL_PID` (this process, so the engine stops when the shell is gone and its lock knows its shell), `FORMANYTHING_LAUNCHER` and unbuffered output, with no console on Windows and inside the job object there. The shell reads the engine's standard output and error line by line and waits for two lines: `formanything-window-key: <key>` and `formanything-engine: http://127.0.0.1:<port>` (90 s for the address, then 10 s for the key; `engine_start.rs`). It then builds the main window on that address, so the page and its `/api` share one origin and no CORS is involved, and injects the key as `window.__FORMANYTHING_WINDOW_KEY` by an initialisation script that sets it only when the page's origin is the engine's. The engine's later output is drained and dropped. Any failure shows one error dialog with the reason, the engine's last lines and its log's path, then the shell closes the splash, ends the engine and exits 1.
 
 The main window is 85% of the primary screen, at least 960 by 620, centred, on the page's ground colour, with Tauri's drop handler off (so the page receives dropped folders as ordinary drop events), and on macOS an overlay title bar with a hidden title (`traffic_lights.rs`). `engine_url` tells the page its engine's address. A second launch focuses the running window (single instance). On exit the shell sends SIGTERM and waits up to 1.5 s before killing the engine (on Windows it ends the job).
 
-Debug builds (`./formanything desktop dev`) start no engine: they open `FORMANYTHING_DEV_URL` or `http://localhost:5650`, the Vite window that the launcher's boot serves with the source engine on 8650, and the window claims its key through `POST /api/window/key`. `FORMANYTHING_SIDECAR=1` makes a debug build use the sidecar instead.
+Debug builds (`./formanything desktop dev`) start no engine: they open `FORMANYTHING_DEV_URL` or `http://localhost:5660`, the Vite window that the launcher's boot serves with the source engine on 8660, and the window claims its key through `POST /api/window/key`. `FORMANYTHING_SIDECAR=1` makes a debug build use the sidecar instead.
 
 ---
 
@@ -97,13 +103,13 @@ The macOS build is signed with the hardened runtime, and the frozen Python engin
 
 ## What the page may ask of the shell · 0.1.0 (capabilities/default.json)
 
-One capability for the splash and main windows, form.ext's with FormAnything's address. The main window's page is loaded from the engine at `http://127.0.0.1:<port>` (a port chosen at start) or, in development, from `http://localhost:5650`; both are remote origins to Tauri, so `remote.urls` lists them, and no other origin gets any Tauri access. Granted: Tauri's core defaults; setting the title, closing, minimising and toggling maximise of its own window; `shell:allow-open` for links and folders handed to the system; the system's open, save, message and ask dialogs; and the three app commands from `build.rs` (`app_ready`, `engine_url`, `set_window_title`). Nothing grants file system access or process spawning to the page: the engine owns both.
+One capability for the splash and main windows, form.ext's with FormAnything's address. The main window's page is loaded from the engine at `http://127.0.0.1:<port>` (a port chosen at start) or, in development, from `http://localhost:5660`; both are remote origins to Tauri, so `remote.urls` lists them, and no other origin gets any Tauri access. Granted: Tauri's core defaults; setting the title, closing, minimising and toggling maximise of its own window; `shell:allow-open` for links and folders handed to the system; the system's open, save, message and ask dialogs; and the three app commands from `build.rs` (`app_ready`, `engine_url`, `set_window_title`). Nothing grants file system access or process spawning to the page: the engine owns both.
 
 ---
 
 ## The app's configuration and splash window · 0.1.0 (tauri.conf.json, binaries/.gitkeep) {#config}
 
-`tauri.conf.json` is the version site formcompiler reads: productName `FormAnything`, mainBinaryName `formanything`, version `0.1.0`, identifier `ai.nodemode.formanything`. Development loads `http://localhost:5650` (the Vite window); a build bundles `../frontend/dist`, though the release shell loads the window from the engine's own address instead (see `#engine`).
+`tauri.conf.json` is the version site formcompiler reads: productName `FormAnything`, mainBinaryName `formanything`, version `0.1.0`, identifier `ai.nodemode.formanything`. Development loads `http://localhost:5660` (the Vite window); a build bundles `../frontend/dist`, though the release shell loads the window from the engine's own address instead (see `#engine`).
 
 The one window declared here is the splash, exactly as form.ext and formvis have it: label `splash`, 360 by 200, not resizable, undecorated, centred, transparent, shadowless and built hidden; the shell rounds and shows it (`src/reveal.rs`). Its page is `splash.html` from the window's `public/` folder, which the frontend lane supplies. The main window is not declared; the shell builds it in code once it knows the engine's address. `macOSPrivateApi` is on for the transparent splash. `csp` is null as in the family, since the window's code is our own and talks only to its engine.
 
