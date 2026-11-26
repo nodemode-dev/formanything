@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## The terminal service · 0.2.0 (app/services/terminal.py)
+
+FormCAD's PTY sessions, renamed: ptyprocess on macOS and Linux, pywinpty (ConPTY) on Windows, at most 16 tabs, 256 KB of scrollback per tab, kept in memory for as long as the engine runs. Output is read in a thread per tab and handed to the event loop; a reader that falls 4000 messages behind loses output rather than holding the program back (dock clause 9). A restart keeps the tab's id, ends the program, clears the scrollback and sends a terminal reset so attached windows clear too (clause 5); closing twice is harmless (clause 6). The child's environment is the engine's minus its own secrets and minus every key from `backend/.env`. The one change from FormCAD is the working folder: FormCAD opens tabs in its Projects folder, which the starter does not have; a tab opens in `FORMSTARTER_TERMINAL_DIR` when set, else in the repository when the engine runs from source (where an agent working on the app's own code wants to be), else in the home folder for the desktop build.
+
 ## The family's agent program finder, unchanged · 0.2.0 (app/services/agent_lookup.py)
 
 `agent_lookup.py` 1.0.1 is the family's one finder and starter for Claude Code, Codex, Cursor's agent and Antigravity, standard library only and shared byte for byte between engines (its SHA-256, `62667f9b...6c77d51`, is the same in FormCAD, FormVis and FormSculpt). It was copied as a file, not retyped, because its docstring says it is held to that hash and a retyped copy could differ by a byte; it is the one file in the engine with long docstrings, and they stay because they are part of the shared file. An app passes in what is its own (override variable names, its base environment, how long to wait) and never edits this file; a fix goes to the family's copy first.
