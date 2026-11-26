@@ -6,6 +6,16 @@ Current build version: v0.1.0
 
 ---
 
+## Tokens · 0.1.0 (src/styles/tokens.css)
+
+One file holds every colour, space, radius, type size, control size and layer of the window. The palette is the family's Studio Dark as form.ext and FormPortal carry it (`#111111` ground, `#050505` main, `#0c0c0c` bars, `#2a2a2a` edges, `#f7f7f7` ink), cut down to the names this window reads; the light theme is the family's warm paper (`#ecebe6`) under `:root[data-theme="light"]`, overriding the same names, so no rule anywhere knows which theme is on. Dark is the default whatever the system says.
+
+FormAnything's hue `--hue-app` is `#8fe147` in dark and `#4d9310` in light: hue 92, the middle of the widest free gap (74 to 109) between the saturated hues in FormPortal's `app-hues.json` (FormSlide and FormDAM sit on either side). It is the accent here (focus ring, current page, the live dot's neighbour), with dark ink on it in dark and white in light. The owner may change it; it is one line per theme, and FormPortal's file will need the same value when the app is listed.
+
+Layers are one named scale: `--z-base` 0, `--z-raised` 100, `--z-shell` 300, `--z-menu` 400, `--z-scrim` 500, `--z-dialog` 600, `--z-palette` 700, `--z-toast` 800, `--z-tooltip` 900, with `--z-pane` an alias of the base. The numbers match the family's site scale, so a module copied from another app keeps its place. No other file writes a number into `z-index`.
+
+---
+
 ## Ports, proxy and the compiler · 0.1.0 (vite.config.ts, tsconfig.json)
 
 The window serves on 5650 and previews on 5651, both with `host: false` (loopback only) and `strictPort`, so a busy port fails loudly instead of moving the window somewhere the engine and the desktop shell do not expect. `/api` is proxied, WebSocket included, to the engine on `127.0.0.1:8650`, so in the browser the window calls the engine on its own origin, exactly as the packaged app does when the engine serves the built window (form.ext's arrangement). `FORMANYTHING_ENGINE_PORT` moves the proxy target when a second engine runs on another port; nothing else reads it. TypeScript is strict with unused locals, unused parameters and missing returns as errors; `vite.config.ts` is outside the checked set because it reads `process.env` and the window carries no Node types.
