@@ -25,6 +25,12 @@ frontend/
 
 ---
 
+## Times and refusals in words · 0.2.0 (src/shell/format.ts, src/shell/index.ts, src/strings.ts)
+
+`ago` turns a project's `opened_at` into "just now", "12 min ago", "3 h ago", "4 d ago" or, past thirty days, the local date, as form.ext's Home does. The engine's field may arrive as an ISO time or as seconds (or milliseconds) since 1970, and both are read; a missing time reads "not opened yet". `errorText` and `errorField` give a pane the sentence and the engine's `field` of any refusal without the pane importing the engine client. The words are in `S.time`; the Home section of `S` lands in the same change because Home is their first reader.
+
+---
+
 ## Choosing a folder: the desktop's dialog, or a typed path · 0.2.0 (src/shell/folder.ts, src/shell/index.ts)
 
 Home's Open folder and New's folder field need a folder on the person's machine. In the browser a page cannot learn a real path, so the path is typed. Inside the desktop shell `chooseFolder(title)` asks the shell's dialog plugin for one directory through `invoke('plugin:dialog|open', {options: {directory: true, multiple: false, title}})`, the command the dialog plugin's own script sends, and answers `chosen` with the path, `cancelled`, or `unavailable`. Calling the command by name needs no new package in the window: form.ext carries no dialog package, so none is added. The shell side is not in this lane: `src-tauri` must register the dialog plugin (`tauri-plugin-dialog`, MIT or Apache-2.0) and allow `dialog:allow-open` in its capability; until it does, the call fails, the answer is `unavailable`, and the panes fall back to the typed path they always show. Whether the Choose button exists is decided at mount from `__TAURI_INTERNALS__`, before the window is revealed, so it never appears or disappears on screen.
