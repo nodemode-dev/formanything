@@ -916,7 +916,114 @@ def check_versions(app: App, r: Report) -> None:
         r.fail("7.3", f"no ## {version} section", "CHANGELOG.md")
 
 
-CHECKS = [check_name, check_launcher, check_layout, check_engine_window, check_agents, check_skills_dock, check_versions]
+def licence_of(text: str) -> str | None:
+    head = " ".join(text[:6000].split())
+    low = head.lower()
+    if "apache license" in low and "version 2.0" in low:
+        return "Apache-2.0"
+    if "gnu affero general public license" in low and "version 3" in low:
+        return "AGPL-3.0"
+    if "gnu lesser general public license" in low:
+        return None
+    if "gnu general public license" in low and "version 3" in low:
+        return "GPL-3.0"
+    if "mozilla public license" in low and "2.0" in low:
+        return "MPL-2.0"
+    if "permission is hereby granted, free of charge" in low:
+        return "MIT"
+    if "permission to use, copy, modify, and/or distribute" in low:
+        return "ISC"
+    if "redistribution and use in source and binary forms" in low:
+        return "BSD-3-Clause" if "neither the name" in low else "BSD-2-Clause"
+    return None
+
+
+def same_licence(detected: str, named: object) -> bool:
+    if not isinstance(named, str):
+        return False
+    if named == detected:
+        return True
+    return detected in ("GPL-3.0", "AGPL-3.0") and named in (f"{detected}-only", f"{detected}-or-later")
+
+
+def only_gpl(expression: object) -> bool:
+    if not isinstance(expression, str) or not expression.strip():
+        return False
+    text = expression.replace("(", " ").replace(")", " ")
+    choices = re.split(r"\s+OR\s+", text.strip(), flags=re.IGNORECASE)
+    for choice in choices:
+        atoms = [a.strip() for a in re.split(r"\s+AND\s+", choice, flags=re.IGNORECASE) if a.strip()]
+        if not any(re.match(r"^A?GPL", a, re.IGNORECASE) for a in atoms):
+            return False
+    return True
+
+
+def named_in(notice: str, dep: str) -> bool:
+    low = notice.lower()
+    dep = dep.lower()
+    last = dep.rsplit("/", 1)[-1]
+    scope = dep[1:].split("/", 1)[0] if dep.startswith("@") and "/" in dep else None
+    tries = {dep, last, last.replace("-", " "), last.replace("_", "-"), last.replace("-", "_")}
+    if scope and scope in low and last.replace("-", " ") in low:
+        return True
+    return any(t and re.search(r"(?<![a-z0-9])" + re.escape(t) + r"(?![a-z0-9])", low) for t in tries)
+
+
+def check_licences(app: App, r: Report) -> None:
+    r.check("8.1", "8.2", "8.3", "8.4", "8.5")
+    text = app.text("LICENSE")
+    detected = licence_of(text) if text is not None else None
+    if text is not None and detected is None:
+        r.fail("8.1", "LICENSE is not a licence the checker recognises (Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, GPL-3.0, AGPL-3.0)", "LICENSE", 1)
+    if detected:
+        names: list[tuple[str, object, int | None]] = []
+        pkg = app.json("frontend/package.json")
+        if isinstance(pkg, dict):
+            names.append(("frontend/package.json", pkg.get("license"), json_line(app.text("frontend/package.json"), "license")))
+        conf = app.json("src-tauri/tauri.conf.json")
+        bundle_lic = (conf.get("bundle") or {}).get("license") if isinstance(conf, dict) and isinstance(conf.get("bundle"), dict) else None
+        if bundle_lic is not None:
+            names.append(("src-tauri/tauri.conf.json", bundle_lic, json_line(app.text("src-tauri/tauri.conf.json"), "license")))
+        if app.name:
+            entry = app.json(f"apps/{app.name}.json")
+            if isinstance(entry, dict) and isinstance(entry.get("catalog"), dict):
+                names.append((f"apps/{app.name}.json", entry["catalog"].get("licence"), json_line(app.text(f"apps/{app.name}.json"), "licence")))
+        row = app.json("apps/products-row.json")
+        if isinstance(row, dict):
+            names.append(("apps/products-row.json", row.get("licence"), json_line(app.text("apps/products-row.json"), "licence")))
+        for rel, named, line in names:
+            if not same_licence(detected, named):
+                r.fail("8.2", f"names the licence {named!r} but LICENSE is {detected}", rel, line)
+    notice = app.text("NOTICE.md")
+    if notice is not None:
+        lines = notice.splitlines()
+        table = any(re.match(r"^\s*\|.*licen[cs]e.*\|\s*$", lines[i], re.IGNORECASE) and re.match(r"^\s*\|[\s:|-]+\|\s*$", lines[i + 1]) for i in range(len(lines) - 1))
+        if not table:
+            r.fail("8.3", "no table with a licence column", "NOTICE.md")
+        pkg = app.json("frontend/package.json")
+        if isinstance(pkg, dict):
+            for dep in pkg.get("dependencies") or {}:
+                if not named_in(notice, dep):
+                    r.fail("8.4", f"the window dependency {dep} is not named in NOTICE.md", "frontend/package.json", json_line(app.text("frontend/package.json"), dep))
+        req = app.text("backend/requirements.txt")
+        for i, line in enumerate((req or "").splitlines(), 1):
+            spec = line.split("#", 1)[0].strip()
+            if not spec or spec.startswith("-"):
+                continue
+            dep = re.split(r"[\s=<>!~;\[]", spec, maxsplit=1)[0]
+            if dep and not named_in(notice, dep):
+                r.fail("8.4", f"the engine dependency {dep} is not named in NOTICE.md", "backend/requirements.txt", i)
+    plock = app.json("frontend/package-lock.json")
+    if isinstance(plock, dict) and isinstance(plock.get("packages"), dict):
+        plock_text = app.text("frontend/package-lock.json")
+        for key, info in plock["packages"].items():
+            if not key or not isinstance(info, dict) or info.get("dev"):
+                continue
+            if only_gpl(info.get("license")):
+                r.fail("8.5", f"{key.rsplit('node_modules/', 1)[-1]} ships under {info.get('license')} only", "frontend/package-lock.json", line_of(plock_text, r'"' + re.escape(key) + r'"\s*:'))
+
+
+CHECKS = [check_name, check_launcher, check_layout, check_engine_window, check_agents, check_skills_dock, check_versions, check_licences]
 
 
 def validate(folder: Path, shown: str) -> dict:
