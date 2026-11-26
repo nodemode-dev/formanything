@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## The doctor checks the command line and the kit's tool · 0.2.0 (setup/doctor, setup/doctor.bat)
+
+`kit/tools/formapp.py` joins the files a checkout must have (FAIL when missing): the engine's `new` and `check` run it. With the venv present, the doctor runs `formanything_engine.py cli --version` from `backend/` and prints `ok command line`, or a warning that says to install, so a broken command line shows before a person relies on it. It runs `formapp.py new --help` under `-I` with the Python it found and warns when the kit has no `new` yet, since `projects new` cannot run without it; the kit is written by another lane and this keeps the two honest with each other. `doctor.bat` gains only the file check, as its other checks are presence checks too. Checked with `bash -n setup/doctor` and `./formanything doctor` (exit 0, all three new lines ok). `doctor.bat` was not run (no Windows here).
+
+---
+
 ## The launcher's cli arm · 0.2.0 (../formanything, ../formanything.bat)
 
 The launcher lists only commands that work (DEV_PLAN revision v0.2.0), so `cli` joins it now that the command line exists: `./formanything cli ...` runs `setup/cli` with every argument. Before it changes to the repository the launcher exports `FORMANYTHING_CALLER_DIR` (kept when already set), so relative paths given to the command line mean the folder the person was in. `formanything.bat` sets the same variable before its `cd /d` and sends `cli` to a label that gathers every argument after the word `cli` with `shift`, because a batch file's `%*` does not move with `shift` and the `%2`...`%9` the other arms use would cut a long `projects new` at eight words; an empty argument ends the list. Checked with `bash -n`, `./formanything help`, and `cli projects list` and `cli projects forget` run from `/tmp`. The batch file was not run (no Windows here).
