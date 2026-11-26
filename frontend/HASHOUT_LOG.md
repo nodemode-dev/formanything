@@ -27,6 +27,12 @@ frontend/
 
 ---
 
+## New app from Home lands in the Name field · 0.2.0 (src/panes/home/start.ts)
+
+Home's New app opens the New pane with `{from: 'home'}`, so the New pane's open handler runs and puts the cursor in Name, ready to type; without arguments focus would only reach the pane's section. Choosing New in the sidebar still leaves focus on the sidebar.
+
+---
+
 ## Focus follows a pane opened from another pane · 0.2.0 (src/shell/shell.ts, src/shell/panes.ts, src/styles/layout.css)
 
 Home's New app and Open, New's Create and Check's findings all switch panes from inside a pane, which hides the element that had focus; the next Tab then started from the top of the document. Each pane's section is now focusable by script only (`tabindex="-1"`, no ring, since it is a region, not a control), and `openPane` moves focus to the new pane's section when focus was inside the pane it just hid. The sidebar keeps its focus, because it is not inside a pane. The pane's own open handlers run after this, so one that places focus itself (New's Name field, the Project viewer) has the last word.

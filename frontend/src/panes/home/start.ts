@@ -57,7 +57,7 @@ export function mountStart(box: HTMLElement, ctx: ShellContext): void {
     }
   }
 
-  qs(box, '[data-act="new"]').addEventListener('click', () => ctx.openPane('new'));
+  qs(box, '[data-act="new"]').addEventListener('click', () => ctx.openPane('new', { from: 'home' }));
 
   qs(box, '[data-act="folder"]').addEventListener('click', async () => {
     const typed = input.value.trim();
