@@ -144,8 +144,9 @@ def dispatch_of(tools, commands):
     out = []
     for tool in tools:
         props = (tool.get("inputSchema") or {}).get("properties") or {}
-        if "command" in props:
-            out.append({"tool": tool["name"], "reaches": len([c for c in commands if own_tool(c["name"]) not in names])})
+        reaches = len([c for c in commands if own_tool(c["name"]) not in names])
+        if "command" in props and reaches:
+            out.append({"tool": tool["name"], "reaches": reaches})
     return out
 
 
