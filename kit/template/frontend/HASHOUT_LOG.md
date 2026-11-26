@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Every change is a request; the window waits for the revision · 0.1.0 (src/ui/run.ts)
+
+`runCommand(name, params)` posts `{name, params}` to `/api/commands/run`; `undo` and `redo` post to `/api/undo` and `/api/redo`. None of them changes what the window shows. The engine applies the change, bumps the document's revision and says so on the live channel, and the document store fetches and the view patches. One path for every change means a note added from the window, from the command line or by an agent through MCP arrives the same way, and the window can never show a change the engine refused. A refusal goes to the status bar in the engine's words. `invoke(cmd)` is what the palette, the menu and the left panel call: it runs a command with no parameters at once and opens the parameter form otherwise.
+
 ## A command with parameters asks for them in a form made from the catalogue · 0.1.0 (src/ui/param-form.ts)
 
 The palette and the menu can run any command in the catalogue, including ones the window has no special view for, so a command that takes parameters opens one form whose fields are read from its `params`: the name as the label, the summary under it, a number field for numeric types and a text field otherwise, `required` when the catalogue says so. Field rows are kept and reused, more are added only when a command needs more than any before it, and the unused ones are hidden; the form is not rebuilt per command. Empty optional fields are left out of the request so the engine applies its own defaults. The form closes only when the engine accepted the command; a refusal leaves the typed values in place and the engine's sentence in the status bar.
