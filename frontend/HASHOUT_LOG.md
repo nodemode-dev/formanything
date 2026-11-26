@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## The sidebar · 0.1.0 (src/shell/sidebar.ts, src/styles/sidebar.css)
+
+One button per discovered pane, in pane order, built while the window is still hidden, so the list is complete in the first frame. A pane's `icon` is a name from `icons.ts` or a whole `<svg>` string. Each button has a fixed height (`--nav-h`) and an ellipsis label, so a long title never wraps or pushes the next row. The current pane is marked with `aria-current="page"` (the raised row and the accent icon), changed on the two buttons concerned and nowhere else. The column is a fixed `--sidebar-w`; a rail mode like form.ext's waits until there are enough panes to need it.
+
+---
+
 ## The top bar · 0.1.0 (src/shell/topbar.ts, src/styles/topbar.css)
 
 Three columns: the app's mark and name (a button that opens Home, as the app name does in every family title row), a drag region that takes the rest, and the right-hand group, which in 0.1.0 holds only the theme switch, a 28 px cell. On macOS inside the desktop shell the title bar is an overlay, so the index's inline script adds `has-overlay-titlebar` before first paint and the bar starts after the traffic lights (`--traffic-w`); doing it later would slide the brand sideways on the first frame. The mark and the switch's icon are painted into boxes whose size the sheet fixes. No menu bar and no command palette yet: they come with Phase 4's command catalogue, and an empty menu would be a control that does nothing.

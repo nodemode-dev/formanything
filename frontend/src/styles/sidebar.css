@@ -1,0 +1,42 @@
+.fa-side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--sp-3) var(--sp-2);
+  border-right: 1px solid var(--edge);
+  background: var(--ground);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.fa-side-title {
+  margin: var(--sp-1) var(--sp-3) var(--sp-2);
+  color: var(--ink-faint);
+  font-size: var(--fs-11);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fa-side-nav { display: flex; flex-direction: column; gap: 2px; }
+
+.fa-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  height: var(--nav-h);
+  padding: 0 var(--sp-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: var(--fs-13);
+  text-align: left;
+  cursor: pointer;
+}
+.fa-nav svg { width: var(--icon-s); height: var(--icon-s); }
+.fa-nav .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fa-nav:hover { color: var(--ink); background: var(--hover); }
+.fa-nav[aria-current="page"] { border-color: var(--edge-strong); background: var(--raise); color: var(--ink); }
+.fa-nav[aria-current="page"] svg { color: var(--accent); }
