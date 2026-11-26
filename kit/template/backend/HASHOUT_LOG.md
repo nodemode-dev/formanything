@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## Three example commands and the runner · 0.2.0 (app/cmd/commands/notes.py, app/cmd/runner.py)
+
+`note.add {text}`, `note.remove {id}` and `note.clear` are the examples an author reads before writing their own: each is a plain function of the document and its checked parameters, raises `CommandError` with a sentence when it cannot do what it was asked (empty text, an id that is not there), and returns a small result. None of them knows about undo: `runner.run` wraps every command that is not read-only in `Document.change`, which takes the snapshot and makes the undo step under the command's title, so every command an author adds is undoable without writing an inverse. A command that only reads runs under the document's lock and leaves no step. The runner is the one entry point for the window's route, the MCP tools and the command line, so they cannot disagree.
+
 ## The command registry · 0.2.0 (app/cmd/registry.py)
 
 The one catalogue of section 5 of the contract. As in FormCAD, a command is a function under `app/cmd/commands/` with a `@command(...)` decorator, and the registry imports every module in that folder the first time anything asks, so adding a command is one new file or one new function and no edit to a core. FormCAD's entry carries aliases, groups and menus for its command line; the starter's carries what the contract asks of every command and nothing else: `name`, `title`, a one-sentence `summary`, typed `params` (each `name`, `type` of `string`, `integer`, `number` or `boolean`, `summary`, `required`, and `maxLength` for a string that has one) and `readOnly`. From that one entry come the catalogue route, the MCP tools' input schemas (`schema()`) and the command line's checks (`clean()`), which refuses unknown parameters, missing required ones and values of the wrong type with a sentence naming the parameter. A boolean is not accepted as a number.
