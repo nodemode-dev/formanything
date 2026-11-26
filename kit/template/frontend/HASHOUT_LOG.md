@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## One tokens file, dark first, light by attribute · 0.1.0 (src/styles/tokens.css)
+
+Every colour, space, size, radius, type size and layer the window uses is a custom property here, so the rest of the CSS writes no raw colour (contract 4.16) and no numeric `z-index` (4.7). The dark palette is FormCAD's Studio profile and sits on `:root` itself, so the window is dark when no theme was chosen at all; the light theme overrides only the colours, under `:root[data-theme="light"]`, and the mixed tokens (`--accent-line`, `--surface-raised` and so on) follow because they are written as `color-mix()` of the base tokens. Sizes and layers sit in a third block because a theme never changes them. The layer scale is short on purpose: base, raised, chrome, menu, modal, toast and overlay, with `--z-raised` and `--z-overlay` the two the shared dock asks for. An app that needs a new layer adds a step here between two existing ones and nowhere else.
+
 ## Vite on 6280 and 6281, the engine on 8280 behind one proxy · 0.1.0 (vite.config.ts)
 
 Written after FormCAD's config. The window serves on 6280 and its preview on 6281, both with `host: false` and `strictPort: true`, so the dev server never listens beyond this computer and never drifts to another port when one is taken (contract 4.4 reads exactly these keys). `/api` and its WebSockets go to the engine on `127.0.0.1:8280`, or the port in `FORMSTARTER_BACKEND_PORT`. The proxy reads the engine's window key from `session.token` in the data folder (`FORMSTARTER_DATA_DIR`, else the system's application data folder under `FormStarter`) on every request and stamps it as `X-FormStarter-Token`; in dev it also puts the key into a `formstarter-token` meta tag so the window's own WebSockets can pass it. The key is read per request because the engine writes a new one each time it starts. The build keeps one entry, `index.html`: the splash is a static page in `public/`.
