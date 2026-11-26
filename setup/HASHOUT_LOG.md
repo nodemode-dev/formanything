@@ -6,6 +6,10 @@ Current build version: v0.1.0
 
 ---
 
+## Desktop window in development · 0.1.0 (setup/desktop_dev, setup/desktop_dev.bat)
+
+A debug shell does not start the sidecar: as form.ext's does, it opens `devUrl` (http://localhost:5650) and the window talks to the engine from source on 8650 (see `src-tauri/HASHOUT_LOG.md`). So `desktop dev` starts `boot_all` in the background when either port is silent, waits up to a minute for both, and runs `tauri dev --no-dev-server-wait` (no `beforeDevCommand` is configured, so Tauri must not wait for a server it did not start). The engine and window it started stop with it; ones that were already running are left alone. Tauri's build step refuses to run when an `externalBin` file is missing, even in development, so the sidecar for this target is frozen first when it is not there, as FormCAD's `desktop_dev` does. On Windows the twin opens the two consoles of `boot_all.bat` and leaves them open.
+
 ## The desktop build for a person · 0.1.0 (../build_app, ../build_app.bat)
 
 `./build_app` is the family's start-to-finish desktop build at a person's own computer, FormCAD's 0.31.0 version in its steps: check the tools (and install Rust with rustup into `~/.cargo` when there is none, without touching the shell profile), install the engine and the window if needed, install PyInstaller, build the window, freeze the engine, run `tauri build`, then on macOS pack a disk image with `hdiutil`, copy the app to `/Applications` (or `~/Applications`) unless `--no-install`, and on Linux print the `.deb` and its `apt` line (`--install` runs it). `--config FILE` goes to `tauri build` as given, as in FormCAD. The product name and version are read from `src-tauri/tauri.conf.json`, so the script names the bundle the shell lane chose and has no second copy of either. On macOS without `APPLE_SIGNING_IDENTITY` the app is ad hoc signed. Linux builds the `.deb` only by default (`FORMANYTHING_BUNDLES` picks others), as form.ext does, because the AppImage step is slow and needs more system tools. Every line goes to `build_app.log`.

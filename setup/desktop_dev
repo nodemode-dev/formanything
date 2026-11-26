@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+fa_rust_env
+command -v cargo >/dev/null 2>&1 || fa_die "Rust not found; run ./formanything install-desktop"
+cd "$FORMANYTHING_ROOT"
+[ -x frontend/node_modules/.bin/tauri ] || setup/install_frontend
+triple="$(fa_target_triple)" || fa_die "rustc not found; run ./formanything install-desktop"
+[ -f "src-tauri/binaries/formanything-engine-${triple}$(fa_exe)" ] || setup/freeze_backend
+booted=""
+if ! fa_listening "$FORMANYTHING_ENGINE_PORT" || ! fa_listening "$FORMANYTHING_WINDOW_PORT"; then
+  setup/boot_all > /dev/null 2>&1 &
+  booted=$!
+  trap 'kill "$booted" 2>/dev/null || true; wait 2>/dev/null || true' EXIT INT TERM
+  for _ in $(seq 1 120); do
+    fa_listening "$FORMANYTHING_ENGINE_PORT" && fa_listening "$FORMANYTHING_WINDOW_PORT" && break
+    sleep 0.5
+  done
+  fa_listening "$FORMANYTHING_WINDOW_PORT" || fa_die "the window did not start on localhost:$FORMANYTHING_WINDOW_PORT; run ./formanything to see why"
+fi
+frontend/node_modules/.bin/tauri dev --no-dev-server-wait "$@"
