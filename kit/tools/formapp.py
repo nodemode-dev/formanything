@@ -1,0 +1,349 @@
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+CONTRACT_VERSION = 1
+REPORT_FORMAT = "form-app-contract-report"
+SKIP_DIRS = {"node_modules", "venv", ".venv", "target", "dist", "build", ".git", "__pycache__"}
+MAX_TEXT_BYTES = 4 * 1024 * 1024
+NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9.-]{1,40}\Z")
+NEW_NAME_RE = re.compile(r"^[a-z][a-z0-9-]{1,31}\Z")
+
+CLAUSES: list[tuple[str, str, str, str]] = [
+    ("1.1", "MUST", "tool", "one registry name: the launcher and <app>_oc_install at the root"),
+    ("1.2", "SHOULD", "tool", "a new app's registry name is lower case and is its catalogue id"),
+    ("1.3", "MUST", "review", "one kind of work, network use said plainly, no tracking, looks like the family"),
+    ("1.4", "MUST", "review", "built from its own public source by formcompiler in contract mode on three systems"),
+    ("2.1", "MUST", "tool", "the launcher is at the root, executable, with a bash shebang"),
+    ("2.2", "MUST", "tool", "the launcher handles boot, install, install-desktop, desktop dev and build, doctor, mcp, agents, help"),
+    ("2.3", "SHOULD", "tool", "the launcher handles backend, frontend, build, serve, freeze, clean, version"),
+    ("2.4", "MUST", "tool", "install and desktop build pass their arguments on"),
+    ("2.5", "MUST", "tool", "every setup script the launcher names exists"),
+    ("2.6", "MUST", "tool", "<app>.bat handles install, install-desktop and desktop"),
+    ("2.7", "SHOULD", "tool", "<app>.bat handles every command of clause 2.2"),
+    ("2.8", "MUST", "tool", "<app>_oc_install and its .bat twin are at the root"),
+    ("2.9", "SHOULD", "tool", "build_app and build_app.bat are at the root"),
+    ("2.10", "SHOULD", "tool", "setup scripts start with a bash shebang and have .bat twins"),
+    ("2.11", "MUST", "review", "formcompiler's three calls run unattended and fail with a non-zero exit"),
+    ("3.1", "MUST", "tool", "README.md, LICENSE, NOTICE.md, CLAUDE.md, AGENTS.md and .gitignore at the root"),
+    ("3.2", "SHOULD", "tool", "CHANGELOG.md, SECURITY.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md and .editorconfig at the root"),
+    ("3.3", "MUST", "tool", "setup, frontend, backend, src-tauri, agents and .github/workflows exist"),
+    ("3.4", "MUST", "tool", "frontend and backend keep HASHOUT_LOG.md"),
+    ("3.5", "SHOULD", "tool", "src-tauri and setup keep HASHOUT_LOG.md"),
+    ("3.6", "MUST", "tool", "no planning documents at the root"),
+    ("3.7", "MUST", "tool", "ci.yml runs on main, compile_v* and pull requests with contents: read"),
+    ("3.8", "SHOULD", "tool", "actions pinned to a commit SHA, no expression inside run scripts"),
+    ("3.9", "MUST", "review", "ci.yml type-checks, builds, self-checks the engine and runs the app's consistency checks"),
+    ("4.1", "MUST", "tool", "backend/app/main.py, frontend/index.html and frontend/src/main.ts exist"),
+    ("4.2", "MUST", "tool", "a frozen engine entry backend/<name>_engine.py exists"),
+    ("4.3", "MUST", "tool", "the engine binds to 127.0.0.1"),
+    ("4.4", "MUST", "tool", "Vite pins its port with host false and strictPort true"),
+    ("4.5", "MUST", "tool", "tauri.conf.json has productName, identifier, version and frontendDist ../frontend/dist"),
+    ("4.6", "SHOULD", "tool", "the identifier is ai.nodemode.<id>"),
+    ("4.7", "MUST", "tool", "one tokens file with the --z-* scale and no numeric z-index elsewhere"),
+    ("4.8", "MUST", "tool", "index.html sets data-theme and boots the theme before the module script"),
+    ("4.9", "SHOULD", "tool", "the first window is a hidden splash"),
+    ("4.10", "MUST", "tool", "window dependencies pinned exactly and no icon library"),
+    ("4.11", "MUST", "tool", "engine requirements pinned with == and the lock files present"),
+    ("4.12", "MUST", "review", "the engine owns state and work; features register themselves"),
+    ("4.13", "MUST", "review", "zero DOM flash under 4x CPU and network throttling"),
+    ("4.14", "MUST", "review", "writes need the window key; outside agents only through MCP"),
+    ("4.15", "MUST", "review", "no interface framework"),
+    ("5.1", "MUST", "review", "one command catalogue feeds palette, MCP tools, command line and skill references"),
+    ("5.2", "MUST", "review", "every command has a title, a description and a read-only flag"),
+    ("5.3", "MUST", "tool", "an MCP server lists tools and a pack carries the generated tool or command reference"),
+    ("5.4", "SHOULD", "tool", "ci.yml runs agents check or agents sync --check"),
+    ("6.1", "MUST", "tool", ".mcp.json names a server <id>"),
+    ("6.2", "SHOULD", "tool", ".codex and .cursor register the server; .claude/settings.json turns attribution off"),
+    ("6.3", "MUST", "tool", "an http transport has a /mcp route in the engine"),
+    ("6.4", "MUST", "review", "read-only tools change nothing; changing tools wait for approval or are confined"),
+    ("6.5", "MUST", "tool", "agents sync and agents sync --check exist"),
+    ("6.6", "MUST", "tool", "agents/manifest.json has the manifest's shape"),
+    ("6.7", "MUST", "tool", "the manifest's app is <app>"),
+    ("6.8", "MUST", "tool", "the skills folder exists, holds a pack and is the folder the entry names"),
+    ("6.9", "MUST", "tool", "SKILL.md front matter: name equal to the folder, at most 64 characters; description at most 1024; no XML tags"),
+    ("6.10", "MUST", "tool", "a pack holds no archive, at most 200 files, under 30 MB"),
+    ("6.11", "MUST", "tool", "the manifest's skills and sub-skills match the folders"),
+    ("6.12", "SHOULD", "tool", "a pack named <id>-harness and at least one other"),
+    ("6.13", "SHOULD", "tool", "packs mirrored into .claude/skills and .agents/skills"),
+    ("6.14", "MUST", "tool", "the dock module matches its MANIFEST.json"),
+    ("6.15", "SHOULD", "tool", "dock module 2.2.1 or later, reached through frontend/src/dock-adapter.ts"),
+    ("6.16", "MUST", "review", "the engine meets the dock's sixteen engine clauses"),
+    ("7.1", "MUST", "tool", "the version keeps x.yy.z"),
+    ("7.2", "MUST", "tool", "every version site holds the same version"),
+    ("7.3", "SHOULD", "tool", "CHANGELOG.md has a section for the current version"),
+    ("7.4", "MUST", "review", "versions are bumped by hand at every site in one commit"),
+    ("8.1", "MUST", "tool", "LICENSE is a recognised open-source licence"),
+    ("8.2", "MUST", "tool", "the licence is named the same everywhere"),
+    ("8.3", "MUST", "tool", "NOTICE.md has a table with a licence column"),
+    ("8.4", "SHOULD", "tool", "every direct dependency is named in NOTICE.md"),
+    ("8.5", "MUST", "tool", "no shipped window package only under GPL or AGPL"),
+    ("8.6", "MUST", "review", "the family's licence law holds for the engine and the shell"),
+    ("8.7", "MUST", "review", "an Apache-2.0 app copies only from permissive sources, credited"),
+    ("9.1", "MUST", "tool", "the law of hand-made edits is stated"),
+    ("9.2", "MUST", "tool", "the law of zero DOM flash is stated"),
+    ("9.3", "MUST", "tool", "the law of tokens and z-index is stated"),
+    ("9.4", "MUST", "tool", "the law against emoji is stated"),
+    ("9.5", "MUST", "tool", "the law against the em dash is stated"),
+    ("9.6", "MUST", "tool", "the law of HASHOUT logs is stated"),
+    ("9.7", "MUST", "tool", "one commit identity and no attribution lines are stated"),
+    ("9.8", "MUST", "tool", "no em dash in markdown"),
+    ("9.9", "MUST", "tool", "no emoji or pictograph in text files"),
+    ("9.10", "SHOULD", "tool", "no en dash in markdown"),
+    ("9.11", "MUST", "review", "the laws are kept in the history and the code"),
+    ("10.1", "MUST", "review", "functional specs from public sources only, listed in PROVENANCE.md"),
+    ("10.2", "MUST", "review", "no other vendor's name in names, code, commands, tools or interface"),
+    ("10.3", "MUST", "review", "the app's names are its own and not taken"),
+    ("10.4", "MUST", "review", "no declined feature under another name"),
+    ("10.5", "MUST", "review", "the fork credits the original repository and author"),
+    ("11.1", "MUST", "tool", "apps/<app>.json exists and is one object"),
+    ("11.2", "MUST", "tool", "the entry has the new app's fields and no others"),
+    ("11.3", "MUST", "tool", "app, repository, release, version file, checks and platforms are right"),
+    ("11.4", "MUST", "tool", "the build is contract mode through the launcher"),
+    ("11.5", "MUST", "tool", "agents names the skills folder and the MCP server truly"),
+    ("11.6", "MUST", "tool", "the catalog block agrees with the shell and keeps its patterns"),
+    ("11.7", "MUST", "tool", "apps/products-row.json follows its schema and agrees with the catalog block"),
+    ("11.8", "MUST", "review", "formcompiler's registry check accepts the entry"),
+    ("11.9", "MUST", "review", "state and status are the ones the owners give"),
+    ("12.1", "MUST", "review", "no workflow signs or publishes; no release secret"),
+    ("12.2", "SHOULD", "tool", "a kept apps/form-app.json has the app's version"),
+    ("12.3", "MUST", "review", "release notes are the CHANGELOG section, plainly written"),
+    ("12.4", "MUST", "review", "the candidate build installs and starts on three systems"),
+]
+CLAUSE = {c[0]: c for c in CLAUSES}
+
+
+def clause_key(number: str) -> tuple[int, int]:
+    a, b = number.split(".")
+    return int(a), int(b)
+
+
+class Report:
+    def __init__(self, folder: str) -> None:
+        self.folder = folder
+        self.app: str | None = None
+        self.version: str | None = None
+        self.checked: set[str] = set()
+        self.problems: list[dict] = []
+
+    def check(self, *numbers: str) -> None:
+        self.checked.update(numbers)
+
+    def fail(self, number: str, message: str, file: str | None = None, line: int | None = None) -> None:
+        self.checked.add(number)
+        _, level, _, rule = CLAUSE[number]
+        self.problems.append({"clause": number, "level": level, "rule": rule, "message": message, "file": file, "line": line})
+
+    def data(self) -> dict:
+        order = {"MUST": 0, "SHOULD": 1}
+        problems = sorted(self.problems, key=lambda p: (order[p["level"]], clause_key(p["clause"]), p["file"] or "", p["line"] or 0))
+        must = {p["clause"] for p in problems if p["level"] == "MUST"}
+        should = {p["clause"] for p in problems if p["level"] == "SHOULD"}
+        review = [{"clause": c[0], "rule": c[3]} for c in CLAUSES if c[2] == "review"]
+        return {
+            "format": REPORT_FORMAT,
+            "format_version": 1,
+            "contract": CONTRACT_VERSION,
+            "folder": self.folder,
+            "app": self.app,
+            "version": self.version,
+            "ok": not must,
+            "counts": {"checked": len(self.checked), "must_failed": len(must), "should_failed": len(should), "review": len(review)},
+            "problems": problems,
+            "review": review,
+        }
+
+
+class App:
+    def __init__(self, root: Path) -> None:
+        self.root = root.resolve()
+        self.name: str | None = None
+        self._text: dict[str, str | None] = {}
+        self._json: dict[str, object] = {}
+        self._files: list[str] | None = None
+
+    def inside(self, path: Path) -> bool:
+        try:
+            path.resolve().relative_to(self.root)
+        except (OSError, ValueError):
+            return False
+        return True
+
+    def path(self, rel: str) -> Path:
+        return self.root / rel
+
+    def is_file(self, rel: str) -> bool:
+        p = self.path(rel)
+        return self.inside(p) and p.is_file()
+
+    def is_dir(self, rel: str) -> bool:
+        p = self.path(rel)
+        return self.inside(p) and p.is_dir()
+
+    def text(self, rel: str) -> str | None:
+        if rel not in self._text:
+            value = None
+            if self.is_file(rel):
+                try:
+                    data = self.path(rel).read_bytes()[:MAX_TEXT_BYTES]
+                    value = data.decode("utf-8", errors="replace")
+                except OSError:
+                    value = None
+            self._text[rel] = value
+        return self._text[rel]
+
+    def json(self, rel: str) -> object:
+        if rel not in self._json:
+            raw = self.text(rel)
+            value: object = None
+            if raw is not None:
+                try:
+                    value = json.loads(raw)
+                except ValueError as e:
+                    value = e
+            self._json[rel] = value
+        return self._json[rel]
+
+    def files(self) -> list[str]:
+        if self._files is None:
+            found: list[str] = []
+            for top, dirs, names in os.walk(self.root, followlinks=False):
+                dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+                base = Path(top)
+                for n in sorted(names):
+                    p = base / n
+                    if p.is_symlink() or not p.is_file():
+                        continue
+                    found.append(p.relative_to(self.root).as_posix())
+            self._files = found
+        return self._files
+
+
+def line_of(text: str | None, pattern: str, flags: int = 0) -> int | None:
+    if text is None:
+        return None
+    m = re.search(pattern, text, flags | re.MULTILINE)
+    if not m:
+        return None
+    return text.count("\n", 0, m.start()) + 1
+
+
+def find_name(app: App) -> str | None:
+    names = sorted(p.name[: -len("_oc_install")] for p in app.root.iterdir() if p.name.endswith("_oc_install") and p.is_file())
+    if len(names) == 1:
+        return names[0]
+    entries = sorted(p.stem for p in (app.root / "apps").glob("*.json") if p.stem not in ("products-row", "form-app")) if app.is_dir("apps") else []
+    candidates = [n for n in entries if app.is_file(n)]
+    if len(candidates) == 1:
+        return candidates[0]
+    return None
+
+
+def check_name(app: App, r: Report) -> None:
+    r.check("1.1", "1.2")
+    name = find_name(app)
+    if name is None:
+        r.fail("1.1", "found no single <app>_oc_install at the root to name the app")
+        return
+    if not NAME_RE.match(name):
+        r.fail("1.1", f"the registry name {name!r} does not match ^[A-Za-z][A-Za-z0-9.-]{{1,40}}$", f"{name}_oc_install")
+    app.name = name
+    r.app = name
+    if not NEW_NAME_RE.match(name):
+        r.fail("1.2", f"the registry name {name!r} is not lower case letters, digits and hyphens", f"{name}_oc_install")
+    entry = app.json(f"apps/{name}.json")
+    if isinstance(entry, dict) and isinstance(entry.get("catalog"), dict):
+        cid = entry["catalog"].get("id")
+        if cid != name:
+            r.fail("1.2", f"the catalogue id {cid!r} differs from the registry name {name!r}", f"apps/{name}.json", line_of(app.text(f"apps/{name}.json"), r'"catalog"'))
+
+
+CHECKS = [check_name]
+
+
+def validate(folder: Path, shown: str) -> dict:
+    r = Report(shown)
+    if not folder.is_dir():
+        r.fail("1.1", "the folder does not exist")
+        return r.data()
+    app = App(folder)
+    for fn in CHECKS:
+        fn(app, r)
+    return r.data()
+
+
+def print_report(data: dict) -> None:
+    head = f"Form App Contract {data['contract']} · {data['app'] or '(no app found)'}"
+    if data["version"]:
+        head += f" {data['version']}"
+    print(f"{head} · {data['folder']}")
+    for level in ("MUST", "SHOULD"):
+        rows = [p for p in data["problems"] if p["level"] == level]
+        if not rows:
+            continue
+        print(f"\n{level} {'failed' if level == 'MUST' else 'not held'}")
+        for p in rows:
+            where = ""
+            if p["file"]:
+                where = f" · {p['file']}" + (f":{p['line']}" if p["line"] else "")
+            print(f"  {p['clause']:<5} {p['rule']}: {p['message']}{where}")
+    print("\nleft to review by an owner")
+    for item in data["review"]:
+        print(f"  {item['clause']:<5} {item['rule']}")
+    c = data["counts"]
+    verdict = "passes every MUST clause the tool checks" if data["ok"] else "fails"
+    print(f"\n{verdict}: {c['must_failed']} MUST failed, {c['should_failed']} SHOULD not held, {c['checked']} clauses checked, {c['review']} left to review")
+
+
+def cmd_validate(args: argparse.Namespace) -> int:
+    data = validate(Path(args.folder), args.folder)
+    if args.json:
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+    else:
+        print_report(data)
+    return 0 if data["ok"] else 1
+
+
+def cmd_entry(args: argparse.Namespace) -> int:
+    folder = Path(args.folder)
+    if not folder.is_dir():
+        print(f"formapp: {args.folder} is not a folder", file=sys.stderr)
+        return 1
+    app = App(folder)
+    name = find_name(app)
+    if name is None:
+        print("formapp: found no single <app>_oc_install at the root to name the app", file=sys.stderr)
+        return 1
+    entry = app.json(f"apps/{name}.json")
+    if entry is None:
+        print(f"formapp: apps/{name}.json is missing", file=sys.stderr)
+        return 1
+    if not isinstance(entry, dict):
+        print(f"formapp: apps/{name}.json is not one JSON object ({entry})", file=sys.stderr)
+        return 1
+    print(json.dumps(entry, indent=2, ensure_ascii=False))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="formapp", description="Check a Form app folder against the Form App Contract. Reads files only; runs nothing from the folder.")
+    ap.add_argument("--version", action="version", version=f"Form App Contract {CONTRACT_VERSION}")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    v = sub.add_parser("validate", help="check every clause the tool can check and print one report; exit 1 when a MUST clause fails")
+    v.add_argument("folder")
+    v.add_argument("--json", action="store_true", help="print the report as JSON (schema/contract-report.schema.json)")
+    v.set_defaults(fn=cmd_validate)
+    e = sub.add_parser("entry", help="print the app's proposed registry entry, apps/<app>.json")
+    e.add_argument("folder")
+    e.set_defaults(fn=cmd_entry)
+    args = ap.parse_args(argv)
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
