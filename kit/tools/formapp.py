@@ -377,7 +377,88 @@ def check_launcher(app: App, r: Report) -> None:
                 r.fail("2.10", f"{rel} has no .bat twin", rel)
 
 
-CHECKS = [check_name, check_launcher]
+ROOT_MUST = ["README.md", "LICENSE", "NOTICE.md", "CLAUDE.md", "AGENTS.md", ".gitignore"]
+ROOT_SHOULD = ["CHANGELOG.md", "SECURITY.md", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", ".editorconfig"]
+DIRS_MUST = ["setup", "frontend", "backend", "src-tauri", "agents", ".github/workflows"]
+PLANNING = ["DEV_PLAN.md", "BUILD_NOTES.md", "TEST_PLAN.md", "HASHOUT_LOG.md"]
+USES_RE = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)\s*(#.*)?$")
+
+
+def run_blocks(text: str) -> list[tuple[int, str]]:
+    out: list[tuple[int, str]] = []
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        m = re.match(r"^(\s*)(?:-\s*)?run:\s*(.*)$", lines[i])
+        if not m:
+            i += 1
+            continue
+        indent = len(m.group(1))
+        rest = m.group(2).strip()
+        if rest and rest[0] not in "|>":
+            out.append((i + 1, rest))
+            i += 1
+            continue
+        i += 1
+        while i < len(lines) and (not lines[i].strip() or len(lines[i]) - len(lines[i].lstrip()) > indent):
+            out.append((i + 1, lines[i]))
+            i += 1
+    return out
+
+
+def check_layout(app: App, r: Report) -> None:
+    r.check("3.1", "3.2", "3.3", "3.4", "3.5", "3.6", "3.7", "3.8")
+    for rel in ROOT_MUST:
+        if not app.is_file(rel):
+            r.fail("3.1", f"{rel} is missing at the root", rel)
+    for rel in ROOT_SHOULD:
+        if not app.is_file(rel):
+            r.fail("3.2", f"{rel} is missing at the root", rel)
+    for rel in DIRS_MUST:
+        if not app.is_dir(rel):
+            r.fail("3.3", f"the folder {rel}/ is missing", rel)
+    for rel in ("frontend/HASHOUT_LOG.md", "backend/HASHOUT_LOG.md"):
+        if not app.is_file(rel):
+            r.fail("3.4", f"{rel} is missing", rel)
+    for rel in ("src-tauri/HASHOUT_LOG.md", "setup/HASHOUT_LOG.md"):
+        if not app.is_file(rel):
+            r.fail("3.5", f"{rel} is missing", rel)
+    for rel in PLANNING:
+        if app.is_file(rel):
+            r.fail("3.6", f"{rel} is a planning document and belongs in the sidecar", rel)
+    ci_rel = ".github/workflows/ci.yml"
+    ci = app.text(ci_rel)
+    if ci is None:
+        r.fail("3.7", "ci.yml is missing", ci_rel)
+    else:
+        if not re.search(r"^\s*push:", ci, re.MULTILINE) or not re.search(r"\bmain\b", ci) or "compile_v" not in ci:
+            r.fail("3.7", "ci.yml does not run on a push to main and to compile_v* branches", ci_rel, line_of(ci, r"^on:"))
+        if not re.search(r"^\s*pull_request:?\s*$", ci, re.MULTILINE):
+            r.fail("3.7", "ci.yml does not run on pull requests", ci_rel, line_of(ci, r"^on:"))
+        if not re.search(r"^\s*contents:\s*read\s*$", ci, re.MULTILINE):
+            r.fail("3.7", "ci.yml does not set permissions: contents: read", ci_rel)
+    if app.is_dir(".github/workflows"):
+        for p in sorted(app.path(".github/workflows").iterdir()):
+            if p.suffix not in (".yml", ".yaml") or not p.is_file():
+                continue
+            rel = f".github/workflows/{p.name}"
+            text = app.text(rel) or ""
+            loose = []
+            for i, line in enumerate(text.splitlines(), 1):
+                m = USES_RE.match(line)
+                if not m or m.group(1).startswith("./") or m.group(1).startswith("docker://"):
+                    continue
+                ref = m.group(1).rpartition("@")[2]
+                if not re.fullmatch(r"[0-9a-f]{40}", ref) or not m.group(2):
+                    loose.append(i)
+            if loose:
+                r.fail("3.8", f"{len(loose)} action(s) not pinned to a commit SHA with a version comment", rel, loose[0])
+            exprs = [n for n, line in run_blocks(text) if "${{" in line]
+            if exprs:
+                r.fail("3.8", f"{len(exprs)} line(s) of run scripts hold a ${{{{ }}}} expression", rel, exprs[0])
+
+
+CHECKS = [check_name, check_launcher, check_layout]
 
 
 def validate(folder: Path, shown: str) -> dict:
