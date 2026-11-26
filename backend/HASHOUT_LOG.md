@@ -20,6 +20,22 @@ backend/
 
 ---
 
+## The projects list · 0.2.0 (app/services/projects.py) {#projects}
+
+The engine keeps the projects a person works on in `projects.json` in the data folder (`{"format": "formanything-projects", "format_version": 1, "projects": [...]}`). Unlike form.ext's workspace, FormAnything never keeps a project inside its data folder: every project is a folder the person chose, and the list only remembers it. Each row holds `id`, `name`, `path`, `version`, `licence`, `kind` and `opened_at` (UTC, seconds). Listing sorts by `opened_at`, newest first, which is the plan's "recent", and re-reads each folder's identity so a version bumped in the folder shows at once; `exists` is false when the folder or its `src-tauri/tauri.conf.json` is gone, and such a row stays until it is forgotten.
+
+Identity comes from the folder, never from what a caller says: name and version from `src-tauri/tauri.conf.json` (`productName`, `version`); the id from `catalog.id` in `apps/<app>.json`, then `apps/products-row.json`, then the one `<app>_oc_install` at the root (contract clause 1.1), then `mainBinaryName`; the licence from `bundle.license`, `frontend/package.json`, then the catalog; the kind from the catalog. A folder without a readable `tauri.conf.json` is `not_a_project`.
+
+`open_folder` takes an absolute path (the command line makes a relative one absolute before it sends it), refuses a symbolic link (`symbolic_link`; open the real folder), resolves it and records it; opening the same folder again refreshes it. An id held by another path is `id_taken`. `forget` removes the row and nothing else: it never deletes or moves a file, and says so (`files_deleted: 0`).
+
+`create` checks every field first (fixed codes per field: `invalid_name`, `invalid_id` with the catalog's `^[a-z][a-z0-9-]{1,31}$`, `invalid_folder` for a folder that is not absolute or not there, `invalid_identifier` reverse-domain, `invalid_kind` with the catalog's pattern, `invalid_summary`, `invalid_licence`, `invalid_port` 1024 to 65535 and the two ports different), refuses an id already listed (`id_taken`) and a destination `<folder>/<id>` that exists (`folder_exists`), then runs the kit's `formapp.py new <folder>/<id> --id --name [...] --json` through `kit_tool` and records the folder it reports. The licence defaults to Apache-2.0; the licences offered are the ones the kit's checker recognises (clause 8.1) in SPDX form, and any but Apache-2.0 answers a plain `note` that the owners weigh it at review, as the plan asks.
+
+`check` runs `formapp.py validate <folder> --json` the same way and returns the report unchanged (`kit/schema/contract-report.schema.json`); exit 1 is a report that fails, not an error, and anything else without a report is `tool_failed`.
+
+The engine and an in-process command line may write the list at the same time, so writes take `projects.lock` in the data folder by exclusive create (waiting up to 5 s; a lock older than 30 s is a leftover and is removed) and replace the file by one rename. Every change emits `projects.changed` with the action and id for the live stream.
+
+---
+
 ## Running the kit's tool · 0.2.0 (app/services/kit_tool.py)
 
 `new` and `check` are the kit's own `formapp.py`, so the engine never carries a second copy of the template filler or the checker. `run(args)` starts it as `<python> -I <kit>/tools/formapp.py <args>` with a fixed argument list, `shell=False`, no standard input, a 300 s limit and output capped at 8 MB; every value a person typed is one list item, never part of a command string. `-I` and an environment without `PYTHON*` variables keep the tool from loading anything from the project folder or the caller's paths. Python is the engine's own in a source run; a frozen engine has no interpreter of its own, so it takes `FORMANYTHING_PYTHON` or `python3` on the path (the kit is standard library only, so any 3.12 works). It answers the exit code, the JSON object the tool printed (or none) and its standard error; `last_line` takes the tool's last error line for a message. A missing kit, a missing Python and a timeout are the fixed codes `kit_missing`, `python_missing` and `tool_timeout`.
