@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## Boot scripts · 0.1.0 (boot_backend, boot_backend.bat)
+
+`backend/boot_backend` (and its `.bat` twin for Windows) starts the engine from source for development: it makes `backend/venv` with Python 3.12 and installs `requirements.txt` when the venv is missing, then runs uvicorn on `FORMANYTHING_HOST` (default 127.0.0.1) and `FORMANYTHING_PORT` (default 8650). `FORMANYTHING_RELOAD=0` turns `--reload` off; with it on only `backend/app` is watched, so a new `app/routers/<module>.py` is mounted without a restart. The scripts run `app.main:app` directly, not `formanything_engine.py`, so a development engine takes no lock, watches no shell and announces no key: the window claims its key through `POST /api/window/key`. Both are as form.ext's, renamed. The root launcher's `boot` calls them; they never install anything but the venv.
+
+---
+
 ## The sidecar entry · 0.1.0 (formanything_engine.py)
 
 `formanything_engine.py` is what the frozen sidecar runs (the setup folder's freeze script freezes it as `formanything-engine`); it also runs from source. Its first lines give the process stand-in streams when the frozen engine on Windows starts with none, so a stray `print` never crashes it.
