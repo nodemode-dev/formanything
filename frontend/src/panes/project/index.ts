@@ -81,7 +81,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const missing = qs(el, '.project-missing');
     setText(qs(missing, '.note-text'), p && !p.exists ? P.missing : '');
     setAttr(missing, 'data-show', p && !p.exists ? '' : null);
-    checkBtn.disabled = !p || !p.exists;
+    checkBtn.disabled = !p || !p.exists || ctx.checks.last(p.id).state === 'running';
     refreshBtn.disabled = !p || !p.exists;
   }
 

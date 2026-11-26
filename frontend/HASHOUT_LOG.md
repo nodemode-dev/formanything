@@ -25,6 +25,12 @@ frontend/
 
 ---
 
+## Project keeps Run the check disabled while a run is going · 0.2.0 (src/panes/project/index.ts)
+
+The identity painter enabled Run the check whenever the project's folder existed, so a projects refresh that landed during a run turned the button back on while the summary still said "Checking". It now also asks the checks module whether a run for that project is going. A second click would not have started a second run (the module returns the running one), but a button that looks ready and does nothing is wrong.
+
+---
+
 ## The shell's labels move to the strings module · 0.2.0 (src/shell/status.ts, src/shell/theme.ts, src/shell/panes.ts, src/strings.ts)
 
 The status bar's engine labels and tooltip, the product and version item, the theme switch's two labels and the pane host's two empty states now come from `S.shell`, so no file outside `strings.ts` writes a sentence a person reads. The pane titles in each pane's `PaneDef` and the index's static labels (the brand, "Studio", "Engine starting" before script runs) stay where they are: the first are the pane's registration, read by the sidebar, and the second paint before any module loads. This replaces the 0.2.0 strings entry's note that these files would wait.
