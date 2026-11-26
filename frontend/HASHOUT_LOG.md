@@ -25,6 +25,14 @@ frontend/
 
 ---
 
+## Lists are patched by key, in a box that does not change · 0.2.0 (src/shell/keyed.ts, src/styles/lists.css, src/shell/index.ts, src/main.ts)
+
+Every list in the window (recent projects, tree rows, findings, review clauses) goes through `patchList(box, items, spec)`. The box holds only keyed children (`data-key`). A row whose key is gone is removed; a new key gets a row from `spec.create`; every row is passed to `spec.update`, which writes through the compare-first helpers, so a row whose data did not change is not touched; a row is moved only when it is not already where the order puts it. The box is never emptied and refilled, so a second answer equal to the first changes nothing in the page, and focus and scroll stay where they were.
+
+`.list` is the box around the rows and one `.list-state` overlay. The overlay sits on the reserved area (`--list-min-rows` rows of `--row-h`), and `listState` flips the list's `data-state` between `loading`, `empty`, `error` and `ready` and writes the overlay's sentence; loading, empty and error therefore all hold the same box, and the first rows replace the overlay without moving what follows. `.list.fixed` keeps that height for good and scrolls inside, for a list with something under it (Home's recent projects), so a long list never pushes the next card down either. `aria-busy` follows the loading state.
+
+---
+
 ## Buttons and fields · 0.2.0 (src/styles/controls.css, src/main.ts)
 
 form.ext's `.btn` and `.field` come over now that panes have actions and a form, adapted to this window's tokens: `.btn` (28 px), `.btn.primary` in the app's accent with `--on-accent` ink, `.btn.ghost`, `.btn.lg` (32 px), `.btn.icon` (square), and `.btn-row`. A field is a label, the `.input`, a `.field-hint` that reserves one line, and a `.field-error` that is always `--error-h` tall and one line with an ellipsis, so a refusal from the engine appears under its field without moving the field below it. `.field-line` puts an input and a button on one row (the folder and its Choose button). An invalid input only changes its border colour. form.ext's select carries its arrow as an image with a colour written into it; no select is used here (the kind is typed), so none is copied. The sheet loads after `components.css`.
