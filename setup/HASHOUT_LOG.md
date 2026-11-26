@@ -6,6 +6,10 @@ Current build version: v0.1.0
 
 ---
 
+## Window install · 0.1.0 (setup/install_frontend, setup/install_frontend.bat)
+
+Checks Node against the same floor as `fa_node_ok` and runs `npm ci` when `frontend/package-lock.json` exists (it does from the window lane's first commit), else `npm install`. `--no-audit --no-fund` as form.ext's installer, so the output is only the install.
+
 ## Engine install · 0.1.0 (setup/install_backend, setup/install_backend.bat)
 
 Makes `backend/venv` with the first Python of 3.12 or newer it finds (on Windows `py -3.12`, else `python`), pins pip to 26.3 as FormCAD does, and installs `backend/requirements.txt`, which the backend lane pins to exact versions. There is no hash-checked lock yet: FormCAD added `requirements.lock` at 0.20.1 once its tree was settled, and the same step fits here when the engine's dependencies stop moving. The venv is reused when it exists, so a second run only brings the packages up to the file.
