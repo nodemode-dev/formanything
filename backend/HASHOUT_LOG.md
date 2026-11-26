@@ -22,6 +22,12 @@ backend/
 
 ---
 
+## Each value goes to the kit's tool joined to its option · 0.2.0 (app/services/projects.py)
+
+`projects new` passed the name, summary and other values as separate arguments after their options, so a value that began with a dash (`--json`, `--family-ids=...`) was read by the tool's parser as an option. Nothing could run or be written outside the chosen folder (the list is fixed, there is no shell, the id is checked before the path is made), but the person got the parser's message instead of the rule they broke. Each value is now written `--name=<value>`, so the tool always reads it as the value. Checked with curl on 8269: a name `--json` is refused by the tool's name rule, a summary `--family-ids=/etc/passwd` is kept as text, an id `../evil` and a relative folder are refused before the tool runs.
+
+---
+
 ## The engine keeps each project's last check · 0.2.0 (app/services/projects.py, app/routers/check.py)
 
 A check's report lived only in the window's memory, so after a reload every clause read "not checked". `projects.check` now writes the report, with the folder and the time, to `checks/<id>.json` in the data folder (a temporary file, then a rename), and `GET /api/projects/{id}/check` gives `{id, checked_at, report}`, with `report` null when there is none or when it was made for another folder under the same id. It is a read, so it needs no window key; the command line's check writes it too, since it calls the same service. Checked with curl on 8269: null before a check, the report after one, `not_found` for an unknown id.

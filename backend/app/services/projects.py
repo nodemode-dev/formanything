@@ -306,10 +306,10 @@ def create(body) -> dict:
                 raise OpError("id_taken", f"the id {pid} is already used by {row['path']}", "id")
     if dest.is_symlink() or (dest.exists() and (not dest.is_dir() or any(dest.iterdir()))):
         raise OpError("folder_exists", f"{dest} already exists and is not an empty folder; choose another folder or id", "folder")
-    args = ["new", str(dest), "--id", pid, "--name", spec["name"]]
+    args = ["new", str(dest), f"--id={pid}", f"--name={spec['name']}"]
     for flag, key in (("--identifier", "identifier"), ("--kind", "kind"), ("--summary", "summary"), ("--licence", "licence"), ("--window-port", "window_port"), ("--engine-port", "engine_port")):
         if spec[key] is not None:
-            args += [flag, str(spec[key])]
+            args.append(f"{flag}={spec[key]}")
     code, made, err = kit_tool.run([*args, "--json"])
     if code != 0 or made is None or "error" in made:
         said = made.get("error") if isinstance(made, dict) and isinstance(made.get("error"), str) else kit_tool.last_line(err)
