@@ -22,6 +22,12 @@ backend/
 
 ---
 
+## A made folder that is not an app is named and left · 0.2.0 (app/services/projects.py)
+
+When the kit's `new` succeeds but the folder it made has no `src-tauri/tauri.conf.json` (the template in this checkout has no such file yet while the kit lane writes it), the engine does not record it, and it does not delete it either, since nothing in the engine deletes a person's files. The refusal now says both: the folder was made, it was not added, it is left as it is, with `field: "folder"`. Checked with curl on 8269 against the template as it stands: `tool_failed` with that sentence, and the folder remained under `/tmp/fa-work`.
+
+---
+
 ## The Host and Origin refusal carries the error shape too · 0.2.0 (app/services/origin.py)
 
 As for the key guard (next entry): the guard's HTTP 403 keeps `detail` and adds `error` with the fixed code `origin`. A refused websocket is still closed with 4403 before it is accepted, which has no body. Checked with curl on 8269: an Origin of another site and a Host of another name each answered both fields; the window's own origin on 6269 answered 200.

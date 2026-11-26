@@ -301,7 +301,7 @@ def create(body) -> dict:
         raise OpError("tool_failed", said or f"the kit's tool stopped with exit code {code}")
     path = Path(str(made.get("path") or dest)).resolve()
     if not (path / CONF).is_file():
-        raise OpError("tool_failed", f"the kit's tool reported {path}, which holds no {CONF.as_posix()}")
+        raise OpError("tool_failed", f"the kit's tool made {path}, but it holds no {CONF.as_posix()}, so it was not added to the projects; the folder is left as it is", "folder")
     project = _record({**identity(path), "id": pid, "path": str(path), "opened_at": _now()})
     _changed("created", pid)
     files = made.get("files")
