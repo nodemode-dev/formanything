@@ -6,6 +6,10 @@ Current build version: v0.1.0
 
 ---
 
+## Clean · 0.1.0 (setup/clean, setup/clean.bat)
+
+Removes what a build makes and nothing a person wrote: `frontend/dist`, `backend/build`, `backend/dist-engine`, `src-tauri/target`, `src-tauri/gen`, `src-tauri/engine`, the frozen engine files in `src-tauri/binaries/` (the folder's `.gitkeep` stays), `build_app.log` and the Python caches under `backend/` and `kit/`. `--all` also removes `frontend/node_modules` and `backend/venv`, so the next `./formanything` installs again. Every path is one the root `.gitignore` already ignores. Both the sidecar folder (form.ext's one-file layout) and `src-tauri/engine` (FormCAD's folder layout) are cleaned, so the script stays right whichever the shell uses.
+
 ## Doctor · 0.1.0 (setup/doctor, setup/doctor.bat)
 
 FormCAD's doctor, in its three grades: `FAIL` for what stops a source run (Node, npm, Python 3.12, and the files the other parts of the tree must provide: `backend/boot_backend`, `backend/requirements.txt`, `backend/formanything_engine.py`, `frontend/package.json`, `frontend/src/version.ts`, `src-tauri/tauri.conf.json`), `warn` for what one command fixes (the venv, the engine packages, the window packages) or what only the desktop build needs (Rust, WebKitGTK on Linux, PyInstaller), and `ok`. It exits 1 on any `FAIL` and 0 otherwise, so the Phase 1 exit criterion (`./formanything doctor` exits 0) holds on a fresh clone before the install, and a missing piece of the tree is caught. The three ports 5650, 5651 and 8650 are probed; a busy one is a warning, because the usual reason is a FormAnything already running. The Windows twin checks the same files and tools without the version and port probes.
