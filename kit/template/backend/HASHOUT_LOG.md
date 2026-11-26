@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## MCP tools made from the registry · 0.2.0 (app/automation/forms.py)
+
+FormCAD's `forms.py` idea at the starter's size: each command in the registry becomes a tool named `cmd_` plus its name with dots and dashes as underscores (`note.add` is `cmd_note_add`), its title and summary, the registry's own JSON schema as `inputSchema`, and annotations from its read-only mark (a command that changes something is marked destructive, since an agent cannot tell a gentle change from a harsh one by name). So adding a command adds its tool with no edit here. `validate` checks a call's arguments against any of the schemas, fixed tools' included, before anything runs, and answers in a sentence. FormCAD's curated subset (`--tools core`) is not kept: a starter has few enough commands to list them all.
+
 ## The outside-agent routes, where FormVis's adapter calls them · 0.2.0 (app/routers/agents.py, app/main.py)
 
 The paths are FormVis's, so a window lane that ports FormVis's `outsideAgents` finds them: `GET /api/mcp/bridge/questions` (`{"questions": [{id, tool, client, wait}]}`, what is still waiting, for a reload), `POST /api/mcp/bridge/result {id, result: {allowed, once}}` (404 when the question is gone, which tells the adapter to withdraw it), `GET /api/agents` (`{choice, blocked, allowedAgents, sealBroken, waiting}`), `POST /api/agents/blocked {blocked}` and `POST /api/agents/policy {client, policy: allow|ask}`. One route is the starter's own: `POST /api/agents/choice {value: ask|allowed|blocked}` sets the standing choice in the engine, where FormVis keeps "allowed" in the window's preferences; the engine owns state, so the starter keeps it there. `result.once: false` with `allowed: true` is the same as answering always. All of these need the window key, and an agent tab's token is refused under `/api`, so only the window answers.
