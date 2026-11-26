@@ -1,7 +1,9 @@
 import { onShellMounted } from './app';
-import type { DockAdapter, DockAgentStatus, DockChannel, DockErrorKind, DockTerminal } from './dock/adapter';
+import type { DockAdapter, DockAgentStatus, DockChannel, DockChatEvent, DockErrorKind, DockTerminal } from './dock/adapter';
 import { Dock } from './dock/dock';
 import { ApiError, keyHeaders } from './io/api';
+import { chatApi, chatSocket } from './io/chat-api';
+import { outsideAgents } from './io/outside-agents';
 import { terminalApi, termSocket } from './io/terminal-api';
 import { commands } from './ui/commands';
 import { el, isMac, setAttr, setClass } from './ui/dom';
@@ -60,7 +62,7 @@ export function formstarterDock(): DockAdapter<Extra> {
       sizes: { minHeight: 120, maxHeightShare: 0.7, defaultHeight: 280, minWidth: 320, maxWidthShare: 0.6, defaultWidth: 440 },
     },
     chordLabel: () => `${isMac ? 'Cmd' : 'Ctrl'}+J`,
-    tabs: () => ({ builtin: ['shell', 'claude', 'codex', 'cursor', 'antigravity'] }),
+    tabs: () => ({ builtin: ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity'] }),
     classes: { iconButton: 'ui-icon-btn', button: 'ui-btn', primaryButton: 'ui-btn ui-btn-primary', input: 'ui-input', select: 'ui-input', note: 'ui-note' },
     t: (_key, english) => english.replace(/\{(app|noun|start)\}/g, (_m, name: string) => WORDS[name as keyof typeof WORDS] ?? ''),
     onTheme: (handler) => { onTheme(() => handler()); },
@@ -87,6 +89,23 @@ export function formstarterDock(): DockAdapter<Extra> {
         return null;
       }
     },
+    chat: {
+      status: async () => { try { return await chatApi.status(); } catch { return null; } },
+      start: (mode, fresh) => chatApi.start(mode ?? 'ask', fresh),
+      send: (text) => chatApi.send(text),
+      stop: () => chatApi.stop(),
+      answer: (id, allow) => chatApi.answer(id, allow),
+      modes: ['ask', 'auto-edits', 'plan'],
+      subscribe: (handlers) => {
+        const socket = chatSocket();
+        socket.addEventListener('open', () => handlers.open());
+        socket.addEventListener('message', (msg) => { try { handlers.event(JSON.parse(String(msg.data)) as DockChatEvent); } catch { return; } });
+        socket.addEventListener('close', () => handlers.close());
+        return () => socket.close();
+      },
+    },
+    consent: { subscribe: (add, withdraw) => outsideAgents.subscribe(add, withdraw), answer: (id, choice) => outsideAgents.answer(id, choice) },
+    storedChoice: { get: () => outsideAgents.get(), set: (value) => outsideAgents.set(value) },
   };
 }
 
