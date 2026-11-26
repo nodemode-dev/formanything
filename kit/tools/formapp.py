@@ -57,6 +57,7 @@ CLAUSES: list[tuple[str, str, str, str]] = [
     ("4.14", "MUST", "review", "writes need the window key; outside agents only through MCP"),
     ("4.15", "MUST", "review", "no interface framework"),
     ("4.16", "SHOULD", "tool", "no raw colour literal in CSS outside a custom property and the dock module"),
+    ("4.17", "SHOULD", "tool", "the frozen engine entry answers --selfcheck"),
     ("5.1", "MUST", "review", "one command catalogue feeds palette, MCP tools, command line and skill references"),
     ("5.2", "MUST", "review", "every command has a title, a description and a read-only flag"),
     ("5.3", "MUST", "tool", "an MCP server lists tools and a pack carries the generated tool or command reference"),
@@ -549,6 +550,9 @@ def check_engine_window(app: App, r: Report) -> None:
         wide = line_of(engine, r"0\.0\.0\.0")
         if wide:
             r.fail("4.3", "the frozen engine entry names 0.0.0.0", engine_rel, wide)
+        r.check("4.17")
+        if "--selfcheck" not in engine:
+            r.fail("4.17", "the frozen engine entry does not handle --selfcheck", engine_rel)
     vite_rel = next((f"frontend/vite.config.{x}" for x in ("ts", "mts", "js", "mjs") if app.is_file(f"frontend/vite.config.{x}")), None)
     if vite_rel is None:
         r.fail("4.4", "frontend/vite.config.ts is missing", "frontend/vite.config.ts")

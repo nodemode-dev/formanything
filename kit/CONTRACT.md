@@ -92,6 +92,7 @@ The engine is a Python and FastAPI service bound to this computer. It owns every
 - **4.14** MUST, review. Every engine route that changes something needs the window's key, unless it is on a short open list, and outside agents come in only through the MCP route (clause 6.3).
 - **4.15** MUST, review. The window uses no interface framework: vanilla TypeScript, CSS and HTML.
 - **4.16** SHOULD, tool. Colours come from the tokens: no CSS file under `frontend/src` other than the tokens file writes a raw colour (a hex colour or a colour function such as `rgb()`, `hsl()` or `oklch()`) in a declaration, comments and `url()` aside. Defining a custom property (`--name: #000`), as a theme file does, is allowed, and the dock module (`frontend/src/dock/`) is left out because it is copied unchanged (clause 6.14). The tool reports each file once, with the count and the first line; colour names and colours set from script are left to review.
+- **4.17** SHOULD, tool. The engine's frozen entry answers `--selfcheck`: it imports the engine, mounts every router, prints what it found as one JSON object and exits non-zero when something is missing, so CI and the freeze script can prove a frozen engine is whole without starting a server.
 
 ## 5. The command catalogue
 

@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## Clause 4.17: the engine's selfcheck · 0.2.0 (CONTRACT.md, tools/formapp.py)
+
+Every released app's frozen entry answers `--selfcheck`, the template's freeze script runs it as its last step, and the harness pack's verify tier leans on it, yet the contract did not name it. It is added as SHOULD 4.17 (version 1 takes new clauses only as SHOULDs); the tool looks for the flag in `backend/<id>_engine.py` and leaves what the selfcheck proves to review. FormCAD, FormVis, FormSculpt, FormDeck and this repository hold it.
+
 ## Clause 2.12: the launcher's cli · 0.2.0 (CONTRACT.md, tools/formapp.py)
 
 Section 5 already says the command line is made from the catalogue, but nothing said where a person finds it. The template answers with `./formstarter cli <command> [args]`, as FormVis and FormDeck do; FormCAD reaches its catalogue through the engine program (`formcad-engine run`) and FormSculpt has no shell form, so the clause is a SHOULD, added at the end of section 2 as version 1 allows. Ran validate on the four released apps, the template and this repository: FormCAD and FormSculpt are reported, the others hold.
