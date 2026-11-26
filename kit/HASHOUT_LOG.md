@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## TEMPLATE.json keeps nothing it does not have · 0.2.0 (template/TEMPLATE.json)
+
+`never_copied.kept` named `src-tauri/binaries/.gitkeep`, which the template does not hold: FormStarter's shell bundles its engine as the `engine` resource folder, not as a sidecar under `binaries`, so there is nothing there to keep. The list is now empty; `src-tauri/binaries` stays among the generated paths that are never copied, in case a build leaves one. The entry below that speaks of the `.gitkeep` describes the first map. Checked by running `new` into `/tmp` (made, exit 0).
+
 ## The products row schema check is the kit's own · 0.2.0 (tools/formapp.py)
 
 `schema_errors` had the name, the keyword order and several lines of form.ext's GPL-3.0-only manifest validator, which this Apache-2.0 kit may not take from. It is written again as a generator per kind of value (`walk_schema` with string, list and object faults), keeping the kit's own messages, so the report reads as before. Checked by running the old and the new function on 5000 altered products rows (no difference) and validate on the template and on FormAnything (the same report).
