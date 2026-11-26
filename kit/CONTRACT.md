@@ -89,3 +89,12 @@ The engine is a Python and FastAPI service bound to this computer. It owns every
 - **4.13** MUST, review. Zero DOM flash: every container exists in its final layout before the first paint and script fills it in place; a live container is patched, never rebuilt. Checked by a hard reload under 4x CPU and network throttling.
 - **4.14** MUST, review. Every engine route that changes something needs the window's key, unless it is on a short open list, and outside agents come in only through the MCP route (clause 6.3).
 - **4.15** MUST, review. The window uses no interface framework: vanilla TypeScript, CSS and HTML.
+
+## 5. The command catalogue
+
+Everything a person or an agent can do in the app is a command in one catalogue, declared once, in one place the app chooses (a module of the engine, a module of the window, a crate). Each command has an id, a title, a sentence that says what it does, its arguments and whether it changes anything. From that one catalogue the app makes its command palette and keys, its MCP tools, its command line, and the tool and command references in its skill packs. `agents sync` writes what is generated; `agents sync --check` fails when anything has drifted from the catalogue.
+
+- **5.1** MUST, review. There is one catalogue, and the palette, the MCP tools, the command line and the skills' references are made from it, not kept by hand beside it. Adding a command is one change in one place, followed by `./<app> agents sync`.
+- **5.2** MUST, review. Every command in the catalogue has a title and a sentence of description, and says whether it only reads.
+- **5.3** MUST, tool. When the app has an MCP server, its manifest lists at least one tool, and at least one skill pack carries the generated reference: a file under a `references/` folder whose name contains `tool` or `command`.
+- **5.4** SHOULD, tool. `ci.yml` runs `./<app> agents check` or `./<app> agents sync --check`, so a pull request that lets the catalogue and its references drift fails.
