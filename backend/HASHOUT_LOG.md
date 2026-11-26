@@ -14,8 +14,10 @@ backend/
 └── app/
     ├── __init__.py           __version__
     ├── main.py               the app, CORS, the two guards, every router found, the built window
-    ├── routers/              health, window, settings, live (one file per feature)
-    └── services/             paths, bus, origin, window_key, settings, startup, runtime
+    ├── cli.py                the command line: projects list|new|open|forget, check
+    ├── routers/              health, window, settings, live, projects, project_files, check (one file per feature)
+    └── services/             paths, bus, origin, window_key, settings, startup, runtime,
+                              errors, kit_tool, projects, project_files
 ```
 
 ---
@@ -213,7 +215,7 @@ This is tighter than form.ext, whose CORS also accepts any loopback port by patt
 
 ## The window key · 0.1.0 (app/services/window_key.py)
 
-Every write to the engine needs the window key, as in form.ext. The engine makes the key at start (`secrets.token_urlsafe(32)`, kept in memory only, compared with `hmac.compare_digest`). `WindowKeyGuard` is pure ASGI and is added once in `main.py`, so a router cannot forget it: any HTTP request whose method is not GET, HEAD or OPTIONS answers 403 `{"detail": "Only the FormAnything window can do this"}` unless it carries the header `X-FormAnything-Window-Key` with the key, its exact path is on `OPEN`, or it is an in-process call (`scope["formanything.inprocess"]`, which a network request cannot set; the Phase 3 command line will set it).
+Every write to the engine needs the window key, as in form.ext. The engine makes the key at start (`secrets.token_urlsafe(32)`, kept in memory only, compared with `hmac.compare_digest`). `WindowKeyGuard` is pure ASGI and is added once in `main.py`, so a router cannot forget it: any HTTP request whose method is not GET, HEAD or OPTIONS answers 403 `{"detail": "Only the FormAnything window can do this"}` unless it carries the header `X-FormAnything-Window-Key` with the key, its exact path is on `OPEN`, or it is an in-process call (`scope["formanything.inprocess"]`, which a network request cannot set; the command line sets it from 0.2.0, see `#cli`).
 
 `OPEN` is explicit and short: only `/api/window/key` at 0.1.0. `/mcp` joins it in Phase 5 together with the router that serves it and that router's own Host, Origin and content-type checks; listing it before the route exists would open a path nobody guards. Copying a route into this engine never needs a guard of its own for writes; a websocket that takes input calls `admit(ws)`, which waits up to 10 s for a first message `{"type": "window", "key"}`.
 
