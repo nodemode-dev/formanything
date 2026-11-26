@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## The live channel · 0.2.0 (app/routers/live.py)
+
+FormCAD's events hub under the name the starter's window uses: a websocket at `/api/live`, the window key as `?token=`. On attach it sends the current `{"type": "doc", "revision": n}`, so a window that reconnects knows at once whether to read the document again, then every message the engine publishes: a `doc` event per change, and the outside-agent questions (`consent`, `consent_done`) described with the consent service. The engine never pushes the notes themselves; the window reads `GET /api/doc` when the revision moves, so a missed message cannot leave it showing stale notes. Publishing is thread-safe (commands run in worker threads) through the loop bound at start. At most 32 windows attach at once; the 33rd is closed with 4429.
+
 ## The document, undo and redo routes · 0.2.0 (app/routers/doc.py)
 
 `GET /api/doc` is `{"notes": [...], "revision": n}`, read under the document's lock so the list and the number belong together. `POST /api/undo` and `POST /api/redo` take an optional `{"steps": n}` (1 to 200) and answer `{revision, labels, label}`: the titles of the commands taken back or put back, newest first, which is what an Edit menu or an agent shows. An undo with nothing to undo is not an error: it answers an empty `labels` and the unchanged revision. `GET /api/history` lists the titles waiting on each side, for a menu that greys out.
