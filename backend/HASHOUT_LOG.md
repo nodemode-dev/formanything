@@ -22,6 +22,12 @@ backend/
 
 ---
 
+## The key guard's refusal carries the error shape too · 0.2.0 (app/services/window_key.py, app/services/errors.py)
+
+A write without the window key is refused before any router runs, so the projects routes' callers met two shapes: `{"error": {...}}` from the routes and `{"detail"}` from the guard. The guard's 403 now carries both, `detail` as before (the 0.1.0 window reads it) and `error` with the fixed code `window_key`, so a caller can branch on `error.code` for every refusal. `window_key` and `origin` join `errors.STATUS` at 403, so the list of codes stays the one list. Checked with curl on 8269: `DELETE /api/projects/proj` without a key answered both fields.
+
+---
+
 ## Recent projects are the list with a limit · 0.2.0 (app/services/projects.py, app/routers/projects.py, app/cli.py)
 
 The plan names `recent` beside `list`. The list is already sorted by `opened_at`, newest first, so recent is `GET /api/projects?limit=N` (1 to 1000) and `cli projects list --limit N`, not a second route or a second record. The limit is parsed by hand so a bad one is the fixed `bad_request` with `field: "limit"`, not FastAPI's own 422 shape. Checked with curl on 8269 (`-1`, `abc`, `0` refused; `1` and none answered) and the command line over HTTP and with `--local`.

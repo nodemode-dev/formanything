@@ -15,6 +15,8 @@ STATUS = {
     "symbolic_link": 400,
     "not_text": 415,
     "not_a_project": 422,
+    "window_key": 403,
+    "origin": 403,
     "not_found": 404,
     "folder_missing": 404,
     "id_taken": 409,
