@@ -6,6 +6,14 @@ Current build version: v0.1.0
 
 ---
 
+## Where the packaged engine is, and `formanything cli` and `mcp` · 0.1.0 (src/packaged.rs)
+
+form.ext's `packaged.rs`, renamed. The engine program is `formanything-engine` (`.exe` on Windows): first in a one-folder `engine/` (macOS `Contents/Resources/engine`, elsewhere `engine/` beside the binary), which is how the freeze step ships a fast-starting engine, then the one-file sidecar Tauri puts beside the binary. `launcher()` is the path a person runs, the AppImage itself on Linux when there is one, passed to the engine as `FORMANYTHING_LAUNCHER` so it can write agent configuration that names the installed app.
+
+When the app's own binary is run as `formanything cli ...` or `formanything mcp ...` no window is built: the arguments go to the engine binary (`exec` on macOS and Linux, so the agent's stdio is the engine's; a child and its exit code on Windows). The engine hands them to `app.cli` and `app.mcp`, which Phase 3 and Phase 5 add; until then it says they are not part of this build.
+
+---
+
 ## A start that fails says why · 0.1.0 (src/engine_start.rs)
 
 form.ext's `engine_start.rs`, named for FormAnything and without its test module (the owner's no-tests answer). It names the waits and the ways a start can fail, and writes the one dialog the person sees. Waits: 90 s for the engine's address line (a cold frozen engine on a slow disk can take most of a minute to unpack), then 10 s more for the window key line. Failures: the engine program missing from the install, the program not starting (the system's reason), the engine stopping before the window opened (with its exit code; code 2 is the engine's own "another copy holds the data folder"), a wait running out, and the window failing to open.
