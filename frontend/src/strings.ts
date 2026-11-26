@@ -5,4 +5,7 @@ export const S = {
     none: 'None',
     notKnown: 'Not known yet',
   },
+  check: {
+    badReport: 'The engine answered with something that is not a contract report.',
+  },
 };

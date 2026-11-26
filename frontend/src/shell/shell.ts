@@ -9,6 +9,7 @@ import type { ShellContext } from './types';
 import { emitOpen, onOpen } from './bus';
 import type { PaneArgs } from './bus';
 import { projects } from './projects';
+import { checks } from './checks';
 
 const REVEAL_WAIT_MS = 600;
 
@@ -25,6 +26,7 @@ const ctx: ShellContext = {
   openPane,
   onOpen,
   projects,
+  checks,
   version: VERSION,
 };
 

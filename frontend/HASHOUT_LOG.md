@@ -25,6 +25,12 @@ frontend/
 
 ---
 
+## The checks module: one run per project, heard by both panes · 0.2.0 (src/shell/checks.ts, src/shell/types.ts, src/shell/shell.ts, src/shell/index.ts, src/strings.ts)
+
+`POST /api/projects/{id}/check` answers the contract report whose shape is `kit/schema/contract-report.schema.json`: `ok`, `counts` (`checked`, `must_failed`, `should_failed`, `review`), `problems` (`clause`, `level`, `rule`, `message`, `file`, `line`, MUST first, in clause order) and `review` (`clause`, `rule`). `ctx.checks.run(id)` calls it with a two-minute wait, checks the body is a report (its `format` and the two arrays) and keeps the last run per project: `idle`, `running`, `done` with the report and when, or `error` with the sentence and the previous report kept. A second run asked for while one is running for the same project returns the running one. Every change is told to every subscriber, so the Check pane that ran it and the Project pane that shows the clause states move together. The engine keeps no last report for a project yet, so after a reload the clause states show "not checked" until the check is run again; a `GET` for the last report would let the window show it at once.
+
+---
+
 ## The contract's clauses come from the kit at build time · 0.2.0 (src/shell/contract.ts, vite.config.ts)
 
 The Project pane shows the Form App Contract clause by clause with each clause's state, and the Check pane groups the report by section. The report (`kit/schema/contract-report.schema.json`) names only the clauses that failed and those left to review, and counts the rest, so the window needs the whole list from somewhere else. The engine has no route for it, and the engine and the window ship from one commit of this repository with one `kit/`, so the window imports `kit/CONTRACT.md` as text at build time (`?raw`) and reads it with two patterns: `## N. Title` opens a section, and `- **N.M** MUST|SHOULD, tool|review. text` is a clause (a later indented line continues it; `**` and backticks are dropped). That gives 12 sections and 100 clauses at the time of writing, each with its level, whether the tool or an owner checks it, and its words. The list is known before any data arrives, so both panes draw every clause's row in its final box at mount and a check only changes states.

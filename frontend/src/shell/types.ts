@@ -1,6 +1,7 @@
 import type { EngineStatus } from '../engine';
 import type { PaneArgs } from './bus';
 import type { ProjectsApi } from './projects';
+import type { ChecksApi } from './checks';
 
 export interface PaneDef {
   id: string;
@@ -21,5 +22,6 @@ export interface ShellContext {
   openPane(id: string, args?: PaneArgs): void;
   onOpen(id: string, cb: (args: PaneArgs) => void): () => void;
   projects: ProjectsApi;
+  checks: ChecksApi;
   version: string;
 }
