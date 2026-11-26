@@ -20,6 +20,14 @@ backend/
 
 ---
 
+## Projects routes · 0.2.0 (app/routers/projects.py)
+
+`GET /api/projects` answers `{"projects": [...]}` (`#projects`). `POST /api/projects/new` takes `{name, id, folder, identifier?, kind?, summary?, licence?, window_port?, engine_port?}` and answers `{"project", "files", "note"}`, `files` as the kit's tool printed it. `POST /api/projects/open` takes `{path}` and answers `{"project"}`. `GET /api/projects/{id}` answers one row, and `DELETE /api/projects/{id}` forgets it and answers `{"forgotten", "files_deleted": 0}`. Every refusal is `{"error": {"code", "message", "field"}}` with the status from `errors.STATUS`.
+
+The body is read by hand (at most 64 KB, one JSON object) instead of by a FastAPI model, so a malformed body is the fixed `bad_request` rather than FastAPI's own 422 shape. The two routes that run the kit or touch the disk run the service in the thread pool, so a slow `new` never holds the server's loop. The writes need the window key through the guard in `main.py`; the router adds nothing for that. Checked with curl on 8269: no key (403), open, a folder that is not an app (422), a body that is not JSON, a symbolic link, a taken id (409), the same port twice, get, forget without a key and an unknown id (404).
+
+---
+
 ## A project's files, read only · 0.2.0 (app/services/project_files.py)
 
 `tree(root)` walks the project without following links and answers `{"entries": [{"path", "type", "size"}], "truncated"}` sorted by path. `type` is `dir`, `file` or `link`: a symbolic link is shown as what it is and never entered or sized, so a link to `/` cannot pull the whole disk into the list. `node_modules`, `venv`, `.venv`, `dist`, `target`, `.git` and `__pycache__` are left out by name at any depth. The walk stops at 5000 entries or 16 levels and says `truncated`, so a huge folder answers quickly.
