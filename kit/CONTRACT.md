@@ -165,7 +165,7 @@ The dock is the family's shared module (Terminal, Claude Code, the other agent p
 
 ## 7. Versions
 
-A version is `x.yy.z`: x from 0 to 9, yy from 0 to 99, z from 0 to 9, with no zero padding. A fix after z reaches 9 is the next yy with z 0 (0.15.9 is followed by 0.16.0, never 0.15.10); after yy 99 comes the next x. A prerelease part (`-beta.N`, `-rc.N`) may follow. formcompiler refuses any other version.
+A version is three numbers joined by dots, written `x.yy.z`. The first and the last are single digits, the middle one lies between 0 and 99, and no number begins with a 0 unless it is 0 itself. The numbers carry over the way a counter does: the version after 2.40.9 is 2.41.0, because 2.40.10 cannot be written, and the version after 3.99.9 is 4.0.0. The three numbers may be followed by `-beta.N` or `-rc.N` for a prerelease. formcompiler builds no version written any other way.
 
 The version sites, all written by hand in the same change:
 

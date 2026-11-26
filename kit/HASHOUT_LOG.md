@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## The version rule in the kit's own words · 0.1.0 (CONTRACT.md section 7, tools/formapp.py)
+
+A review found that the version paragraph of section 7 repeated, nearly word for word and with the same example numbers, the rule sentence of formcompiler's `scripts/versions.py` and `docs/REGISTRY.md`, which are GPL-3.0-only, inside a folder that is Apache-2.0. The rule itself is a fact the kit has to state, so the paragraph keeps its meaning and was written again in different sentences with its own examples (2.40.9 to 2.41.0, 3.99.9 to 4.0.0), and the checker's 7.1 message was reworded the same way. The check (`FAMILY_VERSION_RE`) is unchanged.
+
 ## Clause 4.7 covers layers; colours are the new SHOULD 4.16 · 0.1.0 (CONTRACT.md, tools/formapp.py)
 
 A review found that 4.7 said "every colour, spacing and layer" while the tool read only `z-index`. The colour part can be read from files, so the tool now looks for raw colours in CSS declarations under `frontend/src`: hex colours and colour functions, with comments and `url()` blanked first, outside a custom property definition (theme files such as `light-mode.css` and `dock-tokens.css` define tokens that way) and outside the dock module, which is copied unchanged and carries a few shadow colours of its own. Calibrated on the four released apps: FormCAD has none, but FormVis (3 files), FormSculpt (4) and FormDeck (13) write raw colours, mostly shadows, scrims and fallbacks inside `var()`. Each is a real departure from the law, but the released apps fail it for a difference of form, so it cannot be a MUST in version 1; it is clause 4.16, a SHOULD, added after 4.15 so no number moves, as the contract allows. 4.7 keeps the MUST for layers alone, which all four pass. Spacing cannot be told from a deliberate one-off size by reading files, so it is named in 4.7 as the owner's to check at review. Colour names and colours set from script are left to review as well, to keep false findings out.

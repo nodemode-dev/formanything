@@ -947,7 +947,7 @@ def check_versions(app: App, r: Report) -> None:
     r.version = version
     conf_text = app.text(conf_rel)
     if not FAMILY_VERSION_RE.match(version):
-        r.fail("7.1", f"{version} does not keep x.yy.z (x 0 to 9, yy 0 to 99, z 0 to 9, no zero padding)", conf_rel, json_line(conf_text, "version"))
+        r.fail("7.1", f"{version} is not x.yy.z: a single digit, a number up to 99 and a single digit, none with a leading 0", conf_rel, json_line(conf_text, "version"))
     sites: list[tuple[str, object, int | None]] = []
     cargo = app.text("src-tauri/Cargo.toml")
     crate = None
