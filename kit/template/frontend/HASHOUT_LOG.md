@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The live channel is one WebSocket that says only which revision is current · 0.1.0 (src/io/live.ts)
+
+After FormCAD's events client, cut down to the one event the starter has. The window opens `/api/live` as a WebSocket with the key in its query and listens for `{"type":"doc","revision":n}`; anything else is ignored, so an engine that adds events later breaks nothing here. The event carries no notes on purpose: the window fetches the document when the revision is newer than the one it shows, so a missed message costs nothing and a burst of changes costs one fetch. A dropped socket reconnects after 0.5 seconds, doubling up to 10 seconds with a quarter of jitter, so a restarted engine is found again without a reload and several windows do not knock at once. The link state (`connecting`, `open`, `closed`) feeds the status bar.
+
 ## One fetch wrapper carries the window key to every route · 0.1.0 (src/io/api.ts)
 
 After FormCAD's `io/api.ts`. The engine refuses a write without the window key (contract 4.14), so `call` sends `X-FormStarter-Token` on every request, reads and writes alike, and `socketUrl` puts the same key in the `token` query of a WebSocket address, because a browser cannot set headers on a socket. The key is found in this order: `window.__FORMSTARTER_TOKEN` (set by the desktop shell before the page loads, then deleted so no other script reads it), the `formstarter-token` meta tag the dev server writes, and the copy kept in session storage, which survives a reload of the same tab. A failed request becomes an `ApiError` with the HTTP status, the engine's sentence (FastAPI's `detail`, or `message`) and its fixed `code` when it gives one, which the dock adapter maps to the dock's error kinds. Every request gives up after 30 seconds with its own sentence. The routes are the starter's whole surface: health, the command catalogue, the notes document, running a command by name, undo and redo.
