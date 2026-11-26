@@ -25,6 +25,12 @@ frontend/
 
 ---
 
+## A project's kind and licence may be null · 0.2.0 (src/shell/projects.ts, src/panes/project/index.ts)
+
+The engine lane's running engine, read with `GET /api/projects` on 8269 while this was built, answers `"kind": null` for a folder whose kind it could not find (FormAnything's own repository has no `apps/` entry yet). `Project.kind` and `Project.licence` are now `string | null`, and the Project pane writes None for either when it is null; Home already left an empty part out of a row's line. The same engine answered a refusal with `"field": null`, which `errorOf` already reads as no field.
+
+---
+
 ## Check: the pane · 0.2.0 (src/panes/check/index.ts, src/panes/check/check.css)
 
 Order 40. The head names the open project ("<name> against the Form App Contract", or that none is open) and holds Run the check, disabled with no project, with a missing folder, or while a run is going; its label becomes "Checking" inside a fixed minimum width. The summary card is a status chip (Not run, Checking, Passes, Fails, Did not run) and eight fixed rows (contract version, app, version, clauses checked, MUST failed, SHOULD not held, left to review, when), then a note that says what the state means and, when a MUST failed, that a finding opens its file. Then the sections.

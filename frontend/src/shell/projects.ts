@@ -7,8 +7,8 @@ export interface Project {
   name: string;
   path: string;
   version: string | null;
-  licence: string;
-  kind: string;
+  licence: string | null;
+  kind: string | null;
   opened_at: string | number | null;
   exists: boolean;
 }

@@ -69,7 +69,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setText(chip, p?.version || ' ');
     setAttr(chip, 'data-empty', p?.version ? null : '');
     const values: Record<string, string> = p
-      ? { name: p.name, id: p.id, path: p.path, version: p.version ?? '', licence: p.licence, kind: p.kind, opened: p.opened_at ? ago(p.opened_at) : '' }
+      ? { name: p.name, id: p.id, path: p.path, version: p.version ?? '', licence: p.licence ?? '', kind: p.kind ?? '', opened: p.opened_at ? ago(p.opened_at) : '' }
       : {};
     for (const key of ROWS) {
       const dd = qs(el, `[data-row="${key}"]`);
