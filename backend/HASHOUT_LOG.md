@@ -6,6 +6,17 @@ Current build version: v0.1.0
 
 ---
 
+## The sidecar entry · 0.1.0 (formanything_engine.py)
+
+`formanything_engine.py` is what the frozen sidecar runs (the setup folder's freeze script freezes it as `formanything-engine`); it also runs from source. Its first lines give the process stand-in streams when the frozen engine on Windows starts with none, so a stray `print` never crashes it.
+
+- `--version` prints `formanything 0.1.0`.
+- `--selfcheck` prints one JSON object and exits: `python`, `frozen`, the versions of fastapi, uvicorn, starlette, pydantic and websockets, `formanything` (the app version), `routers`, `router_count`, `router_errors`, `data_folder`, `kit` (whether the kit folder is present, reported but not required, since the kit is bundled by the freeze step) and `frontend` (the built window it would serve, or empty). It exits 0 when every library imports and no router failed, 1 otherwise. It starts no server. `./formanything doctor` and the freeze step's check of the frozen binary call it. It is a build check of the engine itself, not a test of behaviour, as in form.ext; form.ext's behaviour sweeps are not carried over, by the owner's no-tests answer.
+- `cli ...` and `mcp ...` hand the rest of the arguments to `app.cli.main` and `app.mcp.main`. Neither module exists at 0.1.0; the call says plainly that it is not part of this build and exits 2. Phase 3 and Phase 5 add them without touching this file.
+- Anything else serves. The data folder's log starts first (exit 5 if the folder cannot be used). A frozen engine started with no shell opens its app instead (exit 0) or says it serves nothing on its own (exit 4). Then it takes the engine lock (exit 2 when another engine holds the folder), watches the shell that started it (`FORMANYTHING_SHELL_PID`, or the parent process on macOS and Linux unless `FORMANYTHING_WATCH_PARENT=0`), stops cleanly on SIGTERM, and runs uvicorn on `FORMANYTHING_HOST` (default 127.0.0.1) and `FORMANYTHING_PORT` (default 8650; the shell passes 0 for a free port). With `FORMANYTHING_WINDOW_KEY_STDOUT=1` it prints the window key line before the server starts and `formanything-engine: http://127.0.0.1:<port>` once it listens; in every mode it writes `engine.port` (`{pid, port}`) in the data folder. Exit 3 means the server never started.
+
+---
+
 ## The engine's log, lock and port file · 0.1.0 (app/services/runtime.py)
 
 As in form.ext, named for this app. `start_logging` writes `Logs/formanything-engine.log` in the data folder (rotating at 1 MB, three kept) for the `formanything`, `uvicorn` and `uvicorn.access` loggers, and is safe to call twice (uvicorn's own logging setup drops handlers, so `serve()` calls it again once the server is configured). The desktop shell names this file in its start-up error dialog (src-tauri/src/engine_start.rs), so the folder and the name must change together. `claim` takes the data folder's `engine.lock` through `startup` and logs when it ended a leftover engine; `release` removes `engine.lock` and `engine.port` only if they still name this process, so a second engine's files are never removed by the first.
