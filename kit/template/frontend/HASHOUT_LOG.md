@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Vite on 6280 and 6281, the engine on 8280 behind one proxy · 0.1.0 (vite.config.ts)
+
+Written after FormCAD's config. The window serves on 6280 and its preview on 6281, both with `host: false` and `strictPort: true`, so the dev server never listens beyond this computer and never drifts to another port when one is taken (contract 4.4 reads exactly these keys). `/api` and its WebSockets go to the engine on `127.0.0.1:8280`, or the port in `FORMSTARTER_BACKEND_PORT`. The proxy reads the engine's window key from `session.token` in the data folder (`FORMSTARTER_DATA_DIR`, else the system's application data folder under `FormStarter`) on every request and stamps it as `X-FormStarter-Token`; in dev it also puts the key into a `formstarter-token` meta tag so the window's own WebSockets can pass it. The key is read per request because the engine writes a new one each time it starts. The build keeps one entry, `index.html`: the splash is a static page in `public/`.
+
 ## A strict compiler from the first commit · 0.1.0 (tsconfig.json)
 
 The options are FormCAD's (ES2022, bundler resolution, `strict`, `isolatedModules`, no emit, `vite/client` types) plus four the shared dock module is already compiled with before each of its versions is cut: `noImplicitReturns`, `noImplicitOverride`, `noUnusedLocals` and `noUnusedParameters`. A new app starts small, so it is cheapest to start strict; the dock folder passes them unchanged, so turning them on costs the template nothing.
