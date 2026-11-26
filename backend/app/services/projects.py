@@ -269,15 +269,16 @@ def create(body) -> dict:
         for row in _load():
             if row["id"] == pid:
                 raise OpError("id_taken", f"the id {pid} is already used by {row['path']}", "id")
-    if dest.exists() or dest.is_symlink():
-        raise OpError("folder_exists", f"{dest} already exists; choose another folder or id", "folder")
+    if dest.is_symlink() or (dest.exists() and (not dest.is_dir() or any(dest.iterdir()))):
+        raise OpError("folder_exists", f"{dest} already exists and is not an empty folder; choose another folder or id", "folder")
     args = ["new", str(dest), "--id", pid, "--name", spec["name"]]
     for flag, key in (("--identifier", "identifier"), ("--kind", "kind"), ("--summary", "summary"), ("--licence", "licence"), ("--window-port", "window_port"), ("--engine-port", "engine_port")):
         if spec[key] is not None:
             args += [flag, str(spec[key])]
     code, made, err = kit_tool.run([*args, "--json"])
-    if code != 0 or made is None:
-        raise OpError("tool_failed", kit_tool.last_line(err) or f"the kit's tool stopped with exit code {code}")
+    if code != 0 or made is None or "error" in made:
+        said = made.get("error") if isinstance(made, dict) and isinstance(made.get("error"), str) else kit_tool.last_line(err)
+        raise OpError("tool_failed", said or f"the kit's tool stopped with exit code {code}")
     path = Path(str(made.get("path") or dest)).resolve()
     if not (path / CONF).is_file():
         raise OpError("tool_failed", f"the kit's tool reported {path}, which holds no {CONF.as_posix()}")

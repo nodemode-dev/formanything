@@ -20,6 +20,12 @@ backend/
 
 ---
 
+## `new` passes the kit's own refusal through · 0.2.0 (app/services/projects.py)
+
+With `--json`, the kit's `formapp.py new` prints a refusal as `{"error": "..."}` on standard output and exits 1, with nothing on standard error, so `create` answered only "stopped with exit code 1". It now answers the tool's own sentence as `tool_failed`. The kit, not the engine, owns the rules for a new app's name and id (its name is one word, such as `FormDemo`; its id is lower-case letters and digits), so the engine does not repeat them: a refusal reads the same from the window, the command line and the tool run by hand. The tool also accepts an empty destination folder, so `create` refuses only a destination that is a link, a file or a folder with something in it.
+
+---
+
 ## The check route · 0.2.0 (app/routers/check.py)
 
 `POST /api/projects/{id}/check` runs the kit's checker on the project's folder (`projects.check`) in the thread pool and answers the report exactly as `formapp.py validate --json` printed it (`kit/schema/contract-report.schema.json`), status 200 whether the app passes or not, since a failing report is an answer, not an error. It is a POST because it starts work, so it needs the window key like every write. It emits `project.checked` with the id, `ok` and the counts, so a second window sees the result. Checked with curl on 8269: without a key (403), on a bare folder under `/tmp` (27 MUST failed), on this repository (the same counts as running the tool by hand) and on an unknown id.
