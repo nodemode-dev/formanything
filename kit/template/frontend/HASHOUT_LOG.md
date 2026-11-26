@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## A command with parameters asks for them in a form made from the catalogue · 0.1.0 (src/ui/param-form.ts)
+
+The palette and the menu can run any command in the catalogue, including ones the window has no special view for, so a command that takes parameters opens one form whose fields are read from its `params`: the name as the label, the summary under it, a number field for numeric types and a text field otherwise, `required` when the catalogue says so. Field rows are kept and reused, more are added only when a command needs more than any before it, and the unused ones are hidden; the form is not rebuilt per command. Empty optional fields are left out of the request so the engine applies its own defaults. The form closes only when the engine accepted the command; a refusal leaves the typed values in place and the engine's sentence in the status bar.
+
 ## Five control classes, and the dock borrows them · 0.1.0 (src/styles/controls.css)
 
 `ui-btn`, `ui-btn-primary`, `ui-icon-btn`, `ui-input` and `ui-note` are every control the starter draws, sized by the control tokens and coloured by the theme tokens. They are also the classes the dock adapter hands the shared dock module (`classes` in its adapter), so the dock's buttons and fields look like the window's without the module knowing any of this app's names. `ui-icon` sizes every inline icon from `--icon`. Focus is drawn with the accent line on `:focus-visible` only, so a click does not leave a ring and a key press always does.
