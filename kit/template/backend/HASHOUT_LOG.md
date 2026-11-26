@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## The catalogue and run routes · 0.2.0 (app/routers/commands.py)
+
+`GET /api/commands` gives the registry's catalogue, one `{name, title, summary, params, readOnly}` per command, which is what the window builds its palette and keys from. `POST /api/commands/run {name, params}` runs one through the runner in a worker thread (the document's lock may wait). An unknown name is 404 with the sentence, a refused parameter or a refusal from the command is 422 with its sentence, so the window can show the engine's own words.
+
 ## Health and capabilities · 0.2.0 (app/routers/system.py)
 
 `GET /api/health` is the one route open without the window key: the launcher's doctor, the shell and the Vite proxy ask it before they hold a key. It answers `{"ok", "app", "version"}` and nothing about the computer. `GET /api/capabilities` (behind the key) says the version, the platform, the data folder and where that folder came from, and whether this is the desktop build, as FormCAD's does without the kernel.
