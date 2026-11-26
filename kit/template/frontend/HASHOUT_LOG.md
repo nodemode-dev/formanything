@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The left panel shows the catalogue as a list a person can click · 0.1.0 (src/ui/side-panel.ts, src/styles/panel.css)
+
+The starter's left panel is the third reader of the catalogue, beside the palette and the menu: every engine command with its title, its name in the monospace face and its sentence as the tooltip, run with one click (or its parameter form). It makes the loop of contract 5.1 visible in the first window an author sees: add a command to the engine, restart it, and it appears here. An app replaces this panel with its own (a layers list, a file tree) by changing this one module. Rows are patched by command name; until the engine answers, one line says the panel is waiting.
+
 ## The menu is made from the same two lists as the palette · 0.1.0 (src/ui/menu.ts, src/styles/menu.css)
 
 One menu under the menu button, in two groups: the engine's catalogue, then the window's commands with their keys. Both groups are patched with `patchList` from the catalogue and the window registry, so the menu cannot list a command the palette does not, and a command the engine adds shows in both. A catalogue command that takes parameters ends in three dots and opens the parameter form. The menu's nodes are created once inside the shell's markup and shown by `hidden`; it closes on Escape (focus back to the button), on a click outside, and after a choice. Arrow keys move between items. It asks the engine for the catalogue again each time it opens. FormCAD builds a menu bar from a hand-written `menu-spec.ts`; the starter has no such spec because the catalogue is the spec (contract 5.1).
