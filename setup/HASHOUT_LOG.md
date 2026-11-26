@@ -6,6 +6,10 @@ Current build version: v0.1.0
 
 ---
 
+## Engine boot · 0.1.0 (setup/boot_backend, setup/boot_backend.bat)
+
+The engine's own start script is `backend/boot_backend` (and `.bat`), written by the engine lane as form.ext does it, because it knows the module path, the reload folders and the port variable. `setup/boot_backend` only checks that the script and the venv are there, then hands over with every argument. It runs the script through `bash` so a copy that lost its executable bit still starts. The engine binds 127.0.0.1:8650.
+
 ## Install, and what --lite means here · 0.1.0 (setup/install_all, setup/install_all.bat)
 
 `install_all` runs the engine install, then the window install, then sets the executable bit on the launchers, `backend/boot_backend` and the extensionless `setup/` scripts (a download as a zip from GitHub keeps the bits, other copies may not). formcompiler's contract build mode calls `./formanything install --lite`, so `--lite` must be accepted. In FormCAD it skips the development workers; FormAnything 0.1.0 has no optional part, so `--lite` and the full install do the same thing. Any other option is refused rather than ignored, so a typo does not look like a success.
