@@ -25,6 +25,12 @@ frontend/
 
 ---
 
+## Sizes for lists, the tree and the viewer · 0.2.0 (src/styles/tokens.css)
+
+The new panes' boxes are fixed before data arrives, so their sizes are tokens: `--page-wide` (the Project and Check panes, which need room for a tree beside a viewer and for a file column), `--row-h` (a recent project: two lines of text and its buttons), `--finding-h` (a finding: the rule over the message), `--clause-h` (one contract clause), `--tree-row-h` and `--tree-indent` (one tree row and one level's step), `--tree-w` and `--browser-h` (the tree column and the height of the tree and viewer together, which scroll inside themselves and never grow the page), `--code-line-h` and `--gutter-w` (the viewer's line height, which is also how far one line scrolls, and its line number column), `--error-h` (the line under each field that holds the engine's refusal, reserved when empty), and `--list-min-rows` (how many rows a list reserves while it loads or is empty, so the list holds the same box in all three states). `--line-mark` is the accent at 16%, the viewer's mark on the line a finding points at; it follows the theme through `--accent`.
+
+---
+
 ## Icons for projects, files and the check · 0.2.0 (src/icons.ts)
 
 Fourteen icons join the set, each a hand-written path set on the same 24 grid at stroke 1.75 in `currentColor`: `plus` and `new` (a square holding a plus, the New pane), `folder` and `folder-open` (a folder in the tree, and the Open folder action), `file`, `chevron` (a tree row's expander, turned by CSS when open), `close` (forget a project), `play` (run the check), `arrow`, `project` (a framed layout, the Project pane), `contract` (a page with a tick, the Check pane), `shield` (a clause that holds), `review` (a clause left to an owner), and `warn` (a SHOULD that does not hold). None is borrowed art, and none is a three-star sparkle.

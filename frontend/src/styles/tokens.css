@@ -79,7 +79,20 @@
   --sidebar-w: 216px;
   --nav-h: 34px;
   --page-max: 880px;
+  --page-wide: 1180px;
   --prose-max: 64ch;
+  --row-h: 44px;
+  --finding-h: 56px;
+  --clause-h: 32px;
+  --tree-row-h: 26px;
+  --tree-indent: 14px;
+  --tree-w: 280px;
+  --browser-h: 520px;
+  --code-line-h: 20px;
+  --gutter-w: 6ch;
+  --error-h: 18px;
+  --list-min-rows: 4;
+  --line-mark: color-mix(in srgb, var(--accent) 16%, transparent);
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --dur-fast: 140ms;
