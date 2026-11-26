@@ -43,6 +43,12 @@ that is not FormAnything's window, could get further than it should:
   the window key anywhere but the engine's own window.
 - **The contract kit**: `kit/tools/formapp.py` reads the folder it checks and never runs, imports or builds anything
   from it. Anything that makes it execute code from a checked folder, or write outside it, is a vulnerability.
+- **Projects and their files** (0.2.0): the engine reads a project's files only inside the project's folder and never
+  follows a symbolic link; it never deletes a project's files, and forgetting a project only removes it from the list.
+  It runs the kit's tool with a fixed argument list and no shell. A read outside the project, a link followed, a file
+  deleted or changed by an open, forget, tree, file or check, or a typed value that reaches a shell, is a
+  vulnerability. The command line runs the engine's routes in its own process when it writes; that access needs a
+  person who can already run programs as you, so it is not a way around the window key.
 
 Bugs that need someone to already control your machine, or to run a modified build of FormAnything, are ordinary
 bugs: please open an issue for those.
