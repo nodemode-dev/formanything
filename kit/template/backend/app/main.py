@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.core import config, guard, runtime
 from app.routers.live import hub
-from app.services import terminal
+from app.services import consent, terminal
 
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("text/javascript", ".mjs")
@@ -38,6 +38,7 @@ async def lifespan(_: FastAPI):
     hub.bind(loop)
     terminal.bind(loop)
     yield
+    consent.withdraw_all()
     terminal.close_all()
     runtime.stop_logging()
     runtime.release(data)

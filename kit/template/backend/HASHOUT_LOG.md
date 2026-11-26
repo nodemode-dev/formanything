@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## Waiting questions end with the engine · 0.2.0 (app/main.py)
+
+When the engine stops, every outside agent still waiting for the person is refused at once (`consent.withdraw_all`) instead of holding its worker thread until the 120 seconds run out, so the server shuts down promptly and the agent reads a refusal, not a lost connection.
+
 ## MCP over HTTP at /mcp · 0.2.0 (app/routers/mcp.py, app/main.py)
 
 FormCAD's `/mcp` route: one JSON-RPC message or batch per POST, 202 for a notification, 405 for GET and DELETE (no streams, no sessions), the newest protocol's `Mcp-Method` and `Mcp-Name` headers checked against the body, an unknown version refused with the list. It needs the window key or an agent tab's token, as everything under the guard does, so the agents that reach it are the stdio bridge (which reads `session.token` from the data folder, as only the person's own user can), the dock's tabs and Chat. The guard's caller says which: a tab's token makes the call the tab's own, any other caller is an outside agent named by `X-FormStarter-Agent`. Each request gets a fresh `Server` and runs in a worker thread, because a change by an outside agent blocks until the person answers. Its existence also meets contract clause 6.3 for a manifest that lists the `http` transport.
