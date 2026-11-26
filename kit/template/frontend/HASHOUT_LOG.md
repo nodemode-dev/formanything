@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## One dialog frame, built once and shown by the hidden attribute · 0.1.0 (src/ui/dialogs.ts, src/styles/dialogs.css)
+
+A smaller form of FormCAD's `Dialog`: a scrim, a frame with a head, a body and a foot, a close button, Escape and a click on the scrim to close, and focus given back to where it was. Each dialog builds its nodes once, hidden, in `#overlay-root`, and opening or closing it flips `hidden`; nothing is rebuilt, so opening the palette twice shows the same nodes. FormCAD's dragging, remembered positions and translation hooks are left out because the starter has two dialogs and no languages. Keys pressed inside a dialog stop at its scrim, so the window's shortcuts do not fire while someone types in one. `anyDialogOpen()` lets the shortcut handler stand aside too.
+
 ## Window commands are a short second list, for what only the window can do · 0.1.0 (src/ui/commands.ts)
 
 Opening the palette, switching the theme, showing the dock, undo and redo are not work on the document, so they are not in the engine's catalogue; they are registered here by the module that owns them, with a title, a sentence, an icon, a group and an optional key. The palette and the menu list them after the engine's commands, so a person finds both in one place. Keys are written `Mod+K`, `Mod+Shift+Z`, where `Mod` is Command on a Mac and Control elsewhere, and are shown that way. A module that registers an id already taken replaces it, so an app can change a starter command without editing this file.
