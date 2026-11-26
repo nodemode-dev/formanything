@@ -1559,6 +1559,30 @@ def new_values(args: argparse.Namespace, data: dict, taken: set[str]) -> dict[st
     }
 
 
+def family_ids(path: Path) -> set[str]:
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        raise NewError(f"the family ids file {path} cannot be read ({e})")
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return {line.split("#", 1)[0].strip().lower() for line in raw.splitlines() if line.split("#", 1)[0].strip()}
+    if isinstance(data, dict):
+        data = data.get("apps", [])
+    if not isinstance(data, list):
+        raise NewError(f"the family ids file {path} is JSON but neither a list nor an object with apps")
+    found: set[str] = set()
+    for item in data:
+        if isinstance(item, str):
+            found.add(item.lower())
+        elif isinstance(item, dict):
+            for key in ("id", "app"):
+                if isinstance(item.get(key), str):
+                    found.add(item[key].lower())
+    return found
+
+
 def is_binary(data: bytes) -> bool:
     if b"\x00" in data[:8192]:
         return True
@@ -1640,7 +1664,8 @@ def cmd_new(args: argparse.Namespace) -> int:
     template = Path(args.template) if args.template else TEMPLATE_DIR
     try:
         data = load_template(template)
-        values = new_values(args, data, set())
+        taken = family_ids(Path(args.family_ids)) if args.family_ids else set()
+        values = new_values(args, data, taken)
         renamer = Renamer(data["tokens"], values, data["names"])
         plan = plan_copy(template, data)
         root = open_destination(Path(args.dest), template)
@@ -1676,6 +1701,7 @@ def main(argv: list[str] | None = None) -> int:
     n.add_argument("--licence", help="the SPDX id of the app's licence (only Apache-2.0 for now)")
     n.add_argument("--window-port", type=int, help="the window's port; the preview takes the next one (default the template's)")
     n.add_argument("--engine-port", type=int, help="the engine's port (default the template's)")
+    n.add_argument("--family-ids", help="a file of ids the family's apps already use: one per line, or JSON (a list of ids, or of objects with id or app, or an object with apps)")
     n.add_argument("--template", help=argparse.SUPPRESS)
     n.set_defaults(fn=cmd_new)
     args = ap.parse_args(argv)
