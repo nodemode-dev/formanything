@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## The engine ends with the shell on Windows · 0.1.0 (src/win_job.rs)
+
+Windows has no parent-death signal and `TerminateProcess` on the engine leaves the frozen engine's own child behind. The shell therefore puts the engine in a job object made with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` (`hold`, right after spawning): when the shell exits by any route, a crash included, the system closes the job and ends every process in it. `end` terminates the job at once on a normal exit. A job that cannot be made leaves `hold` returning false and the engine still ends through its own shell watch (`startup.watch`, the engine log's `#startup`). form.ext's module, unchanged but for the crate; compiled on Windows only.
+
+---
+
 ## Where the packaged engine is, and `formanything cli` and `mcp` · 0.1.0 (src/packaged.rs)
 
 form.ext's `packaged.rs`, renamed. The engine program is `formanything-engine` (`.exe` on Windows): first in a one-folder `engine/` (macOS `Contents/Resources/engine`, elsewhere `engine/` beside the binary), which is how the freeze step ships a fast-starting engine, then the one-file sidecar Tauri puts beside the binary. `launcher()` is the path a person runs, the AppImage itself on Linux when there is one, passed to the engine as `FORMANYTHING_LAUNCHER` so it can write agent configuration that names the installed app.
