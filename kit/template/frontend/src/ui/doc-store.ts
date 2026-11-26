@@ -49,13 +49,14 @@ export class DocStore {
   }
 
   private apply(next: NotesDoc): void {
-    if (next.revision === this.current.revision) return;
     const before = new Map<string, Note>(this.current.notes.map((n) => [n.id, n]));
     const changed = new Set<string>();
     for (const n of next.notes) if (before.get(n.id)?.text !== n.text) changed.add(n.id);
     const removed = new Set<string>();
     const after = new Set(next.notes.map((n) => n.id));
     for (const id of before.keys()) if (!after.has(id)) removed.add(id);
+    const reordered = next.notes.some((n, i) => this.current.notes[i]?.id !== n.id);
+    if (next.revision === this.current.revision && !changed.size && !removed.size && !reordered) return;
     this.current = { notes: next.notes.slice(), revision: next.revision };
     for (const fn of this.listeners) fn({ doc: this.current, changed, removed });
   }

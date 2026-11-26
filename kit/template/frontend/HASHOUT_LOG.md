@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## A restarted engine may repeat a revision number · 0.1.0 (src/ui/doc-store.ts)
+
+The store first skipped any fetched document whose revision equalled the one shown. An engine that restarts counts revisions from the start again, so after a restart and three edits it can report the same number the window last saw for a different list, and the window would keep showing the old notes. The store now compares the notes themselves (texts by id, removals and order) and skips only when the revision and all of those match; listeners are still called only on a real difference.
+
 ## The notes view patches only the rows that changed · 0.1.0 (src/ui/notes-view.ts, src/styles/notes.css)
 
 The main area is the starter's one document: a head with the title, the count and Clear, a field to add a note, and the list. All of it is written once at mount. When the document store reports a revision, `patchList` keeps every row by note id: a new id gets a new row, a removed id loses its row, and the text of a row is written only when the store named that id as changed, so a note added by an agent does not touch the other rows, and a person's text selection in an untouched row survives. The count, the empty line and the Clear button are compare-before-write. Add sends `note.add {text}`, the cross on a row sends `note.remove {id}`, Clear sends `note.clear`; the window shows the result only when the revision comes back (`run.ts`). The field is emptied only if the engine accepted the note and the person has not typed something else meanwhile. The remove button appears on hover and on keyboard focus so it is reachable without a mouse. Note text keeps its line breaks and wraps long words.
