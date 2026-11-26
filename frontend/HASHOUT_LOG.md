@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## Scrollbars · 0.1.0 (src/styles/scrollbars.css)
+
+Thin scrollbars in the edge colour on a transparent track, in both engines' syntaxes, so a scrolled pane looks the same in the desktop webview and in a browser. form.ext hides scrollbars outright; this window shows them, because Phase 4's file tree and check report are long lists a person needs to see the extent of. A pane reserves the gutter (`scrollbar-gutter: stable` on `.fa-pane` in the shell sheet), so content that grows past the pane's height does not narrow the page by a scrollbar's width.
+
+---
+
 ## Fonts and the base sheet · 0.1.0 (public/fonts, src/styles/base.css)
 
 Inter 400, 500 and 600 and JetBrains Mono 400 and 500, latin woff2, are copied from the two `@fontsource` packages into `public/fonts` (the same bytes form.ext ships) and declared with `font-display: block`. The index preloads every one of them, so the first text is drawn in its final face and never reflows when a font arrives; with `block` the browser keeps text invisible for the short wait instead of drawing a fallback and swapping it. Both faces are OFL-1.1. The base sheet is the reset, the type defaults read from tokens and four small utilities; no colour in it is a literal.
