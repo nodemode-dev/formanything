@@ -25,6 +25,12 @@ frontend/
 
 ---
 
+## Project: the contract clause by clause · 0.2.0 (src/panes/project/clauses.ts)
+
+Every clause of the contract is a row written once at mount from `CONTRACT`, grouped under its section's heading: number, MUST or SHOULD, its words on one line (the whole clause in the tooltip), who checks it (tool, review, or both) and a state chip of fixed width. A report changes only each row's `data-state`, the chip's text and its tone. The state of a clause from the last report: Fails when a MUST finding names it, Does not hold when only a SHOULD finding does, At review when the report lists it under `review` or the tool does not check it, and Holds for every other clause the tool checks. Before any report every row reads Not checked. A clause checked by both the tool and an owner reads At review when the tool found nothing, because the tool's pass is only half of it.
+
+---
+
 ## Project: the read-only viewer · 0.2.0 (src/panes/project/viewer.ts, src/strings.ts)
 
 `GET /api/projects/{id}/file?path=` answers `{path, text, truncated}`. The viewer is a head (the path and "Line n"), a body and a foot, each written once at mount in a three-row grid whose outer rows are fixed, so a file of one line and a file of ten thousand hold the same box. The body is a line-number gutter and the text in two `pre` elements sharing `--code-line-h`; a file is one text node in `code` and one in the gutter, written through `setText`, not a node per line, so a large file costs one write. The gutter is sticky to the left, so line numbers stay put while a long line is scrolled sideways. Nothing is highlighted: no editor and no grammar package, as the plan says.
