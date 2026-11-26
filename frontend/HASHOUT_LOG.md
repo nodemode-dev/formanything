@@ -27,6 +27,12 @@ frontend/
 
 ---
 
+## Forgetting a project keeps focus in the list · 0.2.0 (src/panes/home/recent.ts)
+
+Forget removes its own row, and with it the focused button, so a keyboard user was dropped to the top of the page. After the engine forgets the project, focus goes to the Forget button of the row that took its place (the next one, or the one before when it was last), so several can be forgotten in a row, or to New app when the list is now empty. Rows are found by key in the list the patch left, never by index.
+
+---
+
 ## A finding opened from Check puts focus in the viewer · 0.2.0 (src/panes/project/index.ts, src/panes/project/viewer.ts)
 
 A person who reaches a finding with the keyboard and presses Enter lands in another pane; focus stayed on the Check pane's button, which is now hidden, so the next Tab started from nowhere useful. When the Project pane opens a file because it was asked to (`ctx.openPane('project', {path, line})`), it moves focus to the viewer's body once the file is in (or its refusal is shown), without scrolling, since the body has already been scrolled to the line. The body is a focusable region, so the arrow keys then scroll the text. A file opened from the tree leaves focus on the tree.

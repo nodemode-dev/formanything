@@ -32,7 +32,12 @@ export function mountRecent(box: HTMLElement, ctx: ShellContext): () => void {
         await ctx.projects.open(p.path);
         ctx.openPane('project');
       } else {
+        const at = shown.indexOf(p);
+        const next = shown[at + 1] ?? shown[at - 1];
         await ctx.projects.forget(p.id);
+        const row = next ? Array.from(rows.children).find((li) => (li as HTMLElement).dataset.key === next.id) : null;
+        const target = row?.querySelector<HTMLElement>('.home-row-forget') ?? box.closest('.home')?.querySelector<HTMLElement>('[data-act="new"]');
+        target?.focus();
       }
     } catch (err) {
       setText(error, errorText(err));
