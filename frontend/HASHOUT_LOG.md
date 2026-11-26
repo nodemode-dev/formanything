@@ -6,6 +6,18 @@ Current build version: v0.1.0
 
 ---
 
+## Panes and the pane host · 0.1.0 (src/shell/types.ts, src/shell/panes.ts, src/styles/layout.css)
+
+A pane is a folder `src/panes/<name>/` whose `index.ts` exports `pane: PaneDef` (`id`, `title`, `icon`, `order`, `mount(el, ctx)`, which may return a cleanup) and imports its own style sheet. The shell finds every pane with `import.meta.glob('../panes/*/index.ts', { eager: true })`, so adding a pane is adding a folder and no core file changes; a module without a pane, or a second pane with an id already taken, is skipped with a console warning. Panes are sorted by `order`, then title. Phase 4's suggested orders: home 0, new 10, project 20, spec 30, check 40, family 50, build 60, submit 70, docs 80, preferences 90.
+
+The host is `main.fa-main`, a grid cell of fixed size. Each pane gets one `section.fa-pane[data-pane=id]` absolutely filling it, and every pane is mounted before the window is shown, so the first paint already holds each pane's final skeleton and switching panes only flips `data-active` (one attribute on the old section, one on the new). A pane that throws in `mount` shows an error state in its own section and the rest of the window keeps working. The selected pane is in the hash (`#/home`) and in `localStorage['formanything.pane']`, and the page title follows it.
+
+`ShellContext` gives a pane `engine.get`, `engine.post`, `engine.address()`, `engine.watch(cb)`, `openPane(id)` and `version`; it is the only door from a pane to the engine, which keeps the rule that the window renders engine state and dispatches and holds no truth of its own.
+
+`layout.css` is the window grid: top bar `--title-h`, sidebar `--sidebar-w`, status bar `--statusbar-h`, all from tokens, with `minmax(0, 1fr)` tracks so a long word in a pane can never widen a column.
+
+---
+
 ## The theme switch · 0.1.0 (src/shell/theme.ts)
 
 Two themes, dark (the default) and light, chosen by the button at the right of the top bar. Switching sets `data-theme` and `color-scheme` on the root and stores the choice in `localStorage['formanything.theme']`; every colour follows through the tokens, so no element is rebuilt or re-rendered, only restyled. The button shows the theme it switches to (a sun in dark, a moon in light), its label says so, and `aria-pressed` is true in light; its icon is replaced only when it changes. A second window of the same origin follows a switch through the `storage` event. The choice is read again before first paint by the index's inline script, which this module mirrors.

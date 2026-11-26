@@ -1,0 +1,104 @@
+import { qs, esc, setAttr } from './dom';
+import { storage } from './storage';
+import { icon } from '../icons';
+import type { PaneDef, ShellContext } from './types';
+
+const LAST_PANE = 'formanything.pane';
+
+interface Slot {
+  def: PaneDef;
+  el: HTMLElement;
+  mounted: boolean;
+  cleanup?: () => void;
+}
+
+const slots = new Map<string, Slot>();
+const listeners = new Set<(id: string) => void>();
+let activeId = '';
+
+export function discoverPanes(): PaneDef[] {
+  const mods = import.meta.glob<{ pane?: PaneDef }>('../panes/*/index.ts', { eager: true });
+  const found: PaneDef[] = [];
+  for (const [path, mod] of Object.entries(mods)) {
+    const def = mod.pane;
+    if (!def || typeof def.mount !== 'function' || !def.id) {
+      console.warn(`FormAnything: ${path} exports no pane`);
+      continue;
+    }
+    if (found.some((p) => p.id === def.id)) {
+      console.warn(`FormAnything: duplicate pane id ${def.id} in ${path}`);
+      continue;
+    }
+    found.push(def);
+  }
+  return found.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
+}
+
+export function buildPaneHost(defs: PaneDef[]): void {
+  const host = qs(document, '.fa-main');
+  for (const def of defs) {
+    const el = document.createElement('section');
+    el.className = 'fa-pane';
+    el.dataset.pane = def.id;
+    el.setAttribute('aria-label', def.title);
+    host.append(el);
+    slots.set(def.id, { def, el, mounted: false });
+  }
+  if (!defs.length) {
+    host.innerHTML = `<div class="fa-empty">${icon('panes')}<h3>No panes</h3><p>A pane is a folder under frontend/src/panes/ whose index.ts exports pane.</p></div>`;
+  }
+}
+
+function mount(slot: Slot, ctx: ShellContext): void {
+  if (slot.mounted) return;
+  slot.mounted = true;
+  try {
+    const out = slot.def.mount(slot.el, ctx);
+    if (typeof out === 'function') slot.cleanup = out;
+  } catch (err) {
+    console.error(err);
+    const msg = err instanceof Error ? err.message : String(err);
+    slot.el.innerHTML = `<div class="fa-empty">${icon('error')}<h3>${esc(slot.def.title)} could not start</h3><p>${esc(msg)}</p></div>`;
+  }
+}
+
+export function mountAll(ctx: ShellContext): void {
+  for (const slot of slots.values()) mount(slot, ctx);
+}
+
+export function showPane(id: string): boolean {
+  const slot = slots.get(id);
+  if (!slot) return false;
+  if (activeId === id) return true;
+  const prev = slots.get(activeId);
+  if (prev) setAttr(prev.el, 'data-active', null);
+  setAttr(slot.el, 'data-active', '');
+  activeId = id;
+  storage.set(LAST_PANE, id);
+  const hash = `#/${id}`;
+  if (location.hash !== hash) history.replaceState(null, '', hash);
+  document.title = id === 'home' ? 'FormAnything' : `${slot.def.title} · FormAnything`;
+  for (const cb of listeners) cb(id);
+  return true;
+}
+
+export function onPaneChange(cb: (id: string) => void): void {
+  listeners.add(cb);
+}
+
+export function hashPane(): string {
+  return location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] ?? '';
+}
+
+export function initialPane(defs: PaneDef[]): string {
+  const fromHash = hashPane();
+  if (slots.has(fromHash)) return fromHash;
+  const last = storage.get(LAST_PANE);
+  if (last && slots.has(last)) return last;
+  if (slots.has('home')) return 'home';
+  return defs[0]?.id ?? '';
+}
+
+export function hasPane(id: string): boolean {
+  return slots.has(id);
+}
