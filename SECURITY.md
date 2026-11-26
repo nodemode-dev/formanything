@@ -1,0 +1,52 @@
+# Security policy
+
+## Supported versions
+
+Security fixes go into the newest version. FormAnything has no release yet; until the first one, the supported
+version is the newest commit on `main`.
+
+| Version | Supported |
+| --- | --- |
+| 0.1.x (newest on `main`) | Yes |
+| Anything older | No |
+
+## Reporting a vulnerability
+
+**Do not open a public issue for a security problem.** Use GitHub's private reporting instead: on the repository's
+**Security** tab, choose **Report a vulnerability**. Include what you found, the steps to reproduce it, the version
+(`./formanything version`) and platform, and what an attacker could do with it.
+
+You can expect an acknowledgement within a week. We will keep you informed while it is fixed and credit you in the
+release notes, unless you would rather not be named.
+
+A problem with a submitted app, or with the registry's checks and review, belongs to
+[formanything-registry](https://github.com/nodemode-dev/formanything-registry): report it there, where a submission
+can be held or declined.
+
+## What counts
+
+FormAnything runs on your own machine. At 0.1.0 it is the scaffold of the studio: a window, an engine that reports
+its health, and the contract kit. The things that matter most are the ways something outside the machine, or a page
+that is not FormAnything's window, could get further than it should:
+
+- **The engine** binds to loopback (127.0.0.1, port 8650 from source, or `FORMANYTHING_PORT`). Anything that makes
+  it reachable from another machine, or lets a web page you visit call it: getting past the Host check, the Origin
+  check or CORS, which allow only `localhost`, `127.0.0.1` and `::1` as hosts and only the window's own origins.
+- **The window key**: every write to the engine needs the key the engine makes at each start, except on the short
+  list of open paths in `backend/app/services/window_key.py`. A write that succeeds without it, a key that outlives
+  its engine, or a second page receiving it in the desktop app is a vulnerability. Started from source, the engine
+  gives the key to the first page that asks; that is a known limit of a source run, not a vulnerability.
+- **The desktop shell and its sidecar**: the shell starting an engine binary other than the one it ships, or passing
+  the window key anywhere but the engine's own window.
+- **The contract kit**: `kit/tools/formapp.py` reads the folder it checks and never runs, imports or builds anything
+  from it. Anything that makes it execute code from a checked folder, or write outside it, is a vulnerability.
+
+Bugs that need someone to already control your machine, or to run a modified build of FormAnything, are ordinary
+bugs: please open an issue for those.
+
+## What FormAnything sends over the network
+
+FormAnything 0.1.0 collects nothing about you and has no account, no telemetry and no update check. The engine and
+the window make no request to any address outside your computer. Later versions that read the Form family's public
+apps or open a registry pull request will list each request here, before they ship. A request from FormAnything 0.1.0
+to any address other than its own engine is a vulnerability.
