@@ -22,6 +22,12 @@ backend/
 
 ---
 
+## A licence default for new apps · 0.2.0 (app/services/licences.py, app/services/settings.py, app/services/projects.py)
+
+The settings entry of 0.1.0 left the licence default for new apps to `projects new`; it lands now. `licences.py` is the one list of licences a new app may take (the checker's clause 8.1 list, in SPDX form), the default `Apache-2.0` and the review sentence for any other choice, so settings and projects read the same list without importing each other. Settings gain `licence`, `Apache-2.0` unless a person changes it, refused (400) when it is not on the list. `create` uses the body's `licence`, then the setting, then the default. Checked with curl on 8269: a licence off the list refused, `MIT` stored and used by `validate_new` in-process, then put back.
+
+---
+
 ## The self-check covers the command line and the kit's Python · 0.2.0 (formanything_engine.py)
 
 `--selfcheck` now imports `app.cli` and reports `cli: true`; a command line that fails to import fails the check (exit 1), since the freeze step must not ship a sidecar whose `formanything cli` is broken. It also reports `kit_python`, the interpreter `new` and `check` would start (`kit_tool.python()`), or `missing: ...`. A frozen engine carries no Python of its own, so this is the one place a packaged app says whether its checker can run; it is reported, not a failure, because the window and the engine work without it. Checked with `--selfcheck` from source: seven routers, `cli: true`, the venv's Python, exit 0.

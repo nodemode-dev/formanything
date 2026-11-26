@@ -4,11 +4,12 @@ import os
 import threading
 from typing import Any
 
-from app.services import paths
+from app.services import licences, paths
 from app.services.bus import bus
 
 DEFAULTS: dict[str, Any] = {
     "theme": "dark",
+    "licence": licences.DEFAULT,
 }
 THEMES = ("dark", "light")
 
@@ -47,6 +48,8 @@ def update(patch: dict) -> dict:
         raise ValueError(f"unknown settings: {', '.join(unknown)}")
     if "theme" in patch and patch["theme"] not in THEMES:
         raise ValueError(f"theme is one of {', '.join(THEMES)}")
+    if "licence" in patch and patch["licence"] not in licences.LICENCES:
+        raise ValueError(f"licence is one of {', '.join(licences.LICENCES)}")
     with _lock:
         stored = {**_known(_read()), **patch}
         _write(stored)

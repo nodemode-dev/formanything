@@ -6,7 +6,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.services import kit_tool, paths
+from app.services import kit_tool, licences, paths, settings
 from app.services.bus import bus
 from app.services.errors import OpError
 
@@ -20,11 +20,8 @@ ID_RE = re.compile(r"^[a-z][a-z0-9-]{1,31}\Z")
 IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*){2,}\Z")
 KIND_RE = re.compile(r"^[a-z][a-z-]{1,23}\Z")
 CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
-LICENCES = ("Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MPL-2.0", "GPL-3.0-only", "GPL-3.0-or-later", "AGPL-3.0-only", "AGPL-3.0-or-later")
-DEFAULT_LICENCE = "Apache-2.0"
 NAME_MAX = 64
 SUMMARY_MAX = 200
-REVIEW_NOTE = "Apache-2.0 is the family's default. Any other licence on the registry's list is allowed, and the owners weigh it when they review the app."
 _lock = threading.RLock()
 
 
@@ -251,9 +248,9 @@ def validate_new(body) -> dict:
     if kind not in (None, "") and (not isinstance(kind, str) or not KIND_RE.match(kind)):
         raise OpError("invalid_kind", "kind must be 2 to 24 lower-case letters and hyphens", "kind")
     summary = _plain(body, "summary", "invalid_summary", SUMMARY_MAX, False)
-    licence = body.get("licence") or DEFAULT_LICENCE
-    if licence not in LICENCES:
-        raise OpError("invalid_licence", f"licence is one of {', '.join(LICENCES)}", "licence")
+    licence = body.get("licence") or settings.get().get("licence") or licences.DEFAULT
+    if licence not in licences.LICENCES:
+        raise OpError("invalid_licence", f"licence is one of {', '.join(licences.LICENCES)}", "licence")
     window_port = _port(body, "window_port")
     engine_port = _port(body, "engine_port")
     if window_port is not None and window_port == engine_port:
@@ -285,7 +282,7 @@ def create(body) -> dict:
     project = _record({**identity(path), "id": pid, "path": str(path), "opened_at": _now()})
     _changed("created", pid)
     files = made.get("files")
-    return {"project": project, "files": files, "note": None if spec["licence"] == DEFAULT_LICENCE else REVIEW_NOTE}
+    return {"project": project, "files": files, "note": licences.note(spec["licence"])}
 
 
 def check(pid: str) -> dict:
