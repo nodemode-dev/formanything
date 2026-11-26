@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the desktop shell, newest first. Read before editing.
 
+## Finding the engine, and ending it with the shell on Windows · 0.2.0 (src/packaged.rs, src/win_job.rs)
+
+`packaged.rs` is FormCAD's with the starter's names: the frozen engine `formstarter-engine` is looked for in the places each platform's bundle puts `engine/` (macOS `Resources`, Windows beside the program, Linux packages under `lib/FormStarter` or `lib/formstarter`). A debug build alone also walks up to six folders for `backend/formstarter_engine.py` and runs it with the backend's venv Python, which is what `./formstarter desktop dev` relies on; a release build never runs a script it happens to find. `win_job.rs` is FormCAD's unchanged: one job object with kill-on-close holds the engine, so Windows ends the engine (and anything it started, such as the dock's terminals) however the shell goes.
+
 ## Two app commands, the capability and the entitlements · 0.2.0 (build.rs, capabilities/default.json, entitlements.plist)
 
 `build.rs` declares the shell's own commands, each of which gets an `allow-` permission: `app_ready`, which the window calls after its first paint so the shell can close the splash and show it (the window's `ui/dom.ts` already calls it), and `set_window_title`. FormCAD's `text_edit`, `take_pending_opens` and `confirm_exit` are gone with its native edit menu, file opening and unsaved-drawing question; an author who needs one brings it back from FormCAD with its line here and in the capability. The capability is FormCAD's reasoning, kept as its `description`: the window is the engine's page on `http://127.0.0.1:*`, a remote origin that only the navigation guard in `main.rs` keeps to the engine's own port. Its permissions are cut to what the starter's window uses (window controls, title, events, opening a link in the browser, the two commands); FormCAD's dialog, webview-creation and attention permissions are left out until a feature needs them. `entitlements.plist` is FormCAD's unchanged: the frozen engine is Python, which loads unsigned libraries and needs writable executable memory under the hardened runtime.
