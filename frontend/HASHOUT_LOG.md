@@ -25,6 +25,14 @@ frontend/
 
 ---
 
+## The contract's clauses come from the kit at build time · 0.2.0 (src/shell/contract.ts, vite.config.ts)
+
+The Project pane shows the Form App Contract clause by clause with each clause's state, and the Check pane groups the report by section. The report (`kit/schema/contract-report.schema.json`) names only the clauses that failed and those left to review, and counts the rest, so the window needs the whole list from somewhere else. The engine has no route for it, and the engine and the window ship from one commit of this repository with one `kit/`, so the window imports `kit/CONTRACT.md` as text at build time (`?raw`) and reads it with two patterns: `## N. Title` opens a section, and `- **N.M** MUST|SHOULD, tool|review. text` is a clause (a later indented line continues it; `**` and backticks are dropped). That gives 12 sections and 100 clauses at the time of writing, each with its level, whether the tool or an owner checks it, and its words. The list is known before any data arrives, so both panes draw every clause's row in its final box at mount and a check only changes states.
+
+Vite serves only files under the window's folder in development, so `server.fs.allow` adds that one file and nothing else in `kit/`. A build bundles the text. If the engine later serves the clause list itself (for an app checked against another contract version), this module is the one place to change. The text is read, never copied into this folder, so `kit/` stays the only home of the contract.
+
+---
+
 ## The projects module: the engine's list and the window's choice · 0.2.0 (src/shell/projects.ts, src/shell/types.ts, src/shell/shell.ts, src/shell/index.ts)
 
 The engine owns the projects: `GET /api/projects` lists them (`id`, `name`, `path`, `version`, `licence`, `kind`, `opened_at`, `exists`), `POST /api/projects/new` and `POST /api/projects/open` (`{path}`) answer `{project}`, and `DELETE /api/projects/{id}` forgets one and deletes no file. `ctx.projects` is the window's one door to those routes and holds the last list the engine gave, the way the engine watcher holds the last health, so Home, New, Project and Check read the same answer instead of each asking. Subscribers hear only a change (the state is compared as a whole before it is sent), so a refresh that returns the same list causes no work in any pane.

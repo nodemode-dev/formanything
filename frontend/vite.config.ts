@@ -16,6 +16,7 @@ export default defineConfig({
     host: false,
     strictPort: true,
     proxy,
+    fs: { allow: ['.', '../kit/CONTRACT.md'] },
   },
   preview: {
     port: PREVIEW_PORT,
