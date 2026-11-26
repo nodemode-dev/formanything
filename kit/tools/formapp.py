@@ -857,7 +857,66 @@ def check_skills_dock(app: App, r: Report) -> None:
             r.fail("6.15", "the dock is not reached through frontend/src/dock-adapter.ts", "frontend/src/dock-adapter.ts")
 
 
-CHECKS = [check_name, check_launcher, check_layout, check_engine_window, check_agents, check_skills_dock]
+FAMILY_VERSION_RE = re.compile(r"^[0-9]\.(?:0|[1-9][0-9]?)\.[0-9](?:-(?:beta|rc)\.[0-9]+)?\Z")
+
+
+def check_versions(app: App, r: Report) -> None:
+    r.check("7.1", "7.2", "7.3")
+    conf_rel = "src-tauri/tauri.conf.json"
+    conf = app.json(conf_rel)
+    version = conf.get("version") if isinstance(conf, dict) else None
+    if not isinstance(version, str):
+        r.fail("7.1", "src-tauri/tauri.conf.json gives no version", conf_rel)
+        return
+    r.version = version
+    conf_text = app.text(conf_rel)
+    if not FAMILY_VERSION_RE.match(version):
+        r.fail("7.1", f"{version} does not keep x.yy.z (x 0 to 9, yy 0 to 99, z 0 to 9, no zero padding)", conf_rel, json_line(conf_text, "version"))
+    sites: list[tuple[str, object, int | None]] = []
+    cargo = app.text("src-tauri/Cargo.toml")
+    crate = None
+    if cargo is not None:
+        pkg = re.search(r"^\[package\]\s*$(.*?)(?=^\[|\Z)", cargo, re.MULTILINE | re.DOTALL)
+        body = pkg.group(1) if pkg else ""
+        m = re.search(r'^version\s*=\s*"([^"]*)"', body, re.MULTILINE)
+        n = re.search(r'^name\s*=\s*"([^"]*)"', body, re.MULTILINE)
+        crate = n.group(1) if n else None
+        sites.append(("src-tauri/Cargo.toml", m.group(1) if m else None, line_of(cargo, r'^version\s*=')))
+    else:
+        sites.append(("src-tauri/Cargo.toml", None, None))
+    lock = app.text("src-tauri/Cargo.lock")
+    if lock is not None and crate:
+        m = re.search(r'^name = "' + re.escape(crate) + r'"\nversion = "([^"]*)"', lock, re.MULTILINE)
+        sites.append(("src-tauri/Cargo.lock", m.group(1) if m else None, line_of(lock, r'^name = "' + re.escape(crate) + r'"$')))
+    else:
+        sites.append(("src-tauri/Cargo.lock", None, None))
+    pkg = app.json("frontend/package.json")
+    sites.append(("frontend/package.json", pkg.get("version") if isinstance(pkg, dict) else None, json_line(app.text("frontend/package.json"), "version")))
+    plock = app.json("frontend/package-lock.json")
+    plock_text = app.text("frontend/package-lock.json")
+    if isinstance(plock, dict):
+        sites.append(("frontend/package-lock.json", plock.get("version"), json_line(plock_text, "version")))
+        root_pkg = (plock.get("packages") or {}).get("") if isinstance(plock.get("packages"), dict) else None
+        sites.append(("frontend/package-lock.json", root_pkg.get("version") if isinstance(root_pkg, dict) else None, line_of(plock_text, r'^\s*"":\s*\{')))
+    else:
+        sites.append(("frontend/package-lock.json", None, None))
+    vts = app.text("frontend/src/version.ts")
+    m = re.search(r"^export const VERSION = '([^']*)';", vts or "", re.MULTILINE)
+    sites.append(("frontend/src/version.ts", m.group(1) if m else None, line_of(vts, r"^export const VERSION")))
+    init = app.text("backend/app/__init__.py")
+    m = re.search(r'^__version__\s*=\s*["\']([^"\']*)["\']', init or "", re.MULTILINE)
+    sites.append(("backend/app/__init__.py", m.group(1) if m else None, line_of(init, r"^__version__")))
+    for rel, found, line in sites:
+        if found is None:
+            r.fail("7.2", f"no version found where the site keeps it (expected {version})", rel, line)
+        elif found != version:
+            r.fail("7.2", f"{found} differs from {version} in tauri.conf.json", rel, line)
+    log = app.text("CHANGELOG.md")
+    if log is not None and not re.search(r"^##\s+v?" + re.escape(version) + r"\b", log, re.MULTILINE):
+        r.fail("7.3", f"no ## {version} section", "CHANGELOG.md")
+
+
+CHECKS = [check_name, check_launcher, check_layout, check_engine_window, check_agents, check_skills_dock, check_versions]
 
 
 def validate(folder: Path, shown: str) -> dict:
