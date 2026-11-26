@@ -25,6 +25,14 @@ frontend/
 
 ---
 
+## Check: the pane · 0.2.0 (src/panes/check/index.ts, src/panes/check/check.css)
+
+Order 40. The head names the open project ("<name> against the Form App Contract", or that none is open) and holds Run the check, disabled with no project, with a missing folder, or while a run is going; its label becomes "Checking" inside a fixed minimum width. The summary card is a status chip (Not run, Checking, Passes, Fails, Did not run) and eight fixed rows (contract version, app, version, clauses checked, MUST failed, SHOULD not held, left to review, when), then a note that says what the state means and, when a MUST failed, that a finding opens its file. Then the sections.
+
+The pane follows the same two modules as the Project pane: the current project from `ctx.projects` and runs from `ctx.checks`, so a run started in either pane shows in both. Switching project repaints from that project's last run. A click on a finding with a file calls `ctx.openPane('project', {path, line})`; the Project pane reveals the file in the tree and opens it in the viewer at that line. `ctx.openPane('check', {run: true})` runs the check, for the command palette and the keys later. One click handler on the sections container serves every row.
+
+---
+
 ## Check: findings grouped by section · 0.2.0 (src/panes/check/findings.ts, src/strings.ts)
 
 The twelve sections of the contract are written at mount, each a heading, a one-line state and an empty list. A report becomes rows: every finding (`problems`) and every clause left to review (`review`), each put under the section its clause number names. Rows are keyed (a finding by clause, file, line and message; a review item by clause) and patched into their section's list, so a second run that finds the same things changes nothing, and a fixed finding's row is the only one removed. A row is the level (MUST in the error colour, SHOULD in the warning colour, Review in the accent), the clause number, the rule over the message, and the place: `file:line`, "the folder" for a finding with no file, nothing for a review item. A row with a file is a `button`, so it is in the tab order and opens with Enter; its label says which file at which line it opens. A row without one is not focusable, because it does nothing. Each section's state line always holds one line: "Not checked yet", "Nothing found", or the count of findings and of clauses left to review, in a colour that says the worst of them. The words are `S.check`.

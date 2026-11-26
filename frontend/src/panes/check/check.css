@@ -1,0 +1,48 @@
+.check-run { min-width: 22ch; }
+.check-status { min-width: 13ch; }
+.check-kv { grid-template-columns: 18ch minmax(0, 1fr); }
+
+.check-sections { display: flex; flex-direction: column; gap: var(--sp-4); }
+.check-sec-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--sp-3);
+  min-height: var(--ctl-md);
+  border-bottom: 1px solid var(--edge);
+}
+.check-sec-num { color: var(--ink-faint); }
+.check-sec-state { color: var(--ink-faint); font-size: var(--fs-12); white-space: nowrap; }
+.check-sec[data-tone="up"] .check-sec-state { color: var(--success); }
+.check-sec[data-tone="wait"] .check-sec-state { color: var(--warning); }
+.check-sec[data-tone="down"] .check-sec-state { color: var(--error); }
+.check-rows { margin: 0; padding: 0; list-style: none; }
+
+.check-row-main {
+  display: grid;
+  grid-template-columns: 8ch 5ch minmax(0, 1fr) minmax(0, 32ch);
+  align-items: center;
+  column-gap: var(--sp-3);
+  width: 100%;
+  height: var(--finding-h);
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-bottom: 1px solid var(--edge);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+button.check-row-main { cursor: pointer; }
+button.check-row-main:hover { background: var(--hover); }
+button.check-row-main:focus-visible { outline-offset: -2px; }
+.check-level { color: var(--ink-faint); font-size: var(--fs-11); font-weight: var(--weight-strong); }
+.check-level[data-level="MUST"] { color: var(--error); }
+.check-level[data-level="SHOULD"] { color: var(--warning); }
+.check-level[data-level="REVIEW"] { color: var(--accent); }
+.check-clause { color: var(--ink-soft); }
+.check-text { display: flex; flex-direction: column; min-width: 0; }
+.check-rule, .check-message { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.check-rule { font-weight: var(--weight-mid); }
+.check-message { color: var(--ink-soft); font-size: var(--fs-12); }
+.check-where { overflow: hidden; color: var(--ink-faint); text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+button.check-row-main .check-where { color: var(--accent); }
