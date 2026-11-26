@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## A parameter's length limit reaches its field · 0.1.0 (src/io/catalogue.ts, src/ui/param-form.ts)
+
+The engine's catalogue gives each parameter as `{name, type, summary, required}` and, for text with a limit, `maxLength`. The reader keeps it and the parameter form sets it on the field, so a person cannot type past what the engine will accept and then read a refusal; a field reused for a parameter without a limit has the attribute removed. The engine still checks, since the command line and agents do not go through this form.
+
 ## The dock gains Chat and the outside-agent questions · 0.1.0 (src/dock-adapter.ts)
 
 This replaces two sentences of the adapter entry below. The engine lane did port a Chat service and a consent service, both at FormVis's paths, so the adapter now gives the module three more members, written as FormVis's adapter writes them: `chat` (status, start, send, stop, answer, the three modes, and a subscription that opens the stream socket, hands each JSON message to the module as an event and reports open and close; a status call that fails is `null`, which the module reads as not reachable), `consent` and `storedChoice`, both from `outside-agents.ts`. Chat is the first tab in `tabs().builtin`, as in FormVis, because it is the one a person who has never opened a terminal can use. Without a standing choice the module shows the Outside agents entry in its menu, where the person can allow or block every agent.

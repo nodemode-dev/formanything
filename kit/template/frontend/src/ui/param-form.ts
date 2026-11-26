@@ -45,6 +45,8 @@ export class ParamForm extends Dialog {
       setHidden(r.note, !p.summary);
       r.input.type = NUMERIC.has(p.type) ? 'number' : 'text';
       r.input.required = p.required;
+      if (p.maxLength) r.input.maxLength = p.maxLength;
+      else r.input.removeAttribute('maxlength');
       r.input.name = p.name;
       r.input.value = '';
     });

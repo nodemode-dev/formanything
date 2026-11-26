@@ -1,6 +1,6 @@
 import { api } from './api';
 
-export interface CommandParam { name: string; type: string; summary: string; required: boolean }
+export interface CommandParam { name: string; type: string; summary: string; required: boolean; maxLength?: number }
 export interface CatalogueCommand { name: string; title: string; summary: string; params: CommandParam[]; readOnly: boolean }
 
 type Raw = Record<string, unknown>;
@@ -15,6 +15,7 @@ function param(name: string, raw: unknown, required: boolean): CommandParam {
     type: text(r.type) || 'string',
     summary: text(r.summary) || text(r.description),
     required: typeof r.required === 'boolean' ? r.required : required,
+    ...(typeof r.maxLength === 'number' ? { maxLength: r.maxLength } : {}),
   };
 }
 
