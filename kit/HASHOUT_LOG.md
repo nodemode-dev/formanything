@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## The products row schema check is the kit's own · 0.2.0 (tools/formapp.py)
+
+`schema_errors` had the name, the keyword order and several lines of form.ext's GPL-3.0-only manifest validator, which this Apache-2.0 kit may not take from. It is written again as a generator per kind of value (`walk_schema` with string, list and object faults), keeping the kit's own messages, so the report reads as before. Checked by running the old and the new function on 5000 altered products rows (no difference) and validate on the template and on FormAnything (the same report).
+
 ## Clause 11.9 proposes prelaunch · 0.2.0 (CONTRACT.md, tools/formapp.py)
 
 Clause 11.9 told a new app to propose the catalogue state `public`, but the family's apps start as `prelaunch` and the owners move them on when the app is released; the template's `apps/formstarter.json` proposes `prelaunch`, as the lead asked. The clause and its rule line in the checker's table now say `prelaunch` and `in-development`. It stays a review clause: a released app's state is whatever the owners set, so a tool that required `prelaunch` would fail every released app. Clause 11.6 already accepts `prelaunch`, `public` and `live`.
