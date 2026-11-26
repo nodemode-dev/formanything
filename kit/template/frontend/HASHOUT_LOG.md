@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The shared dock module 2.2.1, copied byte for byte · 0.1.0 (src/dock/)
+
+The family's agent dock (Terminal, Claude Code, Codex, Cursor, Antigravity, and Chat where an engine offers it) is one module that every Form app carries unchanged, so `src/dock/` is FormVis's folder copied with `cp`: sixteen files, `MANIFEST.json` naming module `dock`, version 2.2.1, and the SHA-256 of the other fifteen. All fifteen were hashed after the copy and match, with none missing and none extra, which is what contract 6.14 checks. The folder is never edited here; the app reaches it only through `src/dock-adapter.ts` and themes it only through `src/styles/dock-tokens.css`, and a new module version is taken by copying the folder again. The owner confirmed on 26 November 2026 that the module may travel in this Apache-2.0 template with attribution. The folder compiles under this window's strict options as it is.
+
 ## Thin scrollbars in the theme's line colour · 0.1.0 (src/styles/scrollbars.css)
 
 FormCAD hides every scrollbar; the starter keeps them, thin and in `--line-2`, because its lists (the notes, the panel, the menu) are the kind a person scrolls with a mouse and should see the end of. Both the standard properties and the WebKit pseudo-elements are set, since the desktop shell renders with WebKit on two of its three systems. `transparent` is a colour keyword, not a raw colour, and every visible colour comes from the tokens.
