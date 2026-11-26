@@ -132,7 +132,7 @@ The seven keys are all required and no other key is allowed. `mcp` is `null` whe
 
 - **6.5** MUST, tool. `./<app> agents sync` writes the manifest, the generated references and the mirrors, and `./<app> agents sync --check` exits non-zero on drift: the agents script under `setup/` handles `sync` and `--check`.
 - **6.6** MUST, tool. `agents/manifest.json` has the shape above.
-- **6.7** MUST, tool. The manifest's `app` is `<app>`, compared without case; it SHOULD be `<app>` exactly.
+- **6.7** MUST, tool. The manifest's `app` is `<app>`, compared without case.
 
 ### Skill packs
 

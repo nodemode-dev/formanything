@@ -571,7 +571,138 @@ def check_engine_window(app: App, r: Report) -> None:
             r.fail("4.11", f"the lock file {rel} is missing", rel)
 
 
-CHECKS = [check_name, check_launcher, check_layout, check_engine_window]
+MANIFEST_KEYS = ["format", "version", "app", "mcp", "skills", "dock", "extensions"]
+MCP_KEYS = {"tools", "read_only", "approval_gated", "transports"}
+ITEM_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}\Z")
+HOST_API_RE = re.compile(r"^(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){0,2}\Z")
+
+
+def names_problem(value: object) -> str | None:
+    if not isinstance(value, list):
+        return "is not a list"
+    if any(not isinstance(v, str) or not ITEM_RE.match(v) for v in value):
+        return "holds a name that does not match ^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"
+    if len(set(value)) != len(value):
+        return "names one item twice"
+    return None
+
+
+def manifest_problems(m: dict) -> list[tuple[str, str]]:
+    out: list[tuple[str, str]] = []
+    for key in MANIFEST_KEYS:
+        if key not in m:
+            out.append((key, f"{key} is required"))
+    for key in m:
+        if key not in MANIFEST_KEYS:
+            out.append((key, f"{key} is not a manifest key"))
+    if m.get("format") != "form-agent-manifest":
+        out.append(("format", "format must be form-agent-manifest"))
+    if m.get("version") != 1 or isinstance(m.get("version"), bool):
+        out.append(("version", "version must be 1"))
+    if not isinstance(m.get("app"), str) or not m.get("app"):
+        out.append(("app", "app must be the registry name"))
+    mcp = m.get("mcp")
+    if mcp is not None:
+        if not isinstance(mcp, dict):
+            out.append(("mcp", "mcp must be null or an object"))
+        else:
+            for key in sorted(MCP_KEYS - set(mcp)):
+                out.append(("mcp", f"mcp.{key} is required"))
+            for key in sorted(set(mcp) - MCP_KEYS - {"dispatch"}):
+                out.append((key, f"mcp.{key} is not a manifest key"))
+            tools = mcp.get("tools") if isinstance(mcp.get("tools"), list) else []
+            for key in ("tools", "read_only", "approval_gated"):
+                if key in mcp:
+                    bad = names_problem(mcp[key])
+                    if bad:
+                        out.append((key, f"mcp.{key} {bad}"))
+                    elif key != "tools" and not set(mcp[key]) <= set(tools):
+                        out.append((key, f"mcp.{key} names a tool that mcp.tools does not list"))
+            tr = mcp.get("transports")
+            if "transports" in mcp and (not isinstance(tr, list) or not tr or len(set(map(str, tr))) != len(tr) or any(t not in ("stdio", "http") for t in tr)):
+                out.append(("transports", "mcp.transports must list stdio, http or both, once each"))
+            if "dispatch" in mcp:
+                d = mcp["dispatch"]
+                if not isinstance(d, list) or not d:
+                    out.append(("dispatch", "mcp.dispatch must be a non-empty list when present"))
+                else:
+                    seen = set()
+                    for item in d:
+                        ok = isinstance(item, dict) and set(item) == {"tool", "reaches"} and item.get("tool") in tools and isinstance(item.get("reaches"), int) and not isinstance(item.get("reaches"), bool) and item["reaches"] >= 1 and item["tool"] not in seen
+                        if not ok:
+                            out.append(("dispatch", "each mcp.dispatch item is {tool, reaches}: a listed tool, once, and a whole number of at least 1"))
+                            break
+                        seen.add(item["tool"])
+    skills = m.get("skills")
+    if not isinstance(skills, list) or any(not isinstance(s, dict) or set(s) != {"name", "sub_skills"} or not isinstance(s.get("name"), str) or not ITEM_RE.match(s["name"]) or names_problem(s.get("sub_skills")) for s in skills):
+        out.append(("skills", "skills must be a list of {name, sub_skills} with valid names"))
+    dock = m.get("dock")
+    if not isinstance(dock, dict) or set(dock) != {"present", "positions", "tabs"}:
+        out.append(("dock", "dock must be {present, positions, tabs}"))
+    else:
+        pos = dock.get("positions")
+        if not isinstance(dock.get("present"), bool):
+            out.append(("present", "dock.present must be true or false"))
+        if not isinstance(pos, list) or any(p not in ("left", "right", "bottom", "floating") for p in pos) or len(set(map(str, pos))) != len(pos):
+            out.append(("positions", "dock.positions must use left, right, bottom and floating, once each"))
+        bad = names_problem(dock.get("tabs"))
+        if bad:
+            out.append(("tabs", f"dock.tabs {bad}"))
+    ext = m.get("extensions")
+    if ext is not None and (not isinstance(ext, dict) or set(ext) != {"host_api"} or not isinstance(ext.get("host_api"), str) or not HOST_API_RE.match(ext["host_api"])):
+        out.append(("extensions", "extensions must be null or {host_api: \"<version>\"}"))
+    return out
+
+
+def check_agents(app: App, r: Report) -> None:
+    r.check("6.1", "6.2", "6.5", "6.6", "6.7", "5.4")
+    lid = (app.name or "").lower()
+    mcp_conf = app.json(".mcp.json")
+    if not isinstance(mcp_conf, dict) or not isinstance(mcp_conf.get("mcpServers"), dict):
+        r.fail("6.1", ".mcp.json is missing or has no mcpServers", ".mcp.json")
+    elif lid and lid not in mcp_conf["mcpServers"]:
+        r.fail("6.1", f"mcpServers has no server named {lid}", ".mcp.json", json_line(app.text(".mcp.json"), "mcpServers"))
+    codex = app.text(".codex/config.toml")
+    if codex is None or not re.search(r"^\[mcp_servers\." + re.escape(lid) + r"\]", codex, re.MULTILINE):
+        r.fail("6.2", f".codex/config.toml does not register the {lid} server", ".codex/config.toml")
+    cursor = app.json(".cursor/mcp.json")
+    if not isinstance(cursor, dict) or lid not in (cursor.get("mcpServers") or {}):
+        r.fail("6.2", f".cursor/mcp.json does not register the {lid} server", ".cursor/mcp.json")
+    settings = app.json(".claude/settings.json")
+    attribution = settings.get("attribution") if isinstance(settings, dict) else None
+    if not isinstance(attribution, dict) or attribution.get("commit") != "" or attribution.get("pr") != "" or attribution.get("sessionUrl") is not False:
+        r.fail("6.2", "attribution is not turned off (commit and pr empty, sessionUrl false)", ".claude/settings.json")
+    sync_rel = "setup/agents.py"
+    sync = app.text(sync_rel)
+    if sync is None:
+        r.fail("6.5", "the agents script setup/agents.py is missing", sync_rel)
+    elif not re.search(r"\bsync\b", sync) or "--check" not in sync:
+        r.fail("6.5", "the agents script does not handle sync and --check", sync_rel)
+    ci = app.text(".github/workflows/ci.yml")
+    if ci is not None and not re.search(r"agents(\.py)?\s+(check|sync\s+--check)\b", ci):
+        r.fail("5.4", "ci.yml runs neither agents check nor agents sync --check", ".github/workflows/ci.yml")
+    man_rel = "agents/manifest.json"
+    man = app.json(man_rel)
+    man_text = app.text(man_rel)
+    if man is None:
+        r.fail("6.6", "agents/manifest.json is missing", man_rel)
+        return
+    if not isinstance(man, dict):
+        r.fail("6.6", f"agents/manifest.json is not one JSON object ({man})", man_rel)
+        return
+    for key, message in manifest_problems(man):
+        r.fail("6.6", message, man_rel, json_line(man_text, key))
+    if app.name and str(man.get("app", "")).lower() != lid:
+        r.fail("6.7", f"app is {man.get('app')!r}, not {app.name!r}", man_rel, json_line(man_text, "app"))
+    mcp = man.get("mcp")
+    if isinstance(mcp, dict) and "http" in (mcp.get("transports") or []):
+        r.check("6.3")
+        route = any(rel.startswith("backend/app/") and rel.endswith(".py") and re.search(r"[\"']/mcp[\"']", app.text(rel) or "") for rel in app.files())
+        if not route:
+            r.fail("6.3", "the manifest lists http but no engine route serves /mcp", man_rel, json_line(man_text, "transports"))
+
+
+CHECKS = [check_name, check_launcher, check_layout, check_engine_window, check_agents]
 
 
 def validate(folder: Path, shown: str) -> dict:
