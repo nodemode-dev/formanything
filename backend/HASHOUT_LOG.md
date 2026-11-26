@@ -6,6 +6,16 @@ Current build version: v0.1.0
 
 ---
 
+## One engine per data folder, and it ends with its shell · 0.1.0 (app/services/startup.py) {#startup}
+
+Taken from form.ext's `startup.py` with its names changed, because it carries fixes found on all three systems (form.ext 0.8.0 and 0.9.0) that a fresh write would lose. Process facts: `alive` (on Linux a zombie counts as gone; on Windows `OpenProcess` with `SYNCHRONIZE`, access denied meaning alive), `created` (process start time from `/proc`, `ps -o etime=` or `GetProcessTimes`), `end` (SIGTERM, 5 s, then SIGKILL; `taskkill /T /F` on Windows) and `finished` (an ended but not yet collected process on macOS counts as gone).
+
+`claim(data, shell)` takes `engine.lock` in the data folder. The lock records the engine's pid and start time and the shell's pid and start time, so a reused pid is never mistaken for a live engine. A lock held by a live engine whose shell is alive is `busy` (the engine exits with code 2 and the shell says another copy holds the data folder); one whose shell is gone is `leftover` and is ended first. The lock is written to a side file and moved into place in one rename.
+
+`watch(pid, leave)` runs a thread that calls `leave` when the shell that started the engine is gone, so a crashed shell never leaves an engine holding port and lock. `alone()` is true for a frozen engine started with no shell (a double click on the sidecar): then `app_beside` looks for the `formanything` program beside it (`..`, `.`, the macOS `MacOS` folder, a Linux `bin`) and `open_app` starts it, with the library path the bundle changed put back. `keep_errors` sends standard error to `formanything-engine-errors.log` in the log folder when the frozen engine on Windows has no console.
+
+---
+
 ## Settings · 0.1.0 (app/services/settings.py, app/routers/settings.py)
 
 Settings hold only what is real at 0.1.0: `theme`, `dark` by default or `light`, so the engine owns the choice and every window, the command line and agents see the same one. `settings.json` in the data folder keeps only the keys a person changed; defaults live in `DEFAULTS`. Writes go to a temporary file and are moved into place in one rename, under a lock, and emit `settings.changed` with the merged result for the live stream. An unknown key or a theme outside the list is a `ValueError`, which `main.py` turns into 400, so a typo is refused instead of stored and ignored. Unknown keys already in the file are not read back.
