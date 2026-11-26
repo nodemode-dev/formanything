@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## Scripts change no tracked file, and carry no linter comment · 0.1.0 (setup/install_all, setup/lib.sh)
+
+`install_all` ran `chmod +x` on the launchers, `backend/boot_backend` and the extensionless `setup/` scripts. Those bits are already recorded in git (mode 100755), and a script must not change tracked files: on a checkout with `core.fileMode` off, or on a copy, it would show every script as modified. The two lines are gone; instead `install_all` runs `install_backend` and `install_frontend` through `bash`, as the launcher runs every script, so a copy that lost its bits still installs. `lib.sh` carried a `# shellcheck disable=SC1090` comment above the venv `source`; scripts carry no comments, so it is gone. `install_all.bat` had neither. Checked with `bash -n setup/install_all setup/lib.sh`, `./formanything install` (exit 0, no tracked file changed) and `./formanything doctor` (exit 0). The older entries below are corrected in place.
+
+---
+
 ## One name for the engine's port · 0.1.0 (setup/lib.sh, setup/boot_all, setup/desktop_dev, setup/doctor)
 
 `lib.sh` kept the engine's port in a shell variable of its own, `FORMANYTHING_ENGINE_PORT`, and never exported it, while Vite read that name from its environment and the engine read `FORMANYTHING_PORT`. Setting `FORMANYTHING_PORT` moved the engine and left the window's proxy on the default, so `/api` broke. form.ext's engine, shell and documents use `FORMEXT_PORT`, so the one name here is `FORMANYTHING_PORT`: `lib.sh` gives it its default and exports it, `boot_all`, `desktop_dev` and `doctor` probe it, and the engine and Vite started from `boot_all` both read it. The Windows twins pass the person's environment through unchanged.
@@ -40,7 +46,7 @@ The Windows twin parses the same options (`--install` and `--no-install` are acc
 
 ## One-command install · 0.1.0 (../formanything_oc_install, ../formanything_oc_install.bat)
 
-The family names its install `<app>_oc_install`, and the README's first command is this one. It is FormCAD's: a thin hand-over to `setup/install_all` with the arguments, so `./formanything_oc_install`, `./formanything install` and formcompiler's `./formanything install --lite` are the same install. It runs the script through `bash` because this file is the one a person runs right after a download, when executable bits may already be lost; `install_all` then restores them.
+The family names its install `<app>_oc_install`, and the README's first command is this one. It is FormCAD's: a thin hand-over to `setup/install_all` with the arguments, so `./formanything_oc_install`, `./formanything install` and formcompiler's `./formanything install --lite` are the same install. It runs the script through `bash` because this file is the one a person runs right after a download, when executable bits may already be lost; the launcher and `install_all` run every script through `bash`, so a lost bit stops nothing.
 
 ## The check workflow · 0.1.0 (../.github/workflows/ci.yml)
 
@@ -90,7 +96,7 @@ The engine's own start script is `backend/boot_backend` (and `.bat`), written by
 
 ## Install, and what --lite means here · 0.1.0 (setup/install_all, setup/install_all.bat)
 
-`install_all` runs the engine install, then the window install, then sets the executable bit on the launchers, `backend/boot_backend` and the extensionless `setup/` scripts (a download as a zip from GitHub keeps the bits, other copies may not). formcompiler's contract build mode calls `./formanything install --lite`, so `--lite` must be accepted. In FormCAD it skips the development workers; FormAnything 0.1.0 has no optional part, so `--lite` and the full install do the same thing. Any other option is refused rather than ignored, so a typo does not look like a success.
+`install_all` runs the engine install, then the window install, each through `bash`. It changes no tracked file (see the entry on executable bits above). formcompiler's contract build mode calls `./formanything install --lite`, so `--lite` must be accepted. In FormCAD it skips the development workers; FormAnything 0.1.0 has no optional part, so `--lite` and the full install do the same thing. Any other option is refused rather than ignored, so a typo does not look like a success.
 
 ## Window install · 0.1.0 (setup/install_frontend, setup/install_frontend.bat)
 

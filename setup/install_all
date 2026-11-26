@@ -8,9 +8,7 @@ for arg in "$@"; do
   esac
 done
 fa_say "installing the engine"
-"$FORMANYTHING_ROOT/setup/install_backend"
+bash "$FORMANYTHING_ROOT/setup/install_backend"
 fa_say "installing the window"
-"$FORMANYTHING_ROOT/setup/install_frontend"
-chmod +x "$FORMANYTHING_ROOT/formanything" "$FORMANYTHING_ROOT/formanything_oc_install" "$FORMANYTHING_ROOT/build_app" "$FORMANYTHING_ROOT/backend/boot_backend" 2>/dev/null || true
-find "$FORMANYTHING_ROOT/setup" -maxdepth 1 -type f ! -name '*.*' -exec chmod +x {} + 2>/dev/null || true
+bash "$FORMANYTHING_ROOT/setup/install_frontend"
 fa_say "done. Boot with ./formanything, then open http://localhost:$FORMANYTHING_WINDOW_PORT"

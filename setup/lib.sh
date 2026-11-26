@@ -38,7 +38,6 @@ fa_venv() {
   local act="$FORMANYTHING_ROOT/backend/venv/bin/activate"
   [ -f "$act" ] || act="$FORMANYTHING_ROOT/backend/venv/Scripts/activate"
   [ -f "$act" ] || fa_die "engine venv missing, run ./formanything install"
-  # shellcheck disable=SC1090
   source "$act"
 }
 fa_node_ok() {
