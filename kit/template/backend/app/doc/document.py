@@ -60,7 +60,11 @@ class Document:
     def change(self, label: str, work):
         with self.lock:
             before = copy.deepcopy(self.notes)
-            result = work(self)
+            try:
+                result = work(self)
+            except BaseException:
+                self.notes = before
+                raise
             if self.notes != before:
                 self.undo_stack.append((label, before, copy.deepcopy(self.notes)))
                 del self.undo_stack[:-HISTORY]

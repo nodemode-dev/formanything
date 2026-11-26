@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## A command that fails leaves the notes as they were · 0.2.0 (app/doc/document.py)
+
+`Document.change` puts the notes back from its snapshot when the command raises, so a command that refuses halfway through (an author's command that changes two things and fails on the second) leaves neither a half-made change nor an undo step behind.
+
 ## Three example commands and the runner · 0.2.0 (app/cmd/commands/notes.py, app/cmd/runner.py)
 
 `note.add {text}`, `note.remove {id}` and `note.clear` are the examples an author reads before writing their own: each is a plain function of the document and its checked parameters, raises `CommandError` with a sentence when it cannot do what it was asked (empty text, an id that is not there), and returns a small result. None of them knows about undo: `runner.run` wraps every command that is not read-only in `Document.change`, which takes the snapshot and makes the undo step under the command's title, so every command an author adds is undoable without writing an inverse. A command that only reads runs under the document's lock and leaves no step. The runner is the one entry point for the window's route, the MCP tools and the command line, so they cannot disagree.
