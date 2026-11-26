@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## The undo history is kept beside the notes · 0.2.0 (app/doc/document.py)
+
+The first version kept undo and redo in memory, as FormCAD does. Running the command line without an engine showed why that is wrong for the starter: each `undo` is a new process, so it found no history and undid nothing. The history is now saved to `history.json` beside `notes.json` after every change, with the revision it belongs to, and read back only when that revision matches the notes, so a `notes.json` changed by hand or restored from a backup never meets a history that does not fit it. Still at most 200 steps. This replaces the sentence in the document entry below that says a restart starts a fresh history.
+
 ## The JSON command line · 0.2.0 (app/automation/cli.py)
 
 FormCAD's `cli.py` shape (one handler per word, `--settings-dir`, the three exit codes, usage on standard error) over the starter's registry: `commands [FILTER]`, `run NAME [PARAMS]`, `doc`, `undo [N]`, `redo [N]` and `mcp`. Each prints one JSON object on standard output; a refusal prints `{"ok": false, "error"}` and exits 1, a usage mistake writes a sentence on standard error and exits 2. Parameters are one JSON object or `key=value` words, each value read as JSON when it is JSON and as text otherwise. When an engine is running the command goes through it with the window key, so the window sees the change and only one process writes the notes; otherwise it runs here. The command line is the person's own tool, run as their user, so it is not asked about like an outside agent. A leading `cli` word is accepted and dropped, so `formstarter_engine.py cli run note.add text=hello` and `formstarter_engine.py run note.add text=hello` are the same.

@@ -8,6 +8,7 @@ from app.core import config
 from app.doc import events
 
 FILE_NAME = "notes.json"
+HISTORY_NAME = "history.json"
 FORMAT = "formstarter-notes"
 HISTORY = 200
 
@@ -35,13 +36,26 @@ class Document:
             self.notes = [{"id": str(n["id"]), "text": str(n["text"])} for n in notes if isinstance(n, dict) and "id" in n and "text" in n]
         self.revision = int(data.get("revision") or 0)
         self.next_id = max(int(data.get("next") or 1), 1)
+        try:
+            steps = json.loads(self.history_path().read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        if isinstance(steps, dict) and steps.get("revision") == self.revision:
+            self.undo_stack = [tuple(s) for s in steps.get("undo", []) if isinstance(s, list) and len(s) == 3]
+            self.redo_stack = [tuple(s) for s in steps.get("redo", []) if isinstance(s, list) and len(s) == 3]
+
+    def history_path(self) -> Path:
+        return self.path.with_name(HISTORY_NAME)
+
+    def _write(self, path: Path, body: dict) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        part = path.with_name(path.name + f".part-{os.getpid()}")
+        part.write_text(json.dumps(body, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        os.replace(part, path)
 
     def save(self) -> None:
-        body = {"format": FORMAT, "version": 1, "revision": self.revision, "next": self.next_id, "notes": self.notes}
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        part = self.path.with_name(self.path.name + f".part-{os.getpid()}")
-        part.write_text(json.dumps(body, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        os.replace(part, self.path)
+        self._write(self.path, {"format": FORMAT, "version": 1, "revision": self.revision, "next": self.next_id, "notes": self.notes})
+        self._write(self.history_path(), {"revision": self.revision, "undo": self.undo_stack, "redo": self.redo_stack})
 
     def snapshot(self) -> dict:
         with self.lock:
