@@ -130,7 +130,7 @@ function errorOf(status: number, body: unknown, fallback: string): EngineError {
   return new EngineError(status, typeof d === 'string' && d ? d : plain);
 }
 
-export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function request<T>(method: string, path: string, body?: unknown, timeoutMs = TIMEOUT_MS): Promise<T> {
   const write = method !== 'GET' && method !== 'HEAD';
   const send = async (): Promise<Response> => {
     const headers: Record<string, string> = { accept: 'application/json' };
@@ -140,15 +140,16 @@ export async function request<T>(method: string, path: string, body?: unknown): 
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   };
   let res: Response;
   try {
     res = await send();
     if (res.status === 403 && write && (await reclaim())) res = await send();
-  } catch {
-    throw new EngineError(0, 'The engine is not reachable.');
+  } catch (err) {
+    const late = err instanceof DOMException && err.name === 'TimeoutError';
+    throw new EngineError(0, late ? 'The engine did not answer in time.' : 'The engine is not reachable.', late ? 'timeout' : 'unreachable');
   }
   let data: unknown = null;
   try {
@@ -162,8 +163,9 @@ export async function request<T>(method: string, path: string, body?: unknown): 
 }
 
 export const engine = {
-  get: <T>(path: string) => request<T>('GET', path),
-  post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
+  get: <T>(path: string, timeoutMs?: number) => request<T>('GET', path, undefined, timeoutMs),
+  post: <T>(path: string, body?: unknown, timeoutMs?: number) => request<T>('POST', path, body, timeoutMs),
+  del: <T>(path: string) => request<T>('DELETE', path),
 };
 
 function readHealth(raw: unknown): Health | null {

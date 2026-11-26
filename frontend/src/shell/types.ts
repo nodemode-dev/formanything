@@ -10,8 +10,9 @@ export interface PaneDef {
 
 export interface ShellContext {
   engine: {
-    get<T>(path: string): Promise<T>;
-    post<T>(path: string, body?: unknown): Promise<T>;
+    get<T>(path: string, timeoutMs?: number): Promise<T>;
+    post<T>(path: string, body?: unknown, timeoutMs?: number): Promise<T>;
+    del<T>(path: string): Promise<T>;
     address(): string;
     watch(cb: (s: EngineStatus) => void): () => void;
   };

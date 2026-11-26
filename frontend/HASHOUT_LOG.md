@@ -25,6 +25,12 @@ frontend/
 
 ---
 
+## Delete, and a longer wait where the work is long · 0.2.0 (src/engine.ts, src/shell/types.ts, src/shell/shell.ts)
+
+`engine.del` sends `DELETE` with the window key, for `DELETE /api/projects/{id}`, which forgets a project and deletes no file. `get` and `post` take an optional wait in milliseconds: the 3 s default suits health and lists on loopback, but making an app from the template and running the contract check read and write many files, so their callers pass a longer one. A wait that runs out is now told apart from no answer at all (`code` `timeout` against `unreachable`), so a slow check does not say the engine is down. `ShellContext.engine` gains `del` and the two optional waits.
+
+---
+
 ## Engine errors carry a code and a field · 0.2.0 (src/engine.ts)
 
 The engine's project routes answer a refusal as `{"error": {"code", "message", "field"}}`, where `field` names the request field at fault (`name`, `id`, `folder` and so on) or is empty. `EngineError` now carries `code` and `field` beside the status and the message, so the New pane can put a refusal beside the field it belongs to instead of in one line at the foot of the form. A body in FastAPI's own shape (`detail`) or with a top-level `message` is still read as before, so the health route and the window key route are unchanged.
