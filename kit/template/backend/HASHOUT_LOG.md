@@ -2,6 +2,21 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## Port notes: the dock module's sixteen engine clauses · 0.2.0 (app/routers/terminal.py, app/routers/chat.py, app/routers/agents.py, app/services/)
+
+Contract clause 6.16 asks the engine to meet the sixteen clauses of the dock module's `CONTRACT.md` (module 2.2.1) or to say here which it leaves out. All sixteen are met; two are met in a narrower way than the clause allows, and two optional parts of clause 12 are left out.
+
+1. The caller is the holder of the window key; there is one, so every tab and the Chat conversation are theirs. An agent tab's token is refused on every dock route (403), so the dock stays the person's.
+2. Streams take the window key as `?token=`, as FormCAD's do. The clause also allows a one-time ticket; the starter does not issue tickets, because the key is already in the window and the engine answers loopback only.
+3 to 9. The terminal record, open, restart, close and the channel are FormCAD's and behave as each clause says; see the terminal routes entry. Checked here: a shell tab, its echo over the stream, a double close.
+10. `GET /api/agents/status`, one call for the four programs, cached for a minute.
+11. Agent tabs get a token scoped to `/mcp` through their environment or a 0600 file, never their command line; a shell tab gets none; the token dies with the tab; the engine's own secrets are removed from the child's environment. Checked here with a token issued in-process: `/mcp` answered, `/api/doc` was 403, a revoked token was 401.
+12. Chat at `/api/agent/claude` with `status`, `start`, `send`, `stop`, `answer` (the `permission` route), `modes` and `subscribe` (the stream). Left out: `meter` events (no usage line) and `lead` in the status (the window lane gives its own sentence).
+13. Fixed codes: 401 and 403 refused, 424 not installed, 409 busy, 503 no PTY library, 404 an unknown route or a gone question.
+14. `GET /api/terminal` says whether a PTY library is here (`available`); which tabs to offer is the adapter's `tabs()`.
+15. Outside agents ask in the window, with deny, once and always, a 120 second expiry, withdrawal on the live channel and a list for a reloaded window; the stored choice is sealed in the data folder. See the consent entries.
+16. The contract version `2.2.1` is in `GET /api/terminal`, `GET /api/terminal/contract` and `GET /api/agents/status`.
+
 ## boot_backend and its twin · 0.2.0 (boot_backend, boot_backend.bat)
 
 The engine from source with reload, as FormCAD's `boot_backend` runs it (reloading only on changes under `app/`) and as FormVis's `.bat` twin writes it for Windows: the backend's own `venv`, 127.0.0.1 and 8280 unless `FORMSTARTER_HOST` or `FORMSTARTER_PORT` say otherwise, and a sentence naming the install step when the venv is missing. The launcher's own `setup/boot_backend` does the same from the repository root through `lib.sh`; this pair is for running the engine from inside `backend/`. The `.bat` is checked out with CRLF by the template's `.gitattributes`.
