@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## The document, undo and redo routes · 0.2.0 (app/routers/doc.py)
+
+`GET /api/doc` is `{"notes": [...], "revision": n}`, read under the document's lock so the list and the number belong together. `POST /api/undo` and `POST /api/redo` take an optional `{"steps": n}` (1 to 200) and answer `{revision, labels, label}`: the titles of the commands taken back or put back, newest first, which is what an Edit menu or an agent shows. An undo with nothing to undo is not an error: it answers an empty `labels` and the unchanged revision. `GET /api/history` lists the titles waiting on each side, for a menu that greys out.
+
 ## The catalogue and run routes · 0.2.0 (app/routers/commands.py)
 
 `GET /api/commands` gives the registry's catalogue, one `{name, title, summary, params, readOnly}` per command, which is what the window builds its palette and keys from. `POST /api/commands/run {name, params}` runs one through the runner in a worker thread (the document's lock may wait). An unknown name is 404 with the sentence, a refused parameter or a refusal from the command is 422 with its sentence, so the window can show the engine's own words.
