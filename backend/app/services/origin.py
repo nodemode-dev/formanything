@@ -56,6 +56,6 @@ class OriginGuard:
         if kind == "websocket":
             await send({"type": "websocket.close", "code": CLOSE_REFUSED})
             return
-        body = json.dumps({"detail": REFUSED}).encode("utf-8")
+        body = json.dumps({"detail": REFUSED, "error": {"code": "origin", "message": REFUSED, "field": None}}).encode("utf-8")
         await send({"type": "http.response.start", "status": 403, "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
         await send({"type": "http.response.body", "body": body})

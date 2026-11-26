@@ -22,6 +22,12 @@ backend/
 
 ---
 
+## The Host and Origin refusal carries the error shape too · 0.2.0 (app/services/origin.py)
+
+As for the key guard (next entry): the guard's HTTP 403 keeps `detail` and adds `error` with the fixed code `origin`. A refused websocket is still closed with 4403 before it is accepted, which has no body. Checked with curl on 8269: an Origin of another site and a Host of another name each answered both fields; the window's own origin on 6269 answered 200.
+
+---
+
 ## The key guard's refusal carries the error shape too · 0.2.0 (app/services/window_key.py, app/services/errors.py)
 
 A write without the window key is refused before any router runs, so the projects routes' callers met two shapes: `{"error": {...}}` from the routes and `{"detail"}` from the guard. The guard's 403 now carries both, `detail` as before (the 0.1.0 window reads it) and `error` with the fixed code `window_key`, so a caller can branch on `error.code` for every refusal. `window_key` and `origin` join `errors.STATUS` at 403, so the list of codes stays the one list. Checked with curl on 8269: `DELETE /api/projects/proj` without a key answered both fields.
