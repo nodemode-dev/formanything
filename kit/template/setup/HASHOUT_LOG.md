@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## Scripts follow FormCAD's wording · 0.2.0 (install_all, install_frontend, build_frontend, install_desktop, boot_all, doctor, lib.sh, their twins, ../formstarter, ../build_app.bat)
+
+The template is Apache-2.0 and may take code only from the Apache-2.0 family apps. A provenance review found lines in these scripts that matched FormAnything's own GPL-3.0-only scripts and not FormCAD's: npm's audit and fund switches, the install option check, the doctor's npm and package lines, the frontend install called from the build and desktop steps, and three lines of help text. Each is now FormCAD's form or new wording; what the scripts do is unchanged, except that `install` now names the one option it takes in its refusal.
+
 ## What the execute tool reaches · 0.1.0 (agents.py)
 
 The engine gives every command a tool of its own (`cmd_` and the command's name with dots as underscores) and also offers `formstarter_execute`, which runs any command by name. The manifest's `dispatch.reaches` is the count of commands the execute tool opens up beyond the tools, so `agents.py` asks the engine's own `app.automation.forms.tool_name` for each command's tool name rather than guessing the rule; counting command names against tool names directly called every command unreached. A dispatch item is written only when it reaches at least one command, as clause 6.6 requires: while every command has its own tool, the execute tool opens nothing more and the manifest has no `dispatch`.
