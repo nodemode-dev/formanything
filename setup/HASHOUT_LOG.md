@@ -6,6 +6,10 @@ Current build version: v0.1.0
 
 ---
 
+## Install, and what --lite means here · 0.1.0 (setup/install_all, setup/install_all.bat)
+
+`install_all` runs the engine install, then the window install, then sets the executable bit on the launchers, `backend/boot_backend` and the extensionless `setup/` scripts (a download as a zip from GitHub keeps the bits, other copies may not). formcompiler's contract build mode calls `./formanything install --lite`, so `--lite` must be accepted. In FormCAD it skips the development workers; FormAnything 0.1.0 has no optional part, so `--lite` and the full install do the same thing. Any other option is refused rather than ignored, so a typo does not look like a success.
+
 ## Window install · 0.1.0 (setup/install_frontend, setup/install_frontend.bat)
 
 Checks Node against the same floor as `fa_node_ok` and runs `npm ci` when `frontend/package-lock.json` exists (it does from the window lane's first commit), else `npm install`. `--no-audit --no-fund` as form.ext's installer, so the output is only the install.

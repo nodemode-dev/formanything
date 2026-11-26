@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+for arg in "$@"; do
+  case "$arg" in
+    --lite) ;;
+    *) fa_die "unknown option: $arg (install takes --lite)" ;;
+  esac
+done
+fa_say "installing the engine"
+"$FORMANYTHING_ROOT/setup/install_backend"
+fa_say "installing the window"
+"$FORMANYTHING_ROOT/setup/install_frontend"
+chmod +x "$FORMANYTHING_ROOT/formanything" "$FORMANYTHING_ROOT/formanything_oc_install" "$FORMANYTHING_ROOT/build_app" "$FORMANYTHING_ROOT/backend/boot_backend" 2>/dev/null || true
+find "$FORMANYTHING_ROOT/setup" -maxdepth 1 -type f ! -name '*.*' -exec chmod +x {} + 2>/dev/null || true
+fa_say "done. Boot with ./formanything, then open http://localhost:$FORMANYTHING_WINDOW_PORT"
