@@ -34,7 +34,7 @@
 }
 button.check-row-main { cursor: pointer; }
 button.check-row-main:hover { background: var(--hover); }
-button.check-row-main:focus-visible { outline-offset: -2px; }
+button.check-row-main:focus-visible { outline-offset: calc(-1 * var(--sp-hair)); }
 .check-level { color: var(--ink-faint); font-size: var(--fs-11); font-weight: var(--weight-strong); }
 .check-level[data-level="MUST"] { color: var(--error); }
 .check-level[data-level="SHOULD"] { color: var(--warning); }

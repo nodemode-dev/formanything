@@ -31,7 +31,7 @@
   padding: 0 var(--sp-2) 0 calc(var(--sp-2) + var(--depth, 0) * var(--tree-indent));
   color: var(--ink-soft);
   cursor: pointer;
-  outline-offset: -2px;
+  outline-offset: calc(-1 * var(--sp-hair));
 }
 .tree-row:hover { background: var(--hover); color: var(--ink); }
 .tree-row[aria-selected="true"] { background: var(--accent-dim); color: var(--ink); }

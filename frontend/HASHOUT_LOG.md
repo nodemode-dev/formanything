@@ -27,6 +27,12 @@ frontend/
 
 ---
 
+## Inset focus rings use the hair token · 0.2.0 (src/panes/project/project.css, src/panes/check/check.css)
+
+The tree rows and the Check findings drew their focus ring inside the row with `outline-offset: -2px`, a raw length; they now use `calc(-1 * var(--sp-hair))`, the same 2px from the tokens file.
+
+---
+
 ## The Project pane reads the engine's last check · 0.2.0 (src/shell/checks.ts, src/panes/project/index.ts)
 
 When the Project pane shows a project the window has not checked in this session, `checks.load` asks `GET /api/projects/{id}/check` and, when the engine kept a report, publishes it as a finished run with the engine's time, so the clause states and the summary survive a reload and the Check pane sees the same run. A run already known to the window is never replaced by the kept one.
