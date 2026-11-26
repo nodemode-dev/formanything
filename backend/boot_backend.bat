@@ -6,7 +6,7 @@ if not exist venv\Scripts\python.exe (
   py -3.12 -m venv venv
   venv\Scripts\python.exe -m pip install -q -r requirements.txt
 )
-if "%FORMANYTHING_PORT%"=="" set "FORMANYTHING_PORT=8660"
+if "%FORMANYTHING_PORT%"=="" set "FORMANYTHING_PORT=8269"
 if "%FORMANYTHING_RELOAD%"=="0" (
   venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port %FORMANYTHING_PORT%
 ) else (
