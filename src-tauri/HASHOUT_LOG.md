@@ -4,6 +4,29 @@ Living log for the desktop shell (Tauri 2). Source files stay comment-free; what
 
 Current build version: v0.1.0
 
+## Map
+
+```
+src-tauri/
+├── Cargo.toml            the formanything crate, formanything_lib, Tauri 2 and its plugins
+├── Cargo.lock            the resolved graph, as cargo wrote it
+├── build.rs              the three app commands and their generated permissions
+├── tauri.conf.json       name, version, identifier, the splash window, the sidecar, bundle
+├── entitlements.plist    hardened runtime exceptions for the frozen engine
+├── capabilities/         default.json: the engine's and the Vite window's origins
+├── binaries/             the frozen engine sidecar is written here by the freeze step
+└── src/
+    ├── main.rs           calls formanything_lib::run()
+    ├── lib.rs            engine start and stop, the main window, exit
+    ├── engine_start.rs   waits, failures, the error dialog's text, the engine log's path
+    ├── packaged.rs       where the engine is; `formanything cli` and `mcp`
+    ├── reveal.rs         splash minimum, bar finish, fallback, rounded splash
+    ├── traffic_lights.rs macOS lights in the 38 px row, set_window_title
+    └── win_job.rs        the Windows job object that ends the engine with the shell
+```
+
+Icons are missing (`#config`): the owner supplies them.
+
 ---
 
 ## The lock, and what was not built here · 0.1.0 (Cargo.lock) {#verify}

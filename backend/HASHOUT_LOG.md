@@ -4,6 +4,20 @@ Living log for the engine (Python, FastAPI). Source files stay comment-free; wha
 
 Current build version: v0.1.0
 
+## Map
+
+```
+backend/
+├── requirements.txt          exact pins, purpose and licence per line
+├── boot_backend(.bat)        development engine: venv, then uvicorn on 127.0.0.1:8650 with reload
+├── formanything_engine.py    the frozen sidecar's entry: --version, --selfcheck, cli, mcp, serve
+└── app/
+    ├── __init__.py           __version__
+    ├── main.py               the app, CORS, the two guards, every router found, the built window
+    ├── routers/              health, window, settings, live (one file per feature)
+    └── services/             paths, bus, origin, window_key, settings, startup, runtime
+```
+
 ---
 
 ## The window's preview port is one of its origins · 0.1.0 (app/services/origin.py)
