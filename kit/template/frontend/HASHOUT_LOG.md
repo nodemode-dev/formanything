@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Messages go through one notice channel to the status bar · 0.1.0 (src/ui/notice.ts)
+
+Any module can say one sentence to the person (`notice(text, tone)`) without knowing where it is shown; the status bar listens and shows the latest. An engine refusal is shown in the engine's own words, because the engine knows why it said no. The starter has no toast stack: one line in a bar that is always there cannot push the layout, and a template should not carry a second way to say the same thing.
+
 ## One dialog frame, built once and shown by the hidden attribute · 0.1.0 (src/ui/dialogs.ts, src/styles/dialogs.css)
 
 A smaller form of FormCAD's `Dialog`: a scrim, a frame with a head, a body and a foot, a close button, Escape and a click on the scrim to close, and focus given back to where it was. Each dialog builds its nodes once, hidden, in `#overlay-root`, and opening or closing it flips `hidden`; nothing is rebuilt, so opening the palette twice shows the same nodes. FormCAD's dragging, remembered positions and translation hooks are left out because the starter has two dialogs and no languages. Keys pressed inside a dialog stop at its scrim, so the window's shortcuts do not fire while someone types in one. `anyDialogOpen()` lets the shortcut handler stand aside too.
