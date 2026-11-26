@@ -20,6 +20,12 @@ backend/
 
 ---
 
+## Running the kit's tool · 0.2.0 (app/services/kit_tool.py)
+
+`new` and `check` are the kit's own `formapp.py`, so the engine never carries a second copy of the template filler or the checker. `run(args)` starts it as `<python> -I <kit>/tools/formapp.py <args>` with a fixed argument list, `shell=False`, no standard input, a 300 s limit and output capped at 8 MB; every value a person typed is one list item, never part of a command string. `-I` and an environment without `PYTHON*` variables keep the tool from loading anything from the project folder or the caller's paths. Python is the engine's own in a source run; a frozen engine has no interpreter of its own, so it takes `FORMANYTHING_PYTHON` or `python3` on the path (the kit is standard library only, so any 3.12 works). It answers the exit code, the JSON object the tool printed (or none) and its standard error; `last_line` takes the tool's last error line for a message. A missing kit, a missing Python and a timeout are the fixed codes `kit_missing`, `python_missing` and `tool_timeout`.
+
+---
+
 ## Errors with a fixed code · 0.2.0 (app/services/errors.py)
 
 The operations of Phase 3 answer a refusal as `{"error": {"code", "message", "field"}}`, so the window, the command line and later the MCP server branch on `code` and point at `field` instead of parsing prose. `OpError` carries the three; `STATUS` is the one list of codes and the HTTP status each maps to, and a code outside it becomes `bad_request`, so a typo never invents a code. `answer` turns one into a response. The routers catch it themselves rather than through a handler in `main.py`, because a feature never edits the core; the 0.1.0 routes keep their `{"detail"}` answers, and the key guard's 403 is unchanged.
