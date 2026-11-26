@@ -6,6 +6,16 @@ Current build version: v0.1.0
 
 ---
 
+## The engine client · 0.1.0 (src/engine.ts)
+
+`engine.ts` is the only file that calls `fetch`. The engine is `http://127.0.0.1:8650` and the address is found as form.ext finds it. When the page was loaded over http (the Vite server on 5650, the preview on 5651, or the engine itself serving the built window, which is how form.ext's desktop shell opens its window) every call goes to `/api/...` on the page's own origin: Vite's proxy carries it to 8650 in development, and in the packaged app the origin already is the engine, so the browser never makes a cross-origin call and the engine needs no CORS rule. When the page was loaded any other way (a `tauri:` or `file:` origin, should the shell ever load the bundled files directly) calls go to `ENGINE_ORIGIN` itself. `engineAddress()` names the engine for the interface: the page's host when the engine served it, otherwise `127.0.0.1:8650`.
+
+The window key follows form.ext's `window-key.ts` with this app's names. The desktop shell injects `window.__FORMANYTHING_WINDOW_KEY` for the engine's origin only; the window reads it once and deletes it. A source run has no shell, so the window keeps the key in `sessionStorage` (`formanything.window-key`) or claims it once with `POST /api/window/key`. Every write (any method but GET and HEAD) carries `X-Formanything-Window-Key`; a 403 on a write in a source run claims once more and retries once, which recovers after the engine restarts with a new key. Unlike form.ext, a key that could not be claimed because the engine was still starting is claimed again on the next write instead of never. 0.1.0 makes no write, but the guard is in place before the first one lands, because a route without it opens the engine to any local page.
+
+Health is `GET /api/health`, answering `{"ok": true, "app": "formanything", "version": "0.1.0"}`. The watcher asks at boot, every 10 s while the engine is up, every 3 s while it is down, and when the window regains focus or the network; at most one probe runs at a time. A body without `ok`, `app` and `version` counts as down with a sentence saying so, and an engine of another app on the port counts as down and names that app, because a person who started form.ext's engine on the wrong port should be told, not shown a green light. A proxy error (status 500 and up) is the same as no answer. Subscribers hear only a change: a status equal to the last one is not sent, so a steady engine causes no work in the page. Every call times out after 3 s.
+
+---
+
 ## Writing into the page without re-rendering · 0.1.0 (src/shell/dom.ts, src/shell/storage.ts)
 
 Every write the shell and the panes make into a live element goes through `setText`, `setAttr` or `setHtml`, which compare first and write only when the value differs. A health check that answers the same thing every few seconds therefore touches nothing: no text node is replaced, no attribute mutation fires, no style is recalculated. `esc` escapes anything placed into markup. `storage` wraps `localStorage` because it throws in some private modes and in a webview with storage off; a failed read is the default and a failed write is dropped. Keys are prefixed `formanything.`.

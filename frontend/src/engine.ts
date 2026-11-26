@@ -1,0 +1,215 @@
+export const ENGINE_ORIGIN = 'http://127.0.0.1:8650';
+const WINDOW_PORTS = new Set(['5650', '5651']);
+const KEY_HEADER = 'X-Formanything-Window-Key';
+const KEY_STORE = 'formanything.window-key';
+const TIMEOUT_MS = 3000;
+const UP_EVERY_MS = 10000;
+const DOWN_EVERY_MS = 3000;
+
+export type EngineState = 'wait' | 'up' | 'down';
+
+export interface EngineStatus {
+  state: EngineState;
+  version: string;
+  app: string;
+  detail: string;
+}
+
+export interface Health {
+  ok: boolean;
+  app: string;
+  version: string;
+}
+
+export class EngineError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = 'EngineError';
+    this.status = status;
+  }
+}
+
+function sameOrigin(): boolean {
+  return location.protocol === 'http:' || location.protocol === 'https:';
+}
+
+function url(path: string): string {
+  const p = path.startsWith('/api/') ? path : `/api/${path.replace(/^\/+/, '')}`;
+  return sameOrigin() ? p : `${ENGINE_ORIGIN}${p}`;
+}
+
+export function engineAddress(): string {
+  if (sameOrigin() && !WINDOW_PORTS.has(location.port)) return location.host;
+  return new URL(ENGINE_ORIGIN).host;
+}
+
+let key = '';
+let packaged = false;
+let loading: Promise<void> | null = null;
+
+function remembered(): string {
+  try {
+    return sessionStorage.getItem(KEY_STORE) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function remember(value: string): void {
+  try {
+    sessionStorage.setItem(KEY_STORE, value);
+  } catch {
+    return;
+  }
+}
+
+async function claim(): Promise<string> {
+  try {
+    const res = await fetch(url('/api/window/key'), { method: 'POST', signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const body = res.ok ? ((await res.json()) as { key?: unknown }) : {};
+    return typeof body.key === 'string' ? body.key : '';
+  } catch {
+    return '';
+  }
+}
+
+async function load(): Promise<void> {
+  const holder = window as unknown as { __FORMANYTHING_WINDOW_KEY?: unknown };
+  const given = holder.__FORMANYTHING_WINDOW_KEY;
+  delete holder.__FORMANYTHING_WINDOW_KEY;
+  if (typeof given === 'string' && given) {
+    key = given;
+    packaged = true;
+    return;
+  }
+  key = remembered();
+  if (key) return;
+  key = await claim();
+  if (key) remember(key);
+}
+
+export function loadWindowKey(): Promise<void> {
+  loading ??= load();
+  return loading;
+}
+
+async function keyHeaders(): Promise<Record<string, string>> {
+  await loadWindowKey();
+  if (!key && !packaged) {
+    key = await claim();
+    if (key) remember(key);
+  }
+  return key ? { [KEY_HEADER]: key } : {};
+}
+
+async function reclaim(): Promise<boolean> {
+  if (packaged) return false;
+  const claimed = await claim();
+  if (!claimed || claimed === key) return false;
+  key = claimed;
+  remember(claimed);
+  return true;
+}
+
+function messageOf(status: number, body: unknown, fallback: string): string {
+  if (body && typeof body === 'object') {
+    const d = (body as Record<string, unknown>).detail ?? (body as Record<string, unknown>).message;
+    if (typeof d === 'string' && d) return d;
+  }
+  return fallback || `The engine answered ${status}.`;
+}
+
+export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const write = method !== 'GET' && method !== 'HEAD';
+  const send = async (): Promise<Response> => {
+    const headers: Record<string, string> = { accept: 'application/json' };
+    if (body !== undefined) headers['content-type'] = 'application/json';
+    if (write) Object.assign(headers, await keyHeaders());
+    return fetch(url(path), {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  };
+  let res: Response;
+  try {
+    res = await send();
+    if (res.status === 403 && write && (await reclaim())) res = await send();
+  } catch {
+    throw new EngineError(0, 'The engine is not reachable.');
+  }
+  let data: unknown = null;
+  try {
+    const text = await res.text();
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = null;
+  }
+  if (!res.ok) throw new EngineError(res.status, messageOf(res.status, data, res.statusText));
+  return data as T;
+}
+
+export const engine = {
+  get: <T>(path: string) => request<T>('GET', path),
+  post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
+};
+
+function readHealth(raw: unknown): Health | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const h = raw as Record<string, unknown>;
+  if (h.ok !== true || typeof h.app !== 'string' || typeof h.version !== 'string') return null;
+  return { ok: true, app: h.app, version: h.version };
+}
+
+let status: EngineStatus = { state: 'wait', version: '', app: '', detail: '' };
+const listeners = new Set<(s: EngineStatus) => void>();
+let timer = 0;
+let checking: Promise<EngineStatus> | null = null;
+
+function publish(next: EngineStatus): void {
+  if (next.state === status.state && next.version === status.version && next.app === status.app && next.detail === status.detail) return;
+  status = next;
+  for (const cb of listeners) cb(status);
+}
+
+async function probe(): Promise<EngineStatus> {
+  try {
+    const h = readHealth(await engine.get<unknown>('/api/health'));
+    if (!h) return { state: 'down', version: '', app: '', detail: 'The engine gave an answer the window does not understand.' };
+    if (h.app !== 'formanything') return { state: 'down', version: h.version, app: h.app, detail: `Another program (${h.app}) answers on this port.` };
+    return { state: 'up', version: h.version, app: h.app, detail: '' };
+  } catch (err) {
+    const answered = err instanceof EngineError && err.status > 0 && err.status < 500;
+    const detail = answered ? (err as EngineError).message : 'Nothing answers on this port.';
+    return { state: 'down', version: '', app: '', detail };
+  }
+}
+
+export function checkEngine(): Promise<EngineStatus> {
+  checking ??= probe().then((next) => {
+    checking = null;
+    publish(next);
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => void checkEngine(), next.state === 'up' ? UP_EVERY_MS : DOWN_EVERY_MS);
+    return next;
+  });
+  return checking;
+}
+
+export function engineStatus(): EngineStatus {
+  return status;
+}
+
+export function watchEngine(cb: (s: EngineStatus) => void): () => void {
+  listeners.add(cb);
+  cb(status);
+  return () => listeners.delete(cb);
+}
+
+export function startEngineWatch(): void {
+  window.addEventListener('focus', () => void checkEngine());
+  window.addEventListener('online', () => void checkEngine());
+  void checkEngine();
+}
