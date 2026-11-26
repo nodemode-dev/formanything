@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## The desktop build for a person · 0.1.0 (../build_app, ../build_app.bat)
+
+`./build_app` is the family's start-to-finish desktop build at a person's own computer, FormCAD's 0.31.0 version in its steps: check the tools (and install Rust with rustup into `~/.cargo` when there is none, without touching the shell profile), install the engine and the window if needed, install PyInstaller, build the window, freeze the engine, run `tauri build`, then on macOS pack a disk image with `hdiutil`, copy the app to `/Applications` (or `~/Applications`) unless `--no-install`, and on Linux print the `.deb` and its `apt` line (`--install` runs it). `--config FILE` goes to `tauri build` as given, as in FormCAD. The product name and version are read from `src-tauri/tauri.conf.json`, so the script names the bundle the shell lane chose and has no second copy of either. On macOS without `APPLE_SIGNING_IDENTITY` the app is ad hoc signed. Linux builds the `.deb` only by default (`FORMANYTHING_BUNDLES` picks others), as form.ext does, because the AppImage step is slow and needs more system tools. Every line goes to `build_app.log`.
+
+The Windows twin parses the same options (`--install` and `--no-install` are accepted and do nothing there), runs the setup `.bat` scripts in order, logs to `build_app.log` and needs Git for Windows' bash for the freeze.
+
 ## One-command install · 0.1.0 (../formanything_oc_install, ../formanything_oc_install.bat)
 
 The family names its install `<app>_oc_install`, and the README's first command is this one. It is FormCAD's: a thin hand-over to `setup/install_all` with the arguments, so `./formanything_oc_install`, `./formanything install` and formcompiler's `./formanything install --lite` are the same install. It runs the script through `bash` because this file is the one a person runs right after a download, when executable bits may already be lost; `install_all` then restores them.
