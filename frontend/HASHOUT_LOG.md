@@ -27,6 +27,12 @@ frontend/
 
 ---
 
+## No unused or doubled words · 0.2.0 (src/strings.ts, src/shell/projects.ts, src/panes/project/index.ts)
+
+A pass over `S` for keys no module reads found two: Home's "Open now", left from a row design that marked the shown project with words (it is marked by the icon's colour), and the Project pane's contract lead, which is now the line under the contract card's head. "The engine is not reachable" was in `S.common` and `S.engine`; the projects module now reads the engine's, and the common one is gone.
+
+---
+
 ## Checks run · 0.2.0 (the whole folder)
 
 Ran here: `npm run typecheck` (no errors) and `npm run build` (54 modules; the contract's text is in the bundle). The engine lane's own engine was already listening on 8269, so the stand-in (a small Python server under `/tmp`, not in the repository, answering health, the window key, the project list, new with one refusal on `id`, open, forget, tree, file and a fixed contract report with a MUST and a SHOULD finding and two review clauses) ran on 8279, and `npm run dev` was started with `FORMANYTHING_PORT=8279`, which is the variable that moves the proxy. Through the Vite server on 6269: the index, `src/main.ts`, each pane's module, `strings.ts` and the contract file as Vite serves it answered 200; another file under `kit/` answered 403, so only the one file is allowed; `/api/projects`, a tree, a file, the check, a refused new (the `{error: {field: "id"}}` body) and a forget all came back through the proxy as the stand-in sent them. Read-only `GET`s against the engine lane's running engine (`/api/projects`, a tree, a file, an unknown id) answered in the shapes built to, apart from `kind: null`, which is now accepted. Both servers were stopped.

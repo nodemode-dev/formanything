@@ -41,6 +41,7 @@ function render(el: HTMLElement): void {
           <button class="btn" type="button" data-act="check">${icon('play')}<span>${esc(P.runCheck)}</span></button>
           <button class="btn ghost" type="button" data-act="open-check">${esc(P.openCheck)}</button>
         </div>
+        <p class="muted">${esc(P.contractLead)}</p>
         <p class="project-summary">${esc(P.summaryNone)}</p>
         <div class="clauses">${clausesHtml()}</div>
       </section>

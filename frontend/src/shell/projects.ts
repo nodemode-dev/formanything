@@ -118,7 +118,7 @@ function start(): void {
   let was = '';
   watchEngine((s) => {
     if (s.state === 'up' && was !== 'up') void refresh();
-    if (s.state === 'down' && st.state === 'loading') publish({ ...st, state: 'error', error: S.common.unreachable });
+    if (s.state === 'down' && st.state === 'loading') publish({ ...st, state: 'error', error: S.engine.unreachable });
     was = s.state;
   });
 }

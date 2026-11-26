@@ -20,7 +20,6 @@ export const S = {
     paneFailed: (title: string) => `${title} could not start`,
   },
   common: {
-    unreachable: 'The engine is not reachable.',
     noProject: 'The engine answered without a project.',
     none: 'None',
     notKnown: 'Not known yet',
@@ -46,7 +45,6 @@ export const S = {
     forgetLabel: (name: string) => `Forget ${name}; no file is deleted`,
     openLabel: (name: string) => `Open ${name}`,
     missing: 'Folder missing',
-    current: 'Open now',
     engineTitle: 'Engine',
     state: { wait: 'Checking', up: 'Reachable', down: 'Not reachable' },
     rows: { state: 'State', address: 'Address', version: 'Engine version', app: 'Answers as' },
