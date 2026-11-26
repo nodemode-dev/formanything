@@ -29,6 +29,18 @@ Icons are missing (`#config`): the owner supplies them.
 
 ---
 
+## Open: a content security policy and the shell's open scope · 0.1.0 (tauri.conf.json, capabilities/default.json) {#csp}
+
+A review asked for a content security policy in place of `"csp": null` and a narrower `shell:allow-open`. Nothing was changed, because neither can be checked without a desktop build, which this sandbox cannot make (`#verify`). What was found:
+
+- form.ext also sets `"csp": null`, and its `src-tauri/HASHOUT_LOG.md` gives no reason beyond the one copied into `#config` (the window's code is our own and talks only to its engine).
+- Tauri's `app.security.csp` is applied to pages Tauri itself serves. Here that is only the splash (`splash.html` from `frontendDist`), which holds inline style and script that Tauri would have to hash. The main window is not served by Tauri: `open_main` in `src/lib.rs` loads `WebviewUrl::External` at the engine's own address (`http://127.0.0.1:<port>`, a free port chosen at each start), so a policy in `tauri.conf.json` would not reach it. A policy for the main window has to be a `Content-Security-Policy` header sent by the engine with the built window (`app/main.py`), and the window's script, the Tauri IPC calls (`invoke('app_ready')`, which in Tauri 2 go to `ipc:` and `http://ipc.localhost`), its websocket to `/api/live` and its fonts must all be allowed by it.
+- `http://127.0.0.1:*` in `capabilities/default.json` is `remote.urls`, the origins allowed to call Tauri commands, not the scope of `shell:allow-open`. It cannot name one port: the release engine's port is chosen at start. `shell:allow-open` has no scope of its own here; tauri-plugin-shell 2 then checks every path against its default `^((mailto:\w+)|(tel:\w+)|(https?://\w+)).+`. The window does not call the shell's open at 0.1.0.
+
+What must be tested on a real desktop build, on macOS, Windows and Linux, before either change lands: (1) with `"csp"` set to `default-src 'self'; connect-src 'self' ipc: http://ipc.localhost ws://127.0.0.1:* http://127.0.0.1:*; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'`, the splash still shows, animates its bar and closes; (2) the engine sending the same policy with the built window, the main window paints, `app_ready` reaches the shell, the status bar goes up and a settings write succeeds with the injected key; (3) with `plugins.shell.open` set to `false` (or the permission removed) until a feature needs it, nothing at 0.1.0 breaks. Until then the review item stays open.
+
+---
+
 ## The development window moves to 5660 · 0.1.0 (src/lib.rs, tauri.conf.json, capabilities/default.json)
 
 The Vite window was first placed at the bottom of formsubstrate's block, which owns 5650 to 5659 (formslot's contract, section Ports, and formsubstrate's `vite.config.ts`), so the two apps could not run side by side. The family keeps its blocks by tens: 5620 formMCP, 5630 formskills, 5640 formslot and form.ext, 5650 formsubstrate, 5660 FormAnything. `DEV_URL`, `devUrl` and the capability's remote address are now `http://localhost:5660`; the source engine is on 8660. Release builds are unchanged: they still start the engine on a free port. The older entries below are corrected in place.
