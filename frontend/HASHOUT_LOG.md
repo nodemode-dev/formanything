@@ -24,6 +24,12 @@ frontend/
 
 ---
 
+## One variable moves the engine and the proxy · 0.1.0 (vite.config.ts)
+
+Vite read `FORMANYTHING_ENGINE_PORT` for its proxy target while the engine, its boot scripts and the desktop shell read `FORMANYTHING_PORT`, so an engine moved with `FORMANYTHING_PORT` left the window proxying to the default port and every `/api` call failed. form.ext names the engine's variable `FORMEXT_PORT` in its engine, shell, launcher and documents, which gives `FORMANYTHING_PORT` here; its Vite config reads a second name, `FORMEXT_BACKEND_PORT`, which is the same split and is not copied. `vite.config.ts` now reads `FORMANYTHING_PORT`, and `setup/lib.sh` exports it, so one setting moves both.
+
+---
+
 ## Ports move to the 5660 block · 0.1.0 (vite.config.ts, src/engine.ts)
 
 The window and its preview were first given the two lowest ports of formsubstrate's block, which owns 5650 to 5659 (formslot's contract, section Ports, and formsubstrate's own `vite.config.ts`), so the two apps could not run side by side; the engine sat in the matching 8000s place. The family keeps its blocks by tens: 5620 formMCP, 5630 formskills, 5640 formslot and form.ext, 5650 formsubstrate, 5660 FormAnything. The window now serves on 5660, previews on 5661 and proxies `/api` to the engine on 8660; `engine.ts` names the same engine address and treats 5660 and 5661 as the window's own ports. The older entries below are corrected in place.
@@ -176,7 +182,7 @@ Layers are one named scale: `--z-base` 0, `--z-raised` 100, `--z-shell` 300, `--
 
 ## Ports, proxy and the compiler · 0.1.0 (vite.config.ts, tsconfig.json)
 
-The window serves on 5660 and previews on 5661, both with `host: false` (loopback only) and `strictPort`, so a busy port fails loudly instead of moving the window somewhere the engine and the desktop shell do not expect. `/api` is proxied, WebSocket included, to the engine on `127.0.0.1:8660`, so in the browser the window calls the engine on its own origin, exactly as the packaged app does when the engine serves the built window (form.ext's arrangement). `FORMANYTHING_ENGINE_PORT` moves the proxy target when a second engine runs on another port; nothing else reads it. TypeScript is strict with unused locals, unused parameters and missing returns as errors; `vite.config.ts` is outside the checked set because it reads `process.env` and the window carries no Node types.
+The window serves on 5660 and previews on 5661, both with `host: false` (loopback only) and `strictPort`, so a busy port fails loudly instead of moving the window somewhere the engine and the desktop shell do not expect. `/api` is proxied, WebSocket included, to the engine on `127.0.0.1:8660`, so in the browser the window calls the engine on its own origin, exactly as the packaged app does when the engine serves the built window (form.ext's arrangement). `FORMANYTHING_PORT`, the variable the engine itself reads, moves the proxy target with it when an engine runs on another port. TypeScript is strict with unused locals, unused parameters and missing returns as errors; `vite.config.ts` is outside the checked set because it reads `process.env` and the window carries no Node types.
 
 ---
 
