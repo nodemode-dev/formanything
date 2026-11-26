@@ -6,6 +6,10 @@ Current build version: v0.1.0
 
 ---
 
+## Window boot · 0.1.0 (setup/boot_frontend, setup/boot_frontend.bat)
+
+Runs `npm run dev` in `frontend/`, which is Vite on http://localhost:5650 with `server.host` false and the port pinned (strict) in the window lane's `vite.config.ts`. When `node_modules` is missing it installs first instead of failing, as form.ext's `ensure_frontend` does; FormCAD stops with a message, which costs a person a second command for nothing.
+
 ## Engine boot · 0.1.0 (setup/boot_backend, setup/boot_backend.bat)
 
 The engine's own start script is `backend/boot_backend` (and `.bat`), written by the engine lane as form.ext does it, because it knows the module path, the reload folders and the port variable. `setup/boot_backend` only checks that the script and the venv are there, then hands over with every argument. It runs the script through `bash` so a copy that lost its executable bit still starts. The engine binds 127.0.0.1:8650.

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+cd "$FORMANYTHING_ROOT/frontend"
+[ -d node_modules ] || "$FORMANYTHING_ROOT/setup/install_frontend"
+exec npm run dev -- "$@"
