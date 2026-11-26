@@ -9,7 +9,7 @@ description: Connects an agent program to FormStarter's MCP server, makes the fi
 
 The server is the launcher's `mcp` command: `<checkout>/formstarter mcp` on stdio (`formstarter.bat mcp` on Windows). The checkout already carries the registration for agent programs started inside it: `.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` name the server `formstarter`. To register it for an agent program everywhere, the person runs `./formstarter agents install` (with `--dry-run` first to see what would change); it writes the same entry into each program's own settings.
 
-A program started from a tab of the window's agent dock is already connected over HTTP; see `sub-skills/agent-dock/SUB-SKILL.md`.
+`./formstarter mcp` is a bridge to the running engine when one answers on this computer, so the window shows every change; when none answers it works alone on the same data folder (headless). `--connect HOST:PORT` (or `auto`) insists on a running engine and never falls back; `--headless` never looks for one; `--settings-dir ''` gives a throwaway data folder for a trial. A program started from a tab of the window's agent dock is already connected over HTTP; see `sub-skills/agent-dock/SUB-SKILL.md`.
 
 ## The first calls
 
