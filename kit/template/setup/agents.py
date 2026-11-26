@@ -131,13 +131,17 @@ def http_route():
     return False
 
 
+def own_tool(command):
+    return SERVER + "_" + re.sub(r"[.-]", "_", command)
+
+
 def dispatch_of(tools, commands):
     names = {t["name"] for t in tools}
     out = []
     for tool in tools:
         props = (tool.get("inputSchema") or {}).get("properties") or {}
         if "command" in props:
-            out.append({"tool": tool["name"], "reaches": len([c for c in commands if c["name"] not in names])})
+            out.append({"tool": tool["name"], "reaches": len([c for c in commands if own_tool(c["name"]) not in names])})
     return out
 
 

@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## What the execute tool reaches · 0.1.0 (agents.py)
+
+The engine gives every command a tool of its own, named `formstarter_` and the command's name with dots and hyphens as underscores, and also offers `formstarter_execute`, which runs any command by name. The manifest's `dispatch.reaches` is the count of commands the execute tool opens up beyond the tools, so `agents.py` compares each command with the tool name made that way; counting command names against tool names directly called every command unreached.
+
 ## The check workflow · 0.1.0 (../.github/workflows/ci.yml)
 
 formcompiler builds a commit only when the workflows its entry names in `checks` passed on it, and this app's entry names `ci.yml`, so the workflow runs on pushes to `main` and `compile_v*` and on every pull request, with `contents: read` and nothing more. Four jobs: the window (install from the lock, type check, build), the engine (install, byte-compile, `--selfcheck`, then boot it and probe `/api/health`), the scripts (`bash -n` and the executable bit on every tracked shell script, no em or en dash in markdown, no pictograph in any text) and the agents kit (`./formstarter agents check`, which fails when the manifest, the generated command reference or a mirror has drifted from the catalogue). Every action is pinned to the 40-character commit formcompiler pins, with its version beside it, and no `${{ }}` expression appears inside a `run:` script, so a branch name cannot become shell. There is no test job: the template carries no tests, and an app adds one when its owner asks for tests.
