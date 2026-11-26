@@ -458,7 +458,120 @@ def check_layout(app: App, r: Report) -> None:
                 r.fail("3.8", f"{len(exprs)} line(s) of run scripts hold a ${{{{ }}}} expression", rel, exprs[0])
 
 
-CHECKS = [check_name, check_launcher, check_layout]
+EXACT_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.\-]+)?\Z")
+IDENT_RE = re.compile(r"^[a-z0-9]+(\.[a-z0-9-]+)+\Z")
+
+
+def json_line(text: str | None, key: str) -> int | None:
+    return line_of(text, r'"' + re.escape(key) + r'"\s*:')
+
+
+def check_engine_window(app: App, r: Report) -> None:
+    r.check("4.1", "4.2", "4.3", "4.4", "4.5", "4.6", "4.7", "4.8", "4.9", "4.10", "4.11")
+    for rel in ("backend/app/main.py", "frontend/index.html", "frontend/src/main.ts"):
+        if not app.is_file(rel):
+            r.fail("4.1", f"{rel} is missing", rel)
+    lid = (app.name or "").lower()
+    engine_rel = f"backend/{lid}_engine.py"
+    engine = app.text(engine_rel) if lid else None
+    if engine is None:
+        r.fail("4.2", f"the frozen engine entry {engine_rel} is missing", engine_rel)
+    else:
+        if "127.0.0.1" not in engine:
+            r.fail("4.3", "the frozen engine entry never names 127.0.0.1", engine_rel)
+        wide = line_of(engine, r"0\.0\.0\.0")
+        if wide:
+            r.fail("4.3", "the frozen engine entry names 0.0.0.0", engine_rel, wide)
+    vite_rel = next((f"frontend/vite.config.{x}" for x in ("ts", "mts", "js", "mjs") if app.is_file(f"frontend/vite.config.{x}")), None)
+    if vite_rel is None:
+        r.fail("4.4", "frontend/vite.config.ts is missing", "frontend/vite.config.ts")
+    else:
+        vite = app.text(vite_rel) or ""
+        hosts = [m for m in re.finditer(r"\bhost\s*:\s*([^,\n}]+)", vite)]
+        if not hosts:
+            r.fail("4.4", "no host: false in the server settings", vite_rel)
+        for m in hosts:
+            if m.group(1).strip() != "false":
+                r.fail("4.4", f"host is {m.group(1).strip()}, not false", vite_rel, vite.count("\n", 0, m.start()) + 1)
+        if not re.search(r"\bstrictPort\s*:\s*true", vite):
+            r.fail("4.4", "strictPort: true is not set", vite_rel)
+        if not re.search(r"\bport\s*:", vite):
+            r.fail("4.4", "no port is pinned", vite_rel)
+    conf_rel = "src-tauri/tauri.conf.json"
+    conf = app.json(conf_rel)
+    conf_text = app.text(conf_rel)
+    if not isinstance(conf, dict):
+        r.fail("4.5", "tauri.conf.json is missing or is not one JSON object", conf_rel)
+    else:
+        if not conf.get("productName"):
+            r.fail("4.5", "productName is missing", conf_rel)
+        ident = conf.get("identifier")
+        if not isinstance(ident, str) or not IDENT_RE.match(ident):
+            r.fail("4.5", f"identifier {ident!r} does not match ^[a-z0-9]+(\\.[a-z0-9-]+)+$", conf_rel, json_line(conf_text, "identifier"))
+        elif lid and ident != f"ai.nodemode.{lid}":
+            r.fail("4.6", f"identifier {ident} is not ai.nodemode.{lid}", conf_rel, json_line(conf_text, "identifier"))
+        if not isinstance(conf.get("version"), str):
+            r.fail("4.5", "version is missing", conf_rel)
+        if (conf.get("build") or {}).get("frontendDist") != "../frontend/dist":
+            r.fail("4.5", "build.frontendDist is not ../frontend/dist", conf_rel, json_line(conf_text, "frontendDist"))
+        windows = ((conf.get("app") or {}).get("windows") or []) if isinstance(conf.get("app"), dict) else []
+        first = windows[0] if windows and isinstance(windows[0], dict) else {}
+        if first.get("label") != "splash" or first.get("visible") is not False:
+            r.fail("4.9", "the first window is not a hidden splash (label splash, visible false)", conf_rel, json_line(conf_text, "windows"))
+    tokens_rel = "frontend/src/styles/tokens.css"
+    tokens = app.text(tokens_rel)
+    if tokens is None:
+        r.fail("4.7", "the tokens file is missing", tokens_rel)
+    elif not re.search(r"--z-[A-Za-z0-9-]+\s*:", tokens):
+        r.fail("4.7", "the tokens file defines no --z-* layer scale", tokens_rel)
+    for rel in app.files():
+        if not rel.startswith("frontend/src/") or rel == tokens_rel:
+            continue
+        if rel.endswith(".css"):
+            n = line_of(app.text(rel), r"z-index\s*:\s*-?[0-9]")
+            if n:
+                r.fail("4.7", "a numeric z-index outside the tokens file", rel, n)
+        elif rel.endswith((".ts", ".js")):
+            n = line_of(app.text(rel), r"zIndex\s*[=:]\s*['\"`]?-?[0-9]")
+            if n:
+                r.fail("4.7", "a numeric zIndex set from script", rel, n)
+    html = app.text("frontend/index.html")
+    if html is not None:
+        if not re.search(r"<html[^>]*\bdata-theme=", html):
+            r.fail("4.8", "<html> has no data-theme attribute", "frontend/index.html", line_of(html, r"<html"))
+        module = re.search(r"<script[^>]*type=[\"']module[\"'][^>]*>", html)
+        inline = re.search(r"<script(?![^>]*\bsrc=)[^>]*>\s*\S", html)
+        if not inline or (module and inline.start() > module.start()):
+            r.fail("4.8", "no inline script boots the theme before the module script", "frontend/index.html", line_of(html, r"<script[^>]*type=[\"']module"))
+    pkg_rel = "frontend/package.json"
+    pkg = app.json(pkg_rel)
+    pkg_text = app.text(pkg_rel)
+    if not isinstance(pkg, dict):
+        r.fail("4.10", "frontend/package.json is missing or is not one JSON object", pkg_rel)
+    else:
+        for group in ("dependencies", "devDependencies"):
+            for dep, ver in (pkg.get(group) or {}).items():
+                if not isinstance(ver, str) or not EXACT_RE.match(ver):
+                    r.fail("4.10", f"{dep} {ver} is not pinned to an exact version", pkg_rel, json_line(pkg_text, dep))
+                if "icon" in dep.lower():
+                    r.fail("4.10", f"{dep} is an icon library", pkg_rel, json_line(pkg_text, dep))
+    req_rel = "backend/requirements.txt"
+    req = app.text(req_rel)
+    if req is None:
+        r.fail("4.11", "backend/requirements.txt is missing", req_rel)
+    else:
+        for i, line in enumerate(req.splitlines(), 1):
+            spec = line.split("#", 1)[0].strip()
+            if not spec or spec.startswith("-"):
+                continue
+            if not re.match(r"^[A-Za-z0-9._\-\[\],]+\s*==\s*[0-9A-Za-z.+!\-]+(\s*;.*)?$", spec):
+                r.fail("4.11", f"{spec} is not pinned with ==", req_rel, i)
+    for rel in ("frontend/package-lock.json", "src-tauri/Cargo.lock"):
+        if not app.is_file(rel):
+            r.fail("4.11", f"the lock file {rel} is missing", rel)
+
+
+CHECKS = [check_name, check_launcher, check_layout, check_engine_window]
 
 
 def validate(folder: Path, shown: str) -> dict:

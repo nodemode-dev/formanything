@@ -75,7 +75,7 @@ apps/         <app>.json and products-row.json, the proposed registry files (sec
 The engine is a Python and FastAPI service bound to this computer. It owns every document, every process and every piece of state, and every command runs in it. The window is vanilla TypeScript built with Vite, inside a Tauri 2 shell: it renders what the engine says and sends the engine commands, and keeps no truth of its own. The command line, the MCP server and the window all reach the same engine, so they always see the same documents. For the desktop app the engine is frozen into a program the shell starts beside the window.
 
 - **4.1** MUST, tool. `backend/app/main.py`, `frontend/index.html` and `frontend/src/main.ts` exist.
-- **4.2** MUST, tool. A frozen entry for the engine, `backend/<name>_engine.py`, exists; it SHOULD be `backend/<id>_engine.py`.
+- **4.2** MUST, tool. The engine's frozen entry, `backend/<id>_engine.py`, exists: the file the desktop build freezes into the program beside the window.
 - **4.3** MUST, tool. The engine binds to `127.0.0.1` by default: its frozen entry names `127.0.0.1` and never `0.0.0.0`.
 - **4.4** MUST, tool. `frontend/vite.config.ts` (or `.js`, `.mjs`) pins the port and sets `host: false` and `strictPort: true`, for the dev server and the preview server.
 - **4.5** MUST, tool. `src-tauri/tauri.conf.json` has `productName`, an `identifier` matching `^[a-z0-9]+(\.[a-z0-9-]+)+$`, a `version` (section 7), and `build.frontendDist` set to `../frontend/dist`.
