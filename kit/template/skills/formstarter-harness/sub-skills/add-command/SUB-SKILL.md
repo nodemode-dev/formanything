@@ -33,7 +33,7 @@ Load `sub-skills/laws-and-logs/SUB-SKILL.md` first. A command is the only way an
    The function takes the document and the parameters by name and returns a small dict. It refuses bad input with `CommandError("A plain sentence.")`, which every surface shows as it is. Parameter types are `string`, `integer`, `number` and `boolean`; give strings a maximum length. Pass `read_only=True` for a command that only reads.
 3. Change only `doc.notes` (or the state your app adds to the document) inside the function; never write files, start processes or keep state of your own there. Anything the window must show comes from the document, never from the command's return value alone.
 4. Run `./formstarter agents sync`. It rewrites `agents/manifest.json` and the generated tool reference in the formstarter-driving pack, and mirrors the skills. The MCP server gains one tool for the command; read its name from `tools/list`, never guess it.
-5. Verify: the selfcheck, `./formstarter cli <id> ...` once, `./formstarter agents sync --check`, then `scripts/mcp_smoke.py`. Log the decision in `backend/HASHOUT_LOG.md` in the same commit.
+5. Verify: the selfcheck (its `commands` count goes up by one), `./formstarter cli commands <id>` to see the entry, `./formstarter cli run <id> key=value --settings-dir ''` once on a throwaway folder, `./formstarter agents sync --check`, then `scripts/mcp_smoke.py`. Log the decision in `backend/HASHOUT_LOG.md` in the same commit.
 
 ## Changing a command
 
