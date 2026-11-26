@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The top bar holds the menu, the name and four tools · 0.1.0 (src/ui/topbar.ts, src/styles/topbar.css)
+
+Left to right: the menu button, the app's name, then undo, redo, search and the theme switch. The module registers the window commands behind those buttons (`palette.open` on `Mod+K`, `edit.undo` on `Mod+Z`, `edit.redo` on `Mod+Shift+Z`) and draws each button from its command, so a button's tooltip always names the same title and key the palette shows. The buttons carry `data-cmd`, so the shell's one click handler runs them. The theme button shows the theme it switches to (the sun in the dark theme) and is the only node the module changes after mount. The palette is built on first use, not at start. The top bar sits on the chrome layer so the menu that hangs from it covers the panels below.
+
 ## index.html decides the theme, then loads the styles, then the code · 0.1.0 (index.html, src/main.ts)
 
 The order in the head is the zero flash law written out. A small inline style paints the page background in the chosen theme's colour and keeps `#app` hidden; the inline script sets `data-theme` from local storage (contract 4.8 asks for it before the module script); the stylesheets are plain links, which block the first paint until they load, so no node is ever painted unstyled; the module script comes last. The two background colours in the inline style repeat `--bg-primary` of each theme because the tokens file has not loaded when that rule is needed; they are the only colours outside the tokens file and they are not under `src/`. `#overlay-root` is a sibling of `#app` so dialogs and menus never sit inside the grid. `main.ts` imports `app.ts` and then each feature module, whose import is how it registers itself, and calls `startApp`. Checked with `npm run build`: the built page keeps the inline script before the module script.
