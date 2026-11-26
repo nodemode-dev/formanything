@@ -6,6 +6,14 @@ Current build version: v0.1.0
 
 ---
 
+## Doctor · 0.1.0 (setup/doctor, setup/doctor.bat)
+
+FormCAD's doctor, in its three grades: `FAIL` for what stops a source run (Node, npm, Python 3.12, and the files the other parts of the tree must provide: `backend/boot_backend`, `backend/requirements.txt`, `backend/formanything_engine.py`, `frontend/package.json`, `frontend/src/version.ts`, `src-tauri/tauri.conf.json`), `warn` for what one command fixes (the venv, the engine packages, the window packages) or what only the desktop build needs (Rust, WebKitGTK on Linux, PyInstaller), and `ok`. It exits 1 on any `FAIL` and 0 otherwise, so the Phase 1 exit criterion (`./formanything doctor` exits 0) holds on a fresh clone before the install, and a missing piece of the tree is caught. The three ports 5650, 5651 and 8650 are probed; a busy one is a warning, because the usual reason is a FormAnything already running. The Windows twin checks the same files and tools without the version and port probes.
+
+Missing here on purpose: the `claude` probe form.ext makes. FormAnything 0.1.0 has no dock and no `claude` command; it returns with them.
+
+Note on the desktop toolchain entry's commit: its body says this sandbox has no Rust toolchain. That was wrong; rustc 1.97.0 is present here. What is missing is WebKitGTK 4.1, so `install-desktop` stops at that check and no Tauri build can run here.
+
 ## Desktop toolchain · 0.1.0 (setup/install_desktop, setup/install_desktop.bat)
 
 formcompiler runs `./formanything install-desktop` after `install --lite` and before `desktop build`. It puts PyInstaller 6.22.3 (the version FormCAD and form.ext freeze with) into `backend/venv`, or `backend/requirements_desktop.txt` if the engine lane ever adds one, then checks for Rust and, on Linux, the WebKitGTK headers Tauri needs, printing the apt line when they are missing. It does not install Rust itself; `build_app` does that for a person, and formcompiler installs its own. The Tauri command line comes from the window's packages (`@tauri-apps/cli` 2.11.4 in `frontend/package.json`).
