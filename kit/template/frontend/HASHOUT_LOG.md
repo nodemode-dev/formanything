@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The menu is made from the same two lists as the palette · 0.1.0 (src/ui/menu.ts, src/styles/menu.css)
+
+One menu under the menu button, in two groups: the engine's catalogue, then the window's commands with their keys. Both groups are patched with `patchList` from the catalogue and the window registry, so the menu cannot list a command the palette does not, and a command the engine adds shows in both. A catalogue command that takes parameters ends in three dots and opens the parameter form. The menu's nodes are created once inside the shell's markup and shown by `hidden`; it closes on Escape (focus back to the button), on a click outside, and after a choice. Arrow keys move between items. It asks the engine for the catalogue again each time it opens. FormCAD builds a menu bar from a hand-written `menu-spec.ts`; the starter has no such spec because the catalogue is the spec (contract 5.1).
+
 ## The top bar holds the menu, the name and four tools · 0.1.0 (src/ui/topbar.ts, src/styles/topbar.css)
 
 Left to right: the menu button, the app's name, then undo, redo, search and the theme switch. The module registers the window commands behind those buttons (`palette.open` on `Mod+K`, `edit.undo` on `Mod+Z`, `edit.redo` on `Mod+Shift+Z`) and draws each button from its command, so a button's tooltip always names the same title and key the palette shows. The buttons carry `data-cmd`, so the shell's one click handler runs them. The theme button shows the theme it switches to (the sun in the dark theme) and is the only node the module changes after mount. The palette is built on first use, not at start. The top bar sits on the chrome layer so the menu that hangs from it covers the panels below.
