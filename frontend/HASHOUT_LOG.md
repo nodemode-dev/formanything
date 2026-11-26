@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## The top bar · 0.1.0 (src/shell/topbar.ts, src/styles/topbar.css)
+
+Three columns: the app's mark and name (a button that opens Home, as the app name does in every family title row), a drag region that takes the rest, and the right-hand group, which in 0.1.0 holds only the theme switch, a 28 px cell. On macOS inside the desktop shell the title bar is an overlay, so the index's inline script adds `has-overlay-titlebar` before first paint and the bar starts after the traffic lights (`--traffic-w`); doing it later would slide the brand sideways on the first frame. The mark and the switch's icon are painted into boxes whose size the sheet fixes. No menu bar and no command palette yet: they come with Phase 4's command catalogue, and an empty menu would be a control that does nothing.
+
+---
+
 ## Panes and the pane host · 0.1.0 (src/shell/types.ts, src/shell/panes.ts, src/styles/layout.css)
 
 A pane is a folder `src/panes/<name>/` whose `index.ts` exports `pane: PaneDef` (`id`, `title`, `icon`, `order`, `mount(el, ctx)`, which may return a cleanup) and imports its own style sheet. The shell finds every pane with `import.meta.glob('../panes/*/index.ts', { eager: true })`, so adding a pane is adding a folder and no core file changes; a module without a pane, or a second pane with an id already taken, is skipped with a console warning. Panes are sorted by `order`, then title. Phase 4's suggested orders: home 0, new 10, project 20, spec 30, check 40, family 50, build 60, submit 70, docs 80, preferences 90.
