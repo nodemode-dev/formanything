@@ -19,7 +19,7 @@
   text-transform: uppercase;
 }
 
-.fa-side-nav { display: flex; flex-direction: column; gap: 2px; }
+.fa-side-nav { display: flex; flex-direction: column; gap: var(--sp-hair); }
 
 .fa-nav {
   display: flex;

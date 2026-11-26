@@ -32,6 +32,7 @@
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
   --shadow-window: 0 24px 60px rgba(0, 0, 0, 0.6);
 
+  --sp-hair: 2px;
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
@@ -64,8 +65,12 @@
   --track-display: -0.03em;
   --line: 1.45;
 
+  --icon-xs: 12px;
   --icon-s: 16px;
   --icon-m: 20px;
+  --icon-xl: 48px;
+  --chip-h: 22px;
+  --status-item-h: 20px;
   --ctl-md: 28px;
   --ctl: 32px;
   --title-h: 38px;

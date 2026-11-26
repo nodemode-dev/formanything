@@ -26,7 +26,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--sp-1);
-  height: 22px;
+  height: var(--chip-h);
   padding: 0 var(--sp-2);
   border: 1px solid var(--edge-strong);
   border-radius: var(--radius-pill);
@@ -36,7 +36,7 @@
   font-weight: var(--weight-mid);
   white-space: nowrap;
 }
-.chip svg { width: 12px; height: 12px; }
+.chip svg { width: var(--icon-xs); height: var(--icon-xs); }
 .chip[data-tone="up"] { border-color: color-mix(in srgb, var(--success) 45%, var(--edge)); color: var(--success); }
 .chip[data-tone="down"] { border-color: color-mix(in srgb, var(--error) 45%, var(--edge)); color: var(--error); }
 .chip[data-tone="wait"] { border-color: color-mix(in srgb, var(--warning) 45%, var(--edge)); color: var(--warning); }
@@ -61,7 +61,7 @@
   min-height: calc(2 * var(--fs-13) * var(--line));
   color: var(--ink-soft);
 }
-.note-glyph { display: inline-grid; flex: none; width: var(--icon-s); height: var(--icon-s); margin-top: 2px; color: var(--ink-faint); }
+.note-glyph { display: inline-grid; flex: none; width: var(--icon-s); height: var(--icon-s); margin-top: var(--sp-hair); color: var(--ink-faint); }
 .note-glyph svg { width: var(--icon-s); height: var(--icon-s); }
 .note-text { min-width: 0; }
 .note[data-tone="down"] .note-glyph { color: var(--error); }

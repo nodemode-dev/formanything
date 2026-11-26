@@ -14,7 +14,7 @@
 
 .fa-status .item { display: inline-flex; align-items: center; gap: var(--sp-2); min-width: 0; white-space: nowrap; }
 .fa-status button.item {
-  height: 20px;
+  height: var(--status-item-h);
   padding: 0 var(--sp-2);
   margin-left: calc(var(--sp-2) * -1);
   border: 0;

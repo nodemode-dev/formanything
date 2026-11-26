@@ -25,6 +25,12 @@ frontend/
 
 ---
 
+## Spacing and sizes come from tokens · 0.1.0 (src/styles/tokens.css, src/styles/components.css, src/styles/statusbar.css, src/styles/sidebar.css, src/panes/home/home.css)
+
+A review found raw lengths in component CSS. Spacing: the note glyph's `margin-top: 2px` and the sidebar nav's `gap: 2px` had no step on the scale (`--sp-1` is 4px), so one step was added below it, `--sp-hair: 2px`, and both use it. Sizes: the chip's 22px height, the chip icon's 12px, the status bar button's 20px height and the Home mark's 48px had no size token; `--chip-h`, `--icon-xs`, `--status-item-h` and `--icon-xl` were added beside the existing size tokens rather than borrowing spacing steps of the same number, so a change to the spacing scale never resizes a control. Rendered sizes are unchanged. A grep of every CSS file outside `tokens.css` then found no raw length left in a margin, padding, gap or inset and no raw colour; what remains are 1px borders, the 2px focus ring, the scrollbar's 8px width and the 7px status light, which are line and mark widths, not spacing. `index.html` keeps its two literal ground colours on purpose: they paint before any style sheet loads, which is the zero-flash rule. `npm run typecheck` and `npm run build` pass.
+
+---
+
 ## The splash page · 0.1.0 (public/splash.html)
 
 `tauri.conf.json` declares a `splash` window on `splash.html` (360 by 200, transparent, undecorated), and `src-tauri/src/reveal.rs` runs `window.formanythingSplashDone && window.formanythingSplashDone()` in it once the main window has painted and 2.6 s have passed since launch, waits 220 ms, then shows the main window and closes the splash. The page was missing, so the splash had nothing to load. It is form.ext's `frontend/public/splash.html` adapted as a new file: a 16 px rounded card on `#0a0a0a` (the shell's `BACKGROUND`, so the native ground and the page agree and no frame of another colour shows), the words "Starting FormAnything" and the family gradient bar, which eases from 4% to 92% over 2.6 s, the same length as the shell's `SPLASH_MIN`. `formanythingSplashDone` freezes the bar where the ease has it, then lets it run to full width in 200 ms, inside the shell's 220 ms wait. With reduced motion the bar sits at 92% and fills without a transition.
