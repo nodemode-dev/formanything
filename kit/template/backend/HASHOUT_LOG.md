@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## Health and capabilities · 0.2.0 (app/routers/system.py)
+
+`GET /api/health` is the one route open without the window key: the launcher's doctor, the shell and the Vite proxy ask it before they hold a key. It answers `{"ok", "app", "version"}` and nothing about the computer. `GET /api/capabilities` (behind the key) says the version, the platform, the data folder and where that folder came from, and whether this is the desktop build, as FormCAD's does without the kernel.
+
 ## A command that fails leaves the notes as they were · 0.2.0 (app/doc/document.py)
 
 `Document.change` puts the notes back from its snapshot when the command raises, so a command that refuses halfway through (an author's command that changes two things and fails on the second) leaves neither a half-made change nor an undo step behind.
