@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## Icons · 0.1.0 (src/icons.ts)
+
+Every icon is a hand-written 24 by 24 stroke path set, drawn with `currentColor` at stroke 1.75 inside one `<svg>` template, so an icon takes the colour of the text around it and follows the theme with no rule of its own. `home`, `sun` and `moon` are form.ext's paths; `engine` (two stacked units), `check`, `error`, `wait` and `panes` (the fallback for a pane that names an icon the set does not have) are new. The app mark is a rounded square holding a capital A, stroke only, drawn on a 32 grid. There is no icon library and no three-star sparkle glyph, which the family bans. Icons are only ever placed into a box whose size the style sheet fixes, so painting one never moves anything.
+
+---
+
 ## The version site · 0.1.0 (src/version.ts)
 
 `VERSION` is the window's one version string; the status bar and Home read it. It is written by hand at each release beside `package.json` and `src-tauri/tauri.conf.json` (the site formcompiler reads), never read from `package.json` at build time, so a release bump is a visible single-line change in each file.
