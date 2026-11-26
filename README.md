@@ -35,13 +35,37 @@ It is not a code generator and not a code editor. It gives a working app shell a
 - **The launcher** installs, boots, builds the window, freezes the engine and builds the desktop app (`./formanything help`). `./formanything doctor` checks the toolchain, the tree and the ports.
 - **The Form App Contract kit** in `kit/` (Apache-2.0): the contract's schemas and `kit/tools/formapp.py`, which checks an app folder from the command line on its own.
 
+### The engine's first operations (0.2.0, in development)
+
+One engine answers the window and the command line alike. The projects list lives in the data folder and only remembers folders you chose; forgetting a project never deletes a file.
+
+| Route | What it does |
+|---|---|
+| `GET /api/projects` | the projects, newest opened first, each with `id`, `name`, `path`, `version`, `licence`, `kind`, `opened_at`, `exists` |
+| `POST /api/projects/new` | a new app from the kit's template: `{name, id, folder, identifier?, kind?, summary?, licence?, window_port?, engine_port?}` makes `<folder>/<id>` with `kit/tools/formapp.py new` |
+| `POST /api/projects/open` | adds an existing app folder, `{path}`, reading its identity from `src-tauri/tauri.conf.json` |
+| `DELETE /api/projects/{id}` | forgets a project; no file is touched |
+| `GET /api/projects/{id}/tree` | the project's files, without `node_modules`, `venv`, `dist`, `target` and `.git` |
+| `GET /api/projects/{id}/file?path=` | one UTF-8 text file inside the project, read only; links are not followed |
+| `POST /api/projects/{id}/check` | the kit's contract report for the project, unchanged |
+
+Writes need the window key. A refusal is `{"error": {"code", "message", "field"}}`. New apps are Apache-2.0 unless you choose another licence on the registry's list, which the owners weigh at review.
+
+```sh
+./formanything cli projects list
+./formanything cli projects new FormDemo --id formdemo --folder ~/apps
+./formanything cli projects open ../some-app
+./formanything cli check formdemo        # or a folder: ./formanything cli check ../some-app
+```
+
+The command line prints JSON. It reads from a running engine that uses the same data folder, and otherwise runs the engine's own routes inside its own process.
+
 ## What is not there yet
 
 These are planned and are being built now; none of them is in 0.1.0:
 
-- making a new app from the template, opening and listing projects;
 - the Check, Spec, Family, Build and Submit panes, and the registry pull request;
-- the agent dock (terminal, Claude Code, chat), the command line and the MCP server, and the skill packs;
+- the agent dock (terminal, Claude Code, chat), the MCP server, and the skill packs;
 - the app template in `kit/template/`;
 - release builds for macOS, Windows and Linux. The desktop shell is configured, but no desktop build has been made yet, and its icons are not in the tree, so every desktop build stops until they are (see [Desktop icons](#desktop-icons)).
 
