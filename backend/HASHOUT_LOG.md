@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## Health · 0.1.0 (app/routers/health.py)
+
+`GET /api/health` answers `{"ok": true, "app": "formanything", "version": "0.1.0"}` and, as form.ext's does, what is true of this engine: `api` ("1", the engine API generation the window expects), `pid`, `python`, `frozen` (a sidecar build or a source run), `home` (the data folder), `kit` (the kit folder the checker will use), `uptime` in seconds, `live_clients` (windows on `/api/live`), `routers` and `router_errors` (what `main.py` mounted and what failed), and `frontend` (the built window it serves, or empty). form.ext's `contract` field has no counterpart here; `kit` takes its place. The launcher's `doctor`, the setup scripts and the desktop shell read this route; it needs no key since it only reads.
+
+---
+
 ## The application and its found routers · 0.1.0 (app/main.py)
 
 `app.main` builds the FastAPI app and includes `router` from every module it finds in `app/routers/` with `pkgutil` (names starting with `_` are skipped). A feature is a new file there; `main.py` is never edited to add one. The core modules load first in a fixed order (`health`, `window`, `settings`, `live`, whichever exist), then the rest alphabetically, so route precedence never depends on a file name. A module that fails to import is skipped, logged with its traceback and reported as `router_errors` in `GET /api/health` and `--selfcheck`, so one module's fault never stops the engine; a module without `router` is ignored.
