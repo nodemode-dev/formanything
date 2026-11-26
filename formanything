@@ -8,11 +8,11 @@ usage() {
 
 usage: ./formanything [command] [options]
 
-  (none) | boot | dev   the engine (127.0.0.1:8650) and the window (localhost:5650) together; reuses either if it runs
+  (none) | boot | dev   the engine (127.0.0.1:8660) and the window (localhost:5660) together; reuses either if it runs
   install [--lite]      install the engine venv and the window packages (same as ./formanything_oc_install)
   install-desktop       install PyInstaller and check the Rust and Tauri toolchain
   backend               the engine only (reloads on backend/app changes)
-  frontend              the window only (Vite on 5650)
+  frontend              the window only (Vite on 5660)
   build                 production build of the window into frontend/dist
   freeze                freeze the engine into the desktop sidecar (src-tauri/binaries/formanything-engine-<target>)
   desktop dev|build     run the desktop window, or bundle the desktop app (build passes --config <file> to Tauri)

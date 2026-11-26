@@ -6,5 +6,5 @@ echo [formanything] installing the engine
 call setup\install_backend.bat || exit /b 1
 echo [formanything] installing the window
 call setup\install_frontend.bat || exit /b 1
-echo [formanything] done. Boot with formanything.bat, then open http://localhost:5650
+echo [formanything] done. Boot with formanything.bat, then open http://localhost:5660
 exit /b 0
