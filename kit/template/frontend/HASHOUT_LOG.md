@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The theme is one attribute on <html>, chosen before the first paint · 0.1.0 (src/ui/themes.ts)
+
+The choice is `dark` or `light`, kept in local storage under `formstarter.theme`. `index.html` reads it in an inline script before any stylesheet or module loads and sets `data-theme` on `<html>`, so the first paint is already in the right theme (contract 4.8); `themes.ts` changes the same attribute later and tells its listeners, which is how the dock repaints its terminal colours. FormCAD's thirty named profiles, accent picker and intensity are left out: a starter carries the mechanism, and an app adds profiles as further `[data-theme]` blocks in the tokens file. The window command `theme.toggle` switches between the two.
+
 ## app.ts mounts the shell once and lets features find it · 0.1.0 (src/app.ts)
 
 The composition root, after FormCAD's. `startApp` writes the shell's markup into `#app` once (it refuses a second time, so nothing can rebuild it), collects the hosts each feature fills (the menu, the top bar's tools, the left panel, the main area, the status bar), then calls every `onShellMounted` hook a feature module registered when `main.ts` imported it. A feature is therefore one module and one import line; `app.ts` does not know the features (contract 4.12). After the hooks it starts the engine side: the catalogue, the document store and the live channel, and fetches the catalogue again whenever the channel reopens, because a restarted engine may have new commands. Clicks on any `[data-cmd]` button run that window command, and window keys run from one listener that stands aside while a dialog is open, ignores plain keys while a field has focus, and leaves `Mod+Z` inside a field to the field's own undo. `#app` stays hidden until the fonts are ready or 2.5 seconds pass, then `revealApp` shows the finished window in one paint.
