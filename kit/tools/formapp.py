@@ -1023,7 +1023,47 @@ def check_licences(app: App, r: Report) -> None:
                 r.fail("8.5", f"{key.rsplit('node_modules/', 1)[-1]} ships under {info.get('license')} only", "frontend/package-lock.json", line_of(plock_text, r'"' + re.escape(key) + r'"\s*:'))
 
 
-CHECKS = [check_name, check_launcher, check_layout, check_engine_window, check_agents, check_skills_dock, check_versions, check_licences]
+LAWS = [
+    ("9.1", "hand-made, surgical or single-region edits", [r"SEDO|surgical|single[- ]region|hand[- ]made|hand edits?|one region"]),
+    ("9.2", "DOM flash or flicker", [r"flash|flicker"]),
+    ("9.3", "tokens and z-index", [r"tokens?\b", r"z-index"]),
+    ("9.4", "emoji", [r"emoji"]),
+    ("9.5", "the em dash or U+2014", [r"em[- ]dash|U\+2014"]),
+    ("9.6", "HASHOUT_LOG", [r"HASHOUT"]),
+    ("9.7", "a commit identity as name <address> and Co-Authored-By", [r"[A-Za-z0-9._-]+\s*<[^<>@\s]+@[^<>\s]+>", r"Co-Authored-By"]),
+]
+TEXT_SUFFIXES = (".md", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".css", ".html", ".json", ".py", ".rs", ".toml", ".yml", ".yaml", ".sh", ".bat")
+PICTOGRAPH_RE = re.compile("[\U0001F000-\U0001FAFF☀-➿⬀-⯿️]")
+
+
+def check_laws(app: App, r: Report) -> None:
+    r.check("9.1", "9.2", "9.3", "9.4", "9.5", "9.6", "9.7", "9.8", "9.9", "9.10")
+    root = skills_root(app)
+    law_files = ["CLAUDE.md", "AGENTS.md"] + [f"{root}/{p}/SKILL.md" for p in packs_in(app, root)]
+    corpus = "\n".join(app.text(f) or "" for f in law_files)
+    for number, what, patterns in LAWS:
+        for pattern in patterns:
+            if not re.search(pattern, corpus, re.IGNORECASE):
+                r.fail(number, f"CLAUDE.md, AGENTS.md and the packs' SKILL.md never name {what}", "CLAUDE.md")
+                break
+    for rel in app.files():
+        name = rel.rsplit("/", 1)[-1]
+        if not name.endswith(TEXT_SUFFIXES) or app.path(rel).stat().st_size > MAX_TEXT_BYTES:
+            continue
+        text = app.text(rel) or ""
+        if rel.endswith(".md"):
+            n = line_of(text, "—")
+            if n:
+                r.fail("9.8", f"{text.count(chr(0x2014))} em dash(es) in markdown", rel, n)
+            n = line_of(text, "–")
+            if n:
+                r.fail("9.10", f"{text.count(chr(0x2013))} en dash(es) in markdown", rel, n)
+        m = PICTOGRAPH_RE.search(text)
+        if m:
+            r.fail("9.9", f"an emoji or pictograph (U+{ord(m.group(0)):04X})", rel, text.count("\n", 0, m.start()) + 1)
+
+
+CHECKS = [check_name, check_launcher, check_layout, check_engine_window, check_agents, check_skills_dock, check_versions, check_licences, check_laws]
 
 
 def validate(folder: Path, shown: str) -> dict:
