@@ -1450,6 +1450,53 @@ def plan_copy(template: Path, data: dict) -> list[tuple[str, str]]:
     return plan
 
 
+class Renamer:
+    def __init__(self, tokens: list[dict], values: dict[str, str], names: list[str]) -> None:
+        self.values = values
+        self.text = self._compile(tokens, locks=False)
+        self.lock = self._compile([t for t in tokens if t.get("locks")], locks=True)
+        self.path = self._compile([t for t in tokens if t["token"] in names and t["match"] == "text"], locks=False)
+
+    def _compile(self, tokens: list[dict], locks: bool) -> tuple[re.Pattern[str], dict[str, dict]] | None:
+        parts = []
+        by_group: dict[str, dict] = {}
+        for i, t in enumerate(tokens):
+            if t["field"] not in self.values:
+                raise NewError(f"TEMPLATE.json: the token {t['token']!r} names the field {t['field']!r}, which new does not know")
+            word = re.escape(t["token"])
+            if t["match"] == "number":
+                pattern = rf"(?<![0-9]){word}(?![0-9])"
+            elif t["match"] == "keyed":
+                keys = "|".join(re.escape(k) for k in t["keys"])
+                pattern = rf"(?P<k{i}>[\"']?(?:{keys})[\"']?\s*[:=]\s*[\"']){word}(?=[\"'])"
+            else:
+                pattern = word
+            parts.append(f"(?P<t{i}>{pattern})")
+            by_group[f"t{i}"] = t
+        if not parts:
+            return None
+        return re.compile("|".join(parts)), by_group
+
+    def _apply(self, compiled: tuple[re.Pattern[str], dict[str, dict]] | None, text: str) -> str:
+        if compiled is None:
+            return text
+        pattern, by_group = compiled
+
+        def swap(m: re.Match[str]) -> str:
+            group = next(g for g, t in by_group.items() if m.group(g) is not None)
+            t = by_group[group]
+            prefix = m.group("k" + group[1:]) if t["match"] == "keyed" else ""
+            return prefix + self.values[t["field"]]
+
+        return pattern.sub(swap, text)
+
+    def contents(self, text: str, kind: str) -> str:
+        return self._apply(self.lock if kind == "lock" else self.text, text)
+
+    def rel(self, rel: str) -> str:
+        return "/".join(self._apply(self.path, part) for part in rel.split("/"))
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="formapp", description="Check a Form app folder against the Form App Contract. Reads files only; runs nothing from the folder.")
     ap.add_argument("--version", action="version", version=f"Form App Contract {CONTRACT_VERSION}")
