@@ -1033,7 +1033,9 @@ LAWS = [
     ("9.7", "a commit identity as name <address> and Co-Authored-By", [r"[A-Za-z0-9._-]+\s*<[^<>@\s]+@[^<>\s]+>", r"Co-Authored-By"]),
 ]
 TEXT_SUFFIXES = (".md", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".css", ".html", ".json", ".py", ".rs", ".toml", ".yml", ".yaml", ".sh", ".bat")
-PICTOGRAPH_RE = re.compile("[\U0001F000-\U0001FAFF☀-➿⬀-⯿️]")
+PICTOGRAPH_RE = re.compile("[" + "".join(f"{chr(a)}-{chr(b)}" for a, b in ((0x1F000, 0x1FAFF), (0x2600, 0x27BF), (0x2B00, 0x2BFF))) + chr(0xFE0F) + "]")
+EM_DASH = chr(0x2014)
+EN_DASH = chr(0x2013)
 
 
 def check_laws(app: App, r: Report) -> None:
@@ -1052,12 +1054,12 @@ def check_laws(app: App, r: Report) -> None:
             continue
         text = app.text(rel) or ""
         if rel.endswith(".md"):
-            n = line_of(text, "—")
+            n = line_of(text, EM_DASH)
             if n:
-                r.fail("9.8", f"{text.count(chr(0x2014))} em dash(es) in markdown", rel, n)
-            n = line_of(text, "–")
+                r.fail("9.8", f"{text.count(EM_DASH)} em dash(es) in markdown", rel, n)
+            n = line_of(text, EN_DASH)
             if n:
-                r.fail("9.10", f"{text.count(chr(0x2013))} en dash(es) in markdown", rel, n)
+                r.fail("9.10", f"{text.count(EN_DASH)} en dash(es) in markdown", rel, n)
         m = PICTOGRAPH_RE.search(text)
         if m:
             r.fail("9.9", f"an emoji or pictograph (U+{ord(m.group(0)):04X})", rel, text.count("\n", 0, m.start()) + 1)
