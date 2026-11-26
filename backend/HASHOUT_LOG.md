@@ -20,6 +20,12 @@ backend/
 
 ---
 
+## The self-check covers the command line and the kit's Python · 0.2.0 (formanything_engine.py)
+
+`--selfcheck` now imports `app.cli` and reports `cli: true`; a command line that fails to import fails the check (exit 1), since the freeze step must not ship a sidecar whose `formanything cli` is broken. It also reports `kit_python`, the interpreter `new` and `check` would start (`kit_tool.python()`), or `missing: ...`. A frozen engine carries no Python of its own, so this is the one place a packaged app says whether its checker can run; it is reported, not a failure, because the window and the engine work without it. Checked with `--selfcheck` from source: seven routers, `cli: true`, the venv's Python, exit 0.
+
+---
+
 ## The command line · 0.2.0 (app/cli.py) {#cli}
 
 `app.cli` is form.ext's command line cut down to Phase 3's first operations, so the window and the command line call one engine: `projects list`, `projects new <name> --id ID [--folder DIR] [--identifier] [--kind] [--summary] [--licence] [--window-port] [--engine-port]`, `projects open <path>`, `projects forget <id>` and `check <id-or-path>`. Each one is a call to the engine's own route, and every answer is the route's JSON on standard output, refusals included (`{"error": {"code", "message", "field"}}`). Exit 0 is done, 1 a refusal or a check that fails, 2 a usage error, 3 an engine that stopped answering.
