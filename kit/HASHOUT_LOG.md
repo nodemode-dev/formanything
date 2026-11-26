@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## Two places where the checker matches GPL-3.0-only family code · 0.1.0 (tools/formapp.py)
+
+`HOST_API_RE`, the pattern for `extensions.host_api`, is the same regular expression as the `host_api` pattern in formadaptor's `spec/agent-manifest.schema.json`: one to three dot-joined whole numbers with no leading zeros. They match because both state the same data shape, a version a manifest written for formadaptor must pass, and a pattern for that shape has little room to differ; a checker that accepted another set of strings would pass manifests the family refuses. The skill front matter reader (`front_matter`) shares with formcompiler's `scripts/agents.py` only the field names it reads (`name`, `description`) and the YAML block markers both must recognise; its code is its own: it returns nothing for front matter that never closes, decodes double-quoted values as JSON and single-quoted ones by YAML's doubling rule, and joins folded and literal blocks differently. Both were written here from the documented shapes (formadaptor's `docs/SPEC.md`, the skill format's front matter), not copied from either repository.
+
 ## A second reading against the GPL-3.0-only sources · 0.1.0 (CONTRACT.md sections 6, 11 and 12)
 
 After the version rule, the whole of `CONTRACT.md` and every `description` in the three schemas were read against formcompiler's `docs/REGISTRY.md`, formadaptor's `docs/SPEC.md` and FormPortal's `catalog/README.md`, sentence by sentence and with a word-run comparison. Four places followed a source sentence clause for clause and were written again: the agent manifest's rules (now a table of what the kit expects under each key, then one sentence on missing and extra keys and on names), the sentence that says which folders are packs, the skills archive bullet of section 12, and the `platforms` row of section 11. What still matches is data, not prose: field names, the platform names, the manifest's keys and enumerations, which the kit must name to check them. The schema descriptions were already the kit's own.
