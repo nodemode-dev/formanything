@@ -25,6 +25,12 @@ frontend/
 
 ---
 
+## Icons for projects, files and the check · 0.2.0 (src/icons.ts)
+
+Fourteen icons join the set, each a hand-written path set on the same 24 grid at stroke 1.75 in `currentColor`: `plus` and `new` (a square holding a plus, the New pane), `folder` and `folder-open` (a folder in the tree, and the Open folder action), `file`, `chevron` (a tree row's expander, turned by CSS when open), `close` (forget a project), `play` (run the check), `arrow`, `project` (a framed layout, the Project pane), `contract` (a page with a tick, the Check pane), `shield` (a clause that holds), `review` (a clause left to an owner), and `warn` (a SHOULD that does not hold). None is borrowed art, and none is a three-star sparkle.
+
+---
+
 ## Delete, and a longer wait where the work is long · 0.2.0 (src/engine.ts, src/shell/types.ts, src/shell/shell.ts)
 
 `engine.del` sends `DELETE` with the window key, for `DELETE /api/projects/{id}`, which forgets a project and deletes no file. `get` and `post` take an optional wait in milliseconds: the 3 s default suits health and lists on loopback, but making an app from the template and running the contract check read and write many files, so their callers pass a longer one. A wait that runs out is now told apart from no answer at all (`code` `timeout` against `unreachable`), so a slow check does not say the engine is down. `ShellContext.engine` gains `del` and the two optional waits.
