@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Icons are a dozen inline strokes in src/ui/icons.ts · 0.1.0 (src/ui/icons.ts)
+
+The module sits where contract 4.10 says an app's icon module should be, and where FormCAD keeps its own, rather than at `src/icons.ts`. Each icon is a 24 unit stroke path drawn with `currentColor`, so it takes the colour of the text around it in either theme. Eleven of the paths are FormCAD's (menu, search, undo, redo, add, delete, the eraser used for clear, close, sun, moon, terminal, info); `command` and `note` were drawn for the starter. `icon(name)` returns a span with the class `ui-icon` and no inline size: the size comes from `--icon` in the tokens, and a control that wants another size sets it in CSS. An unknown name draws `info` instead of nothing, so a typo shows in the window rather than leaving a hole.
+
 ## The fonts are served from public/, not from node_modules · 0.1.0 (public/fonts, src/styles/fonts.css)
 
 FormCAD imports the Fontsource CSS and preloads `/node_modules/@fontsource/...` paths from `index.html`; those paths exist only under the dev server, so the built window preloads nothing. The template copies the five Latin files it uses (Inter 400, 500 and 600, JetBrains Mono 400 and 700) and each family's OFL-1.1 licence from the pinned Fontsource packages into `public/fonts/`, declares them in `fonts.css`, and preloads the same URLs in dev and in the build. `font-display: block` because the window stays hidden until its fonts settle (or 2.5 seconds pass), so a fallback face would never be seen and a swap would only be a reflow. Other scripts fall back to the system face. The two Fontsource packages stay pinned as the source the files are refreshed from.
