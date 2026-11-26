@@ -9,7 +9,7 @@ Current build version: v0.1.0
 ```
 backend/
 ├── requirements.txt          exact pins, purpose and licence per line
-├── boot_backend(.bat)        development engine: venv, then uvicorn on 127.0.0.1:8650 with reload
+├── boot_backend(.bat)        development engine: venv, then uvicorn on 127.0.0.1:8660 with reload
 ├── formanything_engine.py    the frozen sidecar's entry: --version, --selfcheck, cli, mcp, serve
 └── app/
     ├── __init__.py           __version__
@@ -20,15 +20,21 @@ backend/
 
 ---
 
+## Ports move to the 5660 block · 0.1.0 (app/services/origin.py, formanything_engine.py, boot_backend, boot_backend.bat)
+
+The engine and its window were first placed at the bottom of formsubstrate's block, which owns 5650 to 5659 (formslot's contract, section Ports, and formsubstrate's `vite.config.ts`), so the two apps could not run side by side. The family keeps its blocks by tens: 5620 formMCP, 5630 formskills, 5640 formslot and form.ext, 5650 formsubstrate, 5660 FormAnything. The engine now defaults to 8660 (`FORMANYTHING_PORT` still moves it), and `ORIGINS` names the window on 5660 and its preview on 5661. The older entries below are corrected in place.
+
+---
+
 ## The window's preview port is one of its origins · 0.1.0 (app/services/origin.py)
 
-Port 5651 is the window's own `vite preview` port (the built window served for a check before packaging), not a preview of a made app, which the first entry on origins misread. The window's engine client (`frontend/src/engine.ts`) treats 5650 and 5651 alike, so `http://localhost:5651` and `http://127.0.0.1:5651` join `ORIGINS`, for CORS and for the Origin guard both. Every other port stays refused.
+Port 5661 is the window's own `vite preview` port (the built window served for a check before packaging), not a preview of a made app, which the first entry on origins misread. The window's engine client (`frontend/src/engine.ts`) treats 5660 and 5661 alike, so `http://localhost:5661` and `http://127.0.0.1:5661` join `ORIGINS`, for CORS and for the Origin guard both. Every other port stays refused.
 
 ---
 
 ## Boot scripts · 0.1.0 (boot_backend, boot_backend.bat)
 
-`backend/boot_backend` (and its `.bat` twin for Windows) starts the engine from source for development: it makes `backend/venv` with Python 3.12 and installs `requirements.txt` when the venv is missing, then runs uvicorn on `FORMANYTHING_HOST` (default 127.0.0.1) and `FORMANYTHING_PORT` (default 8650). `FORMANYTHING_RELOAD=0` turns `--reload` off; with it on only `backend/app` is watched, so a new `app/routers/<module>.py` is mounted without a restart. The scripts run `app.main:app` directly, not `formanything_engine.py`, so a development engine takes no lock, watches no shell and announces no key: the window claims its key through `POST /api/window/key`. Both are as form.ext's, renamed. The root launcher's `boot` calls them; they never install anything but the venv.
+`backend/boot_backend` (and its `.bat` twin for Windows) starts the engine from source for development: it makes `backend/venv` with Python 3.12 and installs `requirements.txt` when the venv is missing, then runs uvicorn on `FORMANYTHING_HOST` (default 127.0.0.1) and `FORMANYTHING_PORT` (default 8660). `FORMANYTHING_RELOAD=0` turns `--reload` off; with it on only `backend/app` is watched, so a new `app/routers/<module>.py` is mounted without a restart. The scripts run `app.main:app` directly, not `formanything_engine.py`, so a development engine takes no lock, watches no shell and announces no key: the window claims its key through `POST /api/window/key`. Both are as form.ext's, renamed. The root launcher's `boot` calls them; they never install anything but the venv.
 
 ---
 
@@ -39,7 +45,7 @@ Port 5651 is the window's own `vite preview` port (the built window served for a
 - `--version` prints `formanything 0.1.0`.
 - `--selfcheck` prints one JSON object and exits: `python`, `frozen`, the versions of fastapi, uvicorn, starlette, pydantic and websockets, `formanything` (the app version), `routers`, `router_count`, `router_errors`, `data_folder`, `kit` (whether the kit folder is present, reported but not required, since the kit is bundled by the freeze step) and `frontend` (the built window it would serve, or empty). It exits 0 when every library imports and no router failed, 1 otherwise. It starts no server. `./formanything doctor` and the freeze step's check of the frozen binary call it. It is a build check of the engine itself, not a test of behaviour, as in form.ext; form.ext's behaviour sweeps are not carried over, by the owner's no-tests answer.
 - `cli ...` and `mcp ...` hand the rest of the arguments to `app.cli.main` and `app.mcp.main`. Neither module exists at 0.1.0; the call says plainly that it is not part of this build and exits 2. Phase 3 and Phase 5 add them without touching this file.
-- Anything else serves. The data folder's log starts first (exit 5 if the folder cannot be used). A frozen engine started with no shell opens its app instead (exit 0) or says it serves nothing on its own (exit 4). Then it takes the engine lock (exit 2 when another engine holds the folder), watches the shell that started it (`FORMANYTHING_SHELL_PID`, or the parent process on macOS and Linux unless `FORMANYTHING_WATCH_PARENT=0`), stops cleanly on SIGTERM, and runs uvicorn on `FORMANYTHING_HOST` (default 127.0.0.1) and `FORMANYTHING_PORT` (default 8650; the shell passes 0 for a free port). With `FORMANYTHING_WINDOW_KEY_STDOUT=1` it prints the window key line before the server starts and `formanything-engine: http://127.0.0.1:<port>` once it listens; in every mode it writes `engine.port` (`{pid, port}`) in the data folder. Exit 3 means the server never started.
+- Anything else serves. The data folder's log starts first (exit 5 if the folder cannot be used). A frozen engine started with no shell opens its app instead (exit 0) or says it serves nothing on its own (exit 4). Then it takes the engine lock (exit 2 when another engine holds the folder), watches the shell that started it (`FORMANYTHING_SHELL_PID`, or the parent process on macOS and Linux unless `FORMANYTHING_WATCH_PARENT=0`), stops cleanly on SIGTERM, and runs uvicorn on `FORMANYTHING_HOST` (default 127.0.0.1) and `FORMANYTHING_PORT` (default 8660; the shell passes 0 for a free port). With `FORMANYTHING_WINDOW_KEY_STDOUT=1` it prints the window key line before the server starts and `formanything-engine: http://127.0.0.1:<port>` once it listens; in every mode it writes `engine.port` (`{pid, port}`) in the data folder. Exit 3 means the server never started.
 
 ---
 
@@ -97,9 +103,9 @@ When a built window exists (`paths.frontend_dist()`), it is served at `/` with a
 
 ## Host and Origin limited to the window's own origins · 0.1.0 (app/services/origin.py) {#origin}
 
-form.ext checks Host and Origin on its terminal, Claude and `/mcp` routes. FormAnything checks them once for the whole engine, in an ASGI guard added in `main.py`, so every route and every websocket (which CORS does not cover) gets the check without a line of its own. A request is refused (403 JSON, or close code 4403 before a websocket is accepted) when its Host is not `localhost`, `127.0.0.1` or `::1` (any port), which stops a page on another site from reaching the engine through a name that resolves to this computer. When an Origin is sent it must be one of the window's own origins: `http://localhost:5650` and `http://127.0.0.1:5650` (the Vite window), `tauri://localhost`, `http://tauri.localhost` and `https://tauri.localhost` (the desktop shell's pages on macOS, Linux and Windows), or the engine's own address as the Host names it (the desktop window is loaded from the engine at `http://127.0.0.1:<port>`, and the port is chosen at start). Requests without an Origin (the command line, curl, agents) pass this guard and still meet the window key for writes.
+form.ext checks Host and Origin on its terminal, Claude and `/mcp` routes. FormAnything checks them once for the whole engine, in an ASGI guard added in `main.py`, so every route and every websocket (which CORS does not cover) gets the check without a line of its own. A request is refused (403 JSON, or close code 4403 before a websocket is accepted) when its Host is not `localhost`, `127.0.0.1` or `::1` (any port), which stops a page on another site from reaching the engine through a name that resolves to this computer. When an Origin is sent it must be one of the window's own origins: `http://localhost:5660` and `http://127.0.0.1:5660` (the Vite window), `tauri://localhost`, `http://tauri.localhost` and `https://tauri.localhost` (the desktop shell's pages on macOS, Linux and Windows), or the engine's own address as the Host names it (the desktop window is loaded from the engine at `http://127.0.0.1:<port>`, and the port is chosen at start). Requests without an Origin (the command line, curl, agents) pass this guard and still meet the window key for writes.
 
-This is tighter than form.ext, whose CORS also accepts any loopback port by pattern: another app's development window on this computer (5640, for example) is not this engine's window and is refused here. `ORIGINS` is the one list; `main.py` gives the same list to CORS. The window's preview port 5651 joined it later (see the entry above).
+This is tighter than form.ext, whose CORS also accepts any loopback port by pattern: another app's development window on this computer (5640, for example) is not this engine's window and is refused here. `ORIGINS` is the one list; `main.py` gives the same list to CORS. The window's preview port 5661 joined it later (see the entry above).
 
 ---
 

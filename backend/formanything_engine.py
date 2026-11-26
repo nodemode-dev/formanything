@@ -16,7 +16,7 @@ if sys.stderr is None:
 
 APP = "formanything"
 PORT_NAME = "engine.port"
-DEFAULT_PORT = "8650"
+DEFAULT_PORT = "8660"
 LIBRARIES = ("fastapi", "uvicorn", "starlette", "pydantic", "websockets")
 
 

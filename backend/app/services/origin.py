@@ -2,10 +2,10 @@ import json
 from urllib.parse import urlparse
 
 ORIGINS = (
-    "http://localhost:5650",
-    "http://127.0.0.1:5650",
-    "http://localhost:5651",
-    "http://127.0.0.1:5651",
+    "http://localhost:5660",
+    "http://127.0.0.1:5660",
+    "http://localhost:5661",
+    "http://127.0.0.1:5661",
     "tauri://localhost",
     "http://tauri.localhost",
     "https://tauri.localhost",
