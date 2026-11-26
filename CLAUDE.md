@@ -21,7 +21,7 @@ The repository is GPL-3.0-only (`LICENSE`). `kit/` is Apache-2.0 (`kit/LICENSE`)
 
 ## Layout notes
 
-- Ports: the window on http://localhost:5660 (Vite, `server.host` false, strict), its preview on 5661, the engine on http://127.0.0.1:8660 (`FORMANYTHING_PORT`); 5650 to 5659 is formsubstrate's block. Identifier `ai.nodemode.formanything`; data folder `FORMANYTHING_HOME` or the system's app data folder under that identifier.
+- Ports: the window on http://localhost:6269 (Vite, `server.host` false, strict), its preview on 6270, the engine on http://127.0.0.1:8269 (`FORMANYTHING_PORT`), the owner's choice of 26 November 2026. Identifier `ai.nodemode.formanything`; data folder `FORMANYTHING_HOME` or the system's app data folder under that identifier.
 - The launcher `formanything` (and `formanything.bat`) is a dispatcher over `setup/`; every command it lists works. `formanything_oc_install` is the install, `build_app` the desktop build for a person, `./formanything desktop build --config <file>` the one formcompiler runs. `setup/lib.sh` holds the shared helpers and the ports.
 - `backend/boot_backend` starts the engine from source; `backend/formanything_engine.py` is the frozen sidecar's entry and answers `--selfcheck`; `GET /api/health` is the health route. Every write to the engine needs the window key unless its path is on `OPEN` (`backend/app/services/window_key.py`).
 - `setup/freeze_backend` freezes the engine into `src-tauri/binaries/formanything-engine-<target triple>`, the shell's sidecar.

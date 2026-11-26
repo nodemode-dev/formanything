@@ -4,7 +4,7 @@ FormAnything is the Form family's app studio: it starts a new Form app from a wo
 
 ## What works at 0.1.0
 
-The window boots on http://localhost:5660 and shows the engine's health from http://127.0.0.1:8660/api/health. The contract checker runs on its own: `python3 -I kit/tools/formapp.py validate <folder>`. There is no MCP server, no command line and no agent setup yet; `./formanything help` lists only the commands that work. Drive the app through its window and the kit's checker until those arrive.
+The window boots on http://localhost:6269 and shows the engine's health from http://127.0.0.1:8269/api/health. The contract checker runs on its own: `python3 -I kit/tools/formapp.py validate <folder>`. There is no MCP server, no command line and no agent setup yet; `./formanything help` lists only the commands that work. Drive the app through its window and the kit's checker until those arrive.
 
 ## Changing FormAnything's code
 

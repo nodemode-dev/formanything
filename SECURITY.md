@@ -29,7 +29,7 @@ FormAnything runs on your own machine. At 0.1.0 it is the scaffold of the studio
 its health, and the contract kit. The things that matter most are the ways something outside the machine, or a page
 that is not FormAnything's window, could get further than it should:
 
-- **The engine** binds to 127.0.0.1 only (port 8660 from source, or `FORMANYTHING_PORT`). Anything that makes it
+- **The engine** binds to 127.0.0.1 only (port 8269 from source, or `FORMANYTHING_PORT`). Anything that makes it
   reachable from another machine, or lets a web page you visit call it: getting past the Host check, which allows only
   `localhost`, `127.0.0.1` and `::1` as hosts, or the Origin check and CORS, which allow only the window's own origins
   and the engine's own address. A request that sends no Origin header (the command line, curl, an agent) passes the

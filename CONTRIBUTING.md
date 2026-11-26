@@ -21,7 +21,7 @@ describes (projects, check, build, submit, the agent dock) is being built now. O
 
 Clone the repository and run `./formanything_oc_install`, then `./formanything` (or `formanything_oc_install.bat` and
 `formanything.bat` on Windows). The first installs the engine's virtual environment and the window's packages; the
-second starts the engine on 127.0.0.1:8660 and the window on http://localhost:5660. `./formanything help` lists
+second starts the engine on 127.0.0.1:8269 and the window on http://localhost:6269. `./formanything help` lists
 every command and `./formanything doctor` checks the toolchain.
 
 **Requires:** Node 20.19, or 22.12 or newer, and Python 3.12 or newer. Rust stable and the Tauri system libraries
