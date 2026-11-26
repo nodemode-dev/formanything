@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## Window routes · 0.1.0 (app/routers/window.py)
+
+`POST /api/window/key` is the one path on the key guard's open list. In a source run it answers `{"key", "header"}` to the first caller and 409 to every later one; when the desktop shell started the engine (`FORMANYTHING_WINDOW_KEY_STDOUT=1`) it answers 404, because the shell already handed the key to its own window. `GET /api/window` reports `packaged`, `claimed`, `secondClaim`, the header name and the open list, so the window can say plainly why its writes are refused (a second tab, for instance) instead of failing silently. The header name is returned rather than hard-coded in the window so the two sides cannot drift.
+
+---
+
 ## Health · 0.1.0 (app/routers/health.py)
 
 `GET /api/health` answers `{"ok": true, "app": "formanything", "version": "0.1.0"}` and, as form.ext's does, what is true of this engine: `api` ("1", the engine API generation the window expects), `pid`, `python`, `frozen` (a sidecar build or a source run), `home` (the data folder), `kit` (the kit folder the checker will use), `uptime` in seconds, `live_clients` (windows on `/api/live`), `routers` and `router_errors` (what `main.py` mounted and what failed), and `frontend` (the built window it serves, or empty). form.ext's `contract` field has no counterpart here; `kit` takes its place. The launcher's `doctor`, the setup scripts and the desktop shell read this route; it needs no key since it only reads.
