@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## The template's two skill packs · 0.2.0 (template/skills/)
+
+The packs keep FormCAD's shape (a `SKILL.md` with front matter that routes by a table to `sub-skills/<name>/SUB-SKILL.md`, long material in `references/`, standard-library scripts in `scripts/`), because clause 6 reads that shape and an author who knows one Form app should find the next the same. The harness pack has six sub-skills: install and boot, verify, laws and logs, and one for each of the three places a feature is added (a command, a router, a pane), since those three are the whole of how a Form app grows; FormCAD's kernel, mesher, freeze and fixture sub-skills have no counterpart in an app with no workers and no tests. The driving pack has three: connect and status (with the person's approval of outside changes, which every made app inherits from the engine), the notes and commands, and the dock. FormCAD's `evals/` folders are left out: they are trigger phrasings for an evaluation run the template does not have, and the owner wants no tests written. `references/command-catalogue.md` in the driving pack is not written by hand: `./formstarter agents sync` writes it from the catalogue and `agents check` fails when it drifts, which is the reference clause 5.3 looks for. Every fact in the packs was read from the template's own files as they landed, and the packs name the tree as the authority when they disagree.
+
 ## Clause 4.17: the engine's selfcheck · 0.2.0 (CONTRACT.md, tools/formapp.py)
 
 Every released app's frozen entry answers `--selfcheck`, the template's freeze script runs it as its last step, and the harness pack's verify tier leans on it, yet the contract did not name it. It is added as SHOULD 4.17 (version 1 takes new clauses only as SHOULDs); the tool looks for the flag in `backend/<id>_engine.py` and leaves what the selfcheck proves to review. FormCAD, FormVis, FormSculpt, FormDeck and this repository hold it.
