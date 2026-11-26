@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## Runtime: switches, the log file and the one-engine lock · 0.2.0 (app/core/runtime.py)
+
+FormCAD's `runtime.py` without the control port. The frozen engine takes `--user-data-dir`, `--port`, `--log-level` and `--portable` and turns them into environment variables before anything reads them. The log rotates at 1 MB, three files kept, under `Logs/` in the data folder. `engine.lock` holds the running engine's process id, so a second engine on the same data folder refuses to start (exit 2) instead of writing the same document beside the first; a lock left by a dead process is taken over.
+
 ## The guard: loopback only, the window key, agent-tab tokens · 0.2.0 (app/core/guard.py)
 
 FormCAD's `Guard` middleware, kept whole in its checks and cut down in what it carries. Every request must name a loopback Host; an `Origin`, when sent, must be one of the allowed origins or the engine's own; a request with no `Origin` passes unless the browser marks it cross-site. Every path under `/api` and `/mcp` then needs the window key in `X-FormStarter-Token` (a websocket gives it as `?token=`), except `/api/health`. So every write needs the key, and reads do too, as in FormCAD. The key is new at each start, written to `session.token` in the data folder with mode 0600 (the development window's Vite server and the stdio bridge read it there), injected once into `index.html` as `<meta name="formstarter-token">` when the engine serves the built window, or printed as `formstarter-window-key: ...` when the shell asks with `FORMSTARTER_WINDOW_KEY_STDOUT=1`. FormCAD's macro run tokens and their route lists are gone with the macros; what is left is the agent tab's token: scoped to `/mcp`, refused with 403 anywhere else, and labelled with the tab's program so the outside-agent question can name it. The caller is kept in a context variable for the request (`tab:<program>` or empty for the window).
