@@ -6,6 +6,10 @@ Current build version: v0.1.0
 
 ---
 
+## Window build · 0.1.0 (setup/build_frontend, setup/build_frontend.bat)
+
+`./formanything build` runs the window's `npm run build`, which type checks (`tsc --noEmit`) and then builds into `frontend/dist`. The freeze and the desktop build call this script, so the one build path is the same from the launcher, from `build_app` and from formcompiler.
+
 ## Boot both sides · 0.1.0 (setup/boot_all, setup/boot_all.bat)
 
 `./formanything` with no command, `boot` or `dev` lands here. It installs first when the venv or `node_modules` is missing (the first run after a clone is then one command), starts the engine and the window as children, and stops both on Ctrl+C or when the script exits. A side whose port already answers is reused, not started twice, as form.ext's boot does: a second `./formanything` while the desktop window's engine runs would otherwise fail on the bound port. On Windows each side opens in its own console window, as FormCAD's twin does, because `cmd` has no job control to stop both together.
