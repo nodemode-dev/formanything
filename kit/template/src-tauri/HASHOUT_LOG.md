@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the desktop shell, newest first. Read before editing.
 
+## The window's place and the stopped-web-view page · 0.2.0 (src/window_state.rs)
+
+FormCAD's module with the starter's names. The main window's position, size and maximized state are kept in `window.json` in the shell's config folder (written at most every two seconds while it moves, and on close), and restored only when the place still lies on a connected screen. On macOS a web view that stops is reloaded once; a second stop within two minutes shows a small built-in page with Restart and Quit, whose `formstarter-shell://` links the navigation guard turns into those actions, rather than reloading in a loop. Its colours are written into the page because it must show when the window's own tokens could not load.
+
 ## The splash, the hidden reveal and the macOS title bar · 0.2.0 (src/reveal.rs, src/traffic_lights.rs)
 
 FormCAD's two modules with the starter's names. The splash is shown at once (rounded on macOS by its layer, since a transparent undecorated window has square corners there) and stays at least 2.6 seconds; the main window is built hidden, or on macOS shown at alpha 0 so its web view paints, and is revealed when the window calls `app_ready` after its first paint, or after 20 seconds if that never comes. Before closing the splash the shell calls `window.formstarterSplashDone()` in it, which the window lane's `splash.html` defines to finish its bar. That is zero flash at the shell's level: no window is shown before it has painted. `traffic_lights.rs` places the macOS window buttons inside the window's own 38 pixel title row, because the main window uses the overlay title bar; on other systems it does nothing.
