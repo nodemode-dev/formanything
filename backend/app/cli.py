@@ -188,6 +188,18 @@ def projects_forget(eng: Engine, args) -> dict:
     return eng.call("DELETE", f"/api/projects/{q(args.id)}")
 
 
+def projects_show(eng: Engine, args) -> dict:
+    return eng.call("GET", f"/api/projects/{q(args.id)}")
+
+
+def projects_tree(eng: Engine, args) -> dict:
+    return eng.call("GET", f"/api/projects/{q(args.id)}/tree")
+
+
+def projects_file(eng: Engine, args) -> dict:
+    return eng.call("GET", f"/api/projects/{q(args.id)}/file", query={"path": args.path})
+
+
 def check(eng: Engine, args) -> dict:
     target = args.target
     listed = {p.get("id"): p for p in eng.call("GET", "/api/projects").get("projects") or []}
@@ -211,7 +223,7 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog=f"{APP} cli", description="The FormAnything command line. Every answer is JSON on standard output.", parents=[common])
     parser.add_argument("--version", action="version", version=f"{APP} {__version__}")
     subs = parser.add_subparsers(dest="command", metavar="command")
-    proj = subs.add_parser("projects", help="list, make, open and forget projects", parents=[common])
+    proj = subs.add_parser("projects", help="list, make, open and forget projects; read their files", parents=[common])
     psubs = proj.add_subparsers(dest="action", metavar="action")
     psubs.add_parser("list", help="the projects, newest opened first", parents=[common]).set_defaults(fn=projects_list)
     new = psubs.add_parser("new", help="make a new app from the kit's template", parents=[common])
@@ -231,6 +243,16 @@ def _parser() -> argparse.ArgumentParser:
     forget = psubs.add_parser("forget", help="remove a project from the list; no file is deleted", parents=[common])
     forget.add_argument("id", help="the project's id")
     forget.set_defaults(fn=projects_forget)
+    show = psubs.add_parser("show", help="one project's row", parents=[common])
+    show.add_argument("id", help="the project's id")
+    show.set_defaults(fn=projects_show)
+    tree = psubs.add_parser("tree", help="a project's files, without installs and build output", parents=[common])
+    tree.add_argument("id", help="the project's id")
+    tree.set_defaults(fn=projects_tree)
+    read = psubs.add_parser("file", help="one text file inside a project, read only", parents=[common])
+    read.add_argument("id", help="the project's id")
+    read.add_argument("path", help="the file's path inside the project, such as README.md")
+    read.set_defaults(fn=projects_file)
     checked = subs.add_parser("check", help="check a project against the Form App Contract", parents=[common])
     checked.add_argument("target", help="a listed project's id, or an app folder")
     checked.set_defaults(fn=check)

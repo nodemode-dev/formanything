@@ -22,6 +22,12 @@ backend/
 
 ---
 
+## The command line reads a project too · 0.2.0 (app/cli.py)
+
+`projects show <id>`, `projects tree <id>` and `projects file <id> <path>` call the three read routes, so an agent in a terminal sees what the window's Project pane sees, with the same refusals (a path outside the project, a symbolic link, a file that is not text). They are reads, so they go to a running engine over HTTP when there is one and run in-process otherwise. Checked through `./formanything cli` from `/tmp`: show, tree, a Markdown file, `../x` (over HTTP, the engine's log shows the 400) and a link with `--local`.
+
+---
+
 ## A licence default for new apps · 0.2.0 (app/services/licences.py, app/services/settings.py, app/services/projects.py)
 
 The settings entry of 0.1.0 left the licence default for new apps to `projects new`; it lands now. `licences.py` is the one list of licences a new app may take (the checker's clause 8.1 list, in SPDX form), the default `Apache-2.0` and the review sentence for any other choice, so settings and projects read the same list without importing each other. Settings gain `licence`, `Apache-2.0` unless a person changes it, refused (400) when it is not on the list. `create` uses the body's `licence`, then the setting, then the default. Checked with curl on 8269: a licence off the list refused, `MIT` stored and used by `validate_new` in-process, then put back.
