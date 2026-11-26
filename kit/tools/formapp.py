@@ -1063,7 +1063,158 @@ def check_laws(app: App, r: Report) -> None:
             r.fail("9.9", f"an emoji or pictograph (U+{ord(m.group(0)):04X})", rel, text.count("\n", 0, m.start()) + 1)
 
 
-CHECKS = [check_name, check_launcher, check_layout, check_engine_window, check_agents, check_skills_dock, check_versions, check_licences, check_laws]
+SCHEMA_DIR = Path(__file__).resolve().parent.parent / "schema"
+ENTRY_FIELDS = ["app", "repository", "title", "enabled", "release", "version", "checks", "platforms", "toolchain", "build", "setup", "post_build", "artifacts", "extras", "assets", "notes", "updater", "signing", "agents", "catalog"]
+ENTRY_OPTIONAL = ["notes_for_owner"]
+PLATFORMS = {"macos-arm64", "macos-x64", "macos-universal", "linux-x64", "linux-arm64", "windows-x64", "windows-x86", "windows-arm64"}
+CATALOG_FIELDS = ["id", "name", "kind", "summary", "identifier", "licence", "state"]
+TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "null": type(None)}
+
+
+def schema_errors(value: object, schema: dict, where: str = "") -> list[str]:
+    out: list[str] = []
+    label = where or "the row"
+    if "const" in schema and value != schema["const"]:
+        out.append(f"{label} must be {schema['const']!r}")
+    if "enum" in schema and value not in schema["enum"]:
+        out.append(f"{label} must be one of {', '.join(map(str, schema['enum']))}")
+    kind = schema.get("type")
+    if kind and (not isinstance(value, TYPES[kind]) or (kind != "boolean" and isinstance(value, bool))):
+        return out + [f"{label} must be of type {kind}"]
+    if isinstance(value, str):
+        if "pattern" in schema and not re.search(schema["pattern"], value):
+            out.append(f"{label} {value!r} does not match {schema['pattern']}")
+        if len(value) < schema.get("minLength", 0):
+            out.append(f"{label} is empty")
+        if "maxLength" in schema and len(value) > schema["maxLength"]:
+            out.append(f"{label} is over {schema['maxLength']} characters")
+    if isinstance(value, list):
+        if len(value) < schema.get("minItems", 0):
+            out.append(f"{label} has too few items")
+        if schema.get("uniqueItems") and len({json.dumps(v, sort_keys=True) for v in value}) != len(value):
+            out.append(f"{label} repeats an item")
+        if isinstance(schema.get("items"), dict):
+            for i, v in enumerate(value):
+                out += schema_errors(v, schema["items"], f"{label}[{i}]")
+    if isinstance(value, dict):
+        props = schema.get("properties", {})
+        for key in schema.get("required", []):
+            if key not in value:
+                out.append(f"{(where + '.') if where else ''}{key} is required")
+        for key, v in value.items():
+            name = f"{where}.{key}" if where else key
+            if key in props:
+                out += schema_errors(v, props[key], name)
+            elif schema.get("additionalProperties") is False:
+                out.append(f"{name} is not a field of this file")
+    return out
+
+
+def check_entry(app: App, r: Report) -> None:
+    r.check("11.1", "11.7", "12.2")
+    name = app.name
+    if name is None:
+        return
+    rel = f"apps/{name}.json"
+    entry = app.json(rel)
+    text = app.text(rel)
+    if entry is None:
+        r.fail("11.1", f"{rel} is missing", rel)
+    elif not isinstance(entry, dict):
+        r.fail("11.1", f"{rel} is not one JSON object ({entry})", rel)
+    else:
+        r.check("11.2", "11.3", "11.4", "11.5", "11.6")
+        for key in ENTRY_FIELDS:
+            if key not in entry:
+                r.fail("11.2", f"{key} is missing", rel)
+        for key in entry:
+            if key not in ENTRY_FIELDS and key not in ENTRY_OPTIONAL:
+                r.fail("11.2", f"{key} is not a field a new app writes", rel, json_line(text, key))
+        if entry.get("app") != name:
+            r.fail("11.3", f"app is {entry.get('app')!r}, not {name!r}", rel, json_line(text, "app"))
+        if not isinstance(entry.get("repository"), str) or not re.fullmatch(r"nodemode-dev/[A-Za-z0-9._-]+", entry["repository"]):
+            r.fail("11.3", f"repository {entry.get('repository')!r} is not nodemode-dev/<repo>", rel, json_line(text, "repository"))
+        if entry.get("release") != "draft":
+            r.fail("11.3", f"release is {entry.get('release')!r}, not draft", rel, json_line(text, "release"))
+        version = entry.get("version")
+        if not isinstance(version, dict) or version.get("file") != "src-tauri/tauri.conf.json":
+            r.fail("11.3", "version.file is not src-tauri/tauri.conf.json", rel, json_line(text, "version"))
+        checks = entry.get("checks")
+        if not isinstance(checks, list) or not checks:
+            r.fail("11.3", "checks names no workflow", rel, json_line(text, "checks"))
+        else:
+            for c in checks:
+                if not isinstance(c, str) or not app.is_file(f".github/workflows/{c}"):
+                    r.fail("11.3", f"checks names {c!r}, which is not under .github/workflows/", rel, json_line(text, "checks"))
+        for p in entry.get("platforms") if isinstance(entry.get("platforms"), list) else []:
+            if not isinstance(p, str) or p.rstrip("?").partition("=")[0] not in PLATFORMS:
+                r.fail("11.3", f"platform {p!r} is not on the list", rel, json_line(text, "platforms"))
+        build = entry.get("build") if isinstance(entry.get("build"), dict) else {}
+        if build.get("mode") != "contract":
+            r.fail("11.4", f"build.mode is {build.get('mode')!r}, not contract", rel, json_line(text, "mode"))
+        if build.get("cli") != name:
+            r.fail("11.4", f"build.cli is {build.get('cli')!r}, not the launcher {name!r}", rel, json_line(text, "cli"))
+        for key in ("install", "install_desktop"):
+            if build.get(key) is not True:
+                r.fail("11.4", f"build.{key} is not true", rel, json_line(text, key))
+        if build.get("windows_shell") not in ("bash", "cmd"):
+            r.fail("11.4", "build.windows_shell is not bash or cmd", rel, json_line(text, "windows_shell"))
+        agents = entry.get("agents")
+        man = app.json("agents/manifest.json")
+        if not isinstance(agents, dict) or not isinstance(agents.get("skills"), str) or not isinstance(agents.get("mcp"), bool):
+            r.fail("11.5", "agents is not {skills: <folder>, mcp: true or false}", rel, json_line(text, "agents"))
+        elif isinstance(man, dict) and "mcp" in man and agents["mcp"] != (man["mcp"] is not None):
+            r.fail("11.5", f"agents.mcp is {str(agents['mcp']).lower()} but the manifest's mcp is {'null' if man['mcp'] is None else 'an object'}", rel, json_line(text, "mcp"))
+        cat = entry.get("catalog") if isinstance(entry.get("catalog"), dict) else None
+        if cat is None:
+            r.fail("11.6", "catalog is missing", rel)
+        else:
+            for key in CATALOG_FIELDS:
+                if key not in cat:
+                    r.fail("11.6", f"catalog.{key} is missing", rel, json_line(text, "catalog"))
+            conf = app.json("src-tauri/tauri.conf.json")
+            ident = conf.get("identifier") if isinstance(conf, dict) else None
+            if "identifier" in cat and cat["identifier"] != ident:
+                r.fail("11.6", f"catalog.identifier {cat['identifier']!r} is not the shell's identifier {ident!r}", rel, json_line(text, "identifier"))
+            if "id" in cat and not (isinstance(cat["id"], str) and NEW_NAME_RE.match(cat["id"])):
+                r.fail("11.6", f"catalog.id {cat['id']!r} does not match ^[a-z][a-z0-9-]{{1,31}}$", rel, json_line(text, "id"))
+            if "kind" in cat and not (isinstance(cat["kind"], str) and re.fullmatch(r"[a-z][a-z-]{1,23}", cat["kind"])):
+                r.fail("11.6", f"catalog.kind {cat['kind']!r} does not match ^[a-z][a-z-]{{1,23}}$", rel, json_line(text, "kind"))
+            if "state" in cat and cat["state"] not in ("prelaunch", "public", "live"):
+                r.fail("11.6", f"catalog.state {cat['state']!r} is not prelaunch, public or live", rel, json_line(text, "state"))
+            exts = cat.get("project_extensions", [])
+            if not isinstance(exts, list) or any(not isinstance(x, str) or not re.fullmatch(r"\.[a-z0-9]+", x) for x in exts):
+                r.fail("11.6", "catalog.project_extensions holds an extension that does not match ^\\.[a-z0-9]+$", rel, json_line(text, "project_extensions"))
+    row_rel = "apps/products-row.json"
+    row = app.json(row_rel)
+    row_text = app.text(row_rel)
+    if row is None:
+        r.fail("11.7", f"{row_rel} is missing", row_rel)
+    elif isinstance(row, ValueError):
+        r.fail("11.7", f"{row_rel} is not JSON ({row})", row_rel)
+    else:
+        try:
+            schema = json.loads((SCHEMA_DIR / "products-row.schema.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            r.fail("11.7", f"the kit's products row schema cannot be read ({e})", row_rel)
+            schema = None
+        if schema is not None:
+            for message in schema_errors(row, schema):
+                key = message.split(" ", 1)[0].split(".")[0].split("[")[0]
+                r.fail("11.7", message, row_rel, json_line(row_text, key))
+        cat = entry.get("catalog") if isinstance(entry, dict) and isinstance(entry.get("catalog"), dict) else None
+        if isinstance(row, dict) and cat is not None:
+            for key in ("id", "kind", "identifier", "licence"):
+                if row.get(key) != cat.get(key):
+                    r.fail("11.7", f"{key} is {row.get(key)!r} but the entry's catalog has {cat.get(key)!r}", row_rel, json_line(row_text, key))
+            if sorted(row.get("project_extensions") or []) != sorted(cat.get("project_extensions") or []):
+                r.fail("11.7", "project_extensions differ from the entry's catalog", row_rel, json_line(row_text, "project_extensions"))
+    fa = app.json("apps/form-app.json")
+    if isinstance(fa, dict) and r.version and fa.get("version") != r.version:
+        r.fail("12.2", f"version is {fa.get('version')!r}, not {r.version}", "apps/form-app.json", json_line(app.text("apps/form-app.json"), "version"))
+
+
+CHECKS = [check_name, check_launcher, check_layout, check_engine_window, check_agents, check_skills_dock, check_versions, check_licences, check_laws, check_entry]
 
 
 def validate(folder: Path, shown: str) -> dict:

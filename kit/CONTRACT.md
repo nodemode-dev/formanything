@@ -266,7 +266,7 @@ An app proposes the two files the family needs to build and list it, in its own 
 | `signing` | `{"macos": "apple", "windows": "certificate"}` |
 | `agents` | `{"skills": "<skills folder>", "mcp": true}` |
 | `catalog` | `id`, `name`, `kind`, `summary`, `identifier`, `licence`, `state`, `project_extensions`, `minimum_os` |
-| `notes_for_owner` | anything the owner must know before the first build |
+| `notes_for_owner` | optional: anything the owner must know before the first build |
 
 `apps/products-row.json` is the app's row in FormPortal's product list: `id`, `name`, `kind`, `summary`, `identifier`, `repository` (`https://github.com/nodemode-dev/<repo>`), `licence`, and where they apply `alt_of`, `note`, `group`, `status`, `project_extensions`, `minimum_os`. `schema/products-row.schema.json` is its schema.
 
