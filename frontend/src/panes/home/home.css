@@ -1,0 +1,11 @@
+.home-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--sp-4);
+}
+.home-mark { display: inline-grid; width: 48px; height: 48px; color: var(--accent); }
+.home-mark svg { width: 48px; height: 48px; }
+.home-title { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.home-title p { font-size: var(--fs-14); }
+.home-chip { min-width: 13ch; }

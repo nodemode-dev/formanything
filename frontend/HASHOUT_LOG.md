@@ -6,6 +6,14 @@ Current build version: v0.1.0
 
 ---
 
+## Home · 0.1.0 (src/panes/home/index.ts, src/panes/home/home.css)
+
+The first pane, order 0. A head with the mark, the name, one line on what the app is and the window's version; an Engine card; and an "In this build" card that says in plain words what FormAnything does and that this build is the window and the engine, with the operations to come as their own panes. There are no buttons: New, Project, Check and the rest arrive with the engine's operations, and a button before then would do nothing.
+
+The Engine card shows what the engine says about itself, nothing the window decides: a chip and a State row (Checking, Reachable, Not reachable), the address the window calls, the engine's version and the app name it answers as, and a note. The note tells a person what to do: when the engine is down, the reason and how to start it (`./formanything` from the repository folder) and that the page updates by itself; when it is up but its version is not the window's, that the two differ and should be started from the same folder; when both agree, that they do. The markup is written once at mount and holds every row with a placeholder ("Not known yet"); after that the pane only writes text, `data-tone` and `data-empty`, through the compare-first helpers, so a health answer changes words and colours in boxes that were already their final size (the chip has a minimum of 13 characters, rows are fixed height, the note reserves two lines). The pane subscribes to the engine watcher and returns the unsubscribe as its cleanup.
+
+---
+
 ## The note's glyph has its own box · 0.1.0 (src/styles/components.css)
 
 A `.note` is now `.note-glyph` (a fixed 16 px box) and `.note-text`. Changing the note's icon replaces only the SVG inside the glyph box and changing its sentence only the text node, so neither touches the other and the paragraph itself is never rebuilt.
