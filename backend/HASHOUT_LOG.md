@@ -22,6 +22,12 @@ backend/
 
 ---
 
+## Recent projects are the list with a limit · 0.2.0 (app/services/projects.py, app/routers/projects.py, app/cli.py)
+
+The plan names `recent` beside `list`. The list is already sorted by `opened_at`, newest first, so recent is `GET /api/projects?limit=N` (1 to 1000) and `cli projects list --limit N`, not a second route or a second record. The limit is parsed by hand so a bad one is the fixed `bad_request` with `field: "limit"`, not FastAPI's own 422 shape. Checked with curl on 8269 (`-1`, `abc`, `0` refused; `1` and none answered) and the command line over HTTP and with `--local`.
+
+---
+
 ## A running window hears about the command line's writes · 0.2.0 (app/services/projects.py, app/cli.py)
 
 The command line writes the list in its own process (`#cli`), so the running engine emitted nothing and an open window showed the old list until it asked again. The engine now remembers the stamp (modification time and size) of `projects.json` as of its own last write or read; when `listing()` finds a different stamp, the file was changed by someone else, and it emits `projects.changed` with action `outside` and no id. After a write that succeeded in-process, the command line makes one `GET /api/projects` to a running engine with the same data folder, which is what makes the engine look. The first listing after a start only records the stamp. Nothing new is written or opened for this: the nudge is a read, so it needs no key. Checked with a websocket on `/api/live` while `cli projects forget` and `cli projects open` ran from `/tmp`: two `projects.changed` events with action `outside` arrived.

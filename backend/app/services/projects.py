@@ -151,13 +151,15 @@ def _view(row: dict) -> dict:
     return out
 
 
-def listing() -> list[dict]:
+def listing(limit: int | None = None) -> list[dict]:
     with _lock:
         rows = _load()
         outside = _outside_change()
     if outside:
         _changed("outside", None)
     rows.sort(key=lambda r: str(r.get("opened_at") or ""), reverse=True)
+    if limit is not None and limit > 0:
+        rows = rows[:limit]
     return [_view(r) for r in rows]
 
 

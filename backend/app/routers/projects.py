@@ -8,6 +8,7 @@ from app.services.errors import OpError, answer
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 BODY_MAX = 64 * 1024
+LIMIT_MAX = 1000
 
 
 async def _body(request: Request) -> dict:
@@ -24,8 +25,10 @@ async def _body(request: Request) -> dict:
 
 
 @router.get("")
-def list_projects():
-    return {"projects": projects.listing()}
+def list_projects(limit: str = ""):
+    if limit and (not limit.isdigit() or not 0 < int(limit) <= LIMIT_MAX):
+        return answer(OpError("bad_request", f"limit is a whole number from 1 to {LIMIT_MAX}", "limit"))
+    return {"projects": projects.listing(int(limit) if limit else None)}
 
 
 @router.post("/new")

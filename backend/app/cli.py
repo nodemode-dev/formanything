@@ -175,8 +175,8 @@ def q(text: str) -> str:
     return urllib.parse.quote(str(text), safe="")
 
 
-def projects_list(eng: Engine, _args) -> dict:
-    return eng.call("GET", "/api/projects")
+def projects_list(eng: Engine, args) -> dict:
+    return eng.call("GET", "/api/projects", query={"limit": args.limit})
 
 
 def projects_new(eng: Engine, args) -> dict:
@@ -233,7 +233,9 @@ def _parser() -> argparse.ArgumentParser:
     subs = parser.add_subparsers(dest="command", metavar="command")
     proj = subs.add_parser("projects", help="list, make, open and forget projects; read their files", parents=[common])
     psubs = proj.add_subparsers(dest="action", metavar="action")
-    psubs.add_parser("list", help="the projects, newest opened first", parents=[common]).set_defaults(fn=projects_list)
+    listed = psubs.add_parser("list", help="the projects, newest opened first", parents=[common])
+    listed.add_argument("--limit", type=int, help="only the newest N (the recent projects)")
+    listed.set_defaults(fn=projects_list)
     new = psubs.add_parser("new", help="make a new app from the kit's template", parents=[common])
     new.add_argument("name", help="the app's display name, such as \"Demo App\"")
     new.add_argument("--id", required=True, help="the app's id, lower case, such as formdemo")
