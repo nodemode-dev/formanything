@@ -2,21 +2,167 @@
 
 Living log for the engine (Python, FastAPI). Source files stay comment-free; what they would have said lives here, newest entry first.
 
-Current build version: v0.1.0
+Current build version: v0.2.0
 
 ## Map
 
 ```
 backend/
 ├── requirements.txt          exact pins, purpose and licence per line
-├── boot_backend(.bat)        development engine: venv, then uvicorn on 127.0.0.1:8660 with reload
+├── boot_backend(.bat)        development engine: venv, then uvicorn on 127.0.0.1:8269 with reload
 ├── formanything_engine.py    the frozen sidecar's entry: --version, --selfcheck, cli, mcp, serve
 └── app/
     ├── __init__.py           __version__
     ├── main.py               the app, CORS, the two guards, every router found, the built window
-    ├── routers/              health, window, settings, live (one file per feature)
-    └── services/             paths, bus, origin, window_key, settings, startup, runtime
+    ├── cli.py                the command line: projects list|new|open|forget, check
+    ├── routers/              health, window, settings, live, projects, project_files, check (one file per feature)
+    └── services/             paths, bus, origin, window_key, settings, startup, runtime,
+                              errors, kit_tool, projects, project_files
 ```
+
+---
+
+## Each value goes to the kit's tool joined to its option · 0.2.0 (app/services/projects.py)
+
+`projects new` passed the name, summary and other values as separate arguments after their options, so a value that began with a dash (`--json`, `--family-ids=...`) was read by the tool's parser as an option. Nothing could run or be written outside the chosen folder (the list is fixed, there is no shell, the id is checked before the path is made), but the person got the parser's message instead of the rule they broke. Each value is now written `--name=<value>`, so the tool always reads it as the value. Checked with curl on 8269: a name `--json` is refused by the tool's name rule, a summary `--family-ids=/etc/passwd` is kept as text, an id `../evil` and a relative folder are refused before the tool runs.
+
+---
+
+## The engine keeps each project's last check · 0.2.0 (app/services/projects.py, app/routers/check.py)
+
+A check's report lived only in the window's memory, so after a reload every clause read "not checked". `projects.check` now writes the report, with the folder and the time, to `checks/<id>.json` in the data folder (a temporary file, then a rename), and `GET /api/projects/{id}/check` gives `{id, checked_at, report}`, with `report` null when there is none or when it was made for another folder under the same id. It is a read, so it needs no window key; the command line's check writes it too, since it calls the same service. Checked with curl on 8269: null before a check, the report after one, `not_found` for an unknown id.
+
+---
+
+## A project's identity is read without following links · 0.2.0 (app/services/projects.py)
+
+`identity` read `src-tauri/tauri.conf.json`, `apps/*.json` and `frontend/package.json` through whatever links the folder held, so a folder whose `src-tauri` pointed elsewhere took its name and version from another app. It now reads each through `_read_inside`, which gives nothing when any part of the path below the project is a symbolic link or the file is over 1 MB, the same rule the file route keeps. A folder whose `tauri.conf.json` is only reachable through a link is therefore `not_a_project`. Checked with curl on 8269: a folder whose `src-tauri` was a link to a real app's was refused, and the real app opened.
+
+---
+
+## A made folder that is not an app is named and left · 0.2.0 (app/services/projects.py)
+
+When the kit's `new` succeeds but the folder it made has no `src-tauri/tauri.conf.json` (the template in this checkout has no such file yet while the kit lane writes it), the engine does not record it, and it does not delete it either, since nothing in the engine deletes a person's files. The refusal now says both: the folder was made, it was not added, it is left as it is, with `field: "folder"`. Checked with curl on 8269 against the template as it stands: `tool_failed` with that sentence, and the folder remained under `/tmp/fa-work`.
+
+---
+
+## The Host and Origin refusal carries the error shape too · 0.2.0 (app/services/origin.py)
+
+As for the key guard (next entry): the guard's HTTP 403 keeps `detail` and adds `error` with the fixed code `origin`. A refused websocket is still closed with 4403 before it is accepted, which has no body. Checked with curl on 8269: an Origin of another site and a Host of another name each answered both fields; the window's own origin on 6269 answered 200.
+
+---
+
+## The key guard's refusal carries the error shape too · 0.2.0 (app/services/window_key.py, app/services/errors.py)
+
+A write without the window key is refused before any router runs, so the projects routes' callers met two shapes: `{"error": {...}}` from the routes and `{"detail"}` from the guard. The guard's 403 now carries both, `detail` as before (the 0.1.0 window reads it) and `error` with the fixed code `window_key`, so a caller can branch on `error.code` for every refusal. `window_key` and `origin` join `errors.STATUS` at 403, so the list of codes stays the one list. Checked with curl on 8269: `DELETE /api/projects/proj` without a key answered both fields.
+
+---
+
+## Recent projects are the list with a limit · 0.2.0 (app/services/projects.py, app/routers/projects.py, app/cli.py)
+
+The plan names `recent` beside `list`. The list is already sorted by `opened_at`, newest first, so recent is `GET /api/projects?limit=N` (1 to 1000) and `cli projects list --limit N`, not a second route or a second record. The limit is parsed by hand so a bad one is the fixed `bad_request` with `field: "limit"`, not FastAPI's own 422 shape. Checked with curl on 8269 (`-1`, `abc`, `0` refused; `1` and none answered) and the command line over HTTP and with `--local`.
+
+---
+
+## A running window hears about the command line's writes · 0.2.0 (app/services/projects.py, app/cli.py)
+
+The command line writes the list in its own process (`#cli`), so the running engine emitted nothing and an open window showed the old list until it asked again. The engine now remembers the stamp (modification time and size) of `projects.json` as of its own last write or read; when `listing()` finds a different stamp, the file was changed by someone else, and it emits `projects.changed` with action `outside` and no id. After a write that succeeded in-process, the command line makes one `GET /api/projects` to a running engine with the same data folder, which is what makes the engine look. The first listing after a start only records the stamp. Nothing new is written or opened for this: the nudge is a read, so it needs no key. Checked with a websocket on `/api/live` while `cli projects forget` and `cli projects open` ran from `/tmp`: two `projects.changed` events with action `outside` arrived.
+
+---
+
+## The command line reads a project too · 0.2.0 (app/cli.py)
+
+`projects show <id>`, `projects tree <id>` and `projects file <id> <path>` call the three read routes, so an agent in a terminal sees what the window's Project pane sees, with the same refusals (a path outside the project, a symbolic link, a file that is not text). They are reads, so they go to a running engine over HTTP when there is one and run in-process otherwise. Checked through `./formanything cli` from `/tmp`: show, tree, a Markdown file, `../x` (over HTTP, the engine's log shows the 400) and a link with `--local`.
+
+---
+
+## A licence default for new apps · 0.2.0 (app/services/licences.py, app/services/settings.py, app/services/projects.py)
+
+The settings entry of 0.1.0 left the licence default for new apps to `projects new`; it lands now. `licences.py` is the one list of licences a new app may take (the checker's clause 8.1 list, in SPDX form), the default `Apache-2.0` and the review sentence for any other choice, so settings and projects read the same list without importing each other. Settings gain `licence`, `Apache-2.0` unless a person changes it, refused (400) when it is not on the list. `create` uses the body's `licence`, then the setting, then the default. Checked with curl on 8269: a licence off the list refused, `MIT` stored and used by `validate_new` in-process, then put back.
+
+---
+
+## The self-check covers the command line and the kit's Python · 0.2.0 (formanything_engine.py)
+
+`--selfcheck` now imports `app.cli` and reports `cli: true`; a command line that fails to import fails the check (exit 1), since the freeze step must not ship a sidecar whose `formanything cli` is broken. It also reports `kit_python`, the interpreter `new` and `check` would start (`kit_tool.python()`), or `missing: ...`. A frozen engine carries no Python of its own, so this is the one place a packaged app says whether its checker can run; it is reported, not a failure, because the window and the engine work without it. Checked with `--selfcheck` from source: seven routers, `cli: true`, the venv's Python, exit 0.
+
+---
+
+## The command line · 0.2.0 (app/cli.py) {#cli}
+
+`app.cli` is form.ext's command line cut down to Phase 3's first operations, so the window and the command line call one engine: `projects list`, `projects new <name> --id ID [--folder DIR] [--identifier] [--kind] [--summary] [--licence] [--window-port] [--engine-port]`, `projects open <path>`, `projects forget <id>` and `check <id-or-path>`. Each one is a call to the engine's own route, and every answer is the route's JSON on standard output, refusals included (`{"error": {"code", "message", "field"}}`). Exit 0 is done, 1 a refusal or a check that fails, 2 a usage error, 3 an engine that stopped answering.
+
+How it reaches the engine, as form.ext's does: it looks for a running engine at the port in the data folder's `engine.port`, then at `FORMANYTHING_PORT` or 8269, and uses one only when `/api/health` says `formanything` and names the same data folder, so a second copy with another `FORMANYTHING_HOME` is never touched. Reads go to that engine over HTTP. When none runs, or with `--local`, the call runs inside this process: `app.main`'s ASGI app is called directly with the scope flag `formanything.inprocess`, which the key guard admits and a network request cannot set (the window key entry below). That flag is the command line's access for writes, as in form.ext. form.ext sends a write to a running engine through its `/mcp` route, which is open to the key guard and carries its own Host, Origin and consent checks; FormAnything has no `/mcp` until Phase 5, so for now a write always runs in-process, against the same data folder and under the same `projects.lock` as the engine (`#projects`). The running engine reads the list from disk on every call, and the command line nudges it after a write (see the entry above on the command line's writes), so its window hears of the change.
+
+Paths are made absolute before they are sent, against `FORMANYTHING_CALLER_DIR` (the folder the person ran the launcher from; the launcher changes to the repository first) or the current folder. `new` makes `<folder>/<id>` and defaults the folder to that same caller folder. `check` with a listed id calls the check route; anything else is taken as a folder and checked directly by the same service code, without adding it to the list. Checked from `backend/` with `formanything_engine.py cli`: list over HTTP with the engine on 8269 (the access log shows the GET), list with another data folder (in-process, the engine was only probed), open with a relative path, open through a symbolic link (refused), check by id and by folder (exit 1 on a failing report), check of a missing folder, forget twice and the bare command (usage, exit 2).
+
+---
+
+## `new` passes the kit's own refusal through · 0.2.0 (app/services/projects.py)
+
+With `--json`, the kit's `formapp.py new` prints a refusal as `{"error": "..."}` on standard output and exits 1, with nothing on standard error, so `create` answered only "stopped with exit code 1". It now answers the tool's own sentence as `tool_failed`. The kit, not the engine, owns the rules for a new app's name and id (its name is one word, such as `FormDemo`; its id is lower-case letters and digits), so the engine does not repeat them: a refusal reads the same from the window, the command line and the tool run by hand. The tool also accepts an empty destination folder, so `create` refuses only a destination that is a link, a file or a folder with something in it.
+
+---
+
+## The check route · 0.2.0 (app/routers/check.py)
+
+`POST /api/projects/{id}/check` runs the kit's checker on the project's folder (`projects.check`) in the thread pool and answers the report exactly as `formapp.py validate --json` printed it (`kit/schema/contract-report.schema.json`), status 200 whether the app passes or not, since a failing report is an answer, not an error. It is a POST because it starts work, so it needs the window key like every write. It emits `project.checked` with the id, `ok` and the counts, so a second window sees the result. Checked with curl on 8269: without a key (403), on a bare folder under `/tmp` (27 MUST failed), on this repository (the same counts as running the tool by hand) and on an unknown id.
+
+---
+
+## Tree and file routes · 0.2.0 (app/routers/project_files.py)
+
+`GET /api/projects/{id}/tree` and `GET /api/projects/{id}/file?path=` are the read-only viewer's two calls, a router of their own beside `projects` so the Project pane's reads are one module. Both find the project's folder through the list (`folder_missing` when it is gone) and answer `project_files.tree` and `read_text` unchanged. They are reads, so no key; the Host and Origin guard still keeps other sites out. Checked with curl on 8269 on a folder under `/tmp`: the tree without `node_modules` and with the link shown as `link`, a Markdown file, the link (`symbolic_link`), `../../etc/passwd` and `/etc/passwd` (`outside_project`), a binary file (`not_text`, 415), no path and an unknown id.
+
+---
+
+## Projects routes · 0.2.0 (app/routers/projects.py)
+
+`GET /api/projects` answers `{"projects": [...]}` (`#projects`). `POST /api/projects/new` takes `{name, id, folder, identifier?, kind?, summary?, licence?, window_port?, engine_port?}` and answers `{"project", "files", "note"}`, `files` as the kit's tool printed it. `POST /api/projects/open` takes `{path}` and answers `{"project"}`. `GET /api/projects/{id}` answers one row, and `DELETE /api/projects/{id}` forgets it and answers `{"forgotten", "files_deleted": 0}`. Every refusal is `{"error": {"code", "message", "field"}}` with the status from `errors.STATUS`.
+
+The body is read by hand (at most 64 KB, one JSON object) instead of by a FastAPI model, so a malformed body is the fixed `bad_request` rather than FastAPI's own 422 shape. The two routes that run the kit or touch the disk run the service in the thread pool, so a slow `new` never holds the server's loop. The writes need the window key through the guard in `main.py`; the router adds nothing for that. Checked with curl on 8269: no key (403), open, a folder that is not an app (422), a body that is not JSON, a symbolic link, a taken id (409), the same port twice, get, forget without a key and an unknown id (404).
+
+---
+
+## A project's files, read only · 0.2.0 (app/services/project_files.py)
+
+`tree(root)` walks the project without following links and answers `{"entries": [{"path", "type", "size"}], "truncated"}` sorted by path. `type` is `dir`, `file` or `link`: a symbolic link is shown as what it is and never entered or sized, so a link to `/` cannot pull the whole disk into the list. `node_modules`, `venv`, `.venv`, `dist`, `target`, `.git` and `__pycache__` are left out by name at any depth. The walk stops at 5000 entries or 16 levels and says `truncated`, so a huge folder answers quickly.
+
+`read_text(root, path)` is form.ext's `clean_rel` and `safe_join` with the fixed codes: a path that is empty or longer than 400 characters is `invalid_path`; an absolute path, a drive letter or a `..` part is `outside_project`; any part that is a symbolic link is `symbolic_link`; and the resolved path must still be inside the resolved root. The file is then opened with `O_NOFOLLOW`, so a link put in place after the check is still not followed, and must be a regular file. Text only: a NUL byte in the first 8 KB or bytes that are not UTF-8 are `not_text`. At most 1 MB is returned; a longer file answers its first 1 MB (cut back to a whole character) with `truncated: true`.
+
+---
+
+## The projects list · 0.2.0 (app/services/projects.py) {#projects}
+
+The engine keeps the projects a person works on in `projects.json` in the data folder (`{"format": "formanything-projects", "format_version": 1, "projects": [...]}`). Unlike form.ext's workspace, FormAnything never keeps a project inside its data folder: every project is a folder the person chose, and the list only remembers it. Each row holds `id`, `name`, `path`, `version`, `licence`, `kind` and `opened_at` (UTC, seconds). Listing sorts by `opened_at`, newest first, which is the plan's "recent", and re-reads each folder's identity so a version bumped in the folder shows at once; `exists` is false when the folder or its `src-tauri/tauri.conf.json` is gone, and such a row stays until it is forgotten.
+
+Identity comes from the folder, never from what a caller says: name and version from `src-tauri/tauri.conf.json` (`productName`, `version`); the id from `catalog.id` in `apps/<app>.json`, then `apps/products-row.json`, then the one `<app>_oc_install` at the root (contract clause 1.1), then `mainBinaryName`; the licence from `bundle.license`, `frontend/package.json`, then the catalog; the kind from the catalog. A folder without a readable `tauri.conf.json` is `not_a_project`.
+
+`open_folder` takes an absolute path (the command line makes a relative one absolute before it sends it), refuses a symbolic link (`symbolic_link`; open the real folder), resolves it and records it; opening the same folder again refreshes it. An id held by another path is `id_taken`. `forget` removes the row and nothing else: it never deletes or moves a file, and says so (`files_deleted: 0`).
+
+`create` checks every field first (fixed codes per field: `invalid_name`, `invalid_id` with the catalog's `^[a-z][a-z0-9-]{1,31}$`, `invalid_folder` for a folder that is not absolute or not there, `invalid_identifier` reverse-domain, `invalid_kind` with the catalog's pattern, `invalid_summary`, `invalid_licence`, `invalid_port` 1024 to 65535 and the two ports different), refuses an id already listed (`id_taken`) and a destination `<folder>/<id>` that exists (`folder_exists`), then runs the kit's `formapp.py new <folder>/<id> --id --name [...] --json` through `kit_tool` and records the folder it reports. The licence defaults to Apache-2.0; the licences offered are the ones the kit's checker recognises (clause 8.1) in SPDX form, and any but Apache-2.0 answers a plain `note` that the owners weigh it at review, as the plan asks.
+
+`check` runs `formapp.py validate <folder> --json` the same way and returns the report unchanged (`kit/schema/contract-report.schema.json`); exit 1 is a report that fails, not an error, and anything else without a report is `tool_failed`.
+
+The engine and an in-process command line may write the list at the same time, so writes take `projects.lock` in the data folder by exclusive create (waiting up to 5 s; a lock older than 30 s is a leftover and is removed) and replace the file by one rename. Every change emits `projects.changed` with the action and id for the live stream.
+
+---
+
+## Running the kit's tool · 0.2.0 (app/services/kit_tool.py)
+
+`new` and `check` are the kit's own `formapp.py`, so the engine never carries a second copy of the template filler or the checker. `run(args)` starts it as `<python> -I <kit>/tools/formapp.py <args>` with a fixed argument list, `shell=False`, no standard input, a 300 s limit and output capped at 8 MB; every value a person typed is one list item, never part of a command string. `-I` and an environment without `PYTHON*` variables keep the tool from loading anything from the project folder or the caller's paths. Python is the engine's own in a source run; a frozen engine has no interpreter of its own, so it takes `FORMANYTHING_PYTHON` or `python3` on the path (the kit is standard library only, so any 3.12 works). It answers the exit code, the JSON object the tool printed (or none) and its standard error; `last_line` takes the tool's last error line for a message. A missing kit, a missing Python and a timeout are the fixed codes `kit_missing`, `python_missing` and `tool_timeout`.
+
+---
+
+## Errors with a fixed code · 0.2.0 (app/services/errors.py)
+
+The operations of Phase 3 answer a refusal as `{"error": {"code", "message", "field"}}`, so the window, the command line and later the MCP server branch on `code` and point at `field` instead of parsing prose. `OpError` carries the three; `STATUS` is the one list of codes and the HTTP status each maps to, and a code outside it becomes `bad_request`, so a typo never invents a code. `answer` turns one into a response. The routers catch it themselves rather than through a handler in `main.py`, because a feature never edits the core; the 0.1.0 routes keep their `{"detail"}` answers, and the key guard's 403 is unchanged.
+
+---
+
+## Ports move to 6269, 6270 and 8269 · 0.2.0 (app/services/origin.py, formanything_engine.py, boot_backend, boot_backend.bat)
+
+The owner chose new ports on 26 November 2026: the window on 6269, its preview on 6270, the engine on 8269. `ORIGINS` names the window and preview at both `localhost` and `127.0.0.1`, and the engine's default port is 8269 in the sidecar entry and both boot scripts; `FORMANYTHING_PORT` still moves it. The older entries below state the new numbers in place, except two that record history: the move to the 5660 block (what was decided then) and the `lsof` check on the 127.0.0.1 bind (the port that was read then).
 
 ---
 
@@ -46,13 +192,13 @@ The engine and its window were first placed at the bottom of formsubstrate's blo
 
 ## The window's preview port is one of its origins · 0.1.0 (app/services/origin.py)
 
-Port 5661 is the window's own `vite preview` port (the built window served for a check before packaging), not a preview of a made app, which the first entry on origins misread. The window's engine client (`frontend/src/engine.ts`) treats 5660 and 5661 alike, so `http://localhost:5661` and `http://127.0.0.1:5661` join `ORIGINS`, for CORS and for the Origin guard both. Every other port stays refused.
+Port 6270 is the window's own `vite preview` port (the built window served for a check before packaging), not a preview of a made app, which the first entry on origins misread. The window's engine client (`frontend/src/engine.ts`) treats 6269 and 6270 alike, so `http://localhost:6270` and `http://127.0.0.1:6270` join `ORIGINS`, for CORS and for the Origin guard both. Every other port stays refused.
 
 ---
 
 ## Boot scripts · 0.1.0 (boot_backend, boot_backend.bat)
 
-`backend/boot_backend` (and its `.bat` twin for Windows) starts the engine from source for development: it makes `backend/venv` with Python 3.12 and installs `requirements.txt` when the venv is missing, then runs uvicorn on 127.0.0.1 (fixed) and `FORMANYTHING_PORT` (default 8660). `FORMANYTHING_RELOAD=0` turns `--reload` off; with it on only `backend/app` is watched, so a new `app/routers/<module>.py` is mounted without a restart. The scripts run `app.main:app` directly, not `formanything_engine.py`, so a development engine takes no lock, watches no shell and announces no key: the window claims its key through `POST /api/window/key`. Both are as form.ext's, renamed. The root launcher's `boot` calls them; they never install anything but the venv.
+`backend/boot_backend` (and its `.bat` twin for Windows) starts the engine from source for development: it makes `backend/venv` with Python 3.12 and installs `requirements.txt` when the venv is missing, then runs uvicorn on 127.0.0.1 (fixed) and `FORMANYTHING_PORT` (default 8269). `FORMANYTHING_RELOAD=0` turns `--reload` off; with it on only `backend/app` is watched, so a new `app/routers/<module>.py` is mounted without a restart. The scripts run `app.main:app` directly, not `formanything_engine.py`, so a development engine takes no lock, watches no shell and announces no key: the window claims its key through `POST /api/window/key`. Both are as form.ext's, renamed. The root launcher's `boot` calls them; they never install anything but the venv.
 
 ---
 
@@ -63,7 +209,7 @@ Port 5661 is the window's own `vite preview` port (the built window served for a
 - `--version` prints `formanything 0.1.0`.
 - `--selfcheck` prints one JSON object and exits: `python`, `frozen`, the versions of fastapi, uvicorn, starlette, pydantic and websockets, `formanything` (the app version), `routers`, `router_count`, `router_errors`, `data_folder`, `kit` (whether the kit folder is present, reported but not required, since the kit is bundled by the freeze step) and `frontend` (the built window it would serve, or empty). It exits 0 when every library imports and no router failed, 1 otherwise. It starts no server. `./formanything doctor` and the freeze step's check of the frozen binary call it. It is a build check of the engine itself, not a test of behaviour, as in form.ext; form.ext's behaviour sweeps are not carried over, by the owner's no-tests answer.
 - `cli ...` and `mcp ...` hand the rest of the arguments to `app.cli.main` and `app.mcp.main`. Neither module exists at 0.1.0; the call says plainly that it is not part of this build and exits 2. Phase 3 and Phase 5 add them without touching this file.
-- Anything else serves. The data folder's log starts first (exit 5 if the folder cannot be used). A frozen engine started with no shell opens its app instead (exit 0) or says it serves nothing on its own (exit 4). Then it takes the engine lock (exit 2 when another engine holds the folder), watches the shell that started it (`FORMANYTHING_SHELL_PID`, or the parent process on macOS and Linux unless `FORMANYTHING_WATCH_PARENT=0`), stops cleanly on SIGTERM, and runs uvicorn on 127.0.0.1 (fixed) and `FORMANYTHING_PORT` (default 8660; the shell passes 0 for a free port). With `FORMANYTHING_WINDOW_KEY_STDOUT=1` it prints the window key line before the server starts and `formanything-engine: http://127.0.0.1:<port>` once it listens; in every mode it writes `engine.port` (`{pid, port}`) in the data folder. Exit 3 means the server never started.
+- Anything else serves. The data folder's log starts first (exit 5 if the folder cannot be used). A frozen engine started with no shell opens its app instead (exit 0) or says it serves nothing on its own (exit 4). Then it takes the engine lock (exit 2 when another engine holds the folder), watches the shell that started it (`FORMANYTHING_SHELL_PID`, or the parent process on macOS and Linux unless `FORMANYTHING_WATCH_PARENT=0`), stops cleanly on SIGTERM, and runs uvicorn on 127.0.0.1 (fixed) and `FORMANYTHING_PORT` (default 8269; the shell passes 0 for a free port). With `FORMANYTHING_WINDOW_KEY_STDOUT=1` it prints the window key line before the server starts and `formanything-engine: http://127.0.0.1:<port>` once it listens; in every mode it writes `engine.port` (`{pid, port}`) in the data folder. Exit 3 means the server never started.
 
 ---
 
@@ -121,15 +267,15 @@ When a built window exists (`paths.frontend_dist()`), it is served at `/` with a
 
 ## Host and Origin limited to the window's own origins · 0.1.0 (app/services/origin.py) {#origin}
 
-form.ext checks Host and Origin on its terminal, Claude and `/mcp` routes. FormAnything checks them once for the whole engine, in an ASGI guard added in `main.py`, so every route and every websocket (which CORS does not cover) gets the check without a line of its own. A request is refused (403 JSON, or close code 4403 before a websocket is accepted) when its Host is not `localhost`, `127.0.0.1` or `::1` (any port), which stops a page on another site from reaching the engine through a name that resolves to this computer. When an Origin is sent it must be one of the window's own origins: `http://localhost:5660` and `http://127.0.0.1:5660` (the Vite window), `tauri://localhost`, `http://tauri.localhost` and `https://tauri.localhost` (the desktop shell's pages on macOS, Linux and Windows), or the engine's own address as the Host names it (the desktop window is loaded from the engine at `http://127.0.0.1:<port>`, and the port is chosen at start). Requests without an Origin (the command line, curl, agents) pass this guard and still meet the window key for writes.
+form.ext checks Host and Origin on its terminal, Claude and `/mcp` routes. FormAnything checks them once for the whole engine, in an ASGI guard added in `main.py`, so every route and every websocket (which CORS does not cover) gets the check without a line of its own. A request is refused (403 JSON, or close code 4403 before a websocket is accepted) when its Host is not `localhost`, `127.0.0.1` or `::1` (any port), which stops a page on another site from reaching the engine through a name that resolves to this computer. When an Origin is sent it must be one of the window's own origins: `http://localhost:6269` and `http://127.0.0.1:6269` (the Vite window), `tauri://localhost`, `http://tauri.localhost` and `https://tauri.localhost` (the desktop shell's pages on macOS, Linux and Windows), or the engine's own address as the Host names it (the desktop window is loaded from the engine at `http://127.0.0.1:<port>`, and the port is chosen at start). Requests without an Origin (the command line, curl, agents) pass this guard and still meet the window key for writes.
 
-This is tighter than form.ext, whose CORS also accepts any loopback port by pattern: another app's development window on this computer (5640, for example) is not this engine's window and is refused here. `ORIGINS` is the one list; `main.py` gives the same list to CORS. The window's preview port 5661 joined it later (see the entry above).
+This is tighter than form.ext, whose CORS also accepts any loopback port by pattern: another app's development window on this computer (5640, for example) is not this engine's window and is refused here. `ORIGINS` is the one list; `main.py` gives the same list to CORS. The window's preview port 6270 joined it later (see the entry above).
 
 ---
 
 ## The window key · 0.1.0 (app/services/window_key.py)
 
-Every write to the engine needs the window key, as in form.ext. The engine makes the key at start (`secrets.token_urlsafe(32)`, kept in memory only, compared with `hmac.compare_digest`). `WindowKeyGuard` is pure ASGI and is added once in `main.py`, so a router cannot forget it: any HTTP request whose method is not GET, HEAD or OPTIONS answers 403 `{"detail": "Only the FormAnything window can do this"}` unless it carries the header `X-FormAnything-Window-Key` with the key, its exact path is on `OPEN`, or it is an in-process call (`scope["formanything.inprocess"]`, which a network request cannot set; the Phase 3 command line will set it).
+Every write to the engine needs the window key, as in form.ext. The engine makes the key at start (`secrets.token_urlsafe(32)`, kept in memory only, compared with `hmac.compare_digest`). `WindowKeyGuard` is pure ASGI and is added once in `main.py`, so a router cannot forget it: any HTTP request whose method is not GET, HEAD or OPTIONS answers 403 `{"detail": "Only the FormAnything window can do this"}` unless it carries the header `X-FormAnything-Window-Key` with the key, its exact path is on `OPEN`, or it is an in-process call (`scope["formanything.inprocess"]`, which a network request cannot set; the command line sets it from 0.2.0, see `#cli`).
 
 `OPEN` is explicit and short: only `/api/window/key` at 0.1.0. `/mcp` joins it in Phase 5 together with the router that serves it and that router's own Host, Origin and content-type checks; listing it before the route exists would open a path nobody guards. Copying a route into this engine never needs a guard of its own for writes; a websocket that takes input calls `admit(ws)`, which waits up to 10 s for a first message `{"type": "window", "key"}`.
 

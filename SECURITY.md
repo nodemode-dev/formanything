@@ -25,11 +25,12 @@ can be held or declined.
 
 ## What counts
 
-FormAnything runs on your own machine. At 0.1.0 it is the scaffold of the studio: a window, an engine that reports
-its health, and the contract kit. The things that matter most are the ways something outside the machine, or a page
+FormAnything runs on your own machine. At 0.2.0 it is a window (ports 6269 and 6270), an engine on 8269 that keeps a
+list of projects, makes new apps from the kit's template and checks them, a command line over the same engine, and
+the contract kit. The things that matter most are the ways something outside the machine, or a page
 that is not FormAnything's window, could get further than it should:
 
-- **The engine** binds to 127.0.0.1 only (port 8660 from source, or `FORMANYTHING_PORT`). Anything that makes it
+- **The engine** binds to 127.0.0.1 only (port 8269 from source, or `FORMANYTHING_PORT`). Anything that makes it
   reachable from another machine, or lets a web page you visit call it: getting past the Host check, which allows only
   `localhost`, `127.0.0.1` and `::1` as hosts, or the Origin check and CORS, which allow only the window's own origins
   and the engine's own address. A request that sends no Origin header (the command line, curl, an agent) passes the
@@ -43,13 +44,23 @@ that is not FormAnything's window, could get further than it should:
   the window key anywhere but the engine's own window.
 - **The contract kit**: `kit/tools/formapp.py` reads the folder it checks and never runs, imports or builds anything
   from it. Anything that makes it execute code from a checked folder, or write outside it, is a vulnerability.
+- **Projects and their files** (0.2.0): the engine reads a project's files only inside the project's folder and never
+  follows a symbolic link; it never deletes a project's files, and forgetting a project only removes it from the list.
+  It runs the kit's tool with a fixed argument list and no shell, each value joined to its option, and `new` writes
+  only into `<folder>/<id>`, which must not exist or be empty. The routes that write (`POST /api/projects/new`,
+  `POST /api/projects/open`, `DELETE /api/projects/{id}`, `POST /api/projects/{id}/check`) need the window key; the
+  reads (the list, a project, its tree, a file, its last report) need none. A read outside the project, a link
+  followed, a file deleted or changed by an open, forget, tree, file or check, a write by `new` outside the new
+  app's folder, or a typed value that reaches a shell, is a vulnerability. The command line runs the engine's routes in its own process when it writes; that access needs a
+  person who can already run programs as you, so it is not a way around the window key.
 
 Bugs that need someone to already control your machine, or to run a modified build of FormAnything, are ordinary
 bugs: please open an issue for those.
 
 ## What FormAnything sends over the network
 
-FormAnything 0.1.0 collects nothing about you and has no account, no telemetry and no update check. The engine and
-the window make no request to any address outside your computer. Later versions that read the Form family's public
-apps or open a registry pull request will list each request here, before they ship. A request from FormAnything 0.1.0
+FormAnything 0.2.0 collects nothing about you and has no account, no telemetry and no update check. The engine, the
+window and the command line make no request to any address outside your computer. Later versions that read the Form
+family's public apps or open a registry pull request will list each request here, before they ship. A request from
+FormAnything 0.2.0
 to any address other than its own engine is a vulnerability.

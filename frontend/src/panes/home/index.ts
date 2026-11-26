@@ -1,23 +1,16 @@
 import './home.css';
-import { esc, icon, mark, qs, setAttr, setHtml, setText, VERSION } from '../../shell';
+import { esc, icon, mark, qs, setAttr, setHtml, setText, S, VERSION } from '../../shell';
 import type { EngineStatus, PaneDef, ShellContext } from '../../shell';
+import { mountStart } from './start';
+import { mountRecent } from './recent';
 
-const STATE_TEXT: Record<EngineStatus['state'], string> = {
-  wait: 'Checking',
-  up: 'Reachable',
-  down: 'Not reachable',
-};
+const H = S.home;
 
 function note(s: EngineStatus): { tone: string; glyph: string; text: string } {
-  if (s.state === 'wait') return { tone: 'wait', glyph: 'wait', text: 'Asking the engine for its health.' };
-  if (s.state === 'down') {
-    const start = 'Start it with ./formanything from the repository folder; this page updates on its own.';
-    return { tone: 'down', glyph: 'error', text: s.detail ? `${s.detail} ${start}` : start };
-  }
-  if (s.version !== VERSION) {
-    return { tone: 'down', glyph: 'error', text: `The window is ${VERSION} and the engine is ${s.version}. Start both from the same folder.` };
-  }
-  return { tone: 'up', glyph: 'check', text: `The window and the engine are both ${VERSION}.` };
+  if (s.state === 'wait') return { tone: 'wait', glyph: 'wait', text: H.asking };
+  if (s.state === 'down') return { tone: 'down', glyph: 'error', text: s.detail ? `${s.detail} ${H.startIt}` : H.startIt };
+  if (s.version !== VERSION) return { tone: 'down', glyph: 'error', text: H.differ(VERSION, s.version) };
+  return { tone: 'up', glyph: 'check', text: H.agree(VERSION) };
 }
 
 function render(el: HTMLElement, address: string): void {
@@ -27,23 +20,21 @@ function render(el: HTMLElement, address: string): void {
         <span class="home-mark">${mark()}</span>
         <div class="home-title">
           <h1>FormAnything</h1>
-          <p class="muted">The Form family's app studio.</p>
+          <p class="muted">${esc(H.tagline)}</p>
         </div>
-        <span class="chip" data-tone="accent">Version ${esc(VERSION)}</span>
+        <span class="chip" data-tone="accent">${esc(H.version(VERSION))}</span>
       </header>
+      <section class="card home-start" aria-labelledby="home-start"></section>
+      <section class="card home-recent" aria-labelledby="home-recent"></section>
       <section class="card" aria-labelledby="home-engine">
-        <div class="card-head">${icon('engine')}<h2 id="home-engine">Engine</h2><span class="chip home-chip" data-tone="wait" data-field="chip">${STATE_TEXT.wait}</span></div>
+        <div class="card-head">${icon('engine')}<h2 id="home-engine">${esc(H.engineTitle)}</h2><span class="chip home-chip" data-tone="wait" data-field="chip">${esc(H.state.wait)}</span></div>
         <dl class="kv">
-          <dt>State</dt><dd data-field="state">${STATE_TEXT.wait}</dd>
-          <dt>Address</dt><dd class="mono">${esc(address)}</dd>
-          <dt>Engine version</dt><dd data-field="version" data-empty>Not known yet</dd>
-          <dt>Answers as</dt><dd data-field="app" data-empty>Not known yet</dd>
+          <dt>${esc(H.rows.state)}</dt><dd data-field="state">${esc(H.state.wait)}</dd>
+          <dt>${esc(H.rows.address)}</dt><dd class="mono">${esc(address)}</dd>
+          <dt>${esc(H.rows.version)}</dt><dd data-field="version" data-empty>${esc(S.common.notKnown)}</dd>
+          <dt>${esc(H.rows.app)}</dt><dd data-field="app" data-empty>${esc(S.common.notKnown)}</dd>
         </dl>
         <p class="note" data-tone="wait" data-field="note"><span class="note-glyph">${icon('wait')}</span><span class="note-text"></span></p>
-      </section>
-      <section class="card" aria-labelledby="home-build">
-        <div class="card-head">${icon('panes')}<h2 id="home-build">In this build</h2></div>
-        <p>FormAnything makes a new Form app from a working template, checks it against the Form App Contract, builds it and submits it to the registry. This first build is the window and the engine it talks to. Making, checking, building and submitting an app arrive with the engine's operations, each as its own pane.</p>
       </section>
     </div>`;
 }
@@ -51,13 +42,13 @@ function render(el: HTMLElement, address: string): void {
 function paint(el: HTMLElement, s: EngineStatus): void {
   const chip = qs(el, '[data-field="chip"]');
   setAttr(chip, 'data-tone', s.state);
-  setText(chip, STATE_TEXT[s.state]);
-  setText(qs(el, '[data-field="state"]'), STATE_TEXT[s.state]);
+  setText(chip, H.state[s.state]);
+  setText(qs(el, '[data-field="state"]'), H.state[s.state]);
   const version = qs(el, '[data-field="version"]');
-  setText(version, s.version || (s.state === 'wait' ? 'Not known yet' : 'None'));
+  setText(version, s.version || (s.state === 'wait' ? S.common.notKnown : S.common.none));
   setAttr(version, 'data-empty', s.version ? null : '');
   const app = qs(el, '[data-field="app"]');
-  setText(app, s.app || (s.state === 'wait' ? 'Not known yet' : 'None'));
+  setText(app, s.app || (s.state === 'wait' ? S.common.notKnown : S.common.none));
   setAttr(app, 'data-empty', s.app ? null : '');
   const n = note(s);
   const box = qs(el, '[data-field="note"]');
@@ -73,6 +64,12 @@ export const pane: PaneDef = {
   order: 0,
   mount(el: HTMLElement, ctx: ShellContext) {
     render(el, ctx.engine.address());
-    return ctx.engine.watch((s) => paint(el, s));
+    mountStart(qs(el, '.home-start'), ctx);
+    const offRecent = mountRecent(qs(el, '.home-recent'), ctx);
+    const offEngine = ctx.engine.watch((s) => paint(el, s));
+    return () => {
+      offRecent();
+      offEngine();
+    };
   },
 };

@@ -1,0 +1,106 @@
+import './check.css';
+import { esc, icon, qs, S, setAttr, setHtml, setText } from '../../shell';
+import type { CheckRun, PaneDef, Project, ShellContext } from '../../shell';
+import { paintSections, sectionsHtml } from './findings';
+
+const C = S.check;
+const ROWS = ['contract', 'app', 'version', 'checked', 'must', 'should', 'review', 'when'] as const;
+
+function render(el: HTMLElement): void {
+  el.innerHTML = `
+    <div class="pane-page wide check">
+      <header class="pane-head">
+        <span class="pane-head-icon">${icon('contract')}</span>
+        <div class="pane-head-text"><h1>${esc(C.title)}</h1><p class="muted check-lead">${esc(C.noProject)}</p></div>
+        <button class="btn primary lg check-run" type="button" disabled>${icon('play')}<span class="check-run-label">${esc(C.run)}</span></button>
+      </header>
+      <section class="card check-summary" aria-labelledby="check-summary">
+        <div class="card-head">${icon('shield')}<h2 id="check-summary">${esc(C.title)}</h2><span class="chip check-status">${esc(C.status.idle)}</span></div>
+        <dl class="kv check-kv">${ROWS.map((k) => `<dt>${esc(C.rows[k])}</dt><dd data-row="${k}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
+        <p class="note check-note" data-tone="wait"><span class="note-glyph">${icon('wait')}</span><span class="note-text">${esc(C.idleNote)}</span></p>
+      </section>
+      <div class="check-sections">${sectionsHtml()}</div>
+    </div>`;
+}
+
+function mount(el: HTMLElement, ctx: ShellContext): () => void {
+  render(el);
+  const runBtn = qs<HTMLButtonElement>(el, '.check-run');
+  const sections = qs(el, '.check-sections');
+  let shown: Project | null = null;
+
+  function row(key: (typeof ROWS)[number], value: string): void {
+    const dd = qs(el, `[data-row="${key}"]`);
+    setText(dd, value || S.common.none);
+    setAttr(dd, 'data-empty', value ? null : '');
+  }
+
+  function note(tone: string, glyph: string, text: string): void {
+    const box = qs(el, '.check-note');
+    setAttr(box, 'data-tone', tone);
+    setHtml(qs(box, '.note-glyph'), icon(glyph));
+    setText(qs(box, '.note-text'), text);
+  }
+
+  function paint(run: CheckRun | null): void {
+    const running = run?.state === 'running';
+    runBtn.disabled = running || !shown || !shown.exists;
+    setText(qs(el, '.check-run-label'), running ? C.running : C.run);
+    const report = run?.report ?? null;
+    const chip = qs(el, '.check-status');
+    const status = running ? 'running' : run?.state === 'error' ? 'error' : report ? (report.ok ? 'pass' : 'fail') : 'idle';
+    setText(chip, C.status[status]);
+    setAttr(chip, 'data-tone', { idle: null, running: 'wait', pass: 'up', fail: 'down', error: 'down' }[status]);
+    row('contract', report ? C.contractVersion(report.contract) : '');
+    row('app', report?.app ?? '');
+    row('version', report?.version ?? '');
+    row('checked', report ? String(report.counts.checked) : '');
+    row('must', report ? String(report.counts.must_failed) : '');
+    row('should', report ? String(report.counts.should_failed) : '');
+    row('review', report ? String(report.counts.review) : '');
+    row('when', report && run?.at ? new Date(run.at).toLocaleTimeString() : '');
+    if (run?.state === 'error') note('down', 'error', run.error);
+    else if (running) note('wait', 'wait', C.running);
+    else if (!report) note('wait', 'wait', C.idleNote);
+    else if (report.ok) note('up', 'check', C.passNote);
+    else note('down', 'error', C.failNote);
+    paintSections(sections, report);
+  }
+
+  function show(p: Project | null): void {
+    const changed = (p?.id ?? '') !== (shown?.id ?? '');
+    shown = p;
+    setText(qs(el, '.check-lead'), p ? C.lead(p.name) : C.noProject);
+    if (changed || !p) paint(p ? ctx.checks.last(p.id) : null);
+    else runBtn.disabled = ctx.checks.last(p.id).state === 'running' || !p.exists;
+  }
+
+  runBtn.addEventListener('click', () => {
+    if (shown) void ctx.checks.run(shown.id);
+  });
+
+  sections.addEventListener('click', (ev) => {
+    const btn = (ev.target as HTMLElement).closest('button.check-row-main');
+    const li = btn?.closest<HTMLElement>('.check-row');
+    const path = li?.dataset.file;
+    if (!path) return;
+    const line = Number(li.dataset.line) || 0;
+    ctx.openPane('project', { path, line });
+  });
+
+  const offProjects = ctx.projects.watch((s) => show(s.list.find((p) => p.id === s.currentId) ?? null));
+  const offChecks = ctx.checks.watch((run) => {
+    if (shown && run.id === shown.id) paint(run);
+  });
+  const offOpen = ctx.onOpen('check', (args) => {
+    if (args.run === true && shown) void ctx.checks.run(shown.id);
+  });
+
+  return () => {
+    offProjects();
+    offChecks();
+    offOpen();
+  };
+}
+
+export const pane: PaneDef = { id: 'check', title: 'Check', icon: 'contract', order: 40, mount };

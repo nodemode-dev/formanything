@@ -1,5 +1,16 @@
 export type { PaneDef, ShellContext } from './types';
+export type { PaneArgs } from './bus';
+export type { Project, NewProject, ProjectsState, ProjectsApi } from './projects';
+export { S } from '../strings';
+export type { ContractReport, Finding, ReviewItem, CheckRun, CheckState, ChecksApi } from './checks';
+export { CONTRACT, sectionOf } from './contract';
+export { chooseFolder, inDesktop } from './folder';
+export { ago, errorText, errorField } from './format';
+export type { FolderChoice } from './folder';
+export type { Clause, Section, Level } from './contract';
 export type { EngineStatus, EngineState } from '../engine';
 export { esc, qs, setText, setAttr, setHtml } from './dom';
+export { patchList, listState } from './keyed';
+export type { KeyedSpec } from './keyed';
 export { icon, mark } from '../icons';
 export { VERSION } from '../version';

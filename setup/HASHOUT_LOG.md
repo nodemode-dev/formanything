@@ -2,7 +2,37 @@
 
 Living record of decisions for the install, boot, build and check scripts, newest entry first. The scripts carry no comments; what they would have said is here. Read before editing.
 
-Current build version: v0.1.0
+Current build version: v0.2.0
+
+---
+
+## The freeze bundles the kit without installs · 0.2.0 (setup/freeze_backend)
+
+The sidecar carries `kit/` because `projects new` and `check` run its tool. The freeze added the folder as it stood, and in a working checkout the template inside it holds its own `node_modules` and `venv` once someone installs it, 206 MB here against 1.5 MB of kit, all of which would have gone into every desktop build. The freeze now copies the kit into `backend/build/kit` first, without `node_modules`, `venv`, `.venv`, `dist`, `target`, `__pycache__`, `.git`, `.vite`, compiled Python, logs and `.DS_Store` (the template's own `never_copied` folders), keeping links as links, and bundles that copy as `kit`. `backend/build` is already ignored and removed by `clean`. Checked with `bash -n setup/freeze_backend` and the copy step run on its own (1.5 MB, no install folders). The whole freeze was not run here: PyInstaller is not installed and a desktop target is not built in this sandbox.
+
+---
+
+## The doctor checks the command line and the kit's tool · 0.2.0 (setup/doctor, setup/doctor.bat)
+
+`kit/tools/formapp.py` joins the files a checkout must have (FAIL when missing): the engine's `new` and `check` run it. With the venv present, the doctor runs `formanything_engine.py cli --version` from `backend/` and prints `ok command line`, or a warning that says to install, so a broken command line shows before a person relies on it. It runs `formapp.py new --help` under `-I` with the Python it found and warns when the kit has no `new` yet, since `projects new` cannot run without it; the kit is written by another lane and this keeps the two honest with each other. `doctor.bat` gains only the file check, as its other checks are presence checks too. Checked with `bash -n setup/doctor` and `./formanything doctor` (exit 0, all three new lines ok). `doctor.bat` was not run (no Windows here).
+
+---
+
+## The launcher's cli arm · 0.2.0 (../formanything, ../formanything.bat)
+
+The launcher lists only commands that work (DEV_PLAN revision v0.2.0), so `cli` joins it now that the command line exists: `./formanything cli ...` runs `setup/cli` with every argument. Before it changes to the repository the launcher exports `FORMANYTHING_CALLER_DIR` (kept when already set), so relative paths given to the command line mean the folder the person was in. `formanything.bat` sets the same variable before its `cd /d` and sends `cli` to a label that gathers every argument after the word `cli` with `shift`, because a batch file's `%*` does not move with `shift` and the `%2`...`%9` the other arms use would cut a long `projects new` at eight words; an empty argument ends the list. Checked with `bash -n`, `./formanything help`, and `cli projects list` and `cli projects forget` run from `/tmp`. The batch file was not run (no Windows here).
+
+---
+
+## The command line script · 0.2.0 (setup/cli, setup/cli.bat)
+
+`setup/cli` runs the engine's command line, `backend/formanything_engine.py cli ...`, with the engine venv's Python, the same entry the frozen sidecar answers, so a source run and a packaged app take one path into `app.cli` (`backend/HASHOUT_LOG.md`, `#cli`). It needs the venv because a call with no running engine runs the engine's routes in-process, which imports FastAPI; without the venv it says to run the install. It keeps `FORMANYTHING_CALLER_DIR`, the folder the person typed the command in, which the launcher sets before it changes to the repository, so `projects open ../app` and `check .` mean what the person meant; run on its own it takes its own working folder. `cli.bat` is its twin: it sets the caller folder before `cd /d` and passes every argument through with `%*`. Checked with `bash -n setup/cli` and `projects open fa-proj` run from `/tmp`. `cli.bat` was not run (no Windows here).
+
+---
+
+## Ports move to 6269, 6270 and 8269 · 0.2.0 (setup/lib.sh, setup/boot_all.bat, setup/install_all.bat, ../formanything)
+
+The owner chose new ports on 26 November 2026: window 6269, preview 6270, engine 8269. `lib.sh` writes them once, the Windows twins and the launcher's help say the same, and `FORMANYTHING_PORT` still moves the engine. The older entries below state the new numbers in place, except the entry on the move to the 5660 block, which records what was decided then. Checked with `bash -n` on `lib.sh` and the launcher and `./formanything help`.
 
 ---
 
@@ -42,7 +72,7 @@ The Windows twin dispatches to the `.bat` twins the same way; `desktop build` pa
 
 ## Desktop window in development · 0.1.0 (setup/desktop_dev, setup/desktop_dev.bat)
 
-A debug shell does not start the sidecar: as form.ext's does, it opens `devUrl` (http://localhost:5660) and the window talks to the engine from source on 8660 (see `src-tauri/HASHOUT_LOG.md`). So `desktop dev` starts `boot_all` in the background when either port is silent, waits up to a minute for both, and runs `tauri dev --no-dev-server-wait` (no `beforeDevCommand` is configured, so Tauri must not wait for a server it did not start). The engine and window it started stop with it; ones that were already running are left alone. Tauri's build step refuses to run when an `externalBin` file is missing, even in development, so the sidecar for this target is frozen first when it is not there, as FormCAD's `desktop_dev` does. On Windows the twin opens the two consoles of `boot_all.bat` and leaves them open.
+A debug shell does not start the sidecar: as form.ext's does, it opens `devUrl` (http://localhost:6269) and the window talks to the engine from source on 8269 (see `src-tauri/HASHOUT_LOG.md`). So `desktop dev` starts `boot_all` in the background when either port is silent, waits up to a minute for both, and runs `tauri dev --no-dev-server-wait` (no `beforeDevCommand` is configured, so Tauri must not wait for a server it did not start). The engine and window it started stop with it; ones that were already running are left alone. Tauri's build step refuses to run when an `externalBin` file is missing, even in development, so the sidecar for this target is frozen first when it is not there, as FormCAD's `desktop_dev` does. On Windows the twin opens the two consoles of `boot_all.bat` and leaves them open.
 
 ## The desktop build for a person · 0.1.0 (../build_app, ../build_app.bat)
 
@@ -74,7 +104,7 @@ Removes what a build makes and nothing a person wrote: `frontend/dist`, `backend
 
 ## Doctor · 0.1.0 (setup/doctor, setup/doctor.bat)
 
-FormCAD's doctor, in its three grades: `FAIL` for what stops a source run (Node, npm, Python 3.12, and the files the other parts of the tree must provide: `backend/boot_backend`, `backend/requirements.txt`, `backend/formanything_engine.py`, `frontend/package.json`, `frontend/src/version.ts`, `src-tauri/tauri.conf.json`), `warn` for what one command fixes (the venv, the engine packages, the window packages) or what only the desktop build needs (Rust, WebKitGTK on Linux, PyInstaller), and `ok`. It exits 1 on any `FAIL` and 0 otherwise, so the Phase 1 exit criterion (`./formanything doctor` exits 0) holds on a fresh clone before the install, and a missing piece of the tree is caught. The three ports 5660, 5661 and 8660 are probed; a busy one is a warning, because the usual reason is a FormAnything already running. The Windows twin checks the same files and tools without the version and port probes.
+FormCAD's doctor, in its three grades: `FAIL` for what stops a source run (Node, npm, Python 3.12, and the files the other parts of the tree must provide: `backend/boot_backend`, `backend/requirements.txt`, `backend/formanything_engine.py`, `frontend/package.json`, `frontend/src/version.ts`, `src-tauri/tauri.conf.json`), `warn` for what one command fixes (the venv, the engine packages, the window packages) or what only the desktop build needs (Rust, WebKitGTK on Linux, PyInstaller), and `ok`. It exits 1 on any `FAIL` and 0 otherwise, so the Phase 1 exit criterion (`./formanything doctor` exits 0) holds on a fresh clone before the install, and a missing piece of the tree is caught. The three ports 6269, 6270 and 8269 are probed; a busy one is a warning, because the usual reason is a FormAnything already running. The Windows twin checks the same files and tools without the version and port probes.
 
 Missing here on purpose: the `claude` probe form.ext makes. FormAnything 0.1.0 has no dock and no `claude` command; it returns with them.
 
@@ -94,7 +124,7 @@ formcompiler runs `./formanything install-desktop` after `install --lite` and be
 
 ## Window boot · 0.1.0 (setup/boot_frontend, setup/boot_frontend.bat)
 
-Runs `npm run dev` in `frontend/`, which is Vite on http://localhost:5660 with `server.host` false and the port pinned (strict) in the window lane's `vite.config.ts`. When `node_modules` is missing it installs first instead of failing, as form.ext's `ensure_frontend` does; FormCAD stops with a message, which costs a person a second command for nothing.
+Runs `npm run dev` in `frontend/`, which is Vite on http://localhost:6269 with `server.host` false and the port pinned (strict) in the window lane's `vite.config.ts`. When `node_modules` is missing it installs first instead of failing, as form.ext's `ensure_frontend` does; FormCAD stops with a message, which costs a person a second command for nothing.
 
 ## Engine boot · 0.1.0 (setup/boot_backend, setup/boot_backend.bat)
 
@@ -114,6 +144,6 @@ Makes `backend/venv` with the first Python of 3.12 or newer it finds (on Windows
 
 ## Shared helpers · 0.1.0 (setup/lib.sh)
 
-Every bash script under `setup/` sources `lib.sh`, which sets `FORMANYTHING_ROOT` to the repository root and gives the `fa_` helpers: `fa_say` and `fa_die` print with the `[formanything]` prefix, `fa_os` names macos, linux or windows (Git Bash and MSYS count as windows), `fa_python` finds a Python of 3.12 or newer, `fa_venv` and `fa_venv_python` reach `backend/venv` on both layouts (`bin/` and `Scripts/`), `fa_node_ok` accepts Node 20.19 or 22.12 and newer (what the pinned Vite 8.3.5 needs and what `frontend/package.json` says), `fa_listening` probes a loopback port with bash's `/dev/tcp`, `fa_version` reads `frontend/src/version.ts` as FormCAD's launcher does, and the Rust pair `fa_rust_env` and `fa_rust_fresh` is FormCAD's: it clears the compiler wrappers a shell may carry, honours a `rust-toolchain.toml` if one is ever added, and cleans the Rust folder when the compiler changed. The shape follows FormCAD 0.31.0's `setup/lib.sh` (the family's newer form, with the launcher as a dispatcher over `setup/`); names and messages follow form.ext's. Ports are written once here: window 5660, preview 5661, engine 8660 (`FORMANYTHING_PORT` moves the engine, and `lib.sh` exports it so the window's proxy follows).
+Every bash script under `setup/` sources `lib.sh`, which sets `FORMANYTHING_ROOT` to the repository root and gives the `fa_` helpers: `fa_say` and `fa_die` print with the `[formanything]` prefix, `fa_os` names macos, linux or windows (Git Bash and MSYS count as windows), `fa_python` finds a Python of 3.12 or newer, `fa_venv` and `fa_venv_python` reach `backend/venv` on both layouts (`bin/` and `Scripts/`), `fa_node_ok` accepts Node 20.19 or 22.12 and newer (what the pinned Vite 8.3.5 needs and what `frontend/package.json` says), `fa_listening` probes a loopback port with bash's `/dev/tcp`, `fa_version` reads `frontend/src/version.ts` as FormCAD's launcher does, and the Rust pair `fa_rust_env` and `fa_rust_fresh` is FormCAD's: it clears the compiler wrappers a shell may carry, honours a `rust-toolchain.toml` if one is ever added, and cleans the Rust folder when the compiler changed. The shape follows FormCAD 0.31.0's `setup/lib.sh` (the family's newer form, with the launcher as a dispatcher over `setup/`); names and messages follow form.ext's. Ports are written once here: window 6269, preview 6270, engine 8269 (`FORMANYTHING_PORT` moves the engine, and `lib.sh` exports it so the window's proxy follows).
 
 The `.bat` twins cannot source a bash file, so each carries its own few lines. They are written with LF line ends; the family stores `.bat` files as CRLF through `.gitattributes` (`*.bat text eol=crlf`), which this repository does not have yet.

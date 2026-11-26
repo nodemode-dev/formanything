@@ -2,9 +2,15 @@
 
 FormAnything is the Form family's app studio: it starts a new Form app from a working template, checks it against the Form App Contract in `kit/`, builds it and submits it to formanything-registry. Read `CLAUDE.md` first; its laws apply to every agent.
 
-## What works at 0.1.0
+## What works at 0.2.0
 
-The window boots on http://localhost:5660 and shows the engine's health from http://127.0.0.1:8660/api/health. The contract checker runs on its own: `python3 -I kit/tools/formapp.py validate <folder>`. There is no MCP server, no command line and no agent setup yet; `./formanything help` lists only the commands that work. Drive the app through its window and the kit's checker until those arrive.
+The window boots on http://localhost:6269 (preview 6270) with the Home, New, Project and Check panes; the engine answers on http://127.0.0.1:8269. The engine makes a new app from `kit/template/` (FormStarter) with `kit/tools/formapp.py new`, opens, lists and forgets projects, reads their files, and runs the contract check, keeping each project's last report (`GET /api/projects/{id}/check`). Reads need no key; every write route needs the window key. The checker also runs on its own: `python3 -I kit/tools/formapp.py validate <folder>`.
+
+Not there yet: FormAnything's own `mcp` and `agents` commands, its MCP server and skill packs, the Family, Spec, Build and Submit panes, the app icon and any desktop build. `./formanything help` lists only the commands that work.
+
+## The command line
+
+`./formanything cli` drives the engine and prints JSON: `projects list`, `projects new <Name> --id <id> [--folder DIR]`, `projects open <path>`, `projects forget <id>`, `projects show|tree <id>`, `projects file <id> <path>` and `check <id-or-path>`. It reads from a running engine with the same data folder and otherwise runs the engine's routes in its own process; writes always run in-process until the MCP route arrives. A refusal is `{"error": {"code", "message", "field"}}` with exit code 1; branch on `code`, not on the message. `check` exits 1 when a MUST clause fails, and its report follows `kit/schema/contract-report.schema.json`. `projects forget` never deletes a file.
 
 ## Changing FormAnything's code
 

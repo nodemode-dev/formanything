@@ -1,6 +1,7 @@
 import { storage } from './storage';
 import { icon } from '../icons';
 import { qs, setAttr, setHtml } from './dom';
+import { S } from '../strings';
 
 export type ThemeMode = 'dark' | 'light';
 export const THEME_KEY = 'formanything.theme';
@@ -13,7 +14,7 @@ function paintSwitch(): void {
   const btn = qs<HTMLButtonElement>(document, '[data-action="theme"]');
   const dark = themeMode() === 'dark';
   setHtml(btn, icon(dark ? 'sun' : 'moon'));
-  const label = dark ? 'Use the light theme' : 'Use the dark theme';
+  const label = dark ? S.shell.toLight : S.shell.toDark;
   setAttr(btn, 'title', label);
   setAttr(btn, 'aria-label', label);
   setAttr(btn, 'aria-pressed', dark ? 'false' : 'true');

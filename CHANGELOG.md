@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.2.0 · 2026-11-26
+
+FormAnything now makes a new Form app and checks it against the Form App Contract, from the window or the command line. It does not yet build, submit or read the family's apps, and it has no agent dock or MCP server of its own. The repository is private until 13 December 2026.
+
+- The app template: `kit/template/` is FormStarter, a small real Form app under the Apache License 2.0, modelled on FormCAD: a window with tokens, the shell, the command palette and the agent dock; an engine that owns a list of notes with three commands, undo and redo, a guard on every write and an MCP server made from its command catalogue; a Tauri 2 shell; the launcher and its `setup/` scripts with `.bat` twins; `agents sync` and `check`; a harness skill pack and a driving skill pack; and its proposed registry entry and products row.
+- `kit/tools/formapp.py new` copies the template under a new app's id, name, identifier, kind, summary, licence and ports, writes nothing outside the chosen folder and never follows a link. An app made this way passes every MUST clause the checker reads.
+- Projects and check in the engine: make a new app, open a folder, list and forget projects (forgetting deletes no files), read a project's files and folders, and run the contract check, whose last report the engine keeps for each project.
+- The window gains three panes beside Home: New (the form behind making an app), Project (the files as a tree, a read-only viewer, and the contract clause by clause with its state from the last check) and Check (the report; a finding opens its file at its line). Home lists recent projects and starts a new app or opens a folder.
+- The command line: `./formanything cli projects list|new|open|forget` and `./formanything cli check`, over the same engine as the window.
+- Ports moved to 6269 for the window, 6270 for its preview and 8269 for the engine (they were 5660, 5661 and 8660), the owner's choice.
+- The kit's hash list now reads batch files the same with either line ending, so a fresh clone and a vendored copy pass `kit_hashes.py --check`.
+- FormAnything itself still fails eight MUST clauses of its own contract, all for what later versions add: the `mcp` and `agents` commands, the `agents/` folder and manifest, `.mcp.json`, the agents script, the skill packs and the `apps/` files.
+- Run for this version, on Linux: `./formanything doctor`; a boot of the engine on 8269 and the window on 6269; through the engine's routes, a new app made under `/tmp`, opened, checked (0 MUST failures), its tree and a file read, and its last report read back; write routes without the window key refused; in the new app, `install --lite`, `doctor`, the window's build, a boot with its health route answering, `agents check` and its MCP smoke script (every step passed); `formapp.py validate` on FormAnything; the window's type check and build; `kit_hashes.py --check` on this checkout, a fresh clone, a plain copy and a repository that vendors the kit.
+- Not run for this version: any Tauri or Rust build (no WebKitGTK here, and the icons are missing), the window in a browser or the desktop shell (so the panes and the no-flash design have not been seen), any `.bat` script, macOS, Windows, and any workflow on GitHub.
+
 ## v0.1.0 · 2026-11-26
 
 The first version: the app starts from source and shows its engine's state, and the Form App Contract exists with a checker. It does not yet make, check from the window, build or submit an app. The repository is private until 13 December 2026.

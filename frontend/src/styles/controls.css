@@ -1,0 +1,61 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  height: var(--ctl-md);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius);
+  background: var(--control);
+  color: var(--ink);
+  font-size: var(--fs-13);
+  font-weight: var(--weight-mid);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.btn:hover { background: var(--control-hover); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+.btn svg { width: var(--icon-s); height: var(--icon-s); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { background: color-mix(in srgb, var(--accent) 88%, var(--main)); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--ink-soft); }
+.btn.ghost:hover { background: var(--hover); color: var(--ink); }
+.btn.lg { height: var(--ctl); padding: 0 var(--sp-4); }
+.btn.icon { width: var(--ctl-md); padding: 0; }
+.btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+
+.field { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.field > label { color: var(--ink-soft); font-size: var(--fs-12); font-weight: var(--weight-mid); }
+.field-hint { min-height: calc(var(--fs-11) * var(--line)); color: var(--ink-faint); font-size: var(--fs-11); }
+.field-error {
+  height: var(--error-h);
+  overflow: hidden;
+  color: var(--error);
+  font-size: var(--fs-11);
+  line-height: var(--error-h);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.field-line { display: flex; gap: var(--sp-2); min-width: 0; }
+.field-line > .input { flex: 1; }
+
+.input {
+  width: 100%;
+  min-width: 0;
+  height: var(--ctl-md);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius);
+  background: var(--main);
+  color: var(--ink);
+  font-size: var(--fs-13);
+  outline: none;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.input:focus { border-color: var(--focus); }
+.input::placeholder { color: var(--ink-faint); }
+.input[aria-invalid="true"] { border-color: var(--error); }
+.input[readonly] { color: var(--ink-soft); }
+.input.mono { font-family: var(--font-code); font-size: var(--fs-12); }

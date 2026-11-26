@@ -1,6 +1,6 @@
 # Form App Contract, version 1
 
-One contract for every whole app that joins the Form family. An author makes the app to it, FormAnything checks a project by it, formanything-registry checks a submission by it, and the owners review what no tool can judge. It describes what the family's released apps (FormCAD 0.31.0, FormVis 2.8.1, FormSculpt 1.27.0, FormDeck 0.46.3) already do; where they differ, it says which form it chose, and `HASHOUT_LOG.md` says why.
+One contract for every whole app that joins the Form family. An author makes the app to it, FormAnything checks a project by it, formanything-registry checks a submission by it, and the owners review what no tool can judge. It describes what the family's released apps (FormCAD 0.31.0, FormVis 2.8.1, FormSculpt 1.27.0, FormDeck 0.46.3) already do; where they differ, it says which form it chose, and `HASHOUT_LOG.md` says why. The kit's template, FormStarter (`template/`), keeps every clause the tool checks, MUST and SHOULD alike, and so does an app `tools/formapp.py new` makes from it, until its author changes it.
 
 How to read a clause:
 
@@ -19,6 +19,7 @@ A Form app is a desktop program for one kind of work, built and released by the 
 - **1.2** SHOULD, tool. A new app's registry name is lower case, matches `^[a-z][a-z0-9-]{1,31}$`, and is also its catalogue id, so one word names the app everywhere. Older apps that differ keep their names.
 - **1.3** MUST, review. The app does one kind of work well, says plainly what it sends over the network if it sends anything, keeps no tracking, and looks and behaves like a member of the family.
 - **1.4** MUST, review. The app is built from its own source by formcompiler with the `contract` build mode (clause 2.4), on macOS, Linux and Windows, from a public repository that the family forks into `nodemode-dev` on approval (section 11).
+- **1.5** SHOULD, tool. An app made from the kit's template (`template/`, the app FormStarter) answers only to its own names: no text file outside the dock module still holds the template's id or display name (`formstarter`, `FormStarter`, in any case). `tools/formapp.py new` replaces them all; one that remains is a file copied in by hand. FormStarter itself is exempt.
 
 ## 2. Launcher and scripts
 
@@ -43,6 +44,7 @@ or `call <app>.bat ...` with the same words when the registry entry sets `window
 - **2.9** SHOULD, tool. `build_app` and `build_app.bat` are at the root and build the installable desktop app start to finish.
 - **2.10** SHOULD, tool. Every bash script in `setup/` starts with `#!/usr/bin/env bash` and has a `.bat` twin, except `lib.sh` and scripts that exist for one platform only.
 - **2.11** MUST, review. The three commands formcompiler calls run with no question asked, no window opened and nothing typed, and they fail with a non-zero exit when they fail.
+- **2.12** SHOULD, tool. The launcher handles `cli`, which runs a command of the catalogue from a shell (section 5), so a person reaches every command without the window and without an agent.
 
 ## 3. Layout
 
@@ -90,6 +92,8 @@ The engine is a Python and FastAPI service bound to this computer. It owns every
 - **4.14** MUST, review. Every engine route that changes something needs the window's key, unless it is on a short open list, and outside agents come in only through the MCP route (clause 6.3).
 - **4.15** MUST, review. The window uses no interface framework: vanilla TypeScript, CSS and HTML.
 - **4.16** SHOULD, tool. Colours come from the tokens: no CSS file under `frontend/src` other than the tokens file writes a raw colour (a hex colour or a colour function such as `rgb()`, `hsl()` or `oklch()`) in a declaration, comments and `url()` aside. Defining a custom property (`--name: #000`), as a theme file does, is allowed, and the dock module (`frontend/src/dock/`) is left out because it is copied unchanged (clause 6.14). The tool reports each file once, with the count and the first line; colour names and colours set from script are left to review.
+- **4.17** SHOULD, tool. The engine's frozen entry answers `--selfcheck`: it imports the engine, mounts every router, prints what it found as one JSON object and exits non-zero when something is missing, so CI and the freeze script can prove a frozen engine is whole without starting a server.
+- **4.18** SHOULD, tool. The preview port is the window port plus one, so an app's ports read as one pair and the next app can take the next block (`tools/formapp.py new` always sets it so).
 
 ## 5. The command catalogue
 
@@ -288,7 +292,7 @@ An app proposes the two files the family needs to build and list it, in its own 
 - **11.6** MUST, tool. `catalog.identifier` is the identifier in `src-tauri/tauri.conf.json`; `catalog.id` matches `^[a-z][a-z0-9-]{1,31}$`; `catalog.kind` matches `^[a-z][a-z-]{1,23}$`; `catalog.state` is `prelaunch`, `public` or `live`; every project extension matches `^\.[a-z0-9]+$`.
 - **11.7** MUST, tool. `apps/products-row.json` exists and follows `schema/products-row.schema.json`, and its `id`, `kind`, `identifier`, `licence` and `project_extensions` are those of the entry's `catalog`.
 - **11.8** MUST, review. formcompiler's `scripts/registry.py check` accepts the entry placed in a clone of formcompiler, and the products row fits FormPortal's catalogue schema.
-- **11.9** MUST, review. A new app's catalogue `state` and FormPortal `status` are the ones the owners give at approval; until then the app proposes `public` and `in-development`.
+- **11.9** MUST, review. A new app's catalogue `state` and FormPortal `status` are the ones the owners give; a new app proposes `prelaunch` and `in-development`, as the family's own apps start, and the owners change the state when the app is released.
 
 ## 12. Releases, and what the family adds
 

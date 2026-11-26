@@ -2,28 +2,70 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
+import subprocess
 import sys
 from pathlib import Path
 
 KIT = Path(__file__).resolve().parent.parent
 LIST_NAME = "kit.sha256"
-SKIPPED_DIRS = {"__pycache__"}
+SKIPPED_DIRS = {"__pycache__", "node_modules", "venv", ".venv", "dist", "target", "dist-engine", ".vite", ".git"}
+SKIPPED_PATHS = {"template/src-tauri/engine", "template/src-tauri/gen", "template/src-tauri/permissions", "template/backend/build"}
 
 
-def kit_files(kit: Path) -> list[str]:
+def tracked_files(kit: Path) -> list[str] | None:
+    try:
+        top = subprocess.run(["git", "-C", str(kit), "rev-parse", "--show-toplevel"], capture_output=True, text=True, timeout=30)
+        if top.returncode != 0:
+            return None
+        listed = subprocess.run(["git", "-C", str(kit), "ls-files", "-z", "--full-name", "--", "."], capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if listed.returncode != 0:
+        return None
+    root = Path(top.stdout.strip()).resolve()
+    prefix = kit.resolve().relative_to(root).as_posix()
     found = []
-    for path in sorted(kit.rglob("*")):
-        rel = path.relative_to(kit)
-        if path.is_symlink() or not path.is_file() or SKIPPED_DIRS.intersection(rel.parts) or path.suffix == ".pyc":
+    for raw in listed.stdout.decode("utf-8", errors="surrogateescape").split("\0"):
+        if not raw:
             continue
-        if rel.as_posix() == LIST_NAME:
+        if prefix not in ("", ".") and not raw.startswith(prefix + "/"):
             continue
-        found.append(rel.as_posix())
+        rel = raw[len(prefix) + 1:] if prefix not in ("", ".") else raw
+        path = kit / rel
+        if rel == LIST_NAME or path.is_symlink() or not path.is_file():
+            continue
+        found.append(rel)
     return sorted(found)
 
 
+def walked_files(kit: Path) -> list[str]:
+    found = []
+    for top, dirs, names in os.walk(kit, followlinks=False):
+        base = Path(top)
+        dirs[:] = [d for d in dirs if d not in SKIPPED_DIRS and (base / d).relative_to(kit).as_posix() not in SKIPPED_PATHS]
+        for n in names:
+            path = base / n
+            rel = path.relative_to(kit).as_posix()
+            if rel == LIST_NAME or path.is_symlink() or not path.is_file() or n.endswith(".pyc"):
+                continue
+            found.append(rel)
+    return sorted(found)
+
+
+def kit_files(kit: Path) -> list[str]:
+    tracked = tracked_files(kit)
+    return tracked if tracked is not None else walked_files(kit)
+
+
+CRLF_SUFFIXES = (".bat", ".cmd", ".ps1")
+
+
 def sha256_of(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    data = path.read_bytes()
+    if path.name.lower().endswith(CRLF_SUFFIXES):
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
 
 
 def listing(kit: Path) -> str:
@@ -65,7 +107,7 @@ def problems(kit: Path) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="kit_hashes", description="Write or check kit.sha256, the SHA-256 of every file of the Form App Contract kit but itself.")
+    ap = argparse.ArgumentParser(prog="kit_hashes", description="Write or check kit.sha256, the SHA-256 of every file of the Form App Contract kit but itself. Batch files (.bat, .cmd, .ps1) are hashed with CRLF read as LF, so a checkout with either line ending gives the same list.")
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", action="store_true", help="write kit.sha256 for the files now in the kit")
     mode.add_argument("--check", action="store_true", help="exit 1 when a file differs from kit.sha256, is missing, or is not listed")

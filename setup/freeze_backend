@@ -13,7 +13,12 @@ triple="$(fa_target_triple)" || fa_die "rustc not found; install Rust (./formany
 [ -f "$FORMANYTHING_ROOT/frontend/dist/index.html" ] || "$FORMANYTHING_ROOT/setup/build_frontend"
 src="$(fa_native_path "$FORMANYTHING_ROOT")"
 data=(--add-data "$src/frontend/dist${sep}frontend_dist")
-[ ! -d "$FORMANYTHING_ROOT/kit" ] || data+=(--add-data "$src/kit${sep}kit")
+kit_stage="$FORMANYTHING_ROOT/backend/build/kit"
+rm -rf "$kit_stage"
+if [ -d "$FORMANYTHING_ROOT/kit" ]; then
+  "$py" -I -c 'import shutil, sys; shutil.copytree(sys.argv[1], sys.argv[2], symlinks=True, ignore=shutil.ignore_patterns("node_modules", "venv", ".venv", "dist", "target", "__pycache__", ".git", ".vite", "*.pyc", "*.log", ".DS_Store"))' "$FORMANYTHING_ROOT/kit" "$kit_stage"
+  data+=(--add-data "$(fa_native_path "$kit_stage")${sep}kit")
+fi
 extra=()
 if [ "$os" = windows ] && [ "${FORMANYTHING_ENGINE_WINDOWED:-1}" != 0 ]; then extra+=(--noconsole); fi
 cd "$FORMANYTHING_ROOT/backend"

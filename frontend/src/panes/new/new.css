@@ -1,0 +1,17 @@
+.new-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--sp-4);
+  row-gap: var(--sp-2);
+}
+.new-wide { grid-column: 1 / -1; }
+.new-wide .field-hint { max-width: var(--prose-max); }
+.new-actions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--sp-3);
+  padding-top: var(--sp-2);
+}
+.new-create { min-width: 20ch; }
+.new-status { overflow: hidden; color: var(--ink-soft); text-overflow: ellipsis; white-space: nowrap; }

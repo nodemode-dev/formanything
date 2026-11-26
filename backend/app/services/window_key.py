@@ -54,7 +54,7 @@ async def admit(ws) -> bool:
 
 
 def _refuse_body() -> bytes:
-    return json.dumps({"detail": REFUSED}).encode("utf-8")
+    return json.dumps({"detail": REFUSED, "error": {"code": "window_key", "message": REFUSED, "field": None}}).encode("utf-8")
 
 
 class WindowKeyGuard:

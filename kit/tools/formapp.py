@@ -19,6 +19,7 @@ CLAUSES: list[tuple[str, str, str, str]] = [
     ("1.2", "SHOULD", "tool", "a new app's registry name is lower case and is its catalogue id"),
     ("1.3", "MUST", "review", "one kind of work, network use said plainly, no tracking, looks like the family"),
     ("1.4", "MUST", "review", "built from its own public source by formcompiler in contract mode on three systems"),
+    ("1.5", "SHOULD", "tool", "an app made from the template keeps none of the template's names"),
     ("2.1", "MUST", "tool", "the launcher is at the root, executable, with a bash shebang"),
     ("2.2", "MUST", "tool", "the launcher handles boot, install, install-desktop, desktop dev and build, doctor, mcp, agents, help"),
     ("2.3", "SHOULD", "tool", "the launcher handles backend, frontend, build, serve, freeze, clean, version"),
@@ -30,6 +31,7 @@ CLAUSES: list[tuple[str, str, str, str]] = [
     ("2.9", "SHOULD", "tool", "build_app and build_app.bat are at the root"),
     ("2.10", "SHOULD", "tool", "setup scripts start with a bash shebang and have .bat twins"),
     ("2.11", "MUST", "review", "formcompiler's three calls run unattended and fail with a non-zero exit"),
+    ("2.12", "SHOULD", "tool", "the launcher handles cli, the catalogue from a shell"),
     ("3.1", "MUST", "tool", "README.md, LICENSE, NOTICE.md, CLAUDE.md, AGENTS.md and .gitignore at the root"),
     ("3.2", "SHOULD", "tool", "CHANGELOG.md, SECURITY.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md and .editorconfig at the root"),
     ("3.3", "MUST", "tool", "setup, frontend, backend, src-tauri, agents and .github/workflows exist"),
@@ -55,6 +57,8 @@ CLAUSES: list[tuple[str, str, str, str]] = [
     ("4.14", "MUST", "review", "writes need the window key; outside agents only through MCP"),
     ("4.15", "MUST", "review", "no interface framework"),
     ("4.16", "SHOULD", "tool", "no raw colour literal in CSS outside a custom property and the dock module"),
+    ("4.17", "SHOULD", "tool", "the frozen engine entry answers --selfcheck"),
+    ("4.18", "SHOULD", "tool", "the preview port is the window port plus one"),
     ("5.1", "MUST", "review", "one command catalogue feeds palette, MCP tools, command line and skill references"),
     ("5.2", "MUST", "review", "every command has a title, a description and a read-only flag"),
     ("5.3", "MUST", "tool", "an MCP server lists tools and a pack carries the generated tool or command reference"),
@@ -110,7 +114,7 @@ CLAUSES: list[tuple[str, str, str, str]] = [
     ("11.6", "MUST", "tool", "the catalog block agrees with the shell and keeps its patterns"),
     ("11.7", "MUST", "tool", "apps/products-row.json follows its schema and agrees with the catalog block"),
     ("11.8", "MUST", "review", "formcompiler's registry check accepts the entry"),
-    ("11.9", "MUST", "review", "state and status are the ones the owners give"),
+    ("11.9", "MUST", "review", "a new app proposes state prelaunch and status in-development; the owners change them at release"),
     ("12.1", "MUST", "review", "no workflow signs or publishes; no release secret"),
     ("12.2", "SHOULD", "tool", "a kept apps/form-app.json has the app's version"),
     ("12.3", "MUST", "review", "release notes are the CHANGELOG section, plainly written"),
@@ -350,6 +354,9 @@ def check_launcher(app: App, r: Report) -> None:
         for word in LAUNCHER_SHOULD:
             if word not in arms:
                 r.fail("2.3", f"no {word} arm in the command case", name)
+        r.check("2.12")
+        if "cli" not in arms:
+            r.fail("2.12", "no cli arm in the command case", name)
         inst = arm_line(text, "install")
         if inst and '"$@"' not in inst[1]:
             r.fail("2.4", "install does not pass its arguments on (\"$@\")", name, inst[0])
@@ -528,6 +535,21 @@ def pinned_port(text: str, value: str) -> bool:
     return name.isdigit() or bool(re.search(r"\bconst\s+" + re.escape(name) + r"\s*=\s*[0-9]+\s*;?\s*$", text, re.MULTILINE))
 
 
+def port_number(text: str, value: str) -> int | None:
+    m = re.fullmatch(r"([0-9]+|[A-Za-z_$][A-Za-z0-9_$]*)(?:\s*([+-])\s*([0-9]+))?", value)
+    if not m:
+        return None
+    if m.group(1).isdigit():
+        base = int(m.group(1))
+    else:
+        const = re.search(r"\bconst\s+" + re.escape(m.group(1)) + r"\s*=\s*([0-9]+)\s*;?\s*$", text, re.MULTILINE)
+        if not const:
+            return None
+        base = int(const.group(1))
+    step = int(m.group(3) or 0)
+    return base - step if m.group(2) == "-" else base + step
+
+
 def check_engine_window(app: App, r: Report) -> None:
     r.check("4.1", "4.2", "4.3", "4.4", "4.5", "4.6", "4.7", "4.8", "4.9", "4.10", "4.11")
     for rel in ("backend/app/main.py", "frontend/index.html", "frontend/src/main.ts"):
@@ -544,11 +566,15 @@ def check_engine_window(app: App, r: Report) -> None:
         wide = line_of(engine, r"0\.0\.0\.0")
         if wide:
             r.fail("4.3", "the frozen engine entry names 0.0.0.0", engine_rel, wide)
+        r.check("4.17")
+        if "--selfcheck" not in engine:
+            r.fail("4.17", "the frozen engine entry does not handle --selfcheck", engine_rel)
     vite_rel = next((f"frontend/vite.config.{x}" for x in ("ts", "mts", "js", "mjs") if app.is_file(f"frontend/vite.config.{x}")), None)
     if vite_rel is None:
         r.fail("4.4", "frontend/vite.config.ts is missing", "frontend/vite.config.ts")
     else:
         vite = app.text(vite_rel) or ""
+        ports: dict[str, int | None] = {}
         for m in re.finditer(r"\bhost\s*:\s*([^,\n}]+)", vite):
             if m.group(1).strip() != "false":
                 r.fail("4.4", f"host is {m.group(1).strip()}, not false", vite_rel, vite.count("\n", 0, m.start()) + 1)
@@ -568,6 +594,11 @@ def check_engine_window(app: App, r: Report) -> None:
                 r.fail("4.4", f"the {block} block pins no port", vite_rel, line)
             elif not pinned_port(vite, port.group(1).strip()):
                 r.fail("4.4", f"the {block} port {port.group(1).strip()} is not a number or a constant set to one", vite_rel, line)
+            else:
+                ports[block] = port_number(vite, port.group(1).strip())
+        r.check("4.18")
+        if ports.get("server") is not None and ports.get("preview") is not None and ports["preview"] != ports["server"] + 1:
+            r.fail("4.18", f"the preview port {ports['preview']} is not the window port {ports['server']} plus one", vite_rel, line_of(vite, r"\bpreview\s*:\s*\{"))
     conf_rel = "src-tauri/tauri.conf.json"
     conf = app.json(conf_rel)
     conf_text = app.text(conf_rel)
@@ -730,6 +761,19 @@ def manifest_problems(m: dict) -> list[tuple[str, str]]:
     return out
 
 
+def starts_server(server: object, name: str) -> bool:
+    if not isinstance(server, dict):
+        return False
+    url = server.get("url")
+    if isinstance(url, str):
+        return bool(re.fullmatch(r"https?://(127\.0\.0\.1|localhost|\[::1\])(:[0-9]+)?/mcp/?", url))
+    command, args = server.get("command"), server.get("args")
+    if not isinstance(command, str) or not isinstance(args, list) or not args:
+        return False
+    program = re.split(r"[/\\]", command)[-1]
+    return program.lower() in (name.lower(), f"{name.lower()}.bat") and args[0] == "mcp"
+
+
 def check_agents(app: App, r: Report) -> None:
     r.check("6.1", "6.2", "6.5", "6.6", "6.7", "5.4")
     lid = (app.name or "").lower()
@@ -738,6 +782,8 @@ def check_agents(app: App, r: Report) -> None:
         r.fail("6.1", ".mcp.json is missing or has no mcpServers", ".mcp.json")
     elif lid and lid not in mcp_conf["mcpServers"]:
         r.fail("6.1", f"mcpServers has no server named {lid}", ".mcp.json", json_line(app.text(".mcp.json"), "mcpServers"))
+    elif lid and not starts_server(mcp_conf["mcpServers"][lid], app.name or ""):
+        r.fail("6.1", f"the {lid} server neither runs the launcher's mcp command nor names a loopback /mcp address", ".mcp.json", json_line(app.text(".mcp.json"), lid))
     codex = app.text(".codex/config.toml")
     if codex is None or not re.search(r"^\[mcp_servers\." + re.escape(lid) + r"\]", codex, re.MULTILINE):
         r.fail("6.2", f".codex/config.toml does not register the {lid} server", ".codex/config.toml")
@@ -1141,51 +1187,98 @@ def check_laws(app: App, r: Report) -> None:
             r.fail("9.9", f"an emoji or pictograph (U+{ord(m.group(0)):04X})", rel, text.count("\n", 0, m.start()) + 1)
 
 
+TEMPLATE_ID = "formstarter"
+
+
+def check_template_names(app: App, r: Report) -> None:
+    r.check("1.5")
+    if (app.name or "").lower() == TEMPLATE_ID:
+        return
+    pattern = re.compile(re.escape(TEMPLATE_ID), re.IGNORECASE)
+    for rel in app.files():
+        if rel.startswith("frontend/src/dock/") or app.path(rel).stat().st_size > MAX_TEXT_BYTES:
+            continue
+        name = rel.rsplit("/", 1)[-1]
+        if not (name.endswith(TEXT_SUFFIXES + (".txt", ".lock", ".gitignore")) or "." not in name):
+            continue
+        text = app.text(rel) or ""
+        m = pattern.search(text)
+        if m:
+            r.fail("1.5", f"{len(pattern.findall(text))} mention(s) of the template's name {m.group(0)}", rel, text.count("\n", 0, m.start()) + 1)
+        elif pattern.search(rel):
+            r.fail("1.5", "the path still carries the template's name", rel)
+
+
 SCHEMA_DIR = Path(__file__).resolve().parent.parent / "schema"
 ENTRY_FIELDS = ["app", "repository", "title", "enabled", "release", "version", "checks", "platforms", "toolchain", "build", "setup", "post_build", "artifacts", "extras", "assets", "notes", "updater", "signing", "agents", "catalog"]
 ENTRY_OPTIONAL = ["notes_for_owner"]
 PLATFORMS = {"macos-arm64", "macos-x64", "macos-universal", "linux-x64", "linux-arm64", "windows-x64", "windows-x86", "windows-arm64"}
 CATALOG_FIELDS = ["id", "name", "kind", "summary", "identifier", "licence", "state"]
-TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "null": type(None)}
+PY_TYPE = {"object": dict, "array": list, "string": str, "null": type(None), "integer": int}
+
+
+def fits_type(value: object, kind: str) -> bool:
+    if kind == "boolean":
+        return value is True or value is False
+    want = PY_TYPE.get(kind)
+    return want is None or (isinstance(value, want) and not isinstance(value, bool))
+
+
+def string_faults(text: str, schema: dict, label: str):
+    pattern = schema.get("pattern")
+    if pattern is not None and re.search(pattern, text) is None:
+        yield f"{label} {text!r} does not match {pattern}"
+    if len(text) < schema.get("minLength", 0):
+        yield f"{label} is empty"
+    limit = schema.get("maxLength")
+    if limit is not None and len(text) > limit:
+        yield f"{label} is over {limit} characters"
+
+
+def list_faults(items: list, schema: dict, label: str):
+    if len(items) < schema.get("minItems", 0):
+        yield f"{label} has too few items"
+    if schema.get("uniqueItems"):
+        seen = [json.dumps(x, sort_keys=True) for x in items]
+        if len(set(seen)) < len(seen):
+            yield f"{label} repeats an item"
+    each = schema.get("items")
+    if isinstance(each, dict):
+        for n in range(len(items)):
+            yield from walk_schema(items[n], each, f"{label}[{n}]")
+
+
+def object_faults(obj: dict, schema: dict, where: str):
+    lead = f"{where}." if where else ""
+    yield from (f"{lead}{k} is required" for k in schema.get("required", []) if k not in obj)
+    fields = schema.get("properties", {})
+    closed = schema.get("additionalProperties") is False
+    for k in obj:
+        if k in fields:
+            yield from walk_schema(obj[k], fields[k], lead + k)
+        elif closed:
+            yield f"{lead}{k} is not a field of this file"
+
+
+def walk_schema(value: object, schema: dict, where: str):
+    label = where or "the row"
+    if "const" in schema and value != schema["const"]:
+        yield f"{label} must be {schema['const']!r}"
+    if "enum" in schema and value not in schema["enum"]:
+        yield f"{label} must be one of {', '.join(str(x) for x in schema['enum'])}"
+    kind = schema.get("type")
+    if kind and not fits_type(value, kind):
+        yield f"{label} must be of type {kind}"
+    elif isinstance(value, str):
+        yield from string_faults(value, schema, label)
+    elif isinstance(value, list):
+        yield from list_faults(value, schema, label)
+    elif isinstance(value, dict):
+        yield from object_faults(value, schema, where)
 
 
 def schema_errors(value: object, schema: dict, where: str = "") -> list[str]:
-    out: list[str] = []
-    label = where or "the row"
-    if "const" in schema and value != schema["const"]:
-        out.append(f"{label} must be {schema['const']!r}")
-    if "enum" in schema and value not in schema["enum"]:
-        out.append(f"{label} must be one of {', '.join(map(str, schema['enum']))}")
-    kind = schema.get("type")
-    if kind and (not isinstance(value, TYPES[kind]) or (kind != "boolean" and isinstance(value, bool))):
-        return out + [f"{label} must be of type {kind}"]
-    if isinstance(value, str):
-        if "pattern" in schema and not re.search(schema["pattern"], value):
-            out.append(f"{label} {value!r} does not match {schema['pattern']}")
-        if len(value) < schema.get("minLength", 0):
-            out.append(f"{label} is empty")
-        if "maxLength" in schema and len(value) > schema["maxLength"]:
-            out.append(f"{label} is over {schema['maxLength']} characters")
-    if isinstance(value, list):
-        if len(value) < schema.get("minItems", 0):
-            out.append(f"{label} has too few items")
-        if schema.get("uniqueItems") and len({json.dumps(v, sort_keys=True) for v in value}) != len(value):
-            out.append(f"{label} repeats an item")
-        if isinstance(schema.get("items"), dict):
-            for i, v in enumerate(value):
-                out += schema_errors(v, schema["items"], f"{label}[{i}]")
-    if isinstance(value, dict):
-        props = schema.get("properties", {})
-        for key in schema.get("required", []):
-            if key not in value:
-                out.append(f"{(where + '.') if where else ''}{key} is required")
-        for key, v in value.items():
-            name = f"{where}.{key}" if where else key
-            if key in props:
-                out += schema_errors(v, props[key], name)
-            elif schema.get("additionalProperties") is False:
-                out.append(f"{name} is not a field of this file")
-    return out
+    return list(walk_schema(value, schema, where))
 
 
 def check_entry(app: App, r: Report) -> None:
@@ -1292,7 +1385,7 @@ def check_entry(app: App, r: Report) -> None:
         r.fail("12.2", f"version is {fa.get('version')!r}, not {r.version}", "apps/form-app.json", json_line(app.text("apps/form-app.json"), "version"))
 
 
-CHECKS = [check_name, check_launcher, check_layout, check_engine_window, check_agents, check_skills_dock, check_versions, check_licences, check_laws, check_entry]
+CHECKS = [check_name, check_template_names, check_launcher, check_layout, check_engine_window, check_agents, check_skills_dock, check_versions, check_licences, check_laws, check_entry]
 
 
 def validate(folder: Path, shown: str) -> dict:
@@ -1359,6 +1452,333 @@ def cmd_entry(args: argparse.Namespace) -> int:
     return 0
 
 
+TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "template"
+TEMPLATE_MAP = "TEMPLATE.json"
+TEMPLATE_FIELDS = ["id", "name", "env_prefix", "identifier", "window_port", "preview_port", "engine_port", "version", "kind", "summary", "licence"]
+TOKEN_MATCHES = {"text", "number", "keyed"}
+
+
+class NewError(Exception):
+    pass
+
+
+def load_template(template: Path) -> dict:
+    if template.is_symlink() or not template.is_dir():
+        raise NewError(f"the template folder {template} is missing")
+    path = template / TEMPLATE_MAP
+    if path.is_symlink() or not path.is_file():
+        raise NewError(f"{path} is missing: the template declares its tokens there")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise NewError(f"{path} cannot be read as JSON ({e})")
+    if not isinstance(data, dict) or data.get("format") != "form-app-template" or data.get("format_version") != 1:
+        raise NewError(f"{path} is not a form-app-template file, format version 1")
+    ident = data.get("template")
+    if not isinstance(ident, dict) or any(k not in ident for k in TEMPLATE_FIELDS):
+        raise NewError(f"{path}: template must give {', '.join(TEMPLATE_FIELDS)}")
+    tokens = data.get("tokens")
+    if not isinstance(tokens, list) or not tokens:
+        raise NewError(f"{path}: tokens must be a non-empty list")
+    for t in tokens:
+        if not isinstance(t, dict) or not isinstance(t.get("token"), str) or not t["token"] or t.get("match") not in TOKEN_MATCHES or not isinstance(t.get("field"), str):
+            raise NewError(f"{path}: each token needs token, field and a match of text, number or keyed")
+        if t["match"] == "keyed" and (not isinstance(t.get("keys"), list) or not t["keys"]):
+            raise NewError(f"{path}: the keyed token {t['token']!r} names no keys")
+    for key in ("names", "locks"):
+        if not isinstance(data.get(key), list):
+            raise NewError(f"{path}: {key} must be a list")
+    for key in ("verbatim", "never_copied"):
+        if not isinstance(data.get(key), dict):
+            raise NewError(f"{path}: {key} must be an object")
+    return data
+
+
+def under(rel: str, prefixes: list[str]) -> bool:
+    return any(rel == p.rstrip("/") or rel.startswith(p.rstrip("/") + "/") for p in prefixes)
+
+
+def never_copied(rel: str, is_dir: bool, rules: dict) -> bool:
+    if rel in rules.get("kept", []):
+        return False
+    name = rel.rsplit("/", 1)[-1]
+    if is_dir and name in rules.get("folders", []):
+        return True
+    if under(rel, rules.get("paths", [])) and not any(k.startswith(rel + "/") for k in rules.get("kept", [])):
+        return True
+    if not is_dir and (name in rules.get("files", []) or name.endswith(tuple(rules.get("suffixes", [])))):
+        return True
+    return False
+
+
+def plan_copy(template: Path, data: dict) -> list[tuple[str, str]]:
+    rules = data["never_copied"]
+    verbatim = data["verbatim"]
+    locks = set(data["locks"])
+    plan: list[tuple[str, str]] = []
+    for top, dirs, names in os.walk(template, followlinks=False):
+        base = Path(top)
+        kept_dirs = []
+        for d in sorted(dirs):
+            rel = (base / d).relative_to(template).as_posix()
+            if (base / d).is_symlink():
+                raise NewError(f"the template holds a symbolic link at {rel}; new never follows one")
+            if not never_copied(rel, True, rules):
+                kept_dirs.append(d)
+        dirs[:] = kept_dirs
+        for n in sorted(names):
+            p = base / n
+            rel = p.relative_to(template).as_posix()
+            if p.is_symlink():
+                raise NewError(f"the template holds a symbolic link at {rel}; new never follows one")
+            if not p.is_file() or never_copied(rel, False, rules):
+                continue
+            if rel in locks:
+                kind = "lock"
+            elif under(rel, verbatim.get("folders", [])) or rel in verbatim.get("files", []) or n.lower().endswith(tuple(verbatim.get("suffixes", []))):
+                kind = "verbatim"
+            else:
+                kind = "renamed"
+            plan.append((rel, kind))
+    return plan
+
+
+class Renamer:
+    def __init__(self, tokens: list[dict], values: dict[str, str], names: list[str]) -> None:
+        self.values = values
+        self.text = self._compile(tokens, locks=False)
+        self.lock = self._compile([t for t in tokens if t.get("locks")], locks=True)
+        self.path = self._compile([t for t in tokens if t["token"] in names and t["match"] == "text"], locks=False)
+
+    def _compile(self, tokens: list[dict], locks: bool) -> tuple[re.Pattern[str], dict[str, dict]] | None:
+        parts = []
+        by_group: dict[str, dict] = {}
+        for i, t in enumerate(tokens):
+            if t["field"] not in self.values:
+                raise NewError(f"TEMPLATE.json: the token {t['token']!r} names the field {t['field']!r}, which new does not know")
+            word = re.escape(t["token"])
+            if t["match"] == "number":
+                pattern = rf"(?<![0-9]){word}(?![0-9])"
+            elif t["match"] == "keyed":
+                keys = "|".join(re.escape(k) for k in t["keys"])
+                pattern = rf"(?P<k{i}>[\"']?(?:{keys})[\"']?\s*[:=]\s*[\"']){word}(?=[\"'])"
+            else:
+                pattern = word
+            parts.append(f"(?P<t{i}>{pattern})")
+            by_group[f"t{i}"] = t
+        if not parts:
+            return None
+        return re.compile("|".join(parts)), by_group
+
+    def _apply(self, compiled: tuple[re.Pattern[str], dict[str, dict]] | None, text: str) -> str:
+        if compiled is None:
+            return text
+        pattern, by_group = compiled
+
+        def swap(m: re.Match[str]) -> str:
+            group = next(g for g, t in by_group.items() if m.group(g) is not None)
+            t = by_group[group]
+            prefix = m.group("k" + group[1:]) if t["match"] == "keyed" else ""
+            return prefix + self.values[t["field"]]
+
+        return pattern.sub(swap, text)
+
+    def contents(self, text: str, kind: str) -> str:
+        return self._apply(self.lock if kind == "lock" else self.text, text)
+
+    def rel(self, rel: str) -> str:
+        return "/".join(self._apply(self.path, part) for part in rel.split("/"))
+
+
+NEW_ID_RE = re.compile(r"^[a-z][a-z0-9]{1,31}\Z")
+DISPLAY_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{1,39}\Z")
+KIND_RE = re.compile(r"^[a-z][a-z-]{1,23}\Z")
+SUMMARY_BANNED = set('"\\<>&`$') | {EM_DASH, EN_DASH}
+NEW_LICENCES = ["Apache-2.0"]
+
+
+def port_value(label: str, value: int) -> int:
+    if not 1024 <= value <= 65535:
+        raise NewError(f"the {label} port {value} is outside 1024 to 65535")
+    return value
+
+
+def new_values(args: argparse.Namespace, data: dict, taken: set[str]) -> dict[str, str]:
+    base = data["template"]
+    app_id = args.id
+    if not NEW_NAME_RE.match(app_id):
+        raise NewError(f"the id {app_id!r} does not match the catalogue pattern ^[a-z][a-z0-9-]{{1,31}}$")
+    if not NEW_ID_RE.match(app_id):
+        raise NewError(f"the id {app_id!r} holds a hyphen: the template writes the id inside Python, Rust and tool names, so new takes lower-case letters and digits only")
+    if app_id == base["id"]:
+        raise NewError(f"the id {app_id!r} is the template's own")
+    if app_id in taken:
+        raise NewError(f"the id {app_id!r} is taken by a family app")
+    name = args.name
+    if not DISPLAY_NAME_RE.match(name):
+        raise NewError(f"the name {name!r} is not one word of letters and digits starting with a letter, 2 to 40 characters (FormDemo, not \"Form Demo\")")
+    if name.lower() == str(base["name"]).lower():
+        raise NewError(f"the name {name!r} is the template's own")
+    identifier = args.identifier or f"ai.nodemode.{app_id}"
+    if not IDENT_RE.match(identifier):
+        raise NewError(f"the identifier {identifier!r} does not match ^[a-z0-9]+(\\.[a-z0-9-]+)+$")
+    if identifier == base["identifier"]:
+        raise NewError(f"the identifier {identifier!r} is the template's own")
+    kind = args.kind or str(base["kind"])
+    if not KIND_RE.match(kind):
+        raise NewError(f"the kind {kind!r} does not match ^[a-z][a-z-]{{1,23}}$")
+    summary = str(base["summary"]) if args.summary is None else args.summary
+    if not 1 <= len(summary) <= 160 or not summary.isprintable() or SUMMARY_BANNED.intersection(summary) or PICTOGRAPH_RE.search(summary):
+        raise NewError("the summary is one printable line of 1 to 160 characters, without quotes, backslashes, <, >, &, `, $, dashes U+2013 or U+2014, or pictographs")
+    licence = args.licence or str(base["licence"])
+    if licence not in NEW_LICENCES:
+        raise NewError(f"the licence {licence!r} cannot be written yet: the kit carries no licence text but Apache-2.0, so new accepts only {', '.join(NEW_LICENCES)} for now")
+    window = port_value("window", int(base["window_port"]) if args.window_port is None else args.window_port)
+    preview = port_value("preview", window + 1)
+    engine = port_value("engine", int(base["engine_port"]) if args.engine_port is None else args.engine_port)
+    if engine in (window, preview):
+        raise NewError(f"the engine port {engine} is the window port {window} or the preview port {preview}")
+    return {
+        "id": app_id,
+        "name": name,
+        "env": app_id.upper(),
+        "identifier": identifier,
+        "kind": kind,
+        "summary": summary,
+        "licence": licence,
+        "window_port": str(window),
+        "preview_port": str(preview),
+        "engine_port": str(engine),
+    }
+
+
+def family_ids(path: Path) -> set[str]:
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        raise NewError(f"the family ids file {path} cannot be read ({e})")
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return {line.split("#", 1)[0].strip().lower() for line in raw.splitlines() if line.split("#", 1)[0].strip()}
+    if isinstance(data, dict):
+        data = data.get("apps", [])
+    if not isinstance(data, list):
+        raise NewError(f"the family ids file {path} is JSON but neither a list nor an object with apps")
+    found: set[str] = set()
+    for item in data:
+        if isinstance(item, str):
+            found.add(item.lower())
+        elif isinstance(item, dict):
+            for key in ("id", "app"):
+                if isinstance(item.get(key), str):
+                    found.add(item[key].lower())
+    return found
+
+
+def is_binary(data: bytes) -> bool:
+    if b"\x00" in data[:8192]:
+        return True
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return True
+    return False
+
+
+def open_destination(dest: Path, template: Path) -> Path:
+    if os.path.islink(dest):
+        raise NewError(f"{dest} is a symbolic link; new never follows one")
+    try:
+        dest.resolve().relative_to(template.resolve())
+    except ValueError:
+        pass
+    else:
+        raise NewError(f"{dest} is inside the template")
+    if dest.exists():
+        if not dest.is_dir():
+            raise NewError(f"{dest} exists and is not a folder")
+        if any(dest.iterdir()):
+            raise NewError(f"{dest} exists and is not empty")
+    else:
+        parent = dest.absolute().parent
+        if not parent.is_dir():
+            raise NewError(f"the folder {parent} does not exist")
+        os.mkdir(dest)
+    return dest.resolve()
+
+
+def make_dirs(root: Path, rel_dir: str) -> None:
+    at = root
+    for part in [p for p in rel_dir.split("/") if p]:
+        at = at / part
+        if os.path.islink(at):
+            raise NewError(f"{at} became a symbolic link while new was writing")
+        if not at.exists():
+            os.mkdir(at)
+        elif not at.is_dir():
+            raise NewError(f"{at} is not a folder")
+
+
+def write_new(template: Path, root: Path, plan: list[tuple[str, str]], renamer: Renamer) -> list[str]:
+    targets: dict[str, str] = {}
+    for rel, _ in plan:
+        out = renamer.rel(rel)
+        parts = out.split("/")
+        if out.startswith("/") or any(p in ("", ".", "..") for p in parts):
+            raise NewError(f"{rel} would be written as {out!r}, outside the new folder")
+        if out in targets:
+            raise NewError(f"{rel} and {targets[out]} would both be written as {out}")
+        targets[out] = rel
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    written: list[str] = []
+    for rel, kind in plan:
+        out = renamer.rel(rel)
+        src = template / rel
+        data = src.read_bytes()
+        if kind != "verbatim" and not is_binary(data):
+            data = renamer.contents(data.decode("utf-8"), kind).encode("utf-8")
+        target = root / out
+        make_dirs(root, out.rpartition("/")[0])
+        try:
+            target.parent.resolve().relative_to(root)
+        except ValueError:
+            raise NewError(f"{out} would be written outside {root}")
+        mode = src.lstat().st_mode & 0o777
+        fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | nofollow | getattr(os, "O_BINARY", 0), mode)
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.chmod(target, mode)
+        written.append(out)
+    return sorted(written)
+
+
+def cmd_new(args: argparse.Namespace) -> int:
+    template = Path(args.template) if args.template else TEMPLATE_DIR
+    try:
+        data = load_template(template)
+        taken = family_ids(Path(args.family_ids)) if args.family_ids else set()
+        values = new_values(args, data, taken)
+        renamer = Renamer(data["tokens"], values, data["names"])
+        plan = plan_copy(template, data)
+        root = open_destination(Path(args.dest), template)
+        files = write_new(template, root, plan, renamer)
+    except (NewError, OSError) as e:
+        if args.json:
+            print(json.dumps({"error": str(e)}, ensure_ascii=False))
+        else:
+            print(f"formapp new: {e}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps({"path": str(root), "id": values["id"], "name": values["name"], "files": files}, indent=2, ensure_ascii=False))
+        return 0
+    print(f"made {root}: {values['name']} ({values['id']}) from the {data['template']['name']} template")
+    print(f"  identifier {values['identifier']} · window {values['window_port']} · preview {values['preview_port']} · engine {values['engine_port']} · kind {values['kind']} · licence {values['licence']}")
+    print(f"  {len(files)} files; nothing was installed, built or regenerated")
+    print(f"next: cd {root} && ./{values['id']}_oc_install, then ./{values['id']} doctor")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="formapp", description="Check a Form app folder against the Form App Contract. Reads files only; runs nothing from the folder.")
     ap.add_argument("--version", action="version", version=f"Form App Contract {CONTRACT_VERSION}")
@@ -1370,6 +1790,20 @@ def main(argv: list[str] | None = None) -> int:
     e = sub.add_parser("entry", help="print the app's proposed registry entry, apps/<app>.json")
     e.add_argument("folder")
     e.set_defaults(fn=cmd_entry)
+    n = sub.add_parser("new", help="copy the app template into a new folder under a new name; installs, builds and regenerates nothing")
+    n.add_argument("dest", help="the new app's folder: must not exist, or be empty")
+    n.add_argument("--id", required=True, help="the catalogue id, launcher and registry name: lower-case letters and digits")
+    n.add_argument("--name", required=True, help="the display name, one word: FormDemo")
+    n.add_argument("--identifier", help="the bundle identifier (default ai.nodemode.<id>)")
+    n.add_argument("--kind", help="the catalogue kind (default the template's)")
+    n.add_argument("--summary", help="the one-line catalogue summary (default the template's)")
+    n.add_argument("--licence", help="the SPDX id of the app's licence (only Apache-2.0 for now)")
+    n.add_argument("--window-port", type=int, help="the window's port; the preview takes the next one (default the template's)")
+    n.add_argument("--engine-port", type=int, help="the engine's port (default the template's)")
+    n.add_argument("--family-ids", help="a file of ids the family's apps already use: one per line, or JSON (a list of ids, or of objects with id or app, or an object with apps)")
+    n.add_argument("--json", action="store_true", help="print {path, id, name, files} as JSON, or {error} when nothing was made")
+    n.add_argument("--template", help=argparse.SUPPRESS)
+    n.set_defaults(fn=cmd_new)
     args = ap.parse_args(argv)
     return args.fn(args)
 

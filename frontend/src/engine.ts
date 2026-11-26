@@ -1,5 +1,7 @@
-export const ENGINE_ORIGIN = 'http://127.0.0.1:8660';
-const WINDOW_PORTS = new Set(['5660', '5661']);
+import { S } from './strings';
+
+export const ENGINE_ORIGIN = 'http://127.0.0.1:8269';
+const WINDOW_PORTS = new Set(['6269', '6270']);
 const KEY_HEADER = 'X-Formanything-Window-Key';
 const KEY_STORE = 'formanything.window-key';
 const TIMEOUT_MS = 3000;
@@ -23,10 +25,14 @@ export interface Health {
 
 export class EngineError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  code: string;
+  field: string;
+  constructor(status: number, message: string, code = '', field = '') {
     super(message);
     this.name = 'EngineError';
     this.status = status;
+    this.code = code;
+    this.field = field;
   }
 }
 
@@ -112,15 +118,21 @@ async function reclaim(): Promise<boolean> {
   return true;
 }
 
-function messageOf(status: number, body: unknown, fallback: string): string {
-  if (body && typeof body === 'object') {
-    const d = (body as Record<string, unknown>).detail ?? (body as Record<string, unknown>).message;
-    if (typeof d === 'string' && d) return d;
+function errorOf(status: number, body: unknown, fallback: string): EngineError {
+  const plain = fallback || S.engine.answered(status);
+  if (!body || typeof body !== 'object') return new EngineError(status, plain);
+  const b = body as Record<string, unknown>;
+  const e = b.error;
+  if (e && typeof e === 'object') {
+    const r = e as Record<string, unknown>;
+    const text = (v: unknown) => (typeof v === 'string' ? v : '');
+    return new EngineError(status, text(r.message) || plain, text(r.code), text(r.field));
   }
-  return fallback || `The engine answered ${status}.`;
+  const d = b.detail ?? b.message;
+  return new EngineError(status, typeof d === 'string' && d ? d : plain);
 }
 
-export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function request<T>(method: string, path: string, body?: unknown, timeoutMs = TIMEOUT_MS): Promise<T> {
   const write = method !== 'GET' && method !== 'HEAD';
   const send = async (): Promise<Response> => {
     const headers: Record<string, string> = { accept: 'application/json' };
@@ -130,15 +142,16 @@ export async function request<T>(method: string, path: string, body?: unknown): 
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   };
   let res: Response;
   try {
     res = await send();
     if (res.status === 403 && write && (await reclaim())) res = await send();
-  } catch {
-    throw new EngineError(0, 'The engine is not reachable.');
+  } catch (err) {
+    const late = err instanceof DOMException && err.name === 'TimeoutError';
+    throw new EngineError(0, late ? S.engine.late : S.engine.unreachable, late ? 'timeout' : 'unreachable');
   }
   let data: unknown = null;
   try {
@@ -147,13 +160,14 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   } catch {
     data = null;
   }
-  if (!res.ok) throw new EngineError(res.status, messageOf(res.status, data, res.statusText));
+  if (!res.ok) throw errorOf(res.status, data, res.statusText);
   return data as T;
 }
 
 export const engine = {
-  get: <T>(path: string) => request<T>('GET', path),
-  post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
+  get: <T>(path: string, timeoutMs?: number) => request<T>('GET', path, undefined, timeoutMs),
+  post: <T>(path: string, body?: unknown, timeoutMs?: number) => request<T>('POST', path, body, timeoutMs),
+  del: <T>(path: string) => request<T>('DELETE', path),
 };
 
 function readHealth(raw: unknown): Health | null {
@@ -177,12 +191,12 @@ function publish(next: EngineStatus): void {
 async function probe(): Promise<EngineStatus> {
   try {
     const h = readHealth(await engine.get<unknown>('/api/health'));
-    if (!h) return { state: 'down', version: '', app: '', detail: 'The engine gave an answer the window does not understand.' };
-    if (h.app !== 'formanything') return { state: 'down', version: h.version, app: h.app, detail: `Another program (${h.app}) answers on this port.` };
+    if (!h) return { state: 'down', version: '', app: '', detail: S.engine.garbled };
+    if (h.app !== 'formanything') return { state: 'down', version: h.version, app: h.app, detail: S.engine.another(h.app) };
     return { state: 'up', version: h.version, app: h.app, detail: '' };
   } catch (err) {
     const answered = err instanceof EngineError && err.status > 0 && err.status < 500;
-    const detail = answered ? (err as EngineError).message : 'Nothing answers on this port.';
+    const detail = answered ? (err as EngineError).message : S.engine.nothing;
     return { state: 'down', version: '', app: '', detail };
   }
 }

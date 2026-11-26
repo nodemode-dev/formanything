@@ -8,12 +8,13 @@ fa_say "doctor · FormAnything $(fa_version) · $(fa_os)"
 if fa_node_ok; then ok "node $(node -v)"; else bad "node" "Node 20.19, or 22.12 or newer, is required"; fi
 if command -v npm >/dev/null 2>&1; then ok "npm $(npm -v)"; else bad "npm" "install npm with Node"; fi
 if py="$(fa_python)"; then ok "python $("$py" -V 2>&1 | awk '{print $2}')"; else bad "python" "Python 3.12 or newer is required"; fi
-for f in backend/boot_backend backend/requirements.txt backend/formanything_engine.py frontend/package.json frontend/src/version.ts src-tauri/tauri.conf.json; do
+for f in backend/boot_backend backend/requirements.txt backend/formanything_engine.py frontend/package.json frontend/src/version.ts src-tauri/tauri.conf.json kit/tools/formapp.py; do
   if [ -f "$FORMANYTHING_ROOT/$f" ]; then ok "$f"; else bad "$f" "missing from this checkout"; fi
 done
 if vpy="$(fa_venv_python)"; then
   ok "engine venv ($("$vpy" -V 2>&1 | awk '{print $2}'))"
   if "$vpy" -c 'import fastapi, uvicorn' 2>/dev/null; then ok "engine packages"; else warn "engine packages" "run ./formanything install"; fi
+  if (cd "$FORMANYTHING_ROOT/backend" && "$vpy" formanything_engine.py cli --version >/dev/null 2>&1); then ok "command line (./formanything cli)"; else warn "command line" "backend/formanything_engine.py cli --version failed; run ./formanything install"; fi
 else
   warn "engine venv" "run ./formanything install"
 fi
@@ -23,6 +24,7 @@ if command -v cargo >/dev/null 2>&1; then ok "rust $(rustc --version | awk '{pri
 if [ "$(fa_os)" = linux ]; then
   if pkg-config --exists webkit2gtk-4.1 2>/dev/null; then ok "webkit2gtk-4.1"; else warn "webkit2gtk-4.1" "desktop builds need libwebkit2gtk-4.1-dev"; fi
 fi
+if [ -n "$py" ] && "$py" -I "$FORMANYTHING_ROOT/kit/tools/formapp.py" new --help >/dev/null 2>&1; then ok "kit tool: new and validate"; else warn "kit tool" "kit/tools/formapp.py has no new command yet, so projects new cannot run"; fi
 missing=""
 if [ -n "$py" ]; then
   for icon in $("$py" -I -c 'import json, sys; print("\n".join(json.load(open(sys.argv[1], encoding="utf-8"))["bundle"]["icon"]))' "$FORMANYTHING_ROOT/src-tauri/tauri.conf.json" 2>/dev/null); do

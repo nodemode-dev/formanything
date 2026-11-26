@@ -5,8 +5,11 @@ app from a working template, checks it against the Form App Contract, builds it 
 Contributing here is different from submitting an app, and different again from changing the contract, so first
 find which of these you want to do.
 
-FormAnything is at 0.1.0, its scaffold: the window boots and shows the engine's health. Most of what this page
-describes (projects, check, build, submit, the agent dock) is being built now. Open an issue before larger work.
+FormAnything is at 0.2.0: it makes a new app from the template in `kit/template/` (`./formanything cli projects new`
+or the New pane), keeps a list of projects, and checks them against the contract from the Home, New, Project and
+Check panes or `./formanything cli check`. Build, submit, Family, Spec, the agent dock, FormAnything's own `mcp` and
+`agents` commands and skill packs, the app icon and any desktop build are not there yet. Open an issue before larger
+work.
 
 ## Which repository your change belongs in
 
@@ -21,7 +24,7 @@ describes (projects, check, build, submit, the agent dock) is being built now. O
 
 Clone the repository and run `./formanything_oc_install`, then `./formanything` (or `formanything_oc_install.bat` and
 `formanything.bat` on Windows). The first installs the engine's virtual environment and the window's packages; the
-second starts the engine on 127.0.0.1:8660 and the window on http://localhost:5660. `./formanything help` lists
+second starts the engine on 127.0.0.1:8269 and the window on http://localhost:6269. `./formanything help` lists
 every command and `./formanything doctor` checks the toolchain.
 
 **Requires:** Node 20.19, or 22.12 or newer, and Python 3.12 or newer. Rust stable and the Tauri system libraries
@@ -36,6 +39,15 @@ The code lives in:
 | `src-tauri/` | the desktop shell (Rust, Tauri 2) and its frozen engine sidecar |
 | `kit/` | the Form App Contract, its schemas and checker (Apache-2.0) |
 | `setup/` | the install, boot, build, freeze, doctor and clean scripts behind `./formanything` |
+
+### Adding an engine operation
+
+An operation is a service in `backend/app/services/` that does the work and a router in `backend/app/routers/` that
+answers it; `main.py` finds the router, so neither file edits the core. Refuse with `errors.OpError` and a code from
+`errors.STATUS` (add a code there when no existing one fits), so every caller sees `{"error": {"code", "message",
+"field"}}`. Run the kit's tools only through `services/kit_tool.py`. Give the command line (`backend/app/cli.py`) a
+subcommand that calls the route, so the window and `./formanything cli` stay one engine, and try both, with curl
+against the engine on 8269 and with `./formanything cli`, including each refusal.
 
 ## Before you open a pull request
 

@@ -16,7 +16,7 @@ if sys.stderr is None:
 
 APP = "formanything"
 PORT_NAME = "engine.port"
-DEFAULT_PORT = "8660"
+DEFAULT_PORT = "8269"
 LIBRARIES = ("fastapi", "uvicorn", "starlette", "pydantic", "websockets")
 
 
@@ -40,6 +40,13 @@ def selfcheck() -> int:
         info["data_folder"] = str(paths.home())
         info["kit"] = paths.kit_dir().is_dir()
         info["frontend"] = str(paths.frontend_dist() or "")
+        from app.services import kit_tool
+
+        info["cli"] = hasattr(importlib.import_module("app.cli"), "main")
+        try:
+            info["kit_python"] = kit_tool.python()
+        except Exception as exc:
+            info["kit_python"] = f"missing: {exc}"
     except Exception as exc:
         info["app"] = f"failed: {exc!r}"
         print(json.dumps(info))

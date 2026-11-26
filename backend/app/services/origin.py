@@ -2,10 +2,10 @@ import json
 from urllib.parse import urlparse
 
 ORIGINS = (
-    "http://localhost:5660",
-    "http://127.0.0.1:5660",
-    "http://localhost:5661",
-    "http://127.0.0.1:5661",
+    "http://localhost:6269",
+    "http://127.0.0.1:6269",
+    "http://localhost:6270",
+    "http://127.0.0.1:6270",
     "tauri://localhost",
     "http://tauri.localhost",
     "https://tauri.localhost",
@@ -56,6 +56,6 @@ class OriginGuard:
         if kind == "websocket":
             await send({"type": "websocket.close", "code": CLOSE_REFUSED})
             return
-        body = json.dumps({"detail": REFUSED}).encode("utf-8")
+        body = json.dumps({"detail": REFUSED, "error": {"code": "origin", "message": REFUSED, "field": None}}).encode("utf-8")
         await send({"type": "http.response.start", "status": 403, "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
         await send({"type": "http.response.body", "body": body})

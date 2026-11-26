@@ -1,0 +1,355 @@
+import json
+import os
+import re
+import threading
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+from app.services import kit_tool, licences, paths, settings
+from app.services.bus import bus
+from app.services.errors import OpError
+
+LIST_NAME = "projects.json"
+LOCK_NAME = "projects.lock"
+FORMAT = "formanything-projects"
+LOCK_WAIT = 5.0
+LOCK_STALE = 30.0
+CONF = Path("src-tauri") / "tauri.conf.json"
+ID_RE = re.compile(r"^[a-z][a-z0-9-]{1,31}\Z")
+IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*){2,}\Z")
+KIND_RE = re.compile(r"^[a-z][a-z-]{1,23}\Z")
+CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
+NAME_MAX = 64
+SUMMARY_MAX = 200
+IDENTITY_MAX = 1024 * 1024
+_lock = threading.RLock()
+_UNSEEN = object()
+_seen: dict = {"stamp": _UNSEEN}
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _list_file() -> Path:
+    return paths.home() / LIST_NAME
+
+
+class _FileLock:
+    def __init__(self) -> None:
+        self.path = paths.home() / LOCK_NAME
+
+    def __enter__(self):
+        _lock.acquire()
+        end = time.monotonic() + LOCK_WAIT
+        while True:
+            try:
+                fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+                os.write(fd, str(os.getpid()).encode())
+                os.close(fd)
+                return self
+            except FileExistsError:
+                try:
+                    if time.time() - self.path.stat().st_mtime > LOCK_STALE:
+                        self.path.unlink()
+                        continue
+                except OSError:
+                    continue
+                if time.monotonic() > end:
+                    _lock.release()
+                    raise OpError("bad_request", "the projects list is busy; try again")
+                time.sleep(0.05)
+
+    def __exit__(self, *_exc) -> None:
+        try:
+            self.path.unlink()
+        except OSError:
+            pass
+        _lock.release()
+
+
+def _read_json(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _read_inside(folder: Path, *parts: str):
+    current = folder
+    for part in parts:
+        current = current / part
+        if current.is_symlink():
+            return None
+    try:
+        if current.stat().st_size > IDENTITY_MAX:
+            return None
+    except OSError:
+        return None
+    return _read_json(current)
+
+
+def _load() -> list[dict]:
+    data = _read_json(_list_file())
+    rows = data.get("projects") if isinstance(data, dict) else None
+    return [r for r in rows if isinstance(r, dict) and isinstance(r.get("id"), str) and isinstance(r.get("path"), str)] if isinstance(rows, list) else []
+
+
+def _save(rows: list[dict]) -> None:
+    target = _list_file()
+    tmp = target.with_name(f"{LIST_NAME}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps({"format": FORMAT, "format_version": 1, "projects": rows}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(tmp, target)
+    _seen["stamp"] = _stamp()
+
+
+def _stamp() -> tuple[int, int] | None:
+    try:
+        info = _list_file().stat()
+    except OSError:
+        return None
+    return info.st_mtime_ns, info.st_size
+
+
+def _outside_change() -> bool:
+    now = _stamp()
+    changed = _seen["stamp"] is not _UNSEEN and now != _seen["stamp"]
+    _seen["stamp"] = now
+    return changed
+
+
+def _text(value) -> str | None:
+    return value.strip() if isinstance(value, str) and value.strip() else None
+
+
+def identity(folder: Path) -> dict:
+    conf = _read_inside(folder, *CONF.parts)
+    if not isinstance(conf, dict):
+        raise OpError("not_a_project", f"{folder} has no readable {CONF.as_posix()}, so it is not a Form app folder", "path")
+    catalog, row = {}, {}
+    apps = folder / "apps"
+    if apps.is_dir() and not apps.is_symlink():
+        for entry in sorted(apps.glob("*.json")):
+            data = _read_inside(folder, "apps", entry.name)
+            if not isinstance(data, dict):
+                continue
+            if entry.name == "products-row.json":
+                row = data
+            elif isinstance(data.get("catalog"), dict) and not catalog:
+                catalog = data["catalog"]
+    launchers = sorted(p.name[: -len("_oc_install")] for p in folder.glob("*_oc_install") if p.is_file())
+    bundle = conf.get("bundle") if isinstance(conf.get("bundle"), dict) else {}
+    package = _read_inside(folder, "frontend", "package.json")
+    package = package if isinstance(package, dict) else {}
+    pid = _text(catalog.get("id")) or _text(row.get("id")) or (launchers[0] if len(launchers) == 1 else None) or _text(conf.get("mainBinaryName")) or folder.name
+    return {
+        "id": pid.lower(),
+        "name": _text(conf.get("productName")) or _text(catalog.get("name")) or pid,
+        "version": _text(conf.get("version")),
+        "licence": _text(bundle.get("license")) or _text(package.get("license")) or _text(catalog.get("licence")) or _text(row.get("licence")),
+        "kind": _text(catalog.get("kind")) or _text(row.get("kind")),
+    }
+
+
+def _view(row: dict) -> dict:
+    folder = Path(row["path"])
+    exists = folder.is_dir() and (folder / CONF).is_file()
+    out = {"id": row["id"], "name": row.get("name"), "path": row["path"], "version": row.get("version"), "licence": row.get("licence"), "kind": row.get("kind"), "opened_at": row.get("opened_at"), "exists": exists}
+    if exists:
+        try:
+            fresh = identity(folder)
+        except OpError:
+            return out
+        for key in ("name", "version", "licence", "kind"):
+            out[key] = fresh[key] or out[key]
+    return out
+
+
+def listing(limit: int | None = None) -> list[dict]:
+    with _lock:
+        rows = _load()
+        outside = _outside_change()
+    if outside:
+        _changed("outside", None)
+    rows.sort(key=lambda r: str(r.get("opened_at") or ""), reverse=True)
+    if limit is not None and limit > 0:
+        rows = rows[:limit]
+    return [_view(r) for r in rows]
+
+
+def find(pid: str) -> dict:
+    if not isinstance(pid, str) or not ID_RE.match(pid):
+        raise OpError("not_found", f"no project has the id {pid!r}", "id")
+    with _lock:
+        for row in _load():
+            if row["id"] == pid:
+                return _view(row)
+    raise OpError("not_found", f"no project has the id {pid}", "id")
+
+
+def folder(pid: str) -> Path:
+    row = find(pid)
+    path = Path(row["path"])
+    if not row["exists"]:
+        raise OpError("folder_missing", f"the folder of {pid} is gone or no longer a Form app: {path}", "id")
+    return path
+
+
+def _changed(action: str, pid: str | None) -> None:
+    bus.emit("projects.changed", {"action": action, "id": pid})
+
+
+def _absolute(raw, field: str) -> Path:
+    if not isinstance(raw, str) or not raw.strip() or CONTROL_RE.search(raw):
+        raise OpError("invalid_folder" if field == "folder" else "invalid_path", f"{field} must be a folder's path", field)
+    path = Path(raw.strip()).expanduser()
+    if not path.is_absolute():
+        raise OpError("invalid_folder" if field == "folder" else "invalid_path", f"{field} must be an absolute path", field)
+    return path
+
+
+def _record(entry: dict) -> dict:
+    with _FileLock():
+        rows = _load()
+        for row in rows:
+            if row["id"] == entry["id"] and row["path"] != entry["path"]:
+                raise OpError("id_taken", f"the id {entry['id']} is already used by {row['path']}", "id")
+        rows = [r for r in rows if r["path"] != entry["path"]]
+        rows.append(entry)
+        _save(rows)
+    return _view(entry)
+
+
+def open_folder(raw) -> dict:
+    path = _absolute(raw, "path")
+    if path.is_symlink():
+        raise OpError("symbolic_link", "the folder is a symbolic link; open the folder it points to", "path")
+    path = path.resolve()
+    if not path.is_dir():
+        raise OpError("not_found", f"there is no folder at {path}", "path")
+    found = identity(path)
+    if not ID_RE.match(found["id"]):
+        raise OpError("not_a_project", f"the app's id {found['id']!r} is not a Form app id (lower case, 2 to 32 letters, digits and hyphens)", "path")
+    project = _record({**found, "path": str(path), "opened_at": _now()})
+    _changed("opened", project["id"])
+    return project
+
+
+def forget(pid: str) -> dict:
+    with _FileLock():
+        rows = _load()
+        kept = [r for r in rows if r["id"] != pid]
+        if len(kept) == len(rows):
+            raise OpError("not_found", f"no project has the id {pid}", "id")
+        _save(kept)
+    _changed("forgotten", pid)
+    return {"forgotten": pid, "files_deleted": 0}
+
+
+def _plain(body: dict, key: str, code: str, limit: int, required: bool) -> str | None:
+    value = body.get(key)
+    if value is None or (isinstance(value, str) and not value.strip() and not required):
+        if required:
+            raise OpError(code, f"{key} is required", key)
+        return None
+    if not isinstance(value, str) or not value.strip() or len(value.strip()) > limit or CONTROL_RE.search(value):
+        raise OpError(code, f"{key} must be plain text of 1 to {limit} characters on one line", key)
+    return value.strip()
+
+
+def _port(body: dict, key: str) -> int | None:
+    value = body.get(key)
+    if value is None or value == "":
+        return None
+    if isinstance(value, str) and value.isdigit():
+        value = int(value)
+    if not isinstance(value, int) or isinstance(value, bool) or not 1024 <= value <= 65535:
+        raise OpError("invalid_port", f"{key} must be a whole number from 1024 to 65535", key)
+    return value
+
+
+def validate_new(body) -> dict:
+    if not isinstance(body, dict):
+        raise OpError("bad_request", "the body must be one JSON object")
+    name = _plain(body, "name", "invalid_name", NAME_MAX, True)
+    pid = body.get("id")
+    if not isinstance(pid, str) or not ID_RE.match(pid):
+        raise OpError("invalid_id", "id must be 2 to 32 lower-case letters, digits and hyphens, starting with a letter", "id")
+    parent = _absolute(body.get("folder"), "folder")
+    if not parent.is_dir():
+        raise OpError("invalid_folder", f"there is no folder at {parent}", "folder")
+    identifier = body.get("identifier")
+    if identifier not in (None, "") and (not isinstance(identifier, str) or not IDENTIFIER_RE.match(identifier)):
+        raise OpError("invalid_identifier", "identifier must be reverse-domain, lower case, such as ai.nodemode.formdemo", "identifier")
+    kind = body.get("kind")
+    if kind not in (None, "") and (not isinstance(kind, str) or not KIND_RE.match(kind)):
+        raise OpError("invalid_kind", "kind must be 2 to 24 lower-case letters and hyphens", "kind")
+    summary = _plain(body, "summary", "invalid_summary", SUMMARY_MAX, False)
+    licence = body.get("licence") or settings.get().get("licence") or licences.DEFAULT
+    if licence not in licences.LICENCES:
+        raise OpError("invalid_licence", f"licence is one of {', '.join(licences.LICENCES)}", "licence")
+    window_port = _port(body, "window_port")
+    engine_port = _port(body, "engine_port")
+    if window_port is not None and window_port == engine_port:
+        raise OpError("invalid_port", "the window and the engine need different ports", "engine_port")
+    return {"name": name, "id": pid, "parent": parent.resolve(), "identifier": identifier or None, "kind": kind or None, "summary": summary, "licence": licence, "window_port": window_port, "engine_port": engine_port}
+
+
+def create(body) -> dict:
+    spec = validate_new(body)
+    pid = spec["id"]
+    dest = spec["parent"] / pid
+    with _lock:
+        for row in _load():
+            if row["id"] == pid:
+                raise OpError("id_taken", f"the id {pid} is already used by {row['path']}", "id")
+    if dest.is_symlink() or (dest.exists() and (not dest.is_dir() or any(dest.iterdir()))):
+        raise OpError("folder_exists", f"{dest} already exists and is not an empty folder; choose another folder or id", "folder")
+    args = ["new", str(dest), f"--id={pid}", f"--name={spec['name']}"]
+    for flag, key in (("--identifier", "identifier"), ("--kind", "kind"), ("--summary", "summary"), ("--licence", "licence"), ("--window-port", "window_port"), ("--engine-port", "engine_port")):
+        if spec[key] is not None:
+            args.append(f"{flag}={spec[key]}")
+    code, made, err = kit_tool.run([*args, "--json"])
+    if code != 0 or made is None or "error" in made:
+        said = made.get("error") if isinstance(made, dict) and isinstance(made.get("error"), str) else kit_tool.last_line(err)
+        raise OpError("tool_failed", said or f"the kit's tool stopped with exit code {code}")
+    path = Path(str(made.get("path") or dest)).resolve()
+    if not (path / CONF).is_file():
+        raise OpError("tool_failed", f"the kit's tool made {path}, but it holds no {CONF.as_posix()}, so it was not added to the projects; the folder is left as it is", "folder")
+    project = _record({**identity(path), "id": pid, "path": str(path), "opened_at": _now()})
+    _changed("created", pid)
+    files = made.get("files")
+    return {"project": project, "files": files, "note": licences.note(spec["licence"])}
+
+
+def _report_file(pid: str) -> Path:
+    return paths.home() / "checks" / f"{pid}.json"
+
+
+def check(pid: str) -> dict:
+    path = folder(pid)
+    report = check_folder(path)
+    target = _report_file(pid)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_name(f"{pid}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps({"format": "formanything-last-check", "format_version": 1, "id": pid, "path": str(path), "checked_at": _now(), "report": report}, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(tmp, target)
+    return report
+
+
+def last_check(pid: str) -> dict:
+    row = find(pid)
+    kept = _read_json(_report_file(pid))
+    if not isinstance(kept, dict) or kept.get("path") != row["path"] or not isinstance(kept.get("report"), dict):
+        return {"id": pid, "checked_at": None, "report": None}
+    return {"id": pid, "checked_at": kept.get("checked_at"), "report": kept["report"]}
+
+
+def check_folder(path: Path) -> dict:
+    if not path.is_dir():
+        raise OpError("not_found", f"there is no folder at {path}", "path")
+    code, report, err = kit_tool.run(["validate", str(path), "--json"])
+    if report is None or code not in (0, 1):
+        raise OpError("tool_failed", kit_tool.last_line(err) or f"the kit's checker stopped with exit code {code}")
+    return report

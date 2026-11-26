@@ -2,26 +2,272 @@
 
 Living log for the window: the shell, the shared styles, the engine client, the build files and the panes. Source files stay comment-free; what they would have said lives here. Newest entry first.
 
-Current build version: v0.1.0
+Current build version: v0.2.0
 
 ## Org-navi-map
 
 ```
 frontend/
 ├── index.html            every shell region in its final element, the theme set before first paint
-├── vite.config.ts        port 5660 (preview 5661), host false, /api proxied to 127.0.0.1:8660
+├── vite.config.ts        port 6269 (preview 6270), host false, /api proxied to 127.0.0.1:8269
 ├── tsconfig.json         strict
 ├── public/fonts/         Inter and JetBrains Mono woff2
 ├── public/splash.html    the desktop shell's splash page, formanythingSplashDone
 └── src/
     ├── main.ts           the style sheets in cascade order, then boot()
     ├── version.ts        VERSION
-    ├── engine.ts         the one engine client: address, window key, requests, health watch
+    ├── strings.ts        S: every sentence and label the window shows, by pane
+    ├── engine.ts         the one engine client: address, window key, requests, errors, health watch
     ├── icons.ts          inline currentColor SVG icons and the app mark
-    ├── styles/           tokens, base, scrollbars, layout, topbar, sidebar, statusbar, components
-    ├── shell/            boot, pane discovery and host, top bar, sidebar, status bar, theme, DOM helpers
-    └── panes/<name>/     one folder per pane, found by the shell (home)
+    ├── styles/           tokens, base, scrollbars, layout, topbar, sidebar, statusbar, components, controls, lists
+    ├── shell/            boot, pane discovery and host, top bar, sidebar, status bar, theme, DOM helpers,
+    │                     keyed lists, pane arguments, projects, checks, contract clauses, folder choice, formats
+    └── panes/<name>/     one folder per pane, found by the shell (home, new, project, check)
 ```
+
+---
+
+## Inset focus rings use the hair token · 0.2.0 (src/panes/project/project.css, src/panes/check/check.css)
+
+The tree rows and the Check findings drew their focus ring inside the row with `outline-offset: -2px`, a raw length; they now use `calc(-1 * var(--sp-hair))`, the same 2px from the tokens file.
+
+---
+
+## The Project pane reads the engine's last check · 0.2.0 (src/shell/checks.ts, src/panes/project/index.ts)
+
+When the Project pane shows a project the window has not checked in this session, `checks.load` asks `GET /api/projects/{id}/check` and, when the engine kept a report, publishes it as a finished run with the engine's time, so the clause states and the summary survive a reload and the Check pane sees the same run. A run already known to the window is never replaced by the kept one.
+
+---
+
+## The tree shows a link as a link · 0.2.0 (src/panes/project/tree.ts, src/strings.ts)
+
+The engine's tree route sends `link` for a symbolic link (file or folder) because it never follows one, but the tree knew only `file` and `dir`, so a link drew as a file of no size and choosing it asked the engine for a file it then refused. A link now draws with the arrow glyph and the words "link, not followed" where a size would be; choosing it selects the row and asks the engine for nothing.
+
+---
+
+## New app from Home lands in the Name field · 0.2.0 (src/panes/home/start.ts)
+
+Home's New app opens the New pane with `{from: 'home'}`, so the New pane's open handler runs and puts the cursor in Name, ready to type; without arguments focus would only reach the pane's section. Choosing New in the sidebar still leaves focus on the sidebar.
+
+---
+
+## Focus follows a pane opened from another pane · 0.2.0 (src/shell/shell.ts, src/shell/panes.ts, src/styles/layout.css)
+
+Home's New app and Open, New's Create and Check's findings all switch panes from inside a pane, which hides the element that had focus; the next Tab then started from the top of the document. Each pane's section is now focusable by script only (`tabindex="-1"`, no ring, since it is a region, not a control), and `openPane` moves focus to the new pane's section when focus was inside the pane it just hid. The sidebar keeps its focus, because it is not inside a pane. The pane's own open handlers run after this, so one that places focus itself (New's Name field, the Project viewer) has the last word.
+
+---
+
+## Forgetting a project keeps focus in the list · 0.2.0 (src/panes/home/recent.ts)
+
+Forget removes its own row, and with it the focused button, so a keyboard user was dropped to the top of the page. After the engine forgets the project, focus goes to the Forget button of the row that took its place (the next one, or the one before when it was last), so several can be forgotten in a row, or to New app when the list is now empty. Rows are found by key in the list the patch left, never by index.
+
+---
+
+## A finding opened from Check puts focus in the viewer · 0.2.0 (src/panes/project/index.ts, src/panes/project/viewer.ts)
+
+A person who reaches a finding with the keyboard and presses Enter lands in another pane; focus stayed on the Check pane's button, which is now hidden, so the next Tab started from nowhere useful. When the Project pane opens a file because it was asked to (`ctx.openPane('project', {path, line})`), it moves focus to the viewer's body once the file is in (or its refusal is shown), without scrolling, since the body has already been scrolled to the line. The body is a focusable region, so the arrow keys then scroll the text. A file opened from the tree leaves focus on the tree.
+
+---
+
+## No unused or doubled words · 0.2.0 (src/strings.ts, src/shell/projects.ts, src/panes/project/index.ts)
+
+A pass over `S` for keys no module reads found two: Home's "Open now", left from a row design that marked the shown project with words (it is marked by the icon's colour), and the Project pane's contract lead, which is now the line under the contract card's head. "The engine is not reachable" was in `S.common` and `S.engine`; the projects module now reads the engine's, and the common one is gone.
+
+---
+
+## Checks run · 0.2.0 (the whole folder)
+
+Ran here: `npm run typecheck` (no errors) and `npm run build` (54 modules; the contract's text is in the bundle). The engine lane's own engine was already listening on 8269, so the stand-in (a small Python server under `/tmp`, not in the repository, answering health, the window key, the project list, new with one refusal on `id`, open, forget, tree, file and a fixed contract report with a MUST and a SHOULD finding and two review clauses) ran on 8279, and `npm run dev` was started with `FORMANYTHING_PORT=8279`, which is the variable that moves the proxy. Through the Vite server on 6269: the index, `src/main.ts`, each pane's module, `strings.ts` and the contract file as Vite serves it answered 200; another file under `kit/` answered 403, so only the one file is allowed; `/api/projects`, a tree, a file, the check, a refused new (the `{error: {field: "id"}}` body) and a forget all came back through the proxy as the stand-in sent them. Read-only `GET`s against the engine lane's running engine (`/api/projects`, a tree, a file, an unknown id) answered in the shapes built to, apart from `kind: null`, which is now accepted. Both servers were stopped.
+
+Not done: no browser can be opened here, so none of the panes was looked at, nothing was clicked or typed, the keyboard paths were not walked, and the zero-flash and no-layout-shift checks under 4x CPU and network throttling were not done. The desktop shell's folder dialog was not run (no Tauri build runs here, and the shell does not register the dialog plugin yet).
+
+---
+
+## Project keeps Run the check disabled while a run is going · 0.2.0 (src/panes/project/index.ts)
+
+The identity painter enabled Run the check whenever the project's folder existed, so a projects refresh that landed during a run turned the button back on while the summary still said "Checking". It now also asks the checks module whether a run for that project is going. A second click would not have started a second run (the module returns the running one), but a button that looks ready and does nothing is wrong.
+
+---
+
+## The shell's labels move to the strings module · 0.2.0 (src/shell/status.ts, src/shell/theme.ts, src/shell/panes.ts, src/strings.ts)
+
+The status bar's engine labels and tooltip, the product and version item, the theme switch's two labels and the pane host's two empty states now come from `S.shell`, so no file outside `strings.ts` writes a sentence a person reads. The pane titles in each pane's `PaneDef` and the index's static labels (the brand, "Studio", "Engine starting" before script runs) stay where they are: the first are the pane's registration, read by the sidebar, and the second paint before any module loads. This replaces the 0.2.0 strings entry's note that these files would wait.
+
+---
+
+## The engine client's sentences move to the strings module · 0.2.0 (src/engine.ts, src/strings.ts)
+
+The sentences the engine client makes (no answer, a late answer, an answer it cannot read, another program on the port, a bare status) reach every pane through `EngineError.message` and the health detail, so they are interface text and now live in `S.engine`. `engine.ts` imports `strings.ts`, which imports nothing, so there is no cycle.
+
+---
+
+## A project's kind and licence may be null · 0.2.0 (src/shell/projects.ts, src/panes/project/index.ts)
+
+The engine lane's running engine, read with `GET /api/projects` on 8269 while this was built, answers `"kind": null` for a folder whose kind it could not find (FormAnything's own repository has no `apps/` entry yet). `Project.kind` and `Project.licence` are now `string | null`, and the Project pane writes None for either when it is null; Home already left an empty part out of a row's line. The same engine answered a refusal with `"field": null`, which `errorOf` already reads as no field.
+
+---
+
+## Check: the pane · 0.2.0 (src/panes/check/index.ts, src/panes/check/check.css)
+
+Order 40. The head names the open project ("<name> against the Form App Contract", or that none is open) and holds Run the check, disabled with no project, with a missing folder, or while a run is going; its label becomes "Checking" inside a fixed minimum width. The summary card is a status chip (Not run, Checking, Passes, Fails, Did not run) and eight fixed rows (contract version, app, version, clauses checked, MUST failed, SHOULD not held, left to review, when), then a note that says what the state means and, when a MUST failed, that a finding opens its file. Then the sections.
+
+The pane follows the same two modules as the Project pane: the current project from `ctx.projects` and runs from `ctx.checks`, so a run started in either pane shows in both. Switching project repaints from that project's last run. A click on a finding with a file calls `ctx.openPane('project', {path, line})`; the Project pane reveals the file in the tree and opens it in the viewer at that line. `ctx.openPane('check', {run: true})` runs the check, for the command palette and the keys later. One click handler on the sections container serves every row.
+
+---
+
+## Check: findings grouped by section · 0.2.0 (src/panes/check/findings.ts, src/strings.ts)
+
+The twelve sections of the contract are written at mount, each a heading, a one-line state and an empty list. A report becomes rows: every finding (`problems`) and every clause left to review (`review`), each put under the section its clause number names. Rows are keyed (a finding by clause, file, line and message; a review item by clause) and patched into their section's list, so a second run that finds the same things changes nothing, and a fixed finding's row is the only one removed. A row is the level (MUST in the error colour, SHOULD in the warning colour, Review in the accent), the clause number, the rule over the message, and the place: `file:line`, "the folder" for a finding with no file, nothing for a review item. A row with a file is a `button`, so it is in the tab order and opens with Enter; its label says which file at which line it opens. A row without one is not focusable, because it does nothing. Each section's state line always holds one line: "Not checked yet", "Nothing found", or the count of findings and of clauses left to review, in a colour that says the worst of them. The words are `S.check`.
+
+---
+
+## Project: the pane · 0.2.0 (src/panes/project/index.ts, src/panes/project/project.css)
+
+Order 20. Four regions, all in their final box at mount: the head (the project's name and folder, or "No project open" and where to get one, and a version chip that is hidden, not absent, until there is a version); the identity card (Name, Id, Folder, Version, Licence, Kind, Opened, each a fixed `.kv` row reading None until known, and a two-line note, always reserved, that shows when the folder is gone); the files card (Refresh, then the tree and the viewer side by side in a `--browser-h` box, each scrolling inside itself); and the contract card (Run the check, Open Check, a one-line summary and the clauses).
+
+The pane shows `ctx.projects`' current project. When that changes, the tree and the viewer are cleared and the tree is fetched (10 s wait), the clause states are painted from the checks module's last run for that project, and any answer still on its way for the previous project is dropped by a token. When only the project's data changes (the list refreshed), only the identity texts are written. Run the check calls `ctx.checks.run`; its state comes back through the checks module, so the summary says "Checking", then the counts (MUST failed, SHOULD not held, left to review) or the refusal, and the clause chips change in place. A missing folder disables Refresh and Run the check.
+
+`ctx.openPane('project', {path, line})` reveals the path in the tree and opens the file at the line; if the tree is still loading, the request waits for it and runs once it is in. The whole pane's words are `S.project`.
+
+---
+
+## Project: the contract clause by clause · 0.2.0 (src/panes/project/clauses.ts)
+
+Every clause of the contract is a row written once at mount from `CONTRACT`, grouped under its section's heading: number, MUST or SHOULD, its words on one line (the whole clause in the tooltip), who checks it (tool, review, or both) and a state chip of fixed width. A report changes only each row's `data-state`, the chip's text and its tone. The state of a clause from the last report: Fails when a MUST finding names it, Does not hold when only a SHOULD finding does, At review when the report lists it under `review` or the tool does not check it, and Holds for every other clause the tool checks. Before any report every row reads Not checked. A clause checked by both the tool and an owner reads At review when the tool found nothing, because the tool's pass is only half of it.
+
+---
+
+## Project: the read-only viewer · 0.2.0 (src/panes/project/viewer.ts, src/strings.ts)
+
+`GET /api/projects/{id}/file?path=` answers `{path, text, truncated}`. The viewer is a head (the path and "Line n"), a body and a foot, each written once at mount in a three-row grid whose outer rows are fixed, so a file of one line and a file of ten thousand hold the same box. The body is a line-number gutter and the text in two `pre` elements sharing `--code-line-h`; a file is one text node in `code` and one in the gutter, written through `setText`, not a node per line, so a large file costs one write. The gutter is sticky to the left, so line numbers stay put while a long line is scrolled sideways. Nothing is highlighted: no editor and no grammar package, as the plan says.
+
+Opening at a line places one mark element at `(line - 1) * --code-line-h` (a custom property, no layout read) and scrolls the line to a third of the way down. The empty state ("Choose a file"), reading, a refusal and a file that is not text (it holds a NUL) are the `.list` overlay over the same body. `truncated` writes "Only the start of this large file is shown" in the foot, which is always there. Answers that arrive after another file was asked for are dropped by the caller's token. The Project pane's words, these included, are in `S.project`.
+
+---
+
+## Project: the file tree · 0.2.0 (src/panes/project/tree.ts)
+
+`GET /api/projects/{id}/tree` answers a flat list, `{entries: [{path, type, size}]}`. `FileTree` makes a node per path (adding any parent folder the list leaves out, so a list of files alone still nests), sorts each folder's children folders first and then by name, and shows only the rows whose folders are all open. Those visible rows go through `patchList`, keyed by path, into the one `role="tree"` element: opening a folder inserts its children's rows after it, closing one removes them, and every other row stays the same element, untouched unless its own data changed. The list is never rebuilt, and a refresh with the same files writes nothing.
+
+A row is `role="treeitem"` with `aria-level`, `aria-expanded` on folders and `aria-selected`; its depth is one custom property that the sheet turns into the indent, its chevron and icon are drawn only when they change, and a file shows its size. Keys follow the tree pattern with a roving tab stop (one row is in the tab order, the focused one or else the first): Up and Down, Home and End move; Right opens a folder or steps into it; Left closes it or steps out to its parent; Enter and Space open a folder or a file. A click does the same without moving focus by script. `reveal(path)` opens every folder above a path, selects it, and scrolls its row into view, for Check's "open the file at the line". Open folders are kept across a refresh while they still exist.
+
+---
+
+## New: the form behind projects new · 0.2.0 (src/panes/new/index.ts, src/panes/new/new.css)
+
+Order 10. One card holds every field `POST /api/projects/new` takes, in a two-column grid written once at mount: Name and Id, Folder across the row (with Choose in the desktop shell, from `chooseFolder`), Identifier and Kind, Summary across, Licence across, Window port and Engine port, then Create app and a one-line status. Each field is a label, the input, a hint and the reserved error line, so a refusal never moves the field below it. The licence is a read-only input that reads Apache-2.0, with the sentence that other licences come later and are weighed at review; the body always sends `licence: "Apache-2.0"`. Empty optional fields (identifier, kind, summary, ports) are left out of the body so the engine's defaults apply; a port typed is sent as a number.
+
+Typing the name fills Id and Identifier until the person edits them (see the rules entry below). The first Create checks the fields in the window; from then on every keystroke rechecks, so a message goes when it is fixed. A refusal from the engine goes under the field its `field` names and focuses it; one with no field, or an engine that cannot be reached, is written in the status line. The Create button keeps a minimum width so "Writing the app" does not widen it, and is disabled while the engine works. On success the form clears (the folder is kept, the next app likely goes beside this one) and the Project pane opens with `{from: 'new', id}`. Opening the pane with any arguments focuses Name.
+
+The shared pane head (`.pane-head`: an accent icon, the title and one line under it) and `.pane-page.wide` are in `components.css`, for New, Project and Check alike.
+
+---
+
+## New: what is derived and what is checked before the engine · 0.2.0 (src/panes/new/rules.ts, src/strings.ts)
+
+The id is made from the name as a person types it: lower case, accents dropped, every run of other characters one hyphen, leading digits and hyphens dropped, at most 32 characters, which is the contract's pattern for a new app's registry name and catalogue id (clauses 1.2 and 11.6, `^[a-z][a-z0-9-]{1,31}$`). The identifier is made from the id as `ai.nodemode.<id>`, the form clause 4.6 asks of an app built in nodemode-dev. Each stops following once the person edits it, and follows again if they clear it.
+
+The window checks only what it can say for certain before asking: name, id and folder present; the id, the identifier (`^[a-z0-9]+(\.[a-z0-9-]+)+$`, clause 4.5) and the kind (`^[a-z][a-z-]{1,23}$`, clause 11.6) in their patterns; ports whole numbers from 1024 to 65535, and not the same. Everything else (a folder that exists and is empty, an id already taken, a port already in another app's block) is the engine's to say, and its `field` puts that sentence under the field it names. The patterns are the contract's own, written here as the contract states them; when the contract changes them, the engine's refusal still lands in the right place.
+
+---
+
+## Home: start, recent projects, engine · 0.2.0 (src/panes/home/index.ts, src/panes/home/start.ts, src/panes/home/recent.ts, src/panes/home/home.css)
+
+Home now has three cards under its head. The 0.1.0 "In this build" card is gone: what it promised has arrived, and the panes say it themselves. Its words, and the Engine card's, moved to `S.home`.
+
+Start: New app (opens the New pane) and Open folder, and under them a Folder path field with its Open button, always laid out. In the desktop shell Open folder asks the dialog for a folder and opens it at once; in the browser, or when the dialog is not there, it focuses the path field, and with a path typed it opens that. Opening goes through `ctx.projects.open`, then shows the Project pane. A refusal (no such folder, not a Form app) is written in the field's reserved error line, and typing clears it. The Open button keeps a minimum width so "Opening" does not widen it.
+
+Recent projects: a fixed list of `--list-min-rows` rows that scrolls inside, so Engine below it never moves, holding one row per project the engine lists, keyed by id and patched in place on each change: the folder icon (in the accent for the project now shown), name over path, then version, kind and when it was opened, or "Folder missing" in the warning colour when `exists` is false, which also disables Open; then Open and Forget. Forget calls `DELETE /api/projects/{id}`, and its label says no file is deleted. Loading, empty ("No projects yet") and an engine that cannot be reached all show their sentence over the same reserved rows. The count chip is hidden, not removed, until the list is in, and has a minimum width. One click handler on the list serves every row.
+
+---
+
+## Times and refusals in words · 0.2.0 (src/shell/format.ts, src/shell/index.ts, src/strings.ts)
+
+`ago` turns a project's `opened_at` into "just now", "12 min ago", "3 h ago", "4 d ago" or, past thirty days, the local date, as form.ext's Home does. The engine's field may arrive as an ISO time or as seconds (or milliseconds) since 1970, and both are read; a missing time reads "not opened yet". `errorText` and `errorField` give a pane the sentence and the engine's `field` of any refusal without the pane importing the engine client. The words are in `S.time`; the Home section of `S` lands in the same change because Home is their first reader.
+
+---
+
+## Choosing a folder: the desktop's dialog, or a typed path · 0.2.0 (src/shell/folder.ts, src/shell/index.ts)
+
+Home's Open folder and New's folder field need a folder on the person's machine. In the browser a page cannot learn a real path, so the path is typed. Inside the desktop shell `chooseFolder(title)` asks the shell's dialog plugin for one directory through `invoke('plugin:dialog|open', {options: {directory: true, multiple: false, title}})`, the command the dialog plugin's own script sends, and answers `chosen` with the path, `cancelled`, or `unavailable`. Calling the command by name needs no new package in the window: form.ext carries no dialog package, so none is added. The shell side is not in this lane: `src-tauri` must register the dialog plugin (`tauri-plugin-dialog`, MIT or Apache-2.0) and allow `dialog:allow-open` in its capability; until it does, the call fails, the answer is `unavailable`, and the panes fall back to the typed path they always show. Whether the Choose button exists is decided at mount from `__TAURI_INTERNALS__`, before the window is revealed, so it never appears or disappears on screen.
+
+---
+
+## The checks module: one run per project, heard by both panes · 0.2.0 (src/shell/checks.ts, src/shell/types.ts, src/shell/shell.ts, src/shell/index.ts, src/strings.ts)
+
+`POST /api/projects/{id}/check` answers the contract report whose shape is `kit/schema/contract-report.schema.json`: `ok`, `counts` (`checked`, `must_failed`, `should_failed`, `review`), `problems` (`clause`, `level`, `rule`, `message`, `file`, `line`, MUST first, in clause order) and `review` (`clause`, `rule`). `ctx.checks.run(id)` calls it with a two-minute wait, checks the body is a report (its `format` and the two arrays) and keeps the last run per project: `idle`, `running`, `done` with the report and when, or `error` with the sentence and the previous report kept. A second run asked for while one is running for the same project returns the running one. Every change is told to every subscriber, so the Check pane that ran it and the Project pane that shows the clause states move together. The engine keeps no last report for a project yet, so after a reload the clause states show "not checked" until the check is run again; a `GET` for the last report would let the window show it at once.
+
+---
+
+## The contract's clauses come from the kit at build time · 0.2.0 (src/shell/contract.ts, vite.config.ts)
+
+The Project pane shows the Form App Contract clause by clause with each clause's state, and the Check pane groups the report by section. The report (`kit/schema/contract-report.schema.json`) names only the clauses that failed and those left to review, and counts the rest, so the window needs the whole list from somewhere else. The engine has no route for it, and the engine and the window ship from one commit of this repository with one `kit/`, so the window imports `kit/CONTRACT.md` as text at build time (`?raw`) and reads it with two patterns: `## N. Title` opens a section, and `- **N.M** MUST|SHOULD, tool|review. text` is a clause (a later indented line continues it; `**` and backticks are dropped). That gives 12 sections and 100 clauses at the time of writing, each with its level, whether the tool or an owner checks it, and its words. The list is known before any data arrives, so both panes draw every clause's row in its final box at mount and a check only changes states.
+
+Vite serves only files under the window's folder in development, so `server.fs.allow` adds that one file and nothing else in `kit/`. A build bundles the text. If the engine later serves the clause list itself (for an app checked against another contract version), this module is the one place to change. The text is read, never copied into this folder, so `kit/` stays the only home of the contract.
+
+---
+
+## The projects module: the engine's list and the window's choice · 0.2.0 (src/shell/projects.ts, src/shell/types.ts, src/shell/shell.ts, src/shell/index.ts)
+
+The engine owns the projects: `GET /api/projects` lists them (`id`, `name`, `path`, `version`, `licence`, `kind`, `opened_at`, `exists`), `POST /api/projects/new` and `POST /api/projects/open` (`{path}`) answer `{project}`, and `DELETE /api/projects/{id}` forgets one and deletes no file. `ctx.projects` is the window's one door to those routes and holds the last list the engine gave, the way the engine watcher holds the last health, so Home, New, Project and Check read the same answer instead of each asking. Subscribers hear only a change (the state is compared as a whole before it is sent), so a refresh that returns the same list causes no work in any pane.
+
+The one thing the window keeps is which project it is showing, `currentId`, in `localStorage['formanything.project']`; that is a view choice, like the open pane, not engine state. Opening a recent project goes through `POST /api/projects/open` with its path, so the engine records the open (`opened_at`) and the CLI and MCP server see the same recent list. Making a project waits up to 60 s. The list is fetched when the engine first answers and again each time it comes back; while the engine is down at start the list's state is `error` with a plain sentence, and a list already shown is kept through a failed refresh rather than blanked.
+
+---
+
+## One strings module · 0.2.0 (src/strings.ts)
+
+Every sentence and label the 0.2.0 panes and the modules under them show lives in `src/strings.ts`, as one object `S` with a section per pane and a `common` section, so the words of the window can be read and reworded in one place and a later translation has one file to replace. Sentences that take a value are small functions in the same object. Modules import `S` and never write interface text inline. The 0.1.0 shell's few labels (the status bar, the theme switch) stay where they are until those files change for another reason.
+
+---
+
+## A pane can be opened with arguments · 0.2.0 (src/shell/bus.ts, src/shell/shell.ts, src/shell/types.ts, src/shell/index.ts)
+
+Check opens a file at a line in the Project pane, and New opens the project it made; both need to hand the next pane something. form.ext does this with `ctx.openPane(id, args)` and a `pane.open` event every pane hears. Here `ctx.openPane(id, args)` shows the pane and then calls the handlers that pane registered with `ctx.onOpen(id, cb)`; only the named pane hears it, and nothing is called when there are no arguments, so the sidebar's plain `openPane(id)` is unchanged. A handler that throws is logged and does not stop the others. `onOpen` returns its unsubscribe for the pane's cleanup. Arguments are not put in the hash: a reload opens the pane, not the file at the line, which is the state the engine does not keep either.
+
+---
+
+## Lists are patched by key, in a box that does not change · 0.2.0 (src/shell/keyed.ts, src/styles/lists.css, src/shell/index.ts, src/main.ts)
+
+Every list in the window (recent projects, tree rows, findings, review clauses) goes through `patchList(box, items, spec)`. The box holds only keyed children (`data-key`). A row whose key is gone is removed; a new key gets a row from `spec.create`; every row is passed to `spec.update`, which writes through the compare-first helpers, so a row whose data did not change is not touched; a row is moved only when it is not already where the order puts it. The box is never emptied and refilled, so a second answer equal to the first changes nothing in the page, and focus and scroll stay where they were.
+
+`.list` is the box around the rows and one `.list-state` overlay. The overlay sits on the reserved area (`--list-min-rows` rows of `--row-h`), and `listState` flips the list's `data-state` between `loading`, `empty`, `error` and `ready` and writes the overlay's sentence; loading, empty and error therefore all hold the same box, and the first rows replace the overlay without moving what follows. `.list.fixed` keeps that height for good and scrolls inside, for a list with something under it (Home's recent projects), so a long list never pushes the next card down either. `aria-busy` follows the loading state.
+
+---
+
+## Buttons and fields · 0.2.0 (src/styles/controls.css, src/main.ts)
+
+form.ext's `.btn` and `.field` come over now that panes have actions and a form, adapted to this window's tokens: `.btn` (28 px), `.btn.primary` in the app's accent with `--on-accent` ink, `.btn.ghost`, `.btn.lg` (32 px), `.btn.icon` (square), and `.btn-row`. A field is a label, the `.input`, a `.field-hint` that reserves one line, and a `.field-error` that is always `--error-h` tall and one line with an ellipsis, so a refusal from the engine appears under its field without moving the field below it. `.field-line` puts an input and a button on one row (the folder and its Choose button). An invalid input only changes its border colour. form.ext's select carries its arrow as an image with a colour written into it; no select is used here (the kind is typed), so none is copied. The sheet loads after `components.css`.
+
+---
+
+## Sizes for lists, the tree and the viewer · 0.2.0 (src/styles/tokens.css)
+
+The new panes' boxes are fixed before data arrives, so their sizes are tokens: `--page-wide` (the Project and Check panes, which need room for a tree beside a viewer and for a file column), `--row-h` (a recent project: two lines of text and its buttons), `--finding-h` (a finding: the rule over the message), `--clause-h` (one contract clause), `--tree-row-h` and `--tree-indent` (one tree row and one level's step), `--tree-w` and `--browser-h` (the tree column and the height of the tree and viewer together, which scroll inside themselves and never grow the page), `--code-line-h` and `--gutter-w` (the viewer's line height, which is also how far one line scrolls, and its line number column), `--error-h` (the line under each field that holds the engine's refusal, reserved when empty), and `--list-min-rows` (how many rows a list reserves while it loads or is empty, so the list holds the same box in all three states). `--line-mark` is the accent at 16%, the viewer's mark on the line a finding points at; it follows the theme through `--accent`.
+
+---
+
+## Icons for projects, files and the check · 0.2.0 (src/icons.ts)
+
+Fourteen icons join the set, each a hand-written path set on the same 24 grid at stroke 1.75 in `currentColor`: `plus` and `new` (a square holding a plus, the New pane), `folder` and `folder-open` (a folder in the tree, and the Open folder action), `file`, `chevron` (a tree row's expander, turned by CSS when open), `close` (forget a project), `play` (run the check), `arrow`, `project` (a framed layout, the Project pane), `contract` (a page with a tick, the Check pane), `shield` (a clause that holds), `review` (a clause left to an owner), and `warn` (a SHOULD that does not hold). None is borrowed art, and none is a three-star sparkle.
+
+---
+
+## Delete, and a longer wait where the work is long · 0.2.0 (src/engine.ts, src/shell/types.ts, src/shell/shell.ts)
+
+`engine.del` sends `DELETE` with the window key, for `DELETE /api/projects/{id}`, which forgets a project and deletes no file. `get` and `post` take an optional wait in milliseconds: the 3 s default suits health and lists on loopback, but making an app from the template and running the contract check read and write many files, so their callers pass a longer one. A wait that runs out is now told apart from no answer at all (`code` `timeout` against `unreachable`), so a slow check does not say the engine is down. `ShellContext.engine` gains `del` and the two optional waits.
+
+---
+
+## Engine errors carry a code and a field · 0.2.0 (src/engine.ts)
+
+The engine's project routes answer a refusal as `{"error": {"code", "message", "field"}}`, where `field` names the request field at fault (`name`, `id`, `folder` and so on) or is empty. `EngineError` now carries `code` and `field` beside the status and the message, so the New pane can put a refusal beside the field it belongs to instead of in one line at the foot of the form. A body in FastAPI's own shape (`detail`) or with a top-level `message` is still read as before, so the health route and the window key route are unchanged.
+
+---
+
+## Ports move to 6269, 6270 and 8269 · 0.2.0 (vite.config.ts, src/engine.ts)
+
+The owner chose new ports on 26 November 2026: the window serves on 6269, previews on 6270 and proxies `/api` to the engine on 8269, replacing 5660, 5661 and 8660. `engine.ts` names the same engine origin and treats 6269 and 6270 as the window's own ports, so `engineAddress()` still tells the Vite server and the preview apart from an engine that serves the built window. `FORMANYTHING_PORT` still moves the proxy target. The entries below that describe the current ports are corrected in place; the 0.1.0 entry on the move to the 5660 block is left as the record of that move. The engine, the setup scripts and the desktop shell are moved by their own lanes.
 
 ---
 
@@ -147,7 +393,7 @@ Two themes, dark (the default) and light, chosen by the button at the right of t
 
 ## The engine client · 0.1.0 (src/engine.ts)
 
-`engine.ts` is the only file that calls `fetch`. The engine is `http://127.0.0.1:8660` and the address is found as form.ext finds it. When the page was loaded over http (the Vite server on 5660, the preview on 5661, or the engine itself serving the built window, which is how form.ext's desktop shell opens its window) every call goes to `/api/...` on the page's own origin: Vite's proxy carries it to 8660 in development, and in the packaged app the origin already is the engine, so the browser never makes a cross-origin call and the engine needs no CORS rule. When the page was loaded any other way (a `tauri:` or `file:` origin, should the shell ever load the bundled files directly) calls go to `ENGINE_ORIGIN` itself. `engineAddress()` names the engine for the interface: the page's host when the engine served it, otherwise `127.0.0.1:8660`.
+`engine.ts` is the only file that calls `fetch`. The engine is `http://127.0.0.1:8269` and the address is found as form.ext finds it. When the page was loaded over http (the Vite server on 6269, the preview on 6270, or the engine itself serving the built window, which is how form.ext's desktop shell opens its window) every call goes to `/api/...` on the page's own origin: Vite's proxy carries it to 8269 in development, and in the packaged app the origin already is the engine, so the browser never makes a cross-origin call and the engine needs no CORS rule. When the page was loaded any other way (a `tauri:` or `file:` origin, should the shell ever load the bundled files directly) calls go to `ENGINE_ORIGIN` itself. `engineAddress()` names the engine for the interface: the page's host when the engine served it, otherwise `127.0.0.1:8269`.
 
 The window key follows form.ext's `window-key.ts` with this app's names. The desktop shell injects `window.__FORMANYTHING_WINDOW_KEY` for the engine's origin only; the window reads it once and deletes it. A source run has no shell, so the window keeps the key in `sessionStorage` (`formanything.window-key`) or claims it once with `POST /api/window/key`. Every write (any method but GET and HEAD) carries `X-Formanything-Window-Key`; a 403 on a write in a source run claims once more and retries once, which recovers after the engine restarts with a new key. Unlike form.ext, a key that could not be claimed because the engine was still starting is claimed again on the next write instead of never. 0.1.0 makes no write, but the guard is in place before the first one lands, because a route without it opens the engine to any local page.
 
@@ -197,7 +443,7 @@ Layers are one named scale: `--z-base` 0, `--z-raised` 100, `--z-shell` 300, `--
 
 ## Ports, proxy and the compiler · 0.1.0 (vite.config.ts, tsconfig.json)
 
-The window serves on 5660 and previews on 5661, both with `host: false` (loopback only) and `strictPort`, so a busy port fails loudly instead of moving the window somewhere the engine and the desktop shell do not expect. `/api` is proxied, WebSocket included, to the engine on `127.0.0.1:8660`, so in the browser the window calls the engine on its own origin, exactly as the packaged app does when the engine serves the built window (form.ext's arrangement). `FORMANYTHING_PORT`, the variable the engine itself reads, moves the proxy target with it when an engine runs on another port. TypeScript is strict with unused locals, unused parameters and missing returns as errors; `vite.config.ts` is outside the checked set because it reads `process.env` and the window carries no Node types.
+The window serves on 6269 and previews on 6270, both with `host: false` (loopback only) and `strictPort`, so a busy port fails loudly instead of moving the window somewhere the engine and the desktop shell do not expect. `/api` is proxied, WebSocket included, to the engine on `127.0.0.1:8269`, so in the browser the window calls the engine on its own origin, exactly as the packaged app does when the engine serves the built window (form.ext's arrangement). `FORMANYTHING_PORT`, the variable the engine itself reads, moves the proxy target with it when an engine runs on another port. TypeScript is strict with unused locals, unused parameters and missing returns as errors; `vite.config.ts` is outside the checked set because it reads `process.env` and the window carries no Node types.
 
 ---
 
