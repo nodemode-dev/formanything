@@ -20,6 +20,12 @@ backend/
 
 ---
 
+## The check route · 0.2.0 (app/routers/check.py)
+
+`POST /api/projects/{id}/check` runs the kit's checker on the project's folder (`projects.check`) in the thread pool and answers the report exactly as `formapp.py validate --json` printed it (`kit/schema/contract-report.schema.json`), status 200 whether the app passes or not, since a failing report is an answer, not an error. It is a POST because it starts work, so it needs the window key like every write. It emits `project.checked` with the id, `ok` and the counts, so a second window sees the result. Checked with curl on 8269: without a key (403), on a bare folder under `/tmp` (27 MUST failed), on this repository (the same counts as running the tool by hand) and on an unknown id.
+
+---
+
 ## Tree and file routes · 0.2.0 (app/routers/project_files.py)
 
 `GET /api/projects/{id}/tree` and `GET /api/projects/{id}/file?path=` are the read-only viewer's two calls, a router of their own beside `projects` so the Project pane's reads are one module. Both find the project's folder through the list (`folder_missing` when it is gone) and answer `project_files.tree` and `read_text` unchanged. They are reads, so no key; the Host and Origin guard still keeps other sites out. Checked with curl on 8269 on a folder under `/tmp`: the tree without `node_modules` and with the link shown as `link`, a Markdown file, the link (`symbolic_link`), `../../etc/passwd` and `/etc/passwd` (`outside_project`), a binary file (`not_text`, 415), no path and an unknown id.
