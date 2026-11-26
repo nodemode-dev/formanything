@@ -5,8 +5,11 @@ app from a working template, checks it against the Form App Contract, builds it 
 Contributing here is different from submitting an app, and different again from changing the contract, so first
 find which of these you want to do.
 
-FormAnything is at 0.1.0, its scaffold: the window boots and shows the engine's health. Most of what this page
-describes (projects, check, build, submit, the agent dock) is being built now. Open an issue before larger work.
+FormAnything is at 0.2.0: it makes a new app from the template in `kit/template/` (`./formanything cli projects new`
+or the New pane), keeps a list of projects, and checks them against the contract from the Home, New, Project and
+Check panes or `./formanything cli check`. Build, submit, Family, Spec, the agent dock, FormAnything's own `mcp` and
+`agents` commands and skill packs, the app icon and any desktop build are not there yet. Open an issue before larger
+work.
 
 ## Which repository your change belongs in
 
