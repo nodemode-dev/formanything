@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -e
+cd "$(dirname "$0")"
+version() { sed -n "s/^export const VERSION = '\(.*\)';$/\1/p" frontend/src/version.ts 2>/dev/null; }
+usage() {
+  printf 'FormAnything %s · the Form app studio\n' "$(version)"
+  cat << 'EOF'
+
+usage: ./formanything [command] [options]
+
+  (none) | boot | dev   the engine (127.0.0.1:8650) and the window (localhost:5650) together; reuses either if it runs
+  install [--lite]      install the engine venv and the window packages (same as ./formanything_oc_install)
+  install-desktop       install PyInstaller and check the Rust and Tauri toolchain
+  backend               the engine only (reloads on backend/app changes)
+  frontend              the window only (Vite on 5650)
+  build                 production build of the window into frontend/dist
+  freeze                freeze the engine into the desktop sidecar (src-tauri/binaries/formanything-engine-<target>)
+  desktop dev|build     run the desktop window, or bundle the desktop app (build passes --config <file> to Tauri)
+  doctor                check the toolchain, the tree, the installs and the ports
+  clean [--all]         remove build output (--all also the venv and node_modules)
+  version               the version and commit (also --version)
+  help                  this text
+EOF
+}
+cmd="${1:-boot}"
+[ $# -gt 0 ] && shift
+case "$cmd" in
+  boot|dev) exec bash setup/boot_all "$@" ;;
+  install) exec bash setup/install_all "$@" ;;
+  install-desktop) exec bash setup/install_desktop "$@" ;;
+  backend) exec bash setup/boot_backend "$@" ;;
+  frontend) exec bash setup/boot_frontend "$@" ;;
+  build) exec bash setup/build_frontend "$@" ;;
+  freeze) exec bash setup/freeze_backend "$@" ;;
+  desktop)
+    sub="${1:-dev}"
+    [ $# -gt 0 ] && shift
+    case "$sub" in
+      dev) exec bash setup/desktop_dev "$@" ;;
+      build) exec bash setup/desktop_build "$@" ;;
+      *) printf '[formanything] unknown desktop command: %s\n\n' "$sub"; usage; exit 2 ;;
+    esac ;;
+  doctor) exec bash setup/doctor "$@" ;;
+  clean) exec bash setup/clean "$@" ;;
+  version|--version|-V)
+    printf 'FormAnything %s' "$(version)"
+    commit="$(git rev-parse --short HEAD 2>/dev/null || true)"
+    [ -n "$commit" ] && printf ' (%s)' "$commit"
+    printf '\n' ;;
+  help|-h|--help) usage ;;
+  *) printf '[formanything] unknown command: %s\n\n' "$cmd"; usage; exit 2 ;;
+esac

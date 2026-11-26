@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## The launcher · 0.1.0 (../formanything, ../formanything.bat)
+
+`./formanything` is a dispatcher over `setup/`, FormCAD's form: one line per command, each handing over with `exec` and every argument, so a script can be run on its own and the launcher holds no logic of its own beyond `version` and `help`. Each script is run through `bash`, so a lost executable bit does not stop the launcher. It lists only the commands that work at 0.1.0: `boot` (also no command and `dev`), `install [--lite]`, `install-desktop`, `backend`, `frontend`, `build`, `freeze`, `desktop dev|build`, `doctor`, `clean [--all]`, `version`, `help`. `mcp`, `cli`, `agents`, `serve` and `test` are left out on purpose: a listed command must work, and those arrive with the engine's operations, the MCP server and the agent kit in later versions. `desktop build` passes everything after it to `setup/desktop_build`, which passes it to `tauri build`, because formcompiler runs `./formanything desktop build --config <file>`. `version` reads `frontend/src/version.ts` as FormCAD's does and adds the short commit when run in a git checkout. An unknown command prints the usage and exits 2.
+
+The Windows twin dispatches to the `.bat` twins the same way; `desktop build` passes its remaining arguments (`--config <file>`) through, as FormCAD's does.
+
 ## Desktop window in development · 0.1.0 (setup/desktop_dev, setup/desktop_dev.bat)
 
 A debug shell does not start the sidecar: as form.ext's does, it opens `devUrl` (http://localhost:5650) and the window talks to the engine from source on 8650 (see `src-tauri/HASHOUT_LOG.md`). So `desktop dev` starts `boot_all` in the background when either port is silent, waits up to a minute for both, and runs `tauri dev --no-dev-server-wait` (no `beforeDevCommand` is configured, so Tauri must not wait for a server it did not start). The engine and window it started stop with it; ones that were already running are left alone. Tauri's build step refuses to run when an `externalBin` file is missing, even in development, so the sidecar for this target is frozen first when it is not there, as FormCAD's `desktop_dev` does. On Windows the twin opens the two consoles of `boot_all.bat` and leaves them open.
