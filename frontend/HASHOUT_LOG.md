@@ -27,6 +27,12 @@ frontend/
 
 ---
 
+## The tree shows a link as a link · 0.2.0 (src/panes/project/tree.ts, src/strings.ts)
+
+The engine's tree route sends `link` for a symbolic link (file or folder) because it never follows one, but the tree knew only `file` and `dir`, so a link drew as a file of no size and choosing it asked the engine for a file it then refused. A link now draws with the arrow glyph and the words "link, not followed" where a size would be; choosing it selects the row and asks the engine for nothing.
+
+---
+
 ## New app from Home lands in the Name field · 0.2.0 (src/panes/home/start.ts)
 
 Home's New app opens the New pane with `{from: 'home'}`, so the New pane's open handler runs and puts the cursor in Name, ready to type; without arguments focus would only reach the pane's section. Choosing New in the sidebar still leaves focus on the sidebar.

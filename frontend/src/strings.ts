@@ -100,6 +100,7 @@ export const S = {
     treeEmpty: 'The folder is empty.',
     treeNone: 'No project open.',
     treeLabel: 'Files of the project',
+    treeLink: 'link, not followed',
     viewer: 'Viewer',
     viewerEmpty: 'Choose a file to read it here.',
     viewerLoading: 'Reading the file.',

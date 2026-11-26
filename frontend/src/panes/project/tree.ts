@@ -1,9 +1,9 @@
-import { icon, patchList, setAttr, setText } from '../../shell';
+import { icon, patchList, setAttr, setText, S } from '../../shell';
 import type { KeyedSpec } from '../../shell';
 
 export interface Entry {
   path: string;
-  type: 'file' | 'dir';
+  type: 'file' | 'dir' | 'link';
   size: number | null;
 }
 
@@ -11,6 +11,7 @@ interface Node {
   path: string;
   name: string;
   dir: boolean;
+  link?: boolean;
   depth: number;
   size: number | null;
   parent: string;
@@ -45,7 +46,9 @@ function build(entries: Entry[]): Map<string, Node> {
   };
   for (const e of entries) {
     const path = e.path.replace(/\\/g, '/').replace(/^\.?\/+|\/+$/g, '');
-    if (path) ensure(path, e.type === 'dir', e.type === 'dir' ? null : e.size ?? null);
+    if (!path) continue;
+    const node = ensure(path, e.type === 'dir', e.type === 'file' ? e.size ?? null : null);
+    if (e.type === 'link') node.link = true;
   }
   for (const n of nodes.values()) {
     n.children.sort((a, b) => Number(b.dir) - Number(a.dir) || a.name.localeCompare(b.name));
@@ -100,13 +103,13 @@ export class FileTree {
       chev.innerHTML = want ? icon(want) : '';
     }
     const ic = chev.nextElementSibling as HTMLElement;
-    const glyph = n.dir ? 'folder' : 'file';
+    const glyph = n.dir ? 'folder' : n.link ? 'arrow' : 'file';
     if (ic.dataset.icon !== glyph) {
       ic.dataset.icon = glyph;
       ic.innerHTML = icon(glyph);
     }
     setText(row.querySelector('.tree-name'), n.name);
-    setText(row.querySelector('.tree-size'), n.dir ? '' : bytes(n.size));
+    setText(row.querySelector('.tree-size'), n.dir ? '' : n.link ? S.project.treeLink : bytes(n.size));
     const tab = n.path === this.focusKey() ? 0 : -1;
     if (row.tabIndex !== tab) row.tabIndex = tab;
   }
@@ -187,7 +190,7 @@ export class FileTree {
     } else {
       this.selected = path;
       this.draw();
-      this.onOpen(path);
+      if (!n.link) this.onOpen(path);
     }
     if (!byPointer) this.row(path)?.focus();
   }
