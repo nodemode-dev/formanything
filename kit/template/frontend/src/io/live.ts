@@ -39,6 +39,15 @@ export class LiveChannel {
     return () => { this.docListeners.delete(fn); };
   }
 
+  private readonly typed = new Map<string, Set<(msg: Record<string, unknown>) => void>>();
+
+  on(type: string, fn: (msg: Record<string, unknown>) => void): () => void {
+    let set = this.typed.get(type);
+    if (!set) { set = new Set(); this.typed.set(type, set); }
+    set.add(fn);
+    return () => { set.delete(fn); };
+  }
+
   onState(fn: (s: LinkState) => void): () => void {
     this.watchers.add(fn);
     return () => { this.watchers.delete(fn); };
@@ -84,6 +93,7 @@ export class LiveChannel {
     try { msg = JSON.parse(data); } catch { return; }
     if (!msg || typeof msg !== 'object') return;
     const m = msg as { type?: unknown; revision?: unknown };
+    if (typeof m.type === 'string' && m.type !== 'doc') for (const fn of this.typed.get(m.type) ?? []) fn(msg as Record<string, unknown>);
     if (m.type === 'doc' && typeof m.revision === 'number') {
       const e: DocEvent = { type: 'doc', revision: m.revision };
       for (const fn of this.docListeners) fn(e);

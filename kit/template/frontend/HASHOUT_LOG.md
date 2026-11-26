@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The live channel carries the engine's other events by name · 0.1.0 (src/io/live.ts)
+
+The engine also uses `/api/live` to tell the window that an outside agent is waiting for an answer (`{"type": "consent", ...}`) and that a question ended (`{"type": "consent_done", ...}`). Rather than a typed method per event, `live.on(type, fn)` hands any message other than `doc` to the modules that asked for that type, as the parsed object; the module checks the fields it needs. `doc` keeps its own typed path because the document store depends on the revision being a number. An event no module asked for is dropped, as before.
+
 ## The window ignores its own installed and built folders · 0.1.0 (.gitignore)
 
 `node_modules/` and `dist/` are ignored by a `.gitignore` beside `package.json`, so the window's folder stays clean wherever it is copied: inside FormAnything's `kit/`, where the repository's own ignore list names only its root `frontend/dist/`, and in a new app before its root ignore list exists. The contract checker skips both folders by name; `kit/tools/kit_hashes.py` at 0.1.0 skips only `__pycache__`, so until it learns these two names the folders must be absent when the kit's hash list is written.
