@@ -20,6 +20,12 @@ backend/
 
 ---
 
+## Errors with a fixed code · 0.2.0 (app/services/errors.py)
+
+The operations of Phase 3 answer a refusal as `{"error": {"code", "message", "field"}}`, so the window, the command line and later the MCP server branch on `code` and point at `field` instead of parsing prose. `OpError` carries the three; `STATUS` is the one list of codes and the HTTP status each maps to, and a code outside it becomes `bad_request`, so a typo never invents a code. `answer` turns one into a response. The routers catch it themselves rather than through a handler in `main.py`, because a feature never edits the core; the 0.1.0 routes keep their `{"detail"}` answers, and the key guard's 403 is unchanged.
+
+---
+
 ## Ports move to 6269, 6270 and 8269 · 0.2.0 (app/services/origin.py, formanything_engine.py, boot_backend, boot_backend.bat)
 
 The owner chose new ports on 26 November 2026: the window on 6269, its preview on 6270, the engine on 8269. `ORIGINS` names the window and preview at both `localhost` and `127.0.0.1`, and the engine's default port is 8269 in the sidecar entry and both boot scripts; `FORMANYTHING_PORT` still moves it. The older entries below state the new numbers in place, except two that record history: the move to the 5660 block (what was decided then) and the `lsof` check on the 127.0.0.1 bind (the port that was read then).
