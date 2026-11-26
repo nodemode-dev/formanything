@@ -20,6 +20,12 @@ backend/
 
 ---
 
+## Tree and file routes · 0.2.0 (app/routers/project_files.py)
+
+`GET /api/projects/{id}/tree` and `GET /api/projects/{id}/file?path=` are the read-only viewer's two calls, a router of their own beside `projects` so the Project pane's reads are one module. Both find the project's folder through the list (`folder_missing` when it is gone) and answer `project_files.tree` and `read_text` unchanged. They are reads, so no key; the Host and Origin guard still keeps other sites out. Checked with curl on 8269 on a folder under `/tmp`: the tree without `node_modules` and with the link shown as `link`, a Markdown file, the link (`symbolic_link`), `../../etc/passwd` and `/etc/passwd` (`outside_project`), a binary file (`not_text`, 415), no path and an unknown id.
+
+---
+
 ## Projects routes · 0.2.0 (app/routers/projects.py)
 
 `GET /api/projects` answers `{"projects": [...]}` (`#projects`). `POST /api/projects/new` takes `{name, id, folder, identifier?, kind?, summary?, licence?, window_port?, engine_port?}` and answers `{"project", "files", "note"}`, `files` as the kit's tool printed it. `POST /api/projects/open` takes `{path}` and answers `{"project"}`. `GET /api/projects/{id}` answers one row, and `DELETE /api/projects/{id}` forgets it and answers `{"forgotten", "files_deleted": 0}`. Every refusal is `{"error": {"code", "message", "field"}}` with the status from `errors.STATUS`.
