@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## Components · 0.1.0 (src/styles/components.css)
+
+The shared pieces a pane builds from, only those a pane uses today: `.pane-page` (a centred column of `--page-max`), `.card` with `.card-head`, `.chip` with a `data-tone` of `up`, `down`, `wait` or `accent`, `.kv` (a two-column list of facts) and `.note` (an icon and a sentence). Each is sized so that what script writes into it cannot change its box: a chip has a fixed height, every `.kv` row is `--ctl-md` tall with its value on one line and an ellipsis, and a `.note` reserves two lines of text whether it holds one line or two. A tone changes colour, never size. form.ext's buttons, fields, tabs and tables come over when a pane first needs them.
+
+---
+
 ## Boot · 0.1.0 (src/shell/shell.ts, src/shell/index.ts)
 
 `boot()` runs in this order while `#app` is still hidden: find the panes, build one section per pane and one sidebar button per pane, paint the top bar's mark and the theme switch, fill the status bar's address and version, mount every pane, open the first pane (hash, then the last pane, then Home), start the window key and the engine watcher. It then waits for the fonts and the first health answer, at most 600 ms, and reveals the window on the next animation frame by adding `app-ready` to the body. If the engine answers within that time (it normally does, on loopback), the first frame shows its real state and version; if not, the first frame shows "starting" in boxes already sized for the answer, which is then written in place. Inside the desktop shell the window also calls the shell's `app_ready` command on the frame after the reveal, so the native window can stay hidden until the page is complete; the call is ignored if the shell has no such command.
