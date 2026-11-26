@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## Fonts and the base sheet · 0.1.0 (public/fonts, src/styles/base.css)
+
+Inter 400, 500 and 600 and JetBrains Mono 400 and 500, latin woff2, are copied from the two `@fontsource` packages into `public/fonts` (the same bytes form.ext ships) and declared with `font-display: block`. The index preloads every one of them, so the first text is drawn in its final face and never reflows when a font arrives; with `block` the browser keeps text invisible for the short wait instead of drawing a fallback and swapping it. Both faces are OFL-1.1. The base sheet is the reset, the type defaults read from tokens and four small utilities; no colour in it is a literal.
+
+---
+
 ## Tokens · 0.1.0 (src/styles/tokens.css)
 
 One file holds every colour, space, radius, type size, control size and layer of the window. The palette is the family's Studio Dark as form.ext and FormPortal carry it (`#111111` ground, `#050505` main, `#0c0c0c` bars, `#2a2a2a` edges, `#f7f7f7` ink), cut down to the names this window reads; the light theme is the family's warm paper (`#ecebe6`) under `:root[data-theme="light"]`, overriding the same names, so no rule anywhere knows which theme is on. Dark is the default whatever the system says.
