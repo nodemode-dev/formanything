@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The window ignores its own installed and built folders · 0.1.0 (.gitignore)
+
+`node_modules/` and `dist/` are ignored by a `.gitignore` beside `package.json`, so the window's folder stays clean wherever it is copied: inside FormAnything's `kit/`, where the repository's own ignore list names only its root `frontend/dist/`, and in a new app before its root ignore list exists. The contract checker skips both folders by name; `kit/tools/kit_hashes.py` at 0.1.0 skips only `__pycache__`, so until it learns these two names the folders must be absent when the kit's hash list is written.
+
 ## The splash is FormCAD's, with a plain placeholder mark · 0.1.0 (public/splash.html)
 
 The desktop shell opens a small hidden splash window first (contract 4.9) and shows the main window once it has painted. The page is FormCAD's splash: a rounded card, the mark, "Starting FormStarter" and a bar that runs to 92 percent on its own and is finished by `window.formstarterSplashDone()`, which the shell may call just before it closes the splash. The family's apps show their icon here; the owner is drawing the icons and no app may invent or borrow one, so the mark is an inline SVG of a plain rounded square with the letter F in Inter, to be replaced by the app's own icon when it exists. The bar is one flat accent colour rather than FormCAD's four-colour gradient, which belongs to the family's marks. The page is static and self-contained: its colours are the dark theme's tokens written out, because it loads no stylesheet, and it reads the Inter face from `public/fonts` by a relative path so it works from the dev server and from the built folder.
