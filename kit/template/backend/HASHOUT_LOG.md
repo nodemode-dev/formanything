@@ -2,6 +2,12 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## The family's agent program finder, unchanged · 0.2.0 (app/services/agent_lookup.py)
+
+`agent_lookup.py` 1.0.1 is the family's one finder and starter for Claude Code, Codex, Cursor's agent and Antigravity, standard library only and shared byte for byte between engines (its SHA-256, `62667f9b...6c77d51`, is the same in FormCAD, FormVis and FormSculpt). It was copied as a file, not retyped, because its docstring says it is held to that hash and a retyped copy could differ by a byte; it is the one file in the engine with long docstrings, and they stay because they are part of the shared file. An app passes in what is its own (override variable names, its base environment, how long to wait) and never edits this file; a fix goes to the family's copy first.
+
+Correction to the commit that added `main.py`: its message says the check ran with an in-process test client. It did not: Starlette's test client needs a package the starter does not pin. The same three checks were then run against the booted engine with curl on 127.0.0.1:8280 (health 200, a run without the key 401, with the key a note added and `GET /api/doc` showing it at revision 1).
+
 ## main.py: ROUTERS is the one place routers are mounted · 0.2.0 (app/main.py)
 
 FormCAD's `main.py` shape. `ROUTERS` lists every router module with its prefix, and `register` mounts them in that order; a module named there that does not exist is skipped (only when the missing module is that one, so a broken import inside a router still fails loudly). A feature is a new router module plus one line in `ROUTERS`, which is how the contract's clause 4.12 reads for an app that mounts from a list. The lifespan writes the window key, starts the log and binds the live hub to the running loop. When `frontend/dist` (or `FORMSTARTER_DIST`) holds a built window, the engine serves it at `/` and puts the window key into `index.html` once; the API's own description pages stay off unless `FORMSTARTER_API_DOCS=1`. CORS lists the window's two development origins only; the guard's own origin check is the real gate.
