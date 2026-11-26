@@ -4,6 +4,8 @@ from urllib.parse import urlparse
 ORIGINS = (
     "http://localhost:5650",
     "http://127.0.0.1:5650",
+    "http://localhost:5651",
+    "http://127.0.0.1:5651",
     "tauri://localhost",
     "http://tauri.localhost",
     "https://tauri.localhost",

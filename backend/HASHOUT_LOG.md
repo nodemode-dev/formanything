@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## The window's preview port is one of its origins · 0.1.0 (app/services/origin.py)
+
+Port 5651 is the window's own `vite preview` port (the built window served for a check before packaging), not a preview of a made app, which the first entry on origins misread. The window's engine client (`frontend/src/engine.ts`) treats 5650 and 5651 alike, so `http://localhost:5651` and `http://127.0.0.1:5651` join `ORIGINS`, for CORS and for the Origin guard both. Every other port stays refused.
+
+---
+
 ## Boot scripts · 0.1.0 (boot_backend, boot_backend.bat)
 
 `backend/boot_backend` (and its `.bat` twin for Windows) starts the engine from source for development: it makes `backend/venv` with Python 3.12 and installs `requirements.txt` when the venv is missing, then runs uvicorn on `FORMANYTHING_HOST` (default 127.0.0.1) and `FORMANYTHING_PORT` (default 8650). `FORMANYTHING_RELOAD=0` turns `--reload` off; with it on only `backend/app` is watched, so a new `app/routers/<module>.py` is mounted without a restart. The scripts run `app.main:app` directly, not `formanything_engine.py`, so a development engine takes no lock, watches no shell and announces no key: the window claims its key through `POST /api/window/key`. Both are as form.ext's, renamed. The root launcher's `boot` calls them; they never install anything but the venv.
@@ -79,7 +85,7 @@ When a built window exists (`paths.frontend_dist()`), it is served at `/` with a
 
 form.ext checks Host and Origin on its terminal, Claude and `/mcp` routes. FormAnything checks them once for the whole engine, in an ASGI guard added in `main.py`, so every route and every websocket (which CORS does not cover) gets the check without a line of its own. A request is refused (403 JSON, or close code 4403 before a websocket is accepted) when its Host is not `localhost`, `127.0.0.1` or `::1` (any port), which stops a page on another site from reaching the engine through a name that resolves to this computer. When an Origin is sent it must be one of the window's own origins: `http://localhost:5650` and `http://127.0.0.1:5650` (the Vite window), `tauri://localhost`, `http://tauri.localhost` and `https://tauri.localhost` (the desktop shell's pages on macOS, Linux and Windows), or the engine's own address as the Host names it (the desktop window is loaded from the engine at `http://127.0.0.1:<port>`, and the port is chosen at start). Requests without an Origin (the command line, curl, agents) pass this guard and still meet the window key for writes.
 
-This is tighter than form.ext, whose CORS also accepts any loopback port by pattern: another app's development window on this computer (5640, for example) is not this engine's window and is refused here. `ORIGINS` is the one list; `main.py` gives the same list to CORS. The preview port 5651 is not on it, since the plan keeps previews of made apps out of FormAnything's window.
+This is tighter than form.ext, whose CORS also accepts any loopback port by pattern: another app's development window on this computer (5640, for example) is not this engine's window and is refused here. `ORIGINS` is the one list; `main.py` gives the same list to CORS. The window's preview port 5651 joined it later (see the entry above).
 
 ---
 
