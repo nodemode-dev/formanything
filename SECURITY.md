@@ -29,9 +29,12 @@ FormAnything runs on your own machine. At 0.1.0 it is the scaffold of the studio
 its health, and the contract kit. The things that matter most are the ways something outside the machine, or a page
 that is not FormAnything's window, could get further than it should:
 
-- **The engine** binds to loopback (127.0.0.1, port 8660 from source, or `FORMANYTHING_PORT`). Anything that makes
-  it reachable from another machine, or lets a web page you visit call it: getting past the Host check, the Origin
-  check or CORS, which allow only `localhost`, `127.0.0.1` and `::1` as hosts and only the window's own origins.
+- **The engine** binds to 127.0.0.1 only (port 8660 from source, or `FORMANYTHING_PORT`). Anything that makes it
+  reachable from another machine, or lets a web page you visit call it: getting past the Host check, which allows only
+  `localhost`, `127.0.0.1` and `::1` as hosts, or the Origin check and CORS, which allow only the window's own origins
+  and the engine's own address. A request that sends no Origin header (the command line, curl, an agent) passes the
+  Origin check by design, since browsers send an Origin on cross-site requests from a page and on every websocket;
+  such a request still needs the window key for every write.
 - **The window key**: every write to the engine needs the key the engine makes at each start, except on the short
   list of open paths in `backend/app/services/window_key.py`. A write that succeeds without it, a key that outlives
   its engine, or a second page receiving it in the desktop app is a vulnerability. Started from source, the engine

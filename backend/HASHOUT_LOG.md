@@ -20,6 +20,12 @@ backend/
 
 ---
 
+## The documents say what the Origin guard does · 0.1.0 (README.md, SECURITY.md)
+
+The README said the engine "refuses any Host or Origin but the window's own". `origin_ok` refuses a Host that is not `localhost`, `127.0.0.1` or `::1`, and an Origin that is neither one of `ORIGINS` nor the engine's own address, but it lets a request with no Origin header through, since the command line, curl and agents send none (see `#origin`). The README's Local only line and SECURITY.md's engine item now say exactly that, and that such a request still meets the window key for every write. No code changed.
+
+---
+
 ## The engine lock is created exclusively · 0.1.0 (app/services/startup.py)
 
 `claim` used to read `engine.lock`, judge it, then write a side file and rename it over the lock, so two engines starting together could both read "free" and both rename: each believed it held the folder. Now the lock is made with `os.open(..., O_CREAT | O_EXCL)`, which only one process can win, and the record is written into it in one `os.write`. When the create fails the lock is read and judged as before (`holder`): busy exits 2, a leftover engine is ended, and a lock whose process is gone (or a reused pid) is stale. A stale lock is moved aside under a name of this process and its text compared with what was judged; if another engine replaced it in between, its lock is put back with the same exclusive create, so one engine's fresh lock is never removed by another. A lock that cannot be parsed and is younger than `SLACK` is a lock still being written and is waited on, not cleared. The loop is bounded (`END_WAIT / STEP` tries) and then exits 2 with a plain message. Checked by starting two engines at once on one fresh data folder five times: each time exactly one ran and the other exited 2 with "already running". A lock naming a dead pid was cleared and the new engine started.

@@ -48,7 +48,7 @@ These are planned and are being built now; none of them is in 0.1.0:
 ## Under the hood
 
 - **One engine:** a FastAPI engine owns all state and work; the window renders what the engine says and dispatches. Routers are found and mounted by `backend/app/main.py`; panes register themselves with the shell.
-- **Local only:** the engine binds to loopback, refuses any Host or Origin but the window's own, and refuses every write that does not carry the window key.
+- **Local only:** the engine binds to 127.0.0.1 only. It refuses a request whose Host is not `localhost`, `127.0.0.1` or `::1`, and a request that sends an Origin other than the window's own (or the engine's own address). A request that sends no Origin, as the command line and curl send none, passes that check; every write, from anywhere, is still refused unless it carries the window key.
 - **The kit:** `kit/` is the Form App Contract, version 1, its schemas and its checker, under the Apache License 2.0 so that what an author copies out is theirs to license. formanything-registry vendors the same kit and checks every submission with it.
 - **The desktop app:** a Tauri 2 shell with the engine frozen into a sidecar by PyInstaller.
 
