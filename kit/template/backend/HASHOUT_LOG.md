@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## The guard: loopback only, the window key, agent-tab tokens · 0.2.0 (app/core/guard.py)
+
+FormCAD's `Guard` middleware, kept whole in its checks and cut down in what it carries. Every request must name a loopback Host; an `Origin`, when sent, must be one of the allowed origins or the engine's own; a request with no `Origin` passes unless the browser marks it cross-site. Every path under `/api` and `/mcp` then needs the window key in `X-FormStarter-Token` (a websocket gives it as `?token=`), except `/api/health`. So every write needs the key, and reads do too, as in FormCAD. The key is new at each start, written to `session.token` in the data folder with mode 0600 (the development window's Vite server and the stdio bridge read it there), injected once into `index.html` as `<meta name="formstarter-token">` when the engine serves the built window, or printed as `formstarter-window-key: ...` when the shell asks with `FORMSTARTER_WINDOW_KEY_STDOUT=1`. FormCAD's macro run tokens and their route lists are gone with the macros; what is left is the agent tab's token: scoped to `/mcp`, refused with 403 anywhere else, and labelled with the tab's program so the outside-agent question can name it. The caller is kept in a context variable for the request (`tab:<program>` or empty for the window).
+
 ## Configuration: the names, the ports and the data folder · 0.2.0 (app/core/config.py)
 
 FormCAD's `config.py` with its names replaced and its project, output and autosave folders dropped. Every spelling the rename tool substitutes appears here in its plain form: `formstarter`, `FormStarter`, `FORMSTARTER_`, 6280 for the window and 8280 for the engine, so a new app gets its own names by text substitution alone. The preview port is written `FRONTEND_PORT + 1` as FormCAD writes it. The data folder is `FORMSTARTER_DATA_DIR`, else `FormStarterData` beside a portable build, else the system's application data folder named after the app. The allowed origins are the window and preview on both loopback names, the engine itself and the two Tauri origins.
