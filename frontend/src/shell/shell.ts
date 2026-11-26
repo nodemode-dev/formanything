@@ -14,7 +14,12 @@ import { checks } from './checks';
 const REVEAL_WAIT_MS = 600;
 
 export function openPane(id: string, args?: PaneArgs): void {
-  if (showPane(id) && args) emitOpen(id, args);
+  const from = document.activeElement;
+  if (!showPane(id)) return;
+  if (from instanceof HTMLElement && from.closest('.fa-pane:not([data-active])')) {
+    document.querySelector<HTMLElement>(`.fa-pane[data-pane="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+  }
+  if (args) emitOpen(id, args);
 }
 
 function goHome(): void {

@@ -27,6 +27,12 @@ frontend/
 
 ---
 
+## Focus follows a pane opened from another pane · 0.2.0 (src/shell/shell.ts, src/shell/panes.ts, src/styles/layout.css)
+
+Home's New app and Open, New's Create and Check's findings all switch panes from inside a pane, which hides the element that had focus; the next Tab then started from the top of the document. Each pane's section is now focusable by script only (`tabindex="-1"`, no ring, since it is a region, not a control), and `openPane` moves focus to the new pane's section when focus was inside the pane it just hid. The sidebar keeps its focus, because it is not inside a pane. The pane's own open handlers run after this, so one that places focus itself (New's Name field, the Project viewer) has the last word.
+
+---
+
 ## Forgetting a project keeps focus in the list · 0.2.0 (src/panes/home/recent.ts)
 
 Forget removes its own row, and with it the focused button, so a keyboard user was dropped to the top of the page. After the engine forgets the project, focus goes to the Forget button of the row that took its place (the next one, or the one before when it was last), so several can be forgotten in a row, or to New app when the list is now empty. Rows are found by key in the list the patch left, never by index.

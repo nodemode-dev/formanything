@@ -42,6 +42,7 @@ export function buildPaneHost(defs: PaneDef[]): void {
     el.className = 'fa-pane';
     el.dataset.pane = def.id;
     el.setAttribute('aria-label', def.title);
+    el.tabIndex = -1;
     host.append(el);
     slots.set(def.id, { def, el, mounted: false });
   }

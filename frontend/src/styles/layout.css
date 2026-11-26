@@ -25,6 +25,7 @@
   scrollbar-gutter: stable;
 }
 .fa-pane[data-active] { display: block; }
+.fa-pane:focus { outline: none; }
 
 .fa-empty {
   display: flex;
