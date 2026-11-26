@@ -6,9 +6,8 @@ if [ ! -x venv/bin/python ]; then
   python3.12 -m venv venv
   venv/bin/pip install -q -r requirements.txt
 fi
-host="${FORMANYTHING_HOST:-127.0.0.1}"
 port="${FORMANYTHING_PORT:-8660}"
 if [ "${FORMANYTHING_RELOAD:-1}" = 1 ]; then
-  exec venv/bin/python -m uvicorn app.main:app --reload --reload-dir app --host "$host" --port "$port"
+  exec venv/bin/python -m uvicorn app.main:app --reload --reload-dir app --host 127.0.0.1 --port "$port"
 fi
-exec venv/bin/python -m uvicorn app.main:app --host "$host" --port "$port"
+exec venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port "$port"

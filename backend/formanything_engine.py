@@ -143,9 +143,8 @@ def serve() -> int:
 
     signal.signal(signal.SIGTERM, leave)
 
-    host = os.environ.get("FORMANYTHING_HOST", "127.0.0.1")
     port = int(os.environ.get("FORMANYTHING_PORT", DEFAULT_PORT) or 0)
-    server = uvicorn.Server(uvicorn.Config(fastapi_app, host=host, port=port, log_level="info"))
+    server = uvicorn.Server(uvicorn.Config(fastapi_app, host="127.0.0.1", port=port, log_level="info"))
     runtime.start_logging(data)
     window_key.announce()
     announce_port(server, data)

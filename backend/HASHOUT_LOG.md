@@ -20,6 +20,12 @@ backend/
 
 ---
 
+## The engine listens on 127.0.0.1 only · 0.1.0 (formanything_engine.py, boot_backend, boot_backend.bat)
+
+`FORMANYTHING_HOST` is gone. It let the engine listen on another address, and there the Host guard (`#origin`) proves nothing, since any caller can send `Host: 127.0.0.1`; in a source run `POST /api/window/key` hands the key to the first caller, so a caller on the network could take it. The sidecar entry and both boot scripts now pass `127.0.0.1` as a fixed value and read no variable for it. Checked by starting `formanything_engine.py` and `FORMANYTHING_RELOAD=0 ./boot_backend` with `FORMANYTHING_HOST=0.0.0.0` in the environment and reading `lsof -nP -iTCP:8660 -sTCP:LISTEN` (`ss` is not installed here): each listened on `127.0.0.1:8660` only. The older entries below are corrected in place.
+
+---
+
 ## Ports move to the 5660 block · 0.1.0 (app/services/origin.py, formanything_engine.py, boot_backend, boot_backend.bat)
 
 The engine and its window were first placed at the bottom of formsubstrate's block, which owns 5650 to 5659 (formslot's contract, section Ports, and formsubstrate's `vite.config.ts`), so the two apps could not run side by side. The family keeps its blocks by tens: 5620 formMCP, 5630 formskills, 5640 formslot and form.ext, 5650 formsubstrate, 5660 FormAnything. The engine now defaults to 8660 (`FORMANYTHING_PORT` still moves it), and `ORIGINS` names the window on 5660 and its preview on 5661. The older entries below are corrected in place.
@@ -34,7 +40,7 @@ Port 5661 is the window's own `vite preview` port (the built window served for a
 
 ## Boot scripts · 0.1.0 (boot_backend, boot_backend.bat)
 
-`backend/boot_backend` (and its `.bat` twin for Windows) starts the engine from source for development: it makes `backend/venv` with Python 3.12 and installs `requirements.txt` when the venv is missing, then runs uvicorn on `FORMANYTHING_HOST` (default 127.0.0.1) and `FORMANYTHING_PORT` (default 8660). `FORMANYTHING_RELOAD=0` turns `--reload` off; with it on only `backend/app` is watched, so a new `app/routers/<module>.py` is mounted without a restart. The scripts run `app.main:app` directly, not `formanything_engine.py`, so a development engine takes no lock, watches no shell and announces no key: the window claims its key through `POST /api/window/key`. Both are as form.ext's, renamed. The root launcher's `boot` calls them; they never install anything but the venv.
+`backend/boot_backend` (and its `.bat` twin for Windows) starts the engine from source for development: it makes `backend/venv` with Python 3.12 and installs `requirements.txt` when the venv is missing, then runs uvicorn on 127.0.0.1 (fixed) and `FORMANYTHING_PORT` (default 8660). `FORMANYTHING_RELOAD=0` turns `--reload` off; with it on only `backend/app` is watched, so a new `app/routers/<module>.py` is mounted without a restart. The scripts run `app.main:app` directly, not `formanything_engine.py`, so a development engine takes no lock, watches no shell and announces no key: the window claims its key through `POST /api/window/key`. Both are as form.ext's, renamed. The root launcher's `boot` calls them; they never install anything but the venv.
 
 ---
 
@@ -45,7 +51,7 @@ Port 5661 is the window's own `vite preview` port (the built window served for a
 - `--version` prints `formanything 0.1.0`.
 - `--selfcheck` prints one JSON object and exits: `python`, `frozen`, the versions of fastapi, uvicorn, starlette, pydantic and websockets, `formanything` (the app version), `routers`, `router_count`, `router_errors`, `data_folder`, `kit` (whether the kit folder is present, reported but not required, since the kit is bundled by the freeze step) and `frontend` (the built window it would serve, or empty). It exits 0 when every library imports and no router failed, 1 otherwise. It starts no server. `./formanything doctor` and the freeze step's check of the frozen binary call it. It is a build check of the engine itself, not a test of behaviour, as in form.ext; form.ext's behaviour sweeps are not carried over, by the owner's no-tests answer.
 - `cli ...` and `mcp ...` hand the rest of the arguments to `app.cli.main` and `app.mcp.main`. Neither module exists at 0.1.0; the call says plainly that it is not part of this build and exits 2. Phase 3 and Phase 5 add them without touching this file.
-- Anything else serves. The data folder's log starts first (exit 5 if the folder cannot be used). A frozen engine started with no shell opens its app instead (exit 0) or says it serves nothing on its own (exit 4). Then it takes the engine lock (exit 2 when another engine holds the folder), watches the shell that started it (`FORMANYTHING_SHELL_PID`, or the parent process on macOS and Linux unless `FORMANYTHING_WATCH_PARENT=0`), stops cleanly on SIGTERM, and runs uvicorn on `FORMANYTHING_HOST` (default 127.0.0.1) and `FORMANYTHING_PORT` (default 8660; the shell passes 0 for a free port). With `FORMANYTHING_WINDOW_KEY_STDOUT=1` it prints the window key line before the server starts and `formanything-engine: http://127.0.0.1:<port>` once it listens; in every mode it writes `engine.port` (`{pid, port}`) in the data folder. Exit 3 means the server never started.
+- Anything else serves. The data folder's log starts first (exit 5 if the folder cannot be used). A frozen engine started with no shell opens its app instead (exit 0) or says it serves nothing on its own (exit 4). Then it takes the engine lock (exit 2 when another engine holds the folder), watches the shell that started it (`FORMANYTHING_SHELL_PID`, or the parent process on macOS and Linux unless `FORMANYTHING_WATCH_PARENT=0`), stops cleanly on SIGTERM, and runs uvicorn on 127.0.0.1 (fixed) and `FORMANYTHING_PORT` (default 8660; the shell passes 0 for a free port). With `FORMANYTHING_WINDOW_KEY_STDOUT=1` it prints the window key line before the server starts and `formanything-engine: http://127.0.0.1:<port>` once it listens; in every mode it writes `engine.port` (`{pid, port}`) in the data folder. Exit 3 means the server never started.
 
 ---
 
