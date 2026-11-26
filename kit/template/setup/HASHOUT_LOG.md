@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## Install · 0.1.0 (install_all, install_backend, install_frontend, their .bat twins, ../formstarter_oc_install and its twin)
+
+`install` is what formcompiler runs first on a fresh checkout, so it asks nothing and fails with a non-zero exit at the first error. It installs the engine, then the window. The engine install reads `backend/requirements.lock` with `--require-hashes` when the app has one, as FormCAD does since 0.20.1, and `backend/requirements.txt` otherwise: the template starts with the pinned list alone, because a lock made on one computer has to be checked on all three platforms before it is trusted, and an app adds it when it has done that. pip is pinned to 26.3 in both twins so two installs on two days run the same installer. Any argument but `--lite` is refused rather than ignored, so a mistyped flag in a registry entry shows up in the first build. `formstarter_oc_install` is the one line a person runs after cloning; it is `install` with nothing else.
+
 ## The launcher and its twin · 0.1.0 (../formstarter, ../formstarter.bat)
 
 `./formstarter` is FormCAD's dispatcher with the CAD commands taken out (`install-kernel`, `install-mesher`, `freeze-kernel`, `freeze-mesher`) and `test` left out, since the template carries no tests. It adds `cli`, which hands its words to the engine's command line, so the catalogue is reachable from a shell as it is from the MCP server. Every arm execs one script under `setup/`; `install` and `desktop build` pass `"$@"` on, so formcompiler's `--lite` and `--config <file>` reach the scripts. `--lite` is accepted and changes nothing today: FormStarter has no optional heavy part, and an app that grows one (a worker, a model) skips it under `--lite`, as FormCAD skips its kernel. The `.bat` twin passes `%2` to `%9` on for `install`, `mcp`, `cli` and `agents`, and `%3` to `%9` for `desktop build`, so `--config <file>` survives under `cmd` too.
