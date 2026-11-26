@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The Chat client uses FormVis's paths, where the engine lane put them · 0.1.0 (src/io/chat-api.ts)
+
+FormCAD has no Chat, so the engine lane ported FormVis's Claude Code service, at FormVis's paths under `/api/agent/claude`: `GET status`, `POST start {mode, fresh}`, `POST send {text}`, `POST stop`, `POST permission {id, allow}`, and the WebSocket `stream` with the key in its query. This client is those six calls and nothing else; the dock module draws the conversation from the events the stream sends (dock contract clause 12). The modes are FormVis's three, ask, auto-edits and plan.
+
 ## The live channel carries the engine's other events by name · 0.1.0 (src/io/live.ts)
 
 The engine also uses `/api/live` to tell the window that an outside agent is waiting for an answer (`{"type": "consent", ...}`) and that a question ended (`{"type": "consent_done", ...}`). Rather than a typed method per event, `live.on(type, fn)` hands any message other than `doc` to the modules that asked for that type, as the parsed object; the module checks the fields it needs. `doc` keeps its own typed path because the document store depends on the revision being a number. An event no module asked for is dropped, as before.
