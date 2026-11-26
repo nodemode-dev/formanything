@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The fonts are served from public/, not from node_modules · 0.1.0 (public/fonts, src/styles/fonts.css)
+
+FormCAD imports the Fontsource CSS and preloads `/node_modules/@fontsource/...` paths from `index.html`; those paths exist only under the dev server, so the built window preloads nothing. The template copies the five Latin files it uses (Inter 400, 500 and 600, JetBrains Mono 400 and 700) and each family's OFL-1.1 licence from the pinned Fontsource packages into `public/fonts/`, declares them in `fonts.css`, and preloads the same URLs in dev and in the build. `font-display: block` because the window stays hidden until its fonts settle (or 2.5 seconds pass), so a fallback face would never be seen and a swap would only be a reflow. Other scripts fall back to the system face. The two Fontsource packages stay pinned as the source the files are refreshed from.
+
 ## One tokens file, dark first, light by attribute · 0.1.0 (src/styles/tokens.css)
 
 Every colour, space, size, radius, type size and layer the window uses is a custom property here, so the rest of the CSS writes no raw colour (contract 4.16) and no numeric `z-index` (4.7). The dark palette is FormCAD's Studio profile and sits on `:root` itself, so the window is dark when no theme was chosen at all; the light theme overrides only the colours, under `:root[data-theme="light"]`, and the mixed tokens (`--accent-line`, `--surface-raised` and so on) follow because they are written as `color-mix()` of the base tokens. Sizes and layers sit in a third block because a theme never changes them. The layer scale is short on purpose: base, raised, chrome, menu, modal, toast and overlay, with `--z-raised` and `--z-overlay` the two the shared dock asks for. An app that needs a new layer adds a step here between two existing ones and nowhere else.
