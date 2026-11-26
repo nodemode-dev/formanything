@@ -131,6 +131,12 @@ class Engine:
                 break
         return self.url
 
+    def nudge(self) -> None:
+        try:
+            self._http("GET", f"{self.url}/api/projects", PROBE_WAIT)
+        except OSError:
+            pass
+
     def _inside(self, method: str, path: str, query: str, body: bytes) -> tuple[int, bytes]:
         import anyio
 
@@ -150,6 +156,8 @@ class Engine:
                 raise CliError("engine_gone", f"the engine at {self.url} stopped answering ({exc})", exit_code=3) from exc
         else:
             status, payload = self._inside(method, path, qs, data)
+            if method != "GET" and status < 400 and self.running():
+                self.nudge()
         try:
             answer = json.loads(payload) if payload else {}
         except ValueError as exc:

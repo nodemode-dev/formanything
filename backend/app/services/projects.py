@@ -23,6 +23,8 @@ CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 NAME_MAX = 64
 SUMMARY_MAX = 200
 _lock = threading.RLock()
+_UNSEEN = object()
+_seen: dict = {"stamp": _UNSEEN}
 
 
 def _now() -> str:
@@ -84,6 +86,22 @@ def _save(rows: list[dict]) -> None:
     tmp = target.with_name(f"{LIST_NAME}.{os.getpid()}.tmp")
     tmp.write_text(json.dumps({"format": FORMAT, "format_version": 1, "projects": rows}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     os.replace(tmp, target)
+    _seen["stamp"] = _stamp()
+
+
+def _stamp() -> tuple[int, int] | None:
+    try:
+        info = _list_file().stat()
+    except OSError:
+        return None
+    return info.st_mtime_ns, info.st_size
+
+
+def _outside_change() -> bool:
+    now = _stamp()
+    changed = _seen["stamp"] is not _UNSEEN and now != _seen["stamp"]
+    _seen["stamp"] = now
+    return changed
 
 
 def _text(value) -> str | None:
@@ -136,6 +154,9 @@ def _view(row: dict) -> dict:
 def listing() -> list[dict]:
     with _lock:
         rows = _load()
+        outside = _outside_change()
+    if outside:
+        _changed("outside", None)
     rows.sort(key=lambda r: str(r.get("opened_at") or ""), reverse=True)
     return [_view(r) for r in rows]
 
@@ -158,7 +179,7 @@ def folder(pid: str) -> Path:
     return path
 
 
-def _changed(action: str, pid: str) -> None:
+def _changed(action: str, pid: str | None) -> None:
     bus.emit("projects.changed", {"action": action, "id": pid})
 
 
