@@ -6,6 +6,18 @@ Current build version: v0.1.0
 
 ---
 
+## The app's configuration and splash window · 0.1.0 (tauri.conf.json, binaries/.gitkeep) {#config}
+
+`tauri.conf.json` is the version site formcompiler reads: productName `FormAnything`, mainBinaryName `formanything`, version `0.1.0`, identifier `ai.nodemode.formanything`. Development loads `http://localhost:5650` (the Vite window); a build bundles `../frontend/dist`, though the release shell loads the window from the engine's own address instead (see `#engine`).
+
+The one window declared here is the splash, exactly as form.ext and formvis have it: label `splash`, 360 by 200, not resizable, undecorated, centred, transparent, shadowless and built hidden; the shell rounds and shows it (`src/reveal.rs`). Its page is `splash.html` from the window's `public/` folder, which the frontend lane supplies. The main window is not declared; the shell builds it in code once it knows the engine's address. `macOSPrivateApi` is on for the transparent splash. `csp` is null as in the family, since the window's code is our own and talks only to its engine.
+
+The bundle carries the frozen engine as the sidecar `binaries/formanything-engine` (Tauri appends the target triple; the setup folder's freeze script writes it there, and `.gitignore` keeps everything in `binaries/` but `.gitkeep` out of git). Category DeveloperTool, publisher NodeAgentc, Inc., the root `LICENSE` as the licence file, macOS 13 or newer with the hardened runtime and `entitlements.plist`, Windows digests SHA-256 with DigiCert's timestamp server, no updater artifacts, as form.ext.
+
+Icons: the list names the family's five files (`icons/32x32.png`, `128x128.png`, `128x128@2x.png`, `icon.icns`, `icon.ico`), but none is in the tree. The Form family's generic icon folder (`formcompiler/assets/app-icon/`) holds only `formcompiler-256.png`, which is formcompiler's own mark at one size, so it was not copied and no art was made. The owner supplies a 1024 px source and `tauri icon` writes the five files; until then any Tauri build stops at the missing icon.
+
+---
+
 ## The crate and its build step · 0.1.0 (Cargo.toml, build.rs)
 
 The crate is `formanything` 0.1.0, GPL-3.0-only, with the same dependencies as form.ext 0.11.0's shell: Tauri 2 with `devtools` and `macos-private-api` (the transparent splash needs it; it matters only for the Mac App Store), the shell, dialog and single-instance plugins, `regex` (reading the engine's two start-up lines), `serde_json`, `windows-sys` on Windows (the job object that ends the engine with the shell) and `objc2` with `objc2-app-kit` on macOS (splash corners, the hidden first frame, the traffic lights). The release profile is form.ext's: one codegen unit, LTO, size-optimised, abort on panic, symbols kept for crash reports.
