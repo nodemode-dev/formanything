@@ -9,7 +9,7 @@ Current build version: v0.1.0
 ```
 frontend/
 ├── index.html            every shell region in its final element, the theme set before first paint
-├── vite.config.ts        port 5660 (preview 5661), host false, /api proxied to 127.0.0.1:8660
+├── vite.config.ts        port 6269 (preview 6270), host false, /api proxied to 127.0.0.1:8269
 ├── tsconfig.json         strict
 ├── public/fonts/         Inter and JetBrains Mono woff2
 ├── public/splash.html    the desktop shell's splash page, formanythingSplashDone
@@ -22,6 +22,12 @@ frontend/
     ├── shell/            boot, pane discovery and host, top bar, sidebar, status bar, theme, DOM helpers
     └── panes/<name>/     one folder per pane, found by the shell (home)
 ```
+
+---
+
+## Ports move to 6269, 6270 and 8269 · 0.2.0 (vite.config.ts, src/engine.ts)
+
+The owner chose new ports on 26 November 2026: the window serves on 6269, previews on 6270 and proxies `/api` to the engine on 8269, replacing 5660, 5661 and 8660. `engine.ts` names the same engine origin and treats 6269 and 6270 as the window's own ports, so `engineAddress()` still tells the Vite server and the preview apart from an engine that serves the built window. `FORMANYTHING_PORT` still moves the proxy target. The entries below that describe the current ports are corrected in place; the 0.1.0 entry on the move to the 5660 block is left as the record of that move. The engine, the setup scripts and the desktop shell are moved by their own lanes.
 
 ---
 
@@ -147,7 +153,7 @@ Two themes, dark (the default) and light, chosen by the button at the right of t
 
 ## The engine client · 0.1.0 (src/engine.ts)
 
-`engine.ts` is the only file that calls `fetch`. The engine is `http://127.0.0.1:8660` and the address is found as form.ext finds it. When the page was loaded over http (the Vite server on 5660, the preview on 5661, or the engine itself serving the built window, which is how form.ext's desktop shell opens its window) every call goes to `/api/...` on the page's own origin: Vite's proxy carries it to 8660 in development, and in the packaged app the origin already is the engine, so the browser never makes a cross-origin call and the engine needs no CORS rule. When the page was loaded any other way (a `tauri:` or `file:` origin, should the shell ever load the bundled files directly) calls go to `ENGINE_ORIGIN` itself. `engineAddress()` names the engine for the interface: the page's host when the engine served it, otherwise `127.0.0.1:8660`.
+`engine.ts` is the only file that calls `fetch`. The engine is `http://127.0.0.1:8269` and the address is found as form.ext finds it. When the page was loaded over http (the Vite server on 6269, the preview on 6270, or the engine itself serving the built window, which is how form.ext's desktop shell opens its window) every call goes to `/api/...` on the page's own origin: Vite's proxy carries it to 8269 in development, and in the packaged app the origin already is the engine, so the browser never makes a cross-origin call and the engine needs no CORS rule. When the page was loaded any other way (a `tauri:` or `file:` origin, should the shell ever load the bundled files directly) calls go to `ENGINE_ORIGIN` itself. `engineAddress()` names the engine for the interface: the page's host when the engine served it, otherwise `127.0.0.1:8269`.
 
 The window key follows form.ext's `window-key.ts` with this app's names. The desktop shell injects `window.__FORMANYTHING_WINDOW_KEY` for the engine's origin only; the window reads it once and deletes it. A source run has no shell, so the window keeps the key in `sessionStorage` (`formanything.window-key`) or claims it once with `POST /api/window/key`. Every write (any method but GET and HEAD) carries `X-Formanything-Window-Key`; a 403 on a write in a source run claims once more and retries once, which recovers after the engine restarts with a new key. Unlike form.ext, a key that could not be claimed because the engine was still starting is claimed again on the next write instead of never. 0.1.0 makes no write, but the guard is in place before the first one lands, because a route without it opens the engine to any local page.
 
@@ -197,7 +203,7 @@ Layers are one named scale: `--z-base` 0, `--z-raised` 100, `--z-shell` 300, `--
 
 ## Ports, proxy and the compiler · 0.1.0 (vite.config.ts, tsconfig.json)
 
-The window serves on 5660 and previews on 5661, both with `host: false` (loopback only) and `strictPort`, so a busy port fails loudly instead of moving the window somewhere the engine and the desktop shell do not expect. `/api` is proxied, WebSocket included, to the engine on `127.0.0.1:8660`, so in the browser the window calls the engine on its own origin, exactly as the packaged app does when the engine serves the built window (form.ext's arrangement). `FORMANYTHING_PORT`, the variable the engine itself reads, moves the proxy target with it when an engine runs on another port. TypeScript is strict with unused locals, unused parameters and missing returns as errors; `vite.config.ts` is outside the checked set because it reads `process.env` and the window carries no Node types.
+The window serves on 6269 and previews on 6270, both with `host: false` (loopback only) and `strictPort`, so a busy port fails loudly instead of moving the window somewhere the engine and the desktop shell do not expect. `/api` is proxied, WebSocket included, to the engine on `127.0.0.1:8269`, so in the browser the window calls the engine on its own origin, exactly as the packaged app does when the engine serves the built window (form.ext's arrangement). `FORMANYTHING_PORT`, the variable the engine itself reads, moves the proxy target with it when an engine runs on another port. TypeScript is strict with unused locals, unused parameters and missing returns as errors; `vite.config.ts` is outside the checked set because it reads `process.env` and the window carries no Node types.
 
 ---
 

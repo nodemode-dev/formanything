@@ -1,5 +1,5 @@
-export const ENGINE_ORIGIN = 'http://127.0.0.1:8660';
-const WINDOW_PORTS = new Set(['5660', '5661']);
+export const ENGINE_ORIGIN = 'http://127.0.0.1:8269';
+const WINDOW_PORTS = new Set(['6269', '6270']);
 const KEY_HEADER = 'X-Formanything-Window-Key';
 const KEY_STORE = 'formanything.window-key';
 const TIMEOUT_MS = 3000;
