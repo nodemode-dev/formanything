@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The dock is themed and placed by one file outside its folder · 0.1.0 (src/styles/dock-tokens.css, index.html)
+
+As in FormVis's `dock-tokens.css` and FormCAD's `agent-dock.css`, the dock module reads only `--dock-*` properties and this file sets every one it needs from the window's tokens, on `:root` and on `.ft-dock`, so the dock follows the theme with nothing written in the module. The sizes the module would otherwise default (control height, icons) are set from the window's control and icon tokens too. Placement: the module writes `data-ft-dock`, `data-ft-dock-side` and `--ft-dock-size` or `--ft-dock-wsize` on `<html>`, and this file turns them into the shell grid's dock row (under the panel and the main area, at most 70 percent of the height) or dock column (beside them, at most 60 percent of the width). The track is zero while the dock is closed, so a closed dock takes no space and opening it resizes the grid rather than covering the notes. `dock.css` and this file are linked last so they win over the shell's rules where they meet.
+
 ## The shared dock module 2.2.1, copied byte for byte · 0.1.0 (src/dock/)
 
 The family's agent dock (Terminal, Claude Code, Codex, Cursor, Antigravity, and Chat where an engine offers it) is one module that every Form app carries unchanged, so `src/dock/` is FormVis's folder copied with `cp`: sixteen files, `MANIFEST.json` naming module `dock`, version 2.2.1, and the SHA-256 of the other fifteen. All fifteen were hashed after the copy and match, with none missing and none extra, which is what contract 6.14 checks. The folder is never edited here; the app reaches it only through `src/dock-adapter.ts` and themes it only through `src/styles/dock-tokens.css`, and a new module version is taken by copying the folder again. The owner confirmed on 26 November 2026 that the module may travel in this Apache-2.0 template with attribution. The folder compiles under this window's strict options as it is.
