@@ -20,6 +20,12 @@ backend/
 
 ---
 
+## The engine lock is created exclusively · 0.1.0 (app/services/startup.py)
+
+`claim` used to read `engine.lock`, judge it, then write a side file and rename it over the lock, so two engines starting together could both read "free" and both rename: each believed it held the folder. Now the lock is made with `os.open(..., O_CREAT | O_EXCL)`, which only one process can win, and the record is written into it in one `os.write`. When the create fails the lock is read and judged as before (`holder`): busy exits 2, a leftover engine is ended, and a lock whose process is gone (or a reused pid) is stale. A stale lock is moved aside under a name of this process and its text compared with what was judged; if another engine replaced it in between, its lock is put back with the same exclusive create, so one engine's fresh lock is never removed by another. A lock that cannot be parsed and is younger than `SLACK` is a lock still being written and is waited on, not cleared. The loop is bounded (`END_WAIT / STEP` tries) and then exits 2 with a plain message. Checked by starting two engines at once on one fresh data folder five times: each time exactly one ran and the other exited 2 with "already running". A lock naming a dead pid was cleared and the new engine started.
+
+---
+
 ## The engine listens on 127.0.0.1 only · 0.1.0 (formanything_engine.py, boot_backend, boot_backend.bat)
 
 `FORMANYTHING_HOST` is gone. It let the engine listen on another address, and there the Host guard (`#origin`) proves nothing, since any caller can send `Host: 127.0.0.1`; in a source run `POST /api/window/key` hands the key to the first caller, so a caller on the network could take it. The sidecar entry and both boot scripts now pass `127.0.0.1` as a fixed value and read no variable for it. Checked by starting `formanything_engine.py` and `FORMANYTHING_RELOAD=0 ./boot_backend` with `FORMANYTHING_HOST=0.0.0.0` in the environment and reading `lsof -nP -iTCP:8660 -sTCP:LISTEN` (`ss` is not installed here): each listened on `127.0.0.1:8660` only. The older entries below are corrected in place.
@@ -65,7 +71,7 @@ As in form.ext, named for this app. `start_logging` writes `Logs/formanything-en
 
 Taken from form.ext's `startup.py` with its names changed, because it carries fixes found on all three systems (form.ext 0.8.0 and 0.9.0) that a fresh write would lose. Process facts: `alive` (on Linux a zombie counts as gone; on Windows `OpenProcess` with `SYNCHRONIZE`, access denied meaning alive), `created` (process start time from `/proc`, `ps -o etime=` or `GetProcessTimes`), `end` (SIGTERM, 5 s, then SIGKILL; `taskkill /T /F` on Windows) and `finished` (an ended but not yet collected process on macOS counts as gone).
 
-`claim(data, shell)` takes `engine.lock` in the data folder. The lock records the engine's pid and start time and the shell's pid and start time, so a reused pid is never mistaken for a live engine. A lock held by a live engine whose shell is alive is `busy` (the engine exits with code 2 and the shell says another copy holds the data folder); one whose shell is gone is `leftover` and is ended first. The lock is written to a side file and moved into place in one rename.
+`claim(data, shell)` takes `engine.lock` in the data folder. The lock records the engine's pid and start time and the shell's pid and start time, so a reused pid is never mistaken for a live engine. A lock held by a live engine whose shell is alive is `busy` (the engine exits with code 2 and the shell says another copy holds the data folder); one whose shell is gone is `leftover` and is ended first. The lock is made with an exclusive create (see the entry above on the exclusive lock).
 
 `watch(pid, leave)` runs a thread that calls `leave` when the shell that started the engine is gone, so a crashed shell never leaves an engine holding port and lock. `alone()` is true for a frozen engine started with no shell (a double click on the sidecar): then `app_beside` looks for the `formanything` program beside it (`..`, `.`, the macOS `MacOS` folder, a Linux `bin`) and `open_app` starts it, with the library path the bundle changed put back. `keep_errors` sends standard error to `formanything-engine-errors.log` in the log folder when the frozen engine on Windows has no console.
 

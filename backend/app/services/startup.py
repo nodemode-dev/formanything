@@ -239,12 +239,42 @@ def number(value) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else 0
 
 
-def read_lock(path: Path) -> dict:
+def read_lock(text: str) -> dict:
     try:
-        found = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        found = json.loads(text)
+    except ValueError:
         return {}
     return found if isinstance(found, dict) else {}
+
+
+def take(path: Path, text: str) -> bool:
+    try:
+        handle = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+    except FileExistsError:
+        return False
+    try:
+        os.write(handle, text.encode("utf-8"))
+    finally:
+        os.close(handle)
+    return True
+
+
+def clear(path: Path, seen: str) -> None:
+    aside = path.with_name(f"{LOCK_NAME}.{os.getpid()}.old")
+    try:
+        os.replace(path, aside)
+    except OSError:
+        return
+    try:
+        moved = aside.read_text(encoding="utf-8")
+    except OSError:
+        moved = seen
+    if moved != seen:
+        take(path, moved)
+    try:
+        aside.unlink()
+    except OSError:
+        pass
 
 
 def holder(lock: dict, shelled: bool) -> str:
@@ -270,18 +300,33 @@ def holder(lock: dict, shelled: bool) -> str:
 
 def claim(data: Path, shell: int) -> tuple[Path, int]:
     path = data / LOCK_NAME
-    lock = read_lock(path)
-    held = number(lock.get("pid"))
-    state = holder(lock, shell > 0)
-    if state == BUSY:
-        raise Busy(f"{APP} is already running on {data} (engine process {held}).")
-    if state == LEFTOVER and not end(held):
-        raise Busy(f"{APP} could not stop an engine that was left running on {data} (engine process {held}).")
-    record = {"pid": os.getpid(), "started": int(STARTED), "born": created(os.getpid()), "shell": shell, "shellBorn": created(shell)}
-    fresh = path.with_name(f"{LOCK_NAME}.{os.getpid()}")
-    fresh.write_text(json.dumps(record), encoding="utf-8")
-    os.replace(fresh, path)
-    return path, held if state == LEFTOVER else 0
+    record = json.dumps({"pid": os.getpid(), "started": int(STARTED), "born": created(os.getpid()), "shell": shell, "shellBorn": created(shell)})
+    replaced = 0
+    for _ in range(int(END_WAIT / STEP)):
+        if take(path, record):
+            return path, replaced
+        try:
+            seen = path.read_text(encoding="utf-8")
+            age = time.time() - path.stat().st_mtime
+        except FileNotFoundError:
+            continue
+        except OSError:
+            time.sleep(STEP)
+            continue
+        lock = read_lock(seen)
+        if not lock and age < SLACK:
+            time.sleep(STEP)
+            continue
+        held = number(lock.get("pid"))
+        state = holder(lock, shell > 0)
+        if state == BUSY:
+            raise Busy(f"{APP} is already running on {data} (engine process {held}).")
+        if state == LEFTOVER:
+            if not end(held):
+                raise Busy(f"{APP} could not stop an engine that was left running on {data} (engine process {held}).")
+            replaced = held
+        clear(path, seen)
+    raise Busy(f"{APP} could not take its engine lock on {data}.")
 
 
 def shell_pid() -> int:
