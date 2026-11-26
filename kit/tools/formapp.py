@@ -114,7 +114,7 @@ CLAUSES: list[tuple[str, str, str, str]] = [
     ("11.6", "MUST", "tool", "the catalog block agrees with the shell and keeps its patterns"),
     ("11.7", "MUST", "tool", "apps/products-row.json follows its schema and agrees with the catalog block"),
     ("11.8", "MUST", "review", "formcompiler's registry check accepts the entry"),
-    ("11.9", "MUST", "review", "state and status are the ones the owners give"),
+    ("11.9", "MUST", "review", "a new app proposes state prelaunch and status in-development; the owners change them at release"),
     ("12.1", "MUST", "review", "no workflow signs or publishes; no release secret"),
     ("12.2", "SHOULD", "tool", "a kept apps/form-app.json has the app's version"),
     ("12.3", "MUST", "review", "release notes are the CHANGELOG section, plainly written"),

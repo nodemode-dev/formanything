@@ -292,7 +292,7 @@ An app proposes the two files the family needs to build and list it, in its own 
 - **11.6** MUST, tool. `catalog.identifier` is the identifier in `src-tauri/tauri.conf.json`; `catalog.id` matches `^[a-z][a-z0-9-]{1,31}$`; `catalog.kind` matches `^[a-z][a-z-]{1,23}$`; `catalog.state` is `prelaunch`, `public` or `live`; every project extension matches `^\.[a-z0-9]+$`.
 - **11.7** MUST, tool. `apps/products-row.json` exists and follows `schema/products-row.schema.json`, and its `id`, `kind`, `identifier`, `licence` and `project_extensions` are those of the entry's `catalog`.
 - **11.8** MUST, review. formcompiler's `scripts/registry.py check` accepts the entry placed in a clone of formcompiler, and the products row fits FormPortal's catalogue schema.
-- **11.9** MUST, review. A new app's catalogue `state` and FormPortal `status` are the ones the owners give at approval; until then the app proposes `public` and `in-development`.
+- **11.9** MUST, review. A new app's catalogue `state` and FormPortal `status` are the ones the owners give; a new app proposes `prelaunch` and `in-development`, as the family's own apps start, and the owners change the state when the app is released.
 
 ## 12. Releases, and what the family adds
 

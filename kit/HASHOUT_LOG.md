@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## Clause 11.9 proposes prelaunch · 0.2.0 (CONTRACT.md, tools/formapp.py)
+
+Clause 11.9 told a new app to propose the catalogue state `public`, but the family's apps start as `prelaunch` and the owners move them on when the app is released; the template's `apps/formstarter.json` proposes `prelaunch`, as the lead asked. The clause and its rule line in the checker's table now say `prelaunch` and `in-development`. It stays a review clause: a released app's state is whatever the owners set, so a tool that required `prelaunch` would fail every released app. Clause 11.6 already accepts `prelaunch`, `public` and `live`.
+
 ## kit.sha256 lists what git tracks, or else what a copy holds · 0.2.0 (tools/kit_hashes.py)
 
 Skipping folders by name was not enough once the template could be installed and built in place: `src-tauri/engine` and `backend/build` hold build output under names too common to skip everywhere, and any untracked scratch file would enter the list. Inside a git checkout the tool now hashes exactly the files `git ls-files` reports under the kit, so the list is what a commit carries and nothing a local install or build made. In a plain vendored copy with no git (how formanything-registry runs `--check`) it walks the folder without following links and leaves out `node_modules`, `venv`, `.venv`, `dist`, `target`, `dist-engine`, `.vite`, `.git` and `__pycache__` wherever they are, `template/src-tauri/engine`, `template/src-tauri/gen` and `template/backend/build` by their place, and `.pyc` files; a vendored copy made from a commit has none of these, so both ways give the same list. Checked by listing both ways in this checkout (the walk found only the untracked skill mirrors beside the tracked files) and on a copy under `/tmp` with no git (the walk was used).
