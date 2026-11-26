@@ -43,3 +43,29 @@ or `call <app>.bat ...` with the same words when the registry entry sets `window
 - **2.9** SHOULD, tool. `build_app` and `build_app.bat` are at the root and build the installable desktop app start to finish.
 - **2.10** SHOULD, tool. Every bash script in `setup/` starts with `#!/usr/bin/env bash` and has a `.bat` twin, except `lib.sh` and scripts that exist for one platform only.
 - **2.11** MUST, review. The three commands formcompiler calls run with no question asked, no window opened and nothing typed, and they fail with a non-zero exit when they fail.
+
+## 3. Layout
+
+```
+<app>, <app>.bat, <app>_oc_install, <app>_oc_install.bat, build_app, build_app.bat
+README.md LICENSE NOTICE.md CLAUDE.md AGENTS.md CHANGELOG.md SECURITY.md CONTRIBUTING.md CODE_OF_CONDUCT.md
+.gitignore .editorconfig .mcp.json .codex/config.toml .cursor/mcp.json .claude/settings.json
+setup/        the scripts the launcher hands commands to
+frontend/     the window: vanilla TypeScript and Vite, HASHOUT_LOG.md
+backend/      the engine: Python and FastAPI, HASHOUT_LOG.md
+src-tauri/    the desktop shell: Tauri 2
+agents/       manifest.json
+<skills>/     the skill packs (clause 6.6), mirrored into .claude/skills and .agents/skills
+apps/         <app>.json and products-row.json, the proposed registry files (section 11)
+.github/workflows/ci.yml
+```
+
+- **3.1** MUST, tool. `README.md`, `LICENSE`, `NOTICE.md`, `CLAUDE.md`, `AGENTS.md` and `.gitignore` are at the root.
+- **3.2** SHOULD, tool. `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and `.editorconfig` are at the root.
+- **3.3** MUST, tool. The folders `setup/`, `frontend/`, `backend/`, `src-tauri/`, `agents/` and `.github/workflows/` exist.
+- **3.4** MUST, tool. `frontend/HASHOUT_LOG.md` and `backend/HASHOUT_LOG.md` exist: the living logs beside the code, where each decision is written in the same change as the code it explains.
+- **3.5** SHOULD, tool. `src-tauri/` and `setup/` keep a `HASHOUT_LOG.md` of their own.
+- **3.6** MUST, tool. Planning documents stay out of the tree: there is no `DEV_PLAN.md`, `BUILD_NOTES.md`, `TEST_PLAN.md` or `HASHOUT_LOG.md` at the root. They travel in the planning sidecar.
+- **3.7** MUST, tool. `.github/workflows/ci.yml` exists, runs on a push to `main` and to `compile_v*` branches and on pull requests, and sets `permissions: contents: read`. formcompiler builds a commit only when the workflows its entry names in `checks` passed on that commit (clause 11.4).
+- **3.8** SHOULD, tool. Every third-party action in the workflows is pinned to a full 40-character commit SHA with its version as a trailing comment, and no `${{ }}` expression appears inside a `run:` script.
+- **3.9** MUST, review. Every pull request to the app runs `ci.yml`, and `ci.yml` type-checks and builds the window, byte-compiles and self-checks the engine, and runs the app's own consistency checks.
