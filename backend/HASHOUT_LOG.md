@@ -22,6 +22,12 @@ backend/
 
 ---
 
+## A project's identity is read without following links · 0.2.0 (app/services/projects.py)
+
+`identity` read `src-tauri/tauri.conf.json`, `apps/*.json` and `frontend/package.json` through whatever links the folder held, so a folder whose `src-tauri` pointed elsewhere took its name and version from another app. It now reads each through `_read_inside`, which gives nothing when any part of the path below the project is a symbolic link or the file is over 1 MB, the same rule the file route keeps. A folder whose `tauri.conf.json` is only reachable through a link is therefore `not_a_project`. Checked with curl on 8269: a folder whose `src-tauri` was a link to a real app's was refused, and the real app opened.
+
+---
+
 ## A made folder that is not an app is named and left · 0.2.0 (app/services/projects.py)
 
 When the kit's `new` succeeds but the folder it made has no `src-tauri/tauri.conf.json` (the template in this checkout has no such file yet while the kit lane writes it), the engine does not record it, and it does not delete it either, since nothing in the engine deletes a person's files. The refusal now says both: the folder was made, it was not added, it is left as it is, with `field: "folder"`. Checked with curl on 8269 against the template as it stands: `tool_failed` with that sentence, and the folder remained under `/tmp/fa-work`.

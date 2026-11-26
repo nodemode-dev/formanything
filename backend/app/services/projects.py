@@ -22,6 +22,7 @@ KIND_RE = re.compile(r"^[a-z][a-z-]{1,23}\Z")
 CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 NAME_MAX = 64
 SUMMARY_MAX = 200
+IDENTITY_MAX = 1024 * 1024
 _lock = threading.RLock()
 _UNSEEN = object()
 _seen: dict = {"stamp": _UNSEEN}
@@ -75,6 +76,20 @@ def _read_json(path: Path):
         return None
 
 
+def _read_inside(folder: Path, *parts: str):
+    current = folder
+    for part in parts:
+        current = current / part
+        if current.is_symlink():
+            return None
+    try:
+        if current.stat().st_size > IDENTITY_MAX:
+            return None
+    except OSError:
+        return None
+    return _read_json(current)
+
+
 def _load() -> list[dict]:
     data = _read_json(_list_file())
     rows = data.get("projects") if isinstance(data, dict) else None
@@ -109,14 +124,14 @@ def _text(value) -> str | None:
 
 
 def identity(folder: Path) -> dict:
-    conf = _read_json(folder / CONF)
+    conf = _read_inside(folder, *CONF.parts)
     if not isinstance(conf, dict):
         raise OpError("not_a_project", f"{folder} has no readable {CONF.as_posix()}, so it is not a Form app folder", "path")
     catalog, row = {}, {}
     apps = folder / "apps"
     if apps.is_dir() and not apps.is_symlink():
         for entry in sorted(apps.glob("*.json")):
-            data = _read_json(entry)
+            data = _read_inside(folder, "apps", entry.name)
             if not isinstance(data, dict):
                 continue
             if entry.name == "products-row.json":
@@ -125,7 +140,7 @@ def identity(folder: Path) -> dict:
                 catalog = data["catalog"]
     launchers = sorted(p.name[: -len("_oc_install")] for p in folder.glob("*_oc_install") if p.is_file())
     bundle = conf.get("bundle") if isinstance(conf.get("bundle"), dict) else {}
-    package = _read_json(folder / "frontend" / "package.json")
+    package = _read_inside(folder, "frontend", "package.json")
     package = package if isinstance(package, dict) else {}
     pid = _text(catalog.get("id")) or _text(row.get("id")) or (launchers[0] if len(launchers) == 1 else None) or _text(conf.get("mainBinaryName")) or folder.name
     return {
