@@ -6,6 +6,14 @@ Current build version: v0.1.0
 
 ---
 
+## A start that fails says why · 0.1.0 (src/engine_start.rs)
+
+form.ext's `engine_start.rs`, named for FormAnything and without its test module (the owner's no-tests answer). It names the waits and the ways a start can fail, and writes the one dialog the person sees. Waits: 90 s for the engine's address line (a cold frozen engine on a slow disk can take most of a minute to unpack), then 10 s more for the window key line. Failures: the engine program missing from the install, the program not starting (the system's reason), the engine stopping before the window opened (with its exit code; code 2 is the engine's own "another copy holds the data folder"), a wait running out, and the window failing to open.
+
+`Tail` keeps the engine's last 12 lines, each cut to 300 characters with control characters removed, and never a line holding `window-key`, so the key cannot reach a dialog or a screenshot. `message` puts the sentence, those lines and the engine log's path together. `data_folder` and `log_path` resolve the same folder as the engine's `paths.home()` (`FORMANYTHING_HOME` with `~` expanded, then the per-system folder named `ai.nodemode.formanything`) and the log as `Logs/formanything-engine.log` inside it; these two and the engine's `paths.py` and `runtime.py` change together.
+
+---
+
 ## Hardened runtime exceptions · 0.1.0 (entitlements.plist)
 
 The macOS build is signed with the hardened runtime, and the frozen Python engine inside it loads its own extension libraries, which are not signed by Apple's team identifier, and maps executable memory for them. Two exceptions allow that and nothing else: `com.apple.security.cs.disable-library-validation` and `com.apple.security.cs.allow-unsigned-executable-memory`. These are form.ext's two, and every frozen family engine needs the same pair. No network, camera, file or JIT entitlement is asked for.
