@@ -54,6 +54,7 @@ CLAUSES: list[tuple[str, str, str, str]] = [
     ("4.13", "MUST", "review", "zero DOM flash under 4x CPU and network throttling"),
     ("4.14", "MUST", "review", "writes need the window key; outside agents only through MCP"),
     ("4.15", "MUST", "review", "no interface framework"),
+    ("4.16", "SHOULD", "tool", "no raw colour literal in CSS outside a custom property and the dock module"),
     ("5.1", "MUST", "review", "one command catalogue feeds palette, MCP tools, command line and skill references"),
     ("5.2", "MUST", "review", "every command has a title, a description and a read-only flag"),
     ("5.3", "MUST", "tool", "an MCP server lists tools and a pack carries the generated tool or command reference"),
@@ -501,6 +502,24 @@ def top_level_block(text: str, key: str) -> tuple[str, int] | None:
     return None
 
 
+CSS_DECL_RE = re.compile(r"(-{0,2}[A-Za-z][A-Za-z0-9_-]*)\s*:\s*([^;{}]*)")
+COLOUR_RE = re.compile(r"#[0-9A-Fa-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(")
+
+
+def raw_colours(css: str) -> list[int]:
+    blank = lambda m: re.sub(r"[^\n]", " ", m.group(0))
+    css = re.sub(r"/\*.*?\*/", blank, css, flags=re.DOTALL)
+    css = re.sub(r"url\([^)]*\)", blank, css)
+    lines = []
+    for m in CSS_DECL_RE.finditer(css):
+        if m.group(1).startswith("--"):
+            continue
+        c = COLOUR_RE.search(m.group(2))
+        if c:
+            lines.append(css.count("\n", 0, m.start(2) + c.start()) + 1)
+    return lines
+
+
 def pinned_port(text: str, value: str) -> bool:
     m = re.fullmatch(r"([0-9]+|[A-Za-z_$][A-Za-z0-9_$]*)(?:\s*[+-]\s*[0-9]+)?", value)
     if not m:
@@ -576,6 +595,7 @@ def check_engine_window(app: App, r: Report) -> None:
         r.fail("4.7", "the tokens file is missing", tokens_rel)
     elif not re.search(r"--z-[A-Za-z0-9-]+\s*:", tokens):
         r.fail("4.7", "the tokens file defines no --z-* layer scale", tokens_rel)
+    r.check("4.16")
     for rel in app.files():
         if not rel.startswith("frontend/src/") or rel == tokens_rel:
             continue
@@ -583,6 +603,10 @@ def check_engine_window(app: App, r: Report) -> None:
             n = line_of(app.text(rel), r"z-index\s*:\s*-?[0-9]")
             if n:
                 r.fail("4.7", "a numeric z-index outside the tokens file", rel, n)
+            if not rel.startswith("frontend/src/dock/"):
+                raw = raw_colours(app.text(rel) or "")
+                if raw:
+                    r.fail("4.16", f"{len(raw)} raw colour literal(s) outside a custom property", rel, raw[0])
         elif rel.endswith((".ts", ".js")):
             n = line_of(app.text(rel), r"zIndex\s*[=:]\s*['\"`]?-?[0-9]")
             if n:

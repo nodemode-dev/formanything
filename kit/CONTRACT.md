@@ -80,7 +80,7 @@ The engine is a Python and FastAPI service bound to this computer. It owns every
 - **4.4** MUST, tool. `frontend/vite.config.ts` (or `.mts`, `.js`, `.mjs`) has a `server` block and a `preview` block, and each sets `port` to a number (or to a constant the file sets to a number, plus or minus a number), `host: false` and `strictPort: true`. No `host` anywhere in the file is anything but `false`.
 - **4.5** MUST, tool. `src-tauri/tauri.conf.json` has `productName`, an `identifier` matching `^[a-z0-9]+(\.[a-z0-9-]+)+$`, a `version` (section 7), and `build.frontendDist` set to `../frontend/dist`.
 - **4.6** SHOULD, tool. The identifier is `ai.nodemode.<id>`, which is what the family's signing and FormPortal expect for an app built in `nodemode-dev`.
-- **4.7** MUST, tool. Every colour, spacing and layer comes from one tokens file, `frontend/src/styles/tokens.css`, which defines the layer scale as `--z-*` custom properties. No other CSS file under `frontend/src` sets a numeric `z-index`, and no TypeScript sets a numeric `zIndex`.
+- **4.7** MUST, tool. Every layer comes from one tokens file, `frontend/src/styles/tokens.css`, which defines the layer scale as `--z-*` custom properties. No other CSS file under `frontend/src` sets a numeric `z-index`, and no TypeScript sets a numeric `zIndex`. Colours are clause 4.16; spacing from the tokens is checked by the owner at review.
 - **4.8** MUST, tool. The window is dark by default and themeable: `frontend/index.html` puts a `data-theme` attribute on `<html>` and boots the theme in an inline script before the module script, so the first paint is already in the right theme.
 - **4.9** SHOULD, tool. The shell's first window is a hidden splash (`splash.html`) and the main window is shown once it has painted.
 - **4.10** MUST, tool. The window's dependencies are pinned to exact versions in `frontend/package.json`, and none is an icon library (no dependency whose name contains `icon`): icons are inline SVG drawn with `currentColor` from the app's own icon module, which SHOULD be `frontend/src/ui/icons.ts`.
@@ -89,6 +89,7 @@ The engine is a Python and FastAPI service bound to this computer. It owns every
 - **4.13** MUST, review. Zero DOM flash: every container exists in its final layout before the first paint and script fills it in place; a live container is patched, never rebuilt. Checked by a hard reload under 4x CPU and network throttling.
 - **4.14** MUST, review. Every engine route that changes something needs the window's key, unless it is on a short open list, and outside agents come in only through the MCP route (clause 6.3).
 - **4.15** MUST, review. The window uses no interface framework: vanilla TypeScript, CSS and HTML.
+- **4.16** SHOULD, tool. Colours come from the tokens: no CSS file under `frontend/src` other than the tokens file writes a raw colour (a hex colour or a colour function such as `rgb()`, `hsl()` or `oklch()`) in a declaration, comments and `url()` aside. Defining a custom property (`--name: #000`), as a theme file does, is allowed, and the dock module (`frontend/src/dock/`) is left out because it is copied unchanged (clause 6.14). The tool reports each file once, with the count and the first line; colour names and colours set from script are left to review.
 
 ## 5. The command catalogue
 
