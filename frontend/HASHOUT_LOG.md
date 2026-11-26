@@ -6,6 +6,22 @@ Current build version: v0.1.0
 
 ---
 
+## The index, the theme before first paint and zero flash · 0.1.0 (index.html, src/main.ts)
+
+The index holds every shell region in its final element: `header.fa-top` (the brand button, the drag region, the theme switch), `aside.fa-side` with its `nav`, `main.fa-main` (the pane host) and `footer.fa-status` (engine, address, version). Script never adds or removes a region; it fills them. `main.ts` imports the style sheets in cascade order (tokens, base, scrollbars, layout, top bar, sidebar, status bar, components) and calls `boot()`.
+
+How the first frame is the final frame, as designed (it was not looked at in a browser here, see below):
+
+1. Theme. An inline script in the head, before any style sheet, reads `localStorage['formanything.theme']`, sets `data-theme` and `color-scheme` on the root, and on macOS inside the desktop shell adds `has-overlay-titlebar`. The inline critical style paints the page ground in the chosen theme (`#111111` or `#ecebe6`, the only colour literals outside `tokens.css`, kept equal to `--ground` because no sheet is loaded yet). So the very first paint is the right ground in the right theme, never white and never the other theme.
+2. Hidden until whole. `#app` is `visibility: hidden` in the critical style, which keeps its layout (so fonts load and boxes are measured) but draws nothing. In development Vite injects the sheets from script, so before script runs the regions have no styles; hiding them means that state is never seen. `boot()` builds the panes, the sidebar and the status texts, mounts every pane, and only after the fonts are ready and the first health answer is in (or 600 ms) adds `app-ready` on the next frame. The window appears once, complete.
+3. Fonts. All five faces are preloaded and `font-display: block`, so no text is drawn in a fallback face and then reflowed.
+4. Reserved space. Every box that script fills later has its size before it is filled: the status bar's engine item is a fixed 22 characters, the fact list's rows are fixed height with one-line values, the note reserves two lines, chips have a fixed height, icons sit in fixed boxes, and panes keep a stable scrollbar gutter. A later engine answer only changes text, an attribute and colours.
+5. No re-render. Writes compare first (`setText`, `setAttr`, `setHtml`), the engine watcher tells the page only of a change, and switching pane or theme flips one attribute; no live container is emptied and rebuilt.
+
+Not done: the visual check. No browser can be throttled in this sandbox, so a hard reload under 4x CPU throttling (the Phase 1 exit criterion) was not watched or measured. It should be done on a desktop with the engine up and with it down, in both themes.
+
+---
+
 ## Components · 0.1.0 (src/styles/components.css)
 
 The shared pieces a pane builds from, only those a pane uses today: `.pane-page` (a centred column of `--page-max`), `.card` with `.card-head`, `.chip` with a `data-tone` of `up`, `down`, `wait` or `accent`, `.kv` (a two-column list of facts) and `.note` (an icon and a sentence). Each is sized so that what script writes into it cannot change its box: a chip has a fixed height, every `.kv` row is `--ctl-md` tall with its value on one line and an ellipsis, and a `.note` reserves two lines of text whether it holds one line or two. A tone changes colour, never size. form.ext's buttons, fields, tabs and tables come over when a pane first needs them.
