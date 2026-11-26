@@ -23,10 +23,14 @@ export interface Health {
 
 export class EngineError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  code: string;
+  field: string;
+  constructor(status: number, message: string, code = '', field = '') {
     super(message);
     this.name = 'EngineError';
     this.status = status;
+    this.code = code;
+    this.field = field;
   }
 }
 
@@ -112,12 +116,18 @@ async function reclaim(): Promise<boolean> {
   return true;
 }
 
-function messageOf(status: number, body: unknown, fallback: string): string {
-  if (body && typeof body === 'object') {
-    const d = (body as Record<string, unknown>).detail ?? (body as Record<string, unknown>).message;
-    if (typeof d === 'string' && d) return d;
+function errorOf(status: number, body: unknown, fallback: string): EngineError {
+  const plain = fallback || `The engine answered ${status}.`;
+  if (!body || typeof body !== 'object') return new EngineError(status, plain);
+  const b = body as Record<string, unknown>;
+  const e = b.error;
+  if (e && typeof e === 'object') {
+    const r = e as Record<string, unknown>;
+    const text = (v: unknown) => (typeof v === 'string' ? v : '');
+    return new EngineError(status, text(r.message) || plain, text(r.code), text(r.field));
   }
-  return fallback || `The engine answered ${status}.`;
+  const d = b.detail ?? b.message;
+  return new EngineError(status, typeof d === 'string' && d ? d : plain);
 }
 
 export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -147,7 +157,7 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   } catch {
     data = null;
   }
-  if (!res.ok) throw new EngineError(res.status, messageOf(res.status, data, res.statusText));
+  if (!res.ok) throw errorOf(res.status, data, res.statusText);
   return data as T;
 }
 

@@ -25,6 +25,12 @@ frontend/
 
 ---
 
+## Engine errors carry a code and a field · 0.2.0 (src/engine.ts)
+
+The engine's project routes answer a refusal as `{"error": {"code", "message", "field"}}`, where `field` names the request field at fault (`name`, `id`, `folder` and so on) or is empty. `EngineError` now carries `code` and `field` beside the status and the message, so the New pane can put a refusal beside the field it belongs to instead of in one line at the foot of the form. A body in FastAPI's own shape (`detail`) or with a top-level `message` is still read as before, so the health route and the window key route are unchanged.
+
+---
+
 ## Ports move to 6269, 6270 and 8269 · 0.2.0 (vite.config.ts, src/engine.ts)
 
 The owner chose new ports on 26 November 2026: the window serves on 6269, previews on 6270 and proxies `/api` to the engine on 8269, replacing 5660, 5661 and 8660. `engine.ts` names the same engine origin and treats 6269 and 6270 as the window's own ports, so `engineAddress()` still tells the Vite server and the preview apart from an engine that serves the built window. `FORMANYTHING_PORT` still moves the proxy target. The entries below that describe the current ports are corrected in place; the 0.1.0 entry on the move to the 5660 block is left as the record of that move. The engine, the setup scripts and the desktop shell are moved by their own lanes.
