@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## The event bus · 0.1.0 (app/services/bus.py)
+
+The engine owns state and the window renders it, so every change the window must see is an event on one bus: `bus.emit(name, data)` puts `{name, data, at}` on the queue of every live client. It is form.ext's bus unchanged in behaviour. `emit` is safe from any thread (it hops onto the server's loop with `call_soon_threadsafe`) and does nothing before the loop is attached, so services can emit during import or from a worker thread. Each client queue holds 1000 events and drops new ones when full, so one stalled window never holds the engine.
+
+---
+
 ## The data folder and bundled folders · 0.1.0 (app/services/paths.py)
 
 The data folder is resolved as form.ext resolves its own, named for this app: `FORMANYTHING_HOME` when set (a leading `~` expanded), otherwise `~/Library/Application Support/ai.nodemode.formanything` on macOS, `%APPDATA%\ai.nodemode.formanything` on Windows (then `%LOCALAPPDATA%`, then `~/AppData/Roaming`), and `$XDG_DATA_HOME/ai.nodemode.formanything` or `~/.local/share/ai.nodemode.formanything` on Linux. It is made on first use. `sub(name)` makes a named folder inside it, so later modules (`projects`, `sources`, `submissions`) ask for theirs without a new helper.
