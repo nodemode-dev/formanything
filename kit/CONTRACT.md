@@ -77,7 +77,7 @@ The engine is a Python and FastAPI service bound to this computer. It owns every
 - **4.1** MUST, tool. `backend/app/main.py`, `frontend/index.html` and `frontend/src/main.ts` exist.
 - **4.2** MUST, tool. The engine's frozen entry, `backend/<id>_engine.py`, exists: the file the desktop build freezes into the program beside the window.
 - **4.3** MUST, tool. The engine binds to `127.0.0.1` by default: its frozen entry names `127.0.0.1` and never `0.0.0.0`.
-- **4.4** MUST, tool. `frontend/vite.config.ts` (or `.js`, `.mjs`) pins the port and sets `host: false` and `strictPort: true`, for the dev server and the preview server.
+- **4.4** MUST, tool. `frontend/vite.config.ts` (or `.mts`, `.js`, `.mjs`) has a `server` block and a `preview` block, and each sets `port` to a number (or to a constant the file sets to a number, plus or minus a number), `host: false` and `strictPort: true`. No `host` anywhere in the file is anything but `false`.
 - **4.5** MUST, tool. `src-tauri/tauri.conf.json` has `productName`, an `identifier` matching `^[a-z0-9]+(\.[a-z0-9-]+)+$`, a `version` (section 7), and `build.frontendDist` set to `../frontend/dist`.
 - **4.6** SHOULD, tool. The identifier is `ai.nodemode.<id>`, which is what the family's signing and FormPortal expect for an app built in `nodemode-dev`.
 - **4.7** MUST, tool. Every colour, spacing and layer comes from one tokens file, `frontend/src/styles/tokens.css`, which defines the layer scale as `--z-*` custom properties. No other CSS file under `frontend/src` sets a numeric `z-index`, and no TypeScript sets a numeric `zIndex`.

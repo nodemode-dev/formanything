@@ -42,7 +42,7 @@ CLAUSES: list[tuple[str, str, str, str]] = [
     ("4.1", "MUST", "tool", "backend/app/main.py, frontend/index.html and frontend/src/main.ts exist"),
     ("4.2", "MUST", "tool", "a frozen engine entry backend/<name>_engine.py exists"),
     ("4.3", "MUST", "tool", "the engine binds to 127.0.0.1"),
-    ("4.4", "MUST", "tool", "Vite pins its port with host false and strictPort true"),
+    ("4.4", "MUST", "tool", "Vite's server and preview each pin a port with host false and strictPort true"),
     ("4.5", "MUST", "tool", "tauri.conf.json has productName, identifier, version and frontendDist ../frontend/dist"),
     ("4.6", "SHOULD", "tool", "the identifier is ai.nodemode.<id>"),
     ("4.7", "MUST", "tool", "one tokens file with the --z-* scale and no numeric z-index elsewhere"),
@@ -482,6 +482,33 @@ def json_line(text: str | None, key: str) -> int | None:
     return line_of(text, r'"' + re.escape(key) + r'"\s*:')
 
 
+def top_level_block(text: str, key: str) -> tuple[str, int] | None:
+    m = re.search(r"\b" + re.escape(key) + r"\s*:\s*\{", text)
+    if not m:
+        return None
+    depth = 0
+    kept: list[str] = []
+    for i in range(m.end() - 1, len(text)):
+        ch = text[i]
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return "".join(kept), m.start()
+        if i >= m.end():
+            kept.append(ch if depth == 1 or ch == "\n" else " ")
+    return None
+
+
+def pinned_port(text: str, value: str) -> bool:
+    m = re.fullmatch(r"([0-9]+|[A-Za-z_$][A-Za-z0-9_$]*)(?:\s*[+-]\s*[0-9]+)?", value)
+    if not m:
+        return False
+    name = m.group(1)
+    return name.isdigit() or bool(re.search(r"\bconst\s+" + re.escape(name) + r"\s*=\s*[0-9]+\s*;?\s*$", text, re.MULTILINE))
+
+
 def check_engine_window(app: App, r: Report) -> None:
     r.check("4.1", "4.2", "4.3", "4.4", "4.5", "4.6", "4.7", "4.8", "4.9", "4.10", "4.11")
     for rel in ("backend/app/main.py", "frontend/index.html", "frontend/src/main.ts"):
@@ -503,16 +530,25 @@ def check_engine_window(app: App, r: Report) -> None:
         r.fail("4.4", "frontend/vite.config.ts is missing", "frontend/vite.config.ts")
     else:
         vite = app.text(vite_rel) or ""
-        hosts = [m for m in re.finditer(r"\bhost\s*:\s*([^,\n}]+)", vite)]
-        if not hosts:
-            r.fail("4.4", "no host: false in the server settings", vite_rel)
-        for m in hosts:
+        for m in re.finditer(r"\bhost\s*:\s*([^,\n}]+)", vite):
             if m.group(1).strip() != "false":
                 r.fail("4.4", f"host is {m.group(1).strip()}, not false", vite_rel, vite.count("\n", 0, m.start()) + 1)
-        if not re.search(r"\bstrictPort\s*:\s*true", vite):
-            r.fail("4.4", "strictPort: true is not set", vite_rel)
-        if not re.search(r"\bport\s*:", vite):
-            r.fail("4.4", "no port is pinned", vite_rel)
+        for block in ("server", "preview"):
+            found = top_level_block(vite, block)
+            if found is None:
+                r.fail("4.4", f"no {block}: {{ ... }} block the checker can read", vite_rel)
+                continue
+            body, at = found
+            line = vite.count("\n", 0, at) + 1
+            if not re.search(r"\bhost\s*:\s*false\b", body):
+                r.fail("4.4", f"the {block} block does not set host: false", vite_rel, line)
+            if not re.search(r"\bstrictPort\s*:\s*true\b", body):
+                r.fail("4.4", f"the {block} block does not set strictPort: true", vite_rel, line)
+            port = re.search(r"\bport\s*:\s*([^,\n}]+)", body)
+            if port is None:
+                r.fail("4.4", f"the {block} block pins no port", vite_rel, line)
+            elif not pinned_port(vite, port.group(1).strip()):
+                r.fail("4.4", f"the {block} port {port.group(1).strip()} is not a number or a constant set to one", vite_rel, line)
     conf_rel = "src-tauri/tauri.conf.json"
     conf = app.json(conf_rel)
     conf_text = app.text(conf_rel)

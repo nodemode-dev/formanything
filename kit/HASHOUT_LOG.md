@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## Clause 4.4 reads the server and preview blocks · 0.1.0 (CONTRACT.md, tools/formapp.py)
+
+A review found that 4.4 promised the dev server and the preview server but passed on one `port:` and one `strictPort` anywhere in the file. The tool now finds the `server: {` and `preview: {` blocks, reads only their own keys (nested objects such as `proxy` are blanked out), and requires each to set `host: false`, `strictPort: true` and a pinned `port`: a number, or a constant the file sets to a number, optionally plus or minus a number, which is how all four released apps write it (`FRONTEND_PORT` and `FRONTEND_PORT + 1`, or FormDeck's `PREVIEW_PORT`). A port read from the environment is not pinned. Any `host` in the file that is not `false` still fails. All four released apps and this repository keep both blocks this way, so the clause stays MUST and their reports did not change; a copy under `/tmp` whose preview block took its port from the environment and set `host: true` failed on each point. This is the check the version 1 text already described, not a new rule, so the contract stays version 1.
+
 ## Clause 2.4 accepts arguments passed through an array · 0.1.0 (CONTRACT.md, tools/formapp.py)
 
 A review found 2.4 failing this repository's own `setup/desktop_build`, which reads its arguments in a loop, fills an array from them and runs the build with `${args[@]+"${args[@]}"}`: the arguments do reach the build, so the failure was false. The check accepted only a literal `"$@"` in the script. It now also accepts an array filled from a positional parameter (`args+=("$1")`, `args+=(--config "$2")`, `args=("$@")`) whose `"${name[@]}"` expansion appears on a line that is not itself an assignment, which is the build command. Comment lines are ignored for both forms. Checked by running the validator on this repository (2.4 holds) and on a copy under `/tmp` whose script runs `tauri build` with no arguments (2.4 fails); the four released apps give the same report as before, since they pass `"$@"`.
