@@ -4,6 +4,8 @@ export type { Project, NewProject, ProjectsState, ProjectsApi } from './projects
 export { S } from '../strings';
 export type { ContractReport, Finding, ReviewItem, CheckRun, CheckState, ChecksApi } from './checks';
 export { CONTRACT, sectionOf } from './contract';
+export { chooseFolder, inDesktop } from './folder';
+export type { FolderChoice } from './folder';
 export type { Clause, Section, Level } from './contract';
 export type { EngineStatus, EngineState } from '../engine';
 export { esc, qs, setText, setAttr, setHtml } from './dom';

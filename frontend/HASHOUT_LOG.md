@@ -25,6 +25,12 @@ frontend/
 
 ---
 
+## Choosing a folder: the desktop's dialog, or a typed path · 0.2.0 (src/shell/folder.ts, src/shell/index.ts)
+
+Home's Open folder and New's folder field need a folder on the person's machine. In the browser a page cannot learn a real path, so the path is typed. Inside the desktop shell `chooseFolder(title)` asks the shell's dialog plugin for one directory through `invoke('plugin:dialog|open', {options: {directory: true, multiple: false, title}})`, the command the dialog plugin's own script sends, and answers `chosen` with the path, `cancelled`, or `unavailable`. Calling the command by name needs no new package in the window: form.ext carries no dialog package, so none is added. The shell side is not in this lane: `src-tauri` must register the dialog plugin (`tauri-plugin-dialog`, MIT or Apache-2.0) and allow `dialog:allow-open` in its capability; until it does, the call fails, the answer is `unavailable`, and the panes fall back to the typed path they always show. Whether the Choose button exists is decided at mount from `__TAURI_INTERNALS__`, before the window is revealed, so it never appears or disappears on screen.
+
+---
+
 ## The checks module: one run per project, heard by both panes · 0.2.0 (src/shell/checks.ts, src/shell/types.ts, src/shell/shell.ts, src/shell/index.ts, src/strings.ts)
 
 `POST /api/projects/{id}/check` answers the contract report whose shape is `kit/schema/contract-report.schema.json`: `ok`, `counts` (`checked`, `must_failed`, `should_failed`, `review`), `problems` (`clause`, `level`, `rule`, `message`, `file`, `line`, MUST first, in clause order) and `review` (`clause`, `rule`). `ctx.checks.run(id)` calls it with a two-minute wait, checks the body is a report (its `format` and the two arrays) and keeps the last run per project: `idle`, `running`, `done` with the report and when, or `error` with the sentence and the previous report kept. A second run asked for while one is running for the same project returns the running one. Every change is told to every subscriber, so the Check pane that ran it and the Project pane that shows the clause states move together. The engine keeps no last report for a project yet, so after a reload the clause states show "not checked" until the check is run again; a `GET` for the last report would let the window show it at once.
