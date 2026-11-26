@@ -6,6 +6,18 @@ Current build version: v0.1.0
 
 ---
 
+## Starting and stopping the engine, and the main window · 0.1.0 (src/lib.rs, src/main.rs) {#engine}
+
+`main.rs` only calls `formanything_lib::run()` and, in release builds, marks the program a Windows GUI program so no console opens. `lib.rs` is form.ext's `main.rs` with FormAnything's names.
+
+Release builds start the frozen engine found by `packaged.rs` with `FORMANYTHING_PORT=0` (the system picks a free port, so a second Form app or an old engine on 8650 never blocks the start), `FORMANYTHING_WINDOW_KEY_STDOUT=1`, `FORMANYTHING_SHELL_PID` (this process, so the engine stops when the shell is gone and its lock knows its shell), `FORMANYTHING_LAUNCHER` and unbuffered output, with no console on Windows and inside the job object there. The shell reads the engine's standard output and error line by line and waits for two lines: `formanything-window-key: <key>` and `formanything-engine: http://127.0.0.1:<port>` (90 s for the address, then 10 s for the key; `engine_start.rs`). It then builds the main window on that address, so the page and its `/api` share one origin and no CORS is involved, and injects the key as `window.__FORMANYTHING_WINDOW_KEY` by an initialisation script that sets it only when the page's origin is the engine's. The engine's later output is drained and dropped. Any failure shows one error dialog with the reason, the engine's last lines and its log's path, then the shell closes the splash, ends the engine and exits 1.
+
+The main window is 85% of the primary screen, at least 960 by 620, centred, on the page's ground colour, with Tauri's drop handler off (so the page receives dropped folders as ordinary drop events), and on macOS an overlay title bar with a hidden title (`traffic_lights.rs`). `engine_url` tells the page its engine's address. A second launch focuses the running window (single instance). On exit the shell sends SIGTERM and waits up to 1.5 s before killing the engine (on Windows it ends the job).
+
+Debug builds (`./formanything desktop dev`) start no engine: they open `FORMANYTHING_DEV_URL` or `http://localhost:5650`, the Vite window that the launcher's boot serves with the source engine on 8650, and the window claims its key through `POST /api/window/key`. `FORMANYTHING_SIDECAR=1` makes a debug build use the sidecar instead.
+
+---
+
 ## The window title and the macOS traffic lights · 0.1.0 (src/traffic_lights.rs)
 
 On macOS the main window's title bar is an overlay with a hidden title, so the page's own top bar runs to the window's edge, and the three traffic lights are centred in the page's 38 px title row, 14 px from the left. Tao's own `traffic_light_position` is not used: it sizes the title bar container to the button height plus y and moves the buttons sideways only, and it reapplies that from its view's `drawRect`, so the buttons kept the system's height. Instead the container is made the whole row and every button's origin is set on both axes, each time AppKit lays the title bar out again (title, page load, resize, focus, theme, scale change, all wired in `lib.rs`) and once more 120 ms later, when AppKit has settled. This is form.ext's module with its comments moved here.
