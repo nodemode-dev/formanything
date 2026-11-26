@@ -1,0 +1,106 @@
+# Contributing to FormAnything
+
+Thank you for helping. FormAnything is the studio people use to make whole apps for the Form family: it starts an
+app from a working template, checks it against the Form App Contract, builds it and submits it to the registry.
+Contributing here is different from submitting an app, and different again from changing the contract, so first
+find which of these you want to do.
+
+FormAnything is at 0.1.0, its scaffold: the window boots and shows the engine's health. Most of what this page
+describes (projects, check, build, submit, the agent dock) is being built now. Open an issue before larger work.
+
+## Which repository your change belongs in
+
+| You want to | Where it goes |
+| --- | --- |
+| Submit an app you made, or an update to it | **Not here.** Submit it to [formanything-registry](https://github.com/nodemode-dev/formanything-registry), as its `SUBMITTING.md` says. Pull requests here that add someone's app are closed with a link to the registry. |
+| Fix or improve the studio: the window, the engine, the desktop shell, the scripts | Here, as described below. |
+| Change the Form App Contract, its schemas, its checker or the app template (`kit/`) | Here, in `kit/` alone, under the Apache License 2.0 (see Licensing). The registry vendors the kit unchanged, so describe the change in an issue first. |
+| Change a Form app that already exists | In that app's own repository. |
+
+## Setting up
+
+Clone the repository and run `./formanything_oc_install`, then `./formanything` (or `formanything_oc_install.bat` and
+`formanything.bat` on Windows). The first installs the engine's virtual environment and the window's packages; the
+second starts the engine on 127.0.0.1:8650 and the window on http://localhost:5650. `./formanything help` lists
+every command and `./formanything doctor` checks the toolchain.
+
+**Requires:** Node 20.19, or 22.12 or newer, and Python 3.12 or newer. Rust stable and the Tauri system libraries
+only for the desktop app (`./formanything install-desktop` says what is missing).
+
+The code lives in:
+
+| Folder | What is there |
+| --- | --- |
+| `frontend/` | the window (vanilla TypeScript, Vite): the shell, one folder per pane, the tokens |
+| `backend/` | the engine (Python, FastAPI): one router per file in `app/routers/`, the work in `app/services/` |
+| `src-tauri/` | the desktop shell (Rust, Tauri 2) and its frozen engine sidecar |
+| `kit/` | the Form App Contract, its schemas and checker (Apache-2.0) |
+| `setup/` | the install, boot, build, freeze, doctor and clean scripts behind `./formanything` |
+
+## Before you open a pull request
+
+Run the same checks CI runs:
+
+```sh
+(cd frontend && npm ci && npm run typecheck && npm run build)
+python backend/formanything_engine.py --selfcheck
+python3 -I kit/tools/kit_hashes.py --check
+./formanything doctor
+```
+
+- Keep each pull request to one change.
+- Write commit subjects the way the history does, in Conventional Commits: `feat(engine): ...`, `fix(shell): ...`,
+  `docs(...)`, ending with the version in brackets. Leave the version and `CHANGELOG.md` alone; a maintainer does
+  both when releasing.
+- Edits are surgical and made by hand: no codemods or scripted rewrites of source.
+- The window never flashes or shifts: every container exists in its final layout before the first paint; colours,
+  sizes and every `z-index` come from `frontend/src/styles/tokens.css`, and icons are inline `currentColor` SVG.
+- No emoji anywhere, no em dash or en dash, no commented-out code. Decisions go into the HASHOUT log of the tree you
+  changed, in the same commit.
+- Every dependency gets a row in `NOTICE.md` with its licence before it is used, and is pinned exactly.
+- The engine stays on loopback, and every write to it needs the window key.
+- No tests are added until the maintainers ask for them.
+
+## Maintainers
+
+FormAnything is maintained by:
+
+- the [nodemode-dev](https://github.com/nodemode-dev) organisation on GitHub
+- [@nodemode-ai](https://github.com/nodemode-ai)
+- [@gbarnai](https://github.com/gbarnai)
+
+Reach them through issues and pull requests. They own every file (`.github/CODEOWNERS`).
+
+## How changes land
+
+Only a maintainer pushes to `main`, and only through a pull request. Everyone else forks the repository and opens a
+pull request into `main`. A pull request merges when the `ci` checks pass on an up-to-date branch and a maintainer
+has approved it after its last push. Pull requests are merged with a merge commit, so signed commits keep their
+signatures.
+
+## Releases
+
+A release is a version, and only a maintainer makes one: the version moves in every place together and the
+`CHANGELOG.md` entry is written in the release commit, the last one on its pull request. The desktop builds are made
+by formcompiler. No push from a contributor starts a release.
+
+## Licensing
+
+FormAnything is licensed under the GNU General Public License v3.0 ([LICENSE](LICENSE), SPDX `GPL-3.0-only`). By
+contributing to it, you agree that your contribution is licensed under the same terms.
+
+The kit (`kit/`) stays under the Apache License 2.0 ([kit/LICENSE](kit/LICENSE)), so that the apps people make
+with FormAnything are theirs to license as they choose. A contribution to `kit/` is licensed under Apache-2.0. Never
+move or copy code from the GPL part of this repository, or from any GPL-licensed repository, into `kit/`.
+
+Only add code you have the right to contribute, and name any third-party code and its licence in the pull request.
+
+## Other people's names and work
+
+FormAnything and its template describe what they do in their own words. They never copy another product's code,
+help text, icons, sample files or stock media, and no command or template takes another product's feature name.
+
+## Conduct
+
+Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). Security problems go through
+[SECURITY.md](SECURITY.md), never a public issue.
