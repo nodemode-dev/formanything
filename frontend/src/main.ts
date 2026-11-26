@@ -1,0 +1,11 @@
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/scrollbars.css';
+import './styles/layout.css';
+import './styles/topbar.css';
+import './styles/sidebar.css';
+import './styles/statusbar.css';
+import './styles/components.css';
+import { boot } from './shell/shell';
+
+boot();

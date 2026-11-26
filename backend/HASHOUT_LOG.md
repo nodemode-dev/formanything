@@ -1,0 +1,162 @@
+# HASHOUT_LOG · backend · FormAnything
+
+Living log for the engine (Python, FastAPI). Source files stay comment-free; what they would have said lives here, newest entry first.
+
+Current build version: v0.1.0
+
+## Map
+
+```
+backend/
+├── requirements.txt          exact pins, purpose and licence per line
+├── boot_backend(.bat)        development engine: venv, then uvicorn on 127.0.0.1:8660 with reload
+├── formanything_engine.py    the frozen sidecar's entry: --version, --selfcheck, cli, mcp, serve
+└── app/
+    ├── __init__.py           __version__
+    ├── main.py               the app, CORS, the two guards, every router found, the built window
+    ├── routers/              health, window, settings, live (one file per feature)
+    └── services/             paths, bus, origin, window_key, settings, startup, runtime
+```
+
+---
+
+## The documents say what the Origin guard does · 0.1.0 (README.md, SECURITY.md)
+
+The README said the engine "refuses any Host or Origin but the window's own". `origin_ok` refuses a Host that is not `localhost`, `127.0.0.1` or `::1`, and an Origin that is neither one of `ORIGINS` nor the engine's own address, but it lets a request with no Origin header through, since the command line, curl and agents send none (see `#origin`). The README's Local only line and SECURITY.md's engine item now say exactly that, and that such a request still meets the window key for every write. No code changed.
+
+---
+
+## The engine lock is created exclusively · 0.1.0 (app/services/startup.py)
+
+`claim` used to read `engine.lock`, judge it, then write a side file and rename it over the lock, so two engines starting together could both read "free" and both rename: each believed it held the folder. Now the lock is made with `os.open(..., O_CREAT | O_EXCL)`, which only one process can win, and the record is written into it in one `os.write`. When the create fails the lock is read and judged as before (`holder`): busy exits 2, a leftover engine is ended, and a lock whose process is gone (or a reused pid) is stale. A stale lock is moved aside under a name of this process and its text compared with what was judged; if another engine replaced it in between, its lock is put back with the same exclusive create, so one engine's fresh lock is never removed by another. A lock that cannot be parsed and is younger than `SLACK` is a lock still being written and is waited on, not cleared. The loop is bounded (`END_WAIT / STEP` tries) and then exits 2 with a plain message. Checked by starting two engines at once on one fresh data folder five times: each time exactly one ran and the other exited 2 with "already running". A lock naming a dead pid was cleared and the new engine started.
+
+---
+
+## The engine listens on 127.0.0.1 only · 0.1.0 (formanything_engine.py, boot_backend, boot_backend.bat)
+
+`FORMANYTHING_HOST` is gone. It let the engine listen on another address, and there the Host guard (`#origin`) proves nothing, since any caller can send `Host: 127.0.0.1`; in a source run `POST /api/window/key` hands the key to the first caller, so a caller on the network could take it. The sidecar entry and both boot scripts now pass `127.0.0.1` as a fixed value and read no variable for it. Checked by starting `formanything_engine.py` and `FORMANYTHING_RELOAD=0 ./boot_backend` with `FORMANYTHING_HOST=0.0.0.0` in the environment and reading `lsof -nP -iTCP:8660 -sTCP:LISTEN` (`ss` is not installed here): each listened on `127.0.0.1:8660` only. The older entries below are corrected in place.
+
+---
+
+## Ports move to the 5660 block · 0.1.0 (app/services/origin.py, formanything_engine.py, boot_backend, boot_backend.bat)
+
+The engine and its window were first placed at the bottom of formsubstrate's block, which owns 5650 to 5659 (formslot's contract, section Ports, and formsubstrate's `vite.config.ts`), so the two apps could not run side by side. The family keeps its blocks by tens: 5620 formMCP, 5630 formskills, 5640 formslot and form.ext, 5650 formsubstrate, 5660 FormAnything. The engine now defaults to 8660 (`FORMANYTHING_PORT` still moves it), and `ORIGINS` names the window on 5660 and its preview on 5661. The older entries below are corrected in place.
+
+---
+
+## The window's preview port is one of its origins · 0.1.0 (app/services/origin.py)
+
+Port 5661 is the window's own `vite preview` port (the built window served for a check before packaging), not a preview of a made app, which the first entry on origins misread. The window's engine client (`frontend/src/engine.ts`) treats 5660 and 5661 alike, so `http://localhost:5661` and `http://127.0.0.1:5661` join `ORIGINS`, for CORS and for the Origin guard both. Every other port stays refused.
+
+---
+
+## Boot scripts · 0.1.0 (boot_backend, boot_backend.bat)
+
+`backend/boot_backend` (and its `.bat` twin for Windows) starts the engine from source for development: it makes `backend/venv` with Python 3.12 and installs `requirements.txt` when the venv is missing, then runs uvicorn on 127.0.0.1 (fixed) and `FORMANYTHING_PORT` (default 8660). `FORMANYTHING_RELOAD=0` turns `--reload` off; with it on only `backend/app` is watched, so a new `app/routers/<module>.py` is mounted without a restart. The scripts run `app.main:app` directly, not `formanything_engine.py`, so a development engine takes no lock, watches no shell and announces no key: the window claims its key through `POST /api/window/key`. Both are as form.ext's, renamed. The root launcher's `boot` calls them; they never install anything but the venv.
+
+---
+
+## The sidecar entry · 0.1.0 (formanything_engine.py)
+
+`formanything_engine.py` is what the frozen sidecar runs (the setup folder's freeze script freezes it as `formanything-engine`); it also runs from source. Its first lines give the process stand-in streams when the frozen engine on Windows starts with none, so a stray `print` never crashes it.
+
+- `--version` prints `formanything 0.1.0`.
+- `--selfcheck` prints one JSON object and exits: `python`, `frozen`, the versions of fastapi, uvicorn, starlette, pydantic and websockets, `formanything` (the app version), `routers`, `router_count`, `router_errors`, `data_folder`, `kit` (whether the kit folder is present, reported but not required, since the kit is bundled by the freeze step) and `frontend` (the built window it would serve, or empty). It exits 0 when every library imports and no router failed, 1 otherwise. It starts no server. `./formanything doctor` and the freeze step's check of the frozen binary call it. It is a build check of the engine itself, not a test of behaviour, as in form.ext; form.ext's behaviour sweeps are not carried over, by the owner's no-tests answer.
+- `cli ...` and `mcp ...` hand the rest of the arguments to `app.cli.main` and `app.mcp.main`. Neither module exists at 0.1.0; the call says plainly that it is not part of this build and exits 2. Phase 3 and Phase 5 add them without touching this file.
+- Anything else serves. The data folder's log starts first (exit 5 if the folder cannot be used). A frozen engine started with no shell opens its app instead (exit 0) or says it serves nothing on its own (exit 4). Then it takes the engine lock (exit 2 when another engine holds the folder), watches the shell that started it (`FORMANYTHING_SHELL_PID`, or the parent process on macOS and Linux unless `FORMANYTHING_WATCH_PARENT=0`), stops cleanly on SIGTERM, and runs uvicorn on 127.0.0.1 (fixed) and `FORMANYTHING_PORT` (default 8660; the shell passes 0 for a free port). With `FORMANYTHING_WINDOW_KEY_STDOUT=1` it prints the window key line before the server starts and `formanything-engine: http://127.0.0.1:<port>` once it listens; in every mode it writes `engine.port` (`{pid, port}`) in the data folder. Exit 3 means the server never started.
+
+---
+
+## The engine's log, lock and port file · 0.1.0 (app/services/runtime.py)
+
+As in form.ext, named for this app. `start_logging` writes `Logs/formanything-engine.log` in the data folder (rotating at 1 MB, three kept) for the `formanything`, `uvicorn` and `uvicorn.access` loggers, and is safe to call twice (uvicorn's own logging setup drops handlers, so `serve()` calls it again once the server is configured). The desktop shell names this file in its start-up error dialog (src-tauri/src/engine_start.rs), so the folder and the name must change together. `claim` takes the data folder's `engine.lock` through `startup` and logs when it ended a leftover engine; `release` removes `engine.lock` and `engine.port` only if they still name this process, so a second engine's files are never removed by the first.
+
+---
+
+## One engine per data folder, and it ends with its shell · 0.1.0 (app/services/startup.py) {#startup}
+
+Taken from form.ext's `startup.py` with its names changed, because it carries fixes found on all three systems (form.ext 0.8.0 and 0.9.0) that a fresh write would lose. Process facts: `alive` (on Linux a zombie counts as gone; on Windows `OpenProcess` with `SYNCHRONIZE`, access denied meaning alive), `created` (process start time from `/proc`, `ps -o etime=` or `GetProcessTimes`), `end` (SIGTERM, 5 s, then SIGKILL; `taskkill /T /F` on Windows) and `finished` (an ended but not yet collected process on macOS counts as gone).
+
+`claim(data, shell)` takes `engine.lock` in the data folder. The lock records the engine's pid and start time and the shell's pid and start time, so a reused pid is never mistaken for a live engine. A lock held by a live engine whose shell is alive is `busy` (the engine exits with code 2 and the shell says another copy holds the data folder); one whose shell is gone is `leftover` and is ended first. The lock is made with an exclusive create (see the entry above on the exclusive lock).
+
+`watch(pid, leave)` runs a thread that calls `leave` when the shell that started the engine is gone, so a crashed shell never leaves an engine holding port and lock. `alone()` is true for a frozen engine started with no shell (a double click on the sidecar): then `app_beside` looks for the `formanything` program beside it (`..`, `.`, the macOS `MacOS` folder, a Linux `bin`) and `open_app` starts it, with the library path the bundle changed put back. `keep_errors` sends standard error to `formanything-engine-errors.log` in the log folder when the frozen engine on Windows has no console.
+
+---
+
+## Settings · 0.1.0 (app/services/settings.py, app/routers/settings.py)
+
+Settings hold only what is real at 0.1.0: `theme`, `dark` by default or `light`, so the engine owns the choice and every window, the command line and agents see the same one. `settings.json` in the data folder keeps only the keys a person changed; defaults live in `DEFAULTS`. Writes go to a temporary file and are moved into place in one rename, under a lock, and emit `settings.changed` with the merged result for the live stream. An unknown key or a theme outside the list is a `ValueError`, which `main.py` turns into 400, so a typo is refused instead of stored and ignored. Unknown keys already in the file are not read back.
+
+`GET /api/settings` answers the settings with `home` (the data folder, read only); `PUT /api/settings` takes a partial object and ignores `home`. The PUT needs the window key like every write; the router does nothing of its own for that. form.ext's seal, author, licence, registry and editor settings are left out until a feature here uses them; the licence default for new apps arrives with `projects new` in Phase 3.
+
+---
+
+## The live stream · 0.1.0 (app/routers/live.py)
+
+`/api/live` is the websocket the window keeps open to render engine state. On connect it sends `hello` with the app and version, then every bus event as `{name, data, at}` in the order emitted. It answers `ping` (plain or `{"name":"ping"}`) with `pong`. A first message `{"type": "window", "key"}` is answered `window.admitted` or `window.refused`, so the window learns early that its key is wrong; the stream itself carries only events and takes no commands, so it needs no key, as in form.ext. The Host and Origin guard already refuses a socket from any other site before it is accepted. form.ext's consent bookkeeping on admission is left out: FormAnything has no outside-agent consent yet, and it returns with the MCP route in Phase 5 if the plan keeps it.
+
+---
+
+## Window routes · 0.1.0 (app/routers/window.py)
+
+`POST /api/window/key` is the one path on the key guard's open list. In a source run it answers `{"key", "header"}` to the first caller and 409 to every later one; when the desktop shell started the engine (`FORMANYTHING_WINDOW_KEY_STDOUT=1`) it answers 404, because the shell already handed the key to its own window. `GET /api/window` reports `packaged`, `claimed`, `secondClaim`, the header name and the open list, so the window can say plainly why its writes are refused (a second tab, for instance) instead of failing silently. The header name is returned rather than hard-coded in the window so the two sides cannot drift.
+
+---
+
+## Health · 0.1.0 (app/routers/health.py)
+
+`GET /api/health` answers `{"ok": true, "app": "formanything", "version": "0.1.0"}` and, as form.ext's does, what is true of this engine: `api` ("1", the engine API generation the window expects), `pid`, `python`, `frozen` (a sidecar build or a source run), `home` (the data folder), `kit` (the kit folder the checker will use), `uptime` in seconds, `live_clients` (windows on `/api/live`), `routers` and `router_errors` (what `main.py` mounted and what failed), and `frontend` (the built window it serves, or empty). form.ext's `contract` field has no counterpart here; `kit` takes its place. The launcher's `doctor`, the setup scripts and the desktop shell read this route; it needs no key since it only reads.
+
+---
+
+## The application and its found routers · 0.1.0 (app/main.py)
+
+`app.main` builds the FastAPI app and includes `router` from every module it finds in `app/routers/` with `pkgutil` (names starting with `_` are skipped). A feature is a new file there; `main.py` is never edited to add one. The core modules load first in a fixed order (`health`, `window`, `settings`, `live`, whichever exist), then the rest alphabetically, so route precedence never depends on a file name. A module that fails to import is skipped, logged with its traceback and reported as `router_errors` in `GET /api/health` and `--selfcheck`, so one module's fault never stops the engine; a module without `router` is ignored.
+
+Middleware, outermost first: CORS with exactly the window's origins (`origin.ORIGINS`, no loopback pattern, unlike form.ext; see `#origin`), the Host and Origin guard, then the window key guard. A plain `ValueError` from a route becomes 400 `{detail}`. The lifespan attaches the bus to the server's loop and emits `engine.started`.
+
+When a built window exists (`paths.frontend_dist()`), it is served at `/` with a fallback to `index.html` for unknown paths, hashed `assets/` cached for a year and everything else `no-cache`; `/api/*` misses stay JSON 404. The catch-all is registered after every router so it never shadows one. This is how the desktop window is loaded from the engine's own address, one origin for the page and its `/api`.
+
+---
+
+## Host and Origin limited to the window's own origins · 0.1.0 (app/services/origin.py) {#origin}
+
+form.ext checks Host and Origin on its terminal, Claude and `/mcp` routes. FormAnything checks them once for the whole engine, in an ASGI guard added in `main.py`, so every route and every websocket (which CORS does not cover) gets the check without a line of its own. A request is refused (403 JSON, or close code 4403 before a websocket is accepted) when its Host is not `localhost`, `127.0.0.1` or `::1` (any port), which stops a page on another site from reaching the engine through a name that resolves to this computer. When an Origin is sent it must be one of the window's own origins: `http://localhost:5660` and `http://127.0.0.1:5660` (the Vite window), `tauri://localhost`, `http://tauri.localhost` and `https://tauri.localhost` (the desktop shell's pages on macOS, Linux and Windows), or the engine's own address as the Host names it (the desktop window is loaded from the engine at `http://127.0.0.1:<port>`, and the port is chosen at start). Requests without an Origin (the command line, curl, agents) pass this guard and still meet the window key for writes.
+
+This is tighter than form.ext, whose CORS also accepts any loopback port by pattern: another app's development window on this computer (5640, for example) is not this engine's window and is refused here. `ORIGINS` is the one list; `main.py` gives the same list to CORS. The window's preview port 5661 joined it later (see the entry above).
+
+---
+
+## The window key · 0.1.0 (app/services/window_key.py)
+
+Every write to the engine needs the window key, as in form.ext. The engine makes the key at start (`secrets.token_urlsafe(32)`, kept in memory only, compared with `hmac.compare_digest`). `WindowKeyGuard` is pure ASGI and is added once in `main.py`, so a router cannot forget it: any HTTP request whose method is not GET, HEAD or OPTIONS answers 403 `{"detail": "Only the FormAnything window can do this"}` unless it carries the header `X-FormAnything-Window-Key` with the key, its exact path is on `OPEN`, or it is an in-process call (`scope["formanything.inprocess"]`, which a network request cannot set; the Phase 3 command line will set it).
+
+`OPEN` is explicit and short: only `/api/window/key` at 0.1.0. `/mcp` joins it in Phase 5 together with the router that serves it and that router's own Host, Origin and content-type checks; listing it before the route exists would open a path nobody guards. Copying a route into this engine never needs a guard of its own for writes; a websocket that takes input calls `admit(ws)`, which waits up to 10 s for a first message `{"type": "window", "key"}`.
+
+How the window gets the key: with `FORMANYTHING_WINDOW_KEY_STDOUT=1` (set by the desktop shell) the engine prints `formanything-window-key: <key>` and later `formanything-engine: http://127.0.0.1:<port>` on standard output, the shell injects the key as `window.__FORMANYTHING_WINDOW_KEY` for the engine's own origin only, and `POST /api/window/key` answers 404. In a source run nothing is printed and `POST /api/window/key` hands the key to the first caller, then answers 409 and `GET /api/window` reports `secondClaim`. A source run is weaker by nature: the first page to ask gets the key; the Host check (`#origin`) keeps other sites' pages out of that race.
+
+---
+
+## The event bus · 0.1.0 (app/services/bus.py)
+
+The engine owns state and the window renders it, so every change the window must see is an event on one bus: `bus.emit(name, data)` puts `{name, data, at}` on the queue of every live client. It is form.ext's bus unchanged in behaviour. `emit` is safe from any thread (it hops onto the server's loop with `call_soon_threadsafe`) and does nothing before the loop is attached, so services can emit during import or from a worker thread. Each client queue holds 1000 events and drops new ones when full, so one stalled window never holds the engine.
+
+---
+
+## The data folder and bundled folders · 0.1.0 (app/services/paths.py)
+
+The data folder is resolved as form.ext resolves its own, named for this app: `FORMANYTHING_HOME` when set (a leading `~` expanded), otherwise `~/Library/Application Support/ai.nodemode.formanything` on macOS, `%APPDATA%\ai.nodemode.formanything` on Windows (then `%LOCALAPPDATA%`, then `~/AppData/Roaming`), and `$XDG_DATA_HOME/ai.nodemode.formanything` or `~/.local/share/ai.nodemode.formanything` on Linux. It is made on first use. `sub(name)` makes a named folder inside it, so later modules (`projects`, `sources`, `submissions`) ask for theirs without a new helper.
+
+Bundled folders come from the frozen bundle (`sys._MEIPASS`) first and the repository second, so the same code serves a source run and the sidecar. `kit_dir()` is the kit the Phase 3 checker runs. `frontend_dist()` looks at `FORMANYTHING_DIST`, then the frozen `frontend_dist`, then `frontend/dist`, and returns a folder only when it holds `index.html`. The desktop shell's Rust side resolves the same data folder for its error message (src-tauri/src/engine_start.rs); the two must change together.
+
+---
+
+## The engine package · 0.1.0 (app/__init__.py, app/routers/__init__.py, app/services/__init__.py)
+
+`app` is the engine package and `app.__version__` is its one version site, read by health, the live hello, `--version` and `--selfcheck`. `app.routers` holds one module per feature, each exposing `router`; `app.services` holds the state and work those routers call. Both package files are empty on purpose, so adding a feature never edits them.
+
+---
+
+## Pinned requirements · 0.1.0 (requirements.txt)
+
+The engine imports only FastAPI and uvicorn at 0.1.0, so `requirements.txt` holds only those two, at the versions form.ext 0.11.0 and FormSubstrate 0.25.4 pin (`fastapi==0.141.1`, `uvicorn[standard]==0.53.0`), written FormCAD's way with the purpose and the licence after each pin. `uvicorn[standard]` brings the websocket support the live stream needs. `httpx`, `ptyprocess`, `pywinpty` and `keyring` come in with the Phase 3 and Phase 4 modules that import them, each with its row in `NOTICE.md` at that time.

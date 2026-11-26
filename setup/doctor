@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/lib.sh"
+fail=0
+ok() { printf '  ok     %s\n' "$1"; }
+bad() { printf '  FAIL   %s · %s\n' "$1" "$2"; fail=1; }
+warn() { printf '  warn   %s · %s\n' "$1" "$2"; }
+fa_say "doctor · FormAnything $(fa_version) · $(fa_os)"
+if fa_node_ok; then ok "node $(node -v)"; else bad "node" "Node 20.19, or 22.12 or newer, is required"; fi
+if command -v npm >/dev/null 2>&1; then ok "npm $(npm -v)"; else bad "npm" "install npm with Node"; fi
+if py="$(fa_python)"; then ok "python $("$py" -V 2>&1 | awk '{print $2}')"; else bad "python" "Python 3.12 or newer is required"; fi
+for f in backend/boot_backend backend/requirements.txt backend/formanything_engine.py frontend/package.json frontend/src/version.ts src-tauri/tauri.conf.json; do
+  if [ -f "$FORMANYTHING_ROOT/$f" ]; then ok "$f"; else bad "$f" "missing from this checkout"; fi
+done
+if vpy="$(fa_venv_python)"; then
+  ok "engine venv ($("$vpy" -V 2>&1 | awk '{print $2}'))"
+  if "$vpy" -c 'import fastapi, uvicorn' 2>/dev/null; then ok "engine packages"; else warn "engine packages" "run ./formanything install"; fi
+else
+  warn "engine venv" "run ./formanything install"
+fi
+if [ -d "$FORMANYTHING_ROOT/frontend/node_modules" ]; then ok "window packages"; else warn "window packages" "run ./formanything install"; fi
+fa_rust_env
+if command -v cargo >/dev/null 2>&1; then ok "rust $(rustc --version | awk '{print $2}') for desktop builds"; else warn "rust" "desktop builds need https://rustup.rs"; fi
+if [ "$(fa_os)" = linux ]; then
+  if pkg-config --exists webkit2gtk-4.1 2>/dev/null; then ok "webkit2gtk-4.1"; else warn "webkit2gtk-4.1" "desktop builds need libwebkit2gtk-4.1-dev"; fi
+fi
+missing=""
+if [ -n "$py" ]; then
+  for icon in $("$py" -I -c 'import json, sys; print("\n".join(json.load(open(sys.argv[1], encoding="utf-8"))["bundle"]["icon"]))' "$FORMANYTHING_ROOT/src-tauri/tauri.conf.json" 2>/dev/null); do
+    [ -f "$FORMANYTHING_ROOT/src-tauri/$icon" ] || missing="$missing $icon"
+  done
+fi
+if [ -n "$missing" ]; then warn "desktop icons" "missing from src-tauri:$missing; desktop builds stop until the owner supplies them (README, Desktop icons)"; else ok "desktop icons"; fi
+if [ -n "$vpy" ] && "$vpy" -c 'import PyInstaller' 2>/dev/null; then ok "pyinstaller for the engine freeze"; else warn "pyinstaller" "run ./formanything install-desktop before freeze or desktop build"; fi
+for port in "$FORMANYTHING_WINDOW_PORT" "$FORMANYTHING_PREVIEW_PORT" "$FORMANYTHING_PORT"; do
+  if fa_listening "$port"; then warn "port $port" "already in use (a running FormAnything is fine)"; else ok "port $port free"; fi
+done
+if [ "$fail" = 0 ]; then fa_say "ready"; else fa_say "fix the FAIL lines above"; fi
+exit "$fail"

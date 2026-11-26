@@ -1,0 +1,41 @@
+#app {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  grid-template-rows: var(--title-h) minmax(0, 1fr) var(--statusbar-h);
+  grid-template-areas: "top top" "side main" "status status";
+  width: 100vw;
+  height: 100vh;
+  background: var(--main);
+}
+
+.fa-main {
+  grid-area: main;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  background: var(--main);
+}
+
+.fa-pane {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-pane);
+  display: none;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.fa-pane[data-active] { display: block; }
+
+.fa-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  height: 100%;
+  padding: var(--sp-6);
+  color: var(--ink-soft);
+  text-align: center;
+}
+.fa-empty svg { width: var(--icon-m); height: var(--icon-m); color: var(--ink-faint); }
+.fa-empty p { max-width: var(--prose-max); color: var(--ink-faint); }

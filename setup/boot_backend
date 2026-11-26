@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+[ -f "$FORMANYTHING_ROOT/backend/boot_backend" ] || fa_die "backend/boot_backend is missing"
+fa_venv_python >/dev/null || fa_die "engine venv missing, run ./formanything install"
+exec bash "$FORMANYTHING_ROOT/backend/boot_backend" "$@"

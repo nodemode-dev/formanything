@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FormAnything</title>
+  <style>
+    html { height: 100%; background: transparent; }
+    body { margin: 0; height: 100%; box-sizing: border-box; background: #0a0a0a; border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 16px; overflow: hidden; color: #a4a4a4; font: 13px "Inter", "Segoe UI", system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: calc(50vh - 64px); gap: 18px; }
+    svg { display: block; width: 72px; height: 72px; color: #8fe147; }
+    p { margin: 0; height: 16px; line-height: 16px; letter-spacing: 0.2px; }
+    .bar { width: 180px; height: 3px; border-radius: 2px; background: #2a2a2a; overflow: hidden; }
+    .fill { width: 100%; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #5b6cff, #9752e4 30%, #e062a1 62%, #ff9a7a); transform-origin: 0 50%; transform: scaleX(0.04); animation: load 2.6s cubic-bezier(0.25, 0.6, 0.35, 1) forwards; }
+    .fill.done { animation: none; transform: scaleX(1); transition: transform 0.2s ease-out; }
+    @keyframes load { to { transform: scaleX(0.92); } }
+    @media (prefers-reduced-motion: reduce) { .fill { animation: none; transform: scaleX(0.92); } .fill.done { transition: none; } }
+  </style>
+</head>
+<body><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="FormAnything"><rect x="3" y="3" width="26" height="26" rx="7"/><path d="M10 23 16 9l6 14M12.4 18h7.2"/></svg><p>Starting FormAnything</p><div class="bar" role="progressbar" aria-label="Starting FormAnything"><div class="fill"></div></div><script>
+window.formanythingSplashDone = function () {
+  var fill = document.querySelector('.fill');
+  fill.style.transform = getComputedStyle(fill).transform;
+  fill.classList.add('done');
+  requestAnimationFrame(function () { fill.style.transform = ''; });
+};
+</script></body>
+</html>

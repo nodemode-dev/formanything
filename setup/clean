@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+all=0
+for arg in "$@"; do
+  case "$arg" in
+    --all) all=1 ;;
+    *) fa_die "unknown option: $arg (clean takes --all)" ;;
+  esac
+done
+cd "$FORMANYTHING_ROOT"
+for p in frontend/dist backend/build backend/dist-engine src-tauri/target src-tauri/gen src-tauri/engine build_app.log; do rm -rf "$p"; done
+find src-tauri/binaries -maxdepth 1 -type f -name 'formanything-engine*' -exec rm -f {} + 2>/dev/null || true
+find backend kit -name __pycache__ -type d -prune -exec rm -rf {} + 2>/dev/null || true
+if [ "$all" = 1 ]; then for p in frontend/node_modules backend/venv; do rm -rf "$p"; done; fi
+fa_say "clean$([ "$all" = 1 ] && echo ', venv and node_modules removed too')"

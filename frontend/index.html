@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>FormAnything</title>
+  <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/inter-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/jetbrains-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    html, body { background: #111111; margin: 0; padding: 0; height: 100%; overflow: hidden; }
+    html[data-theme="light"], html[data-theme="light"] body { background: #ecebe6; }
+    #app { visibility: hidden; }
+    body.app-ready #app { visibility: visible; }
+  </style>
+  <script>
+(function () {
+  var mode = 'dark';
+  try {
+    var saved = localStorage.getItem('formanything.theme');
+    if (saved === 'light' || saved === 'dark') mode = saved;
+  } catch (e) {}
+  var root = document.documentElement;
+  root.setAttribute('data-theme', mode);
+  root.style.colorScheme = mode;
+  if (window.__TAURI_INTERNALS__ && /Mac/.test(navigator.platform)) root.classList.add('has-overlay-titlebar');
+})();
+  </script>
+</head>
+<body>
+  <div id="app">
+    <header class="fa-top" data-tauri-drag-region>
+      <button class="fa-brand" type="button" data-action="home" title="Home"><span class="fa-brand-mark"></span><span>FormAnything</span></button>
+      <div class="fa-top-drag" data-tauri-drag-region></div>
+      <div class="fa-top-r">
+        <button class="fa-top-btn" type="button" data-action="theme" aria-label="Theme"></button>
+      </div>
+    </header>
+    <aside class="fa-side" aria-label="Panes">
+      <div class="fa-side-title">Studio</div>
+      <nav class="fa-side-nav" aria-label="Panes"></nav>
+    </aside>
+    <main class="fa-main"></main>
+    <footer class="fa-status">
+      <button class="item" type="button" data-status="engine" data-state="wait"><span class="led"></span><span class="label">Engine starting</span></button>
+      <span class="item" data-status="address">&nbsp;</span>
+      <span class="item" data-status="version">&nbsp;</span>
+    </footer>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

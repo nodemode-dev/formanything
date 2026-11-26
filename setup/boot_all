@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+cd "$FORMANYTHING_ROOT"
+[ -d frontend/node_modules ] && fa_venv_python >/dev/null || setup/install_all
+pids=()
+stop() { [ ${#pids[@]} -eq 0 ] || kill "${pids[@]}" 2>/dev/null || true; wait 2>/dev/null || true; }
+trap 'stop; exit 0' INT TERM
+trap stop EXIT
+if fa_listening "$FORMANYTHING_PORT"; then
+  fa_say "engine already on 127.0.0.1:$FORMANYTHING_PORT, reusing it"
+else
+  setup/boot_backend &
+  pids+=($!)
+fi
+if fa_listening "$FORMANYTHING_WINDOW_PORT"; then
+  fa_say "window already on localhost:$FORMANYTHING_WINDOW_PORT, reusing it"
+else
+  setup/boot_frontend &
+  pids+=($!)
+fi
+fa_say "window http://localhost:$FORMANYTHING_WINDOW_PORT · engine http://127.0.0.1:$FORMANYTHING_PORT"
+[ ${#pids[@]} -eq 0 ] || wait

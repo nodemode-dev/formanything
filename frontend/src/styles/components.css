@@ -1,0 +1,69 @@
+.pane-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: var(--sp-7) var(--sp-6) var(--sp-8);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-xl);
+  background: var(--pane);
+}
+.card-head { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--ctl-md); }
+.card-head > svg { width: var(--icon-s); height: var(--icon-s); color: var(--ink-faint); }
+.card-head h2 { flex: 1; min-width: 0; }
+.card p { max-width: var(--prose-max); color: var(--ink-soft); }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  height: var(--chip-h);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius-pill);
+  background: var(--control);
+  color: var(--ink-soft);
+  font-size: var(--fs-11);
+  font-weight: var(--weight-mid);
+  white-space: nowrap;
+}
+.chip svg { width: var(--icon-xs); height: var(--icon-xs); }
+.chip[data-tone="up"] { border-color: color-mix(in srgb, var(--success) 45%, var(--edge)); color: var(--success); }
+.chip[data-tone="down"] { border-color: color-mix(in srgb, var(--error) 45%, var(--edge)); color: var(--error); }
+.chip[data-tone="wait"] { border-color: color-mix(in srgb, var(--warning) 45%, var(--edge)); color: var(--warning); }
+.chip[data-tone="accent"] { border-color: var(--accent-line); color: var(--accent); }
+
+.kv {
+  display: grid;
+  grid-template-columns: 16ch minmax(0, 1fr);
+  grid-auto-rows: var(--ctl-md);
+  align-items: center;
+  column-gap: var(--sp-4);
+  margin: 0;
+}
+.kv dt { color: var(--ink-faint); }
+.kv dd { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.kv dd[data-empty] { color: var(--ink-faint); }
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  min-height: calc(2 * var(--fs-13) * var(--line));
+  color: var(--ink-soft);
+}
+.note-glyph { display: inline-grid; flex: none; width: var(--icon-s); height: var(--icon-s); margin-top: var(--sp-hair); color: var(--ink-faint); }
+.note-glyph svg { width: var(--icon-s); height: var(--icon-s); }
+.note-text { min-width: 0; }
+.note[data-tone="down"] .note-glyph { color: var(--error); }
+.note[data-tone="up"] .note-glyph { color: var(--success); }
+.note[data-tone="wait"] .note-glyph { color: var(--warning); }

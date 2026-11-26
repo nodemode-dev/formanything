@@ -1,0 +1,146 @@
+# HASHOUT_LOG · src-tauri · FormAnything
+
+Living log for the desktop shell (Tauri 2). Source files stay comment-free; what they would have said lives here, newest entry first.
+
+Current build version: v0.1.0
+
+## Map
+
+```
+src-tauri/
+├── Cargo.toml            the formanything crate, formanything_lib, Tauri 2 and its plugins
+├── Cargo.lock            the resolved graph, as cargo wrote it
+├── build.rs              the three app commands and their generated permissions
+├── tauri.conf.json       name, version, identifier, the splash window, the sidecar, bundle
+├── entitlements.plist    hardened runtime exceptions for the frozen engine
+├── capabilities/         default.json: the engine's and the Vite window's origins
+├── binaries/             the frozen engine sidecar is written here by the freeze step
+└── src/
+    ├── main.rs           calls formanything_lib::run()
+    ├── lib.rs            engine start and stop, the main window, exit
+    ├── engine_start.rs   waits, failures, the error dialog's text, the engine log's path
+    ├── packaged.rs       where the engine is; `formanything cli` and `mcp`
+    ├── reveal.rs         splash minimum, bar finish, fallback, rounded splash
+    ├── traffic_lights.rs macOS lights in the 38 px row, set_window_title
+    └── win_job.rs        the Windows job object that ends the engine with the shell
+```
+
+Icons are missing (`#config`): the owner supplies them.
+
+---
+
+## Open: the icon files every desktop build needs · 0.1.0 (tauri.conf.json) {#icons}
+
+Every Tauri build of FormAnything stops at the bundle step today, because `bundle.icon` in `tauri.conf.json` names five files that are not in the tree. No art was made and no other app's icon was copied (`#config`). The owner must add, in `src-tauri/icons/`: `32x32.png` (32 by 32 px), `128x128.png` (128 by 128 px), `128x128@2x.png` (256 by 256 px), each a PNG with alpha; `icon.icns` (macOS icon set, 16 to 1024 px); and `icon.ico` (Windows icon, 16 to 256 px). All five are written from one square 1024 by 1024 px PNG with alpha by `frontend/node_modules/.bin/tauri icon <file> -o src-tauri/icons` from the repository root. The README's Desktop icons section says the same, and `./formanything doctor` (and `doctor.bat`) prints a `warn` line naming each missing file, so the gap is seen before a build is started.
+
+---
+
+## Open: a content security policy and the shell's open scope · 0.1.0 (tauri.conf.json, capabilities/default.json) {#csp}
+
+A review asked for a content security policy in place of `"csp": null` and a narrower `shell:allow-open`. Nothing was changed, because neither can be checked without a desktop build, which this sandbox cannot make (`#verify`). What was found:
+
+- form.ext also sets `"csp": null`, and its `src-tauri/HASHOUT_LOG.md` gives no reason beyond the one copied into `#config` (the window's code is our own and talks only to its engine).
+- Tauri's `app.security.csp` is applied to pages Tauri itself serves. Here that is only the splash (`splash.html` from `frontendDist`), which holds inline style and script that Tauri would have to hash. The main window is not served by Tauri: `open_main` in `src/lib.rs` loads `WebviewUrl::External` at the engine's own address (`http://127.0.0.1:<port>`, a free port chosen at each start), so a policy in `tauri.conf.json` would not reach it. A policy for the main window has to be a `Content-Security-Policy` header sent by the engine with the built window (`app/main.py`), and the window's script, the Tauri IPC calls (`invoke('app_ready')`, which in Tauri 2 go to `ipc:` and `http://ipc.localhost`), its websocket to `/api/live` and its fonts must all be allowed by it.
+- `http://127.0.0.1:*` in `capabilities/default.json` is `remote.urls`, the origins allowed to call Tauri commands, not the scope of `shell:allow-open`. It cannot name one port: the release engine's port is chosen at start. `shell:allow-open` has no scope of its own here; tauri-plugin-shell 2 then checks every path against its default `^((mailto:\w+)|(tel:\w+)|(https?://\w+)).+`. The window does not call the shell's open at 0.1.0.
+
+What must be tested on a real desktop build, on macOS, Windows and Linux, before either change lands: (1) with `"csp"` set to `default-src 'self'; connect-src 'self' ipc: http://ipc.localhost ws://127.0.0.1:* http://127.0.0.1:*; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'`, the splash still shows, animates its bar and closes; (2) the engine sending the same policy with the built window, the main window paints, `app_ready` reaches the shell, the status bar goes up and a settings write succeeds with the injected key; (3) with `plugins.shell.open` set to `false` (or the permission removed) until a feature needs it, nothing at 0.1.0 breaks. Until then the review item stays open.
+
+---
+
+## The development window moves to 5660 · 0.1.0 (src/lib.rs, tauri.conf.json, capabilities/default.json)
+
+The Vite window was first placed at the bottom of formsubstrate's block, which owns 5650 to 5659 (formslot's contract, section Ports, and formsubstrate's `vite.config.ts`), so the two apps could not run side by side. The family keeps its blocks by tens: 5620 formMCP, 5630 formskills, 5640 formslot and form.ext, 5650 formsubstrate, 5660 FormAnything. `DEV_URL`, `devUrl` and the capability's remote address are now `http://localhost:5660`; the source engine is on 8660. Release builds are unchanged: they still start the engine on a free port. The older entries below are corrected in place.
+
+---
+
+## The lock, and what was not built here · 0.1.0 (Cargo.lock) {#verify}
+
+`Cargo.lock` was written by the first `cargo check` in the build sandbox, which resolved the crate graph (495 packages, Tauri 2.12.7) and is committed as generated so every machine builds the same versions. It was not copied from form.ext's lock, so its versions are the newest matching ones on 26 November 2026, not form.ext's.
+
+The build sandbox has no WebKitGTK or GTK development files, so `cargo check` stops in the system crates before it reaches this crate: `error: failed to run custom build command for gdk-sys v0.18.2` (`gdk-3.0` not found by pkg-config). The shell's sources were parsed with rustfmt; they were not compiled, and the icons the bundle needs are missing (`#config`). The first compile check is the owner's first desktop build, as it was for form.ext.
+
+---
+
+## Starting and stopping the engine, and the main window · 0.1.0 (src/lib.rs, src/main.rs) {#engine}
+
+`main.rs` only calls `formanything_lib::run()` and, in release builds, marks the program a Windows GUI program so no console opens. `lib.rs` is form.ext's `main.rs` with FormAnything's names.
+
+Release builds start the frozen engine found by `packaged.rs` with `FORMANYTHING_PORT=0` (the system picks a free port, so a second Form app or an old engine on 8660 never blocks the start), `FORMANYTHING_WINDOW_KEY_STDOUT=1`, `FORMANYTHING_SHELL_PID` (this process, so the engine stops when the shell is gone and its lock knows its shell), `FORMANYTHING_LAUNCHER` and unbuffered output, with no console on Windows and inside the job object there. The shell reads the engine's standard output and error line by line and waits for two lines: `formanything-window-key: <key>` and `formanything-engine: http://127.0.0.1:<port>` (90 s for the address, then 10 s for the key; `engine_start.rs`). It then builds the main window on that address, so the page and its `/api` share one origin and no CORS is involved, and injects the key as `window.__FORMANYTHING_WINDOW_KEY` by an initialisation script that sets it only when the page's origin is the engine's. The engine's later output is drained and dropped. Any failure shows one error dialog with the reason, the engine's last lines and its log's path, then the shell closes the splash, ends the engine and exits 1.
+
+The main window is 85% of the primary screen, at least 960 by 620, centred, on the page's ground colour, with Tauri's drop handler off (so the page receives dropped folders as ordinary drop events), and on macOS an overlay title bar with a hidden title (`traffic_lights.rs`). `engine_url` tells the page its engine's address. A second launch focuses the running window (single instance). On exit the shell sends SIGTERM and waits up to 1.5 s before killing the engine (on Windows it ends the job).
+
+Debug builds (`./formanything desktop dev`) start no engine: they open `FORMANYTHING_DEV_URL` or `http://localhost:5660`, the Vite window that the launcher's boot serves with the source engine on 8660, and the window claims its key through `POST /api/window/key`. `FORMANYTHING_SIDECAR=1` makes a debug build use the sidecar instead.
+
+---
+
+## The window title and the macOS traffic lights · 0.1.0 (src/traffic_lights.rs)
+
+On macOS the main window's title bar is an overlay with a hidden title, so the page's own top bar runs to the window's edge, and the three traffic lights are centred in the page's 38 px title row, 14 px from the left. Tao's own `traffic_light_position` is not used: it sizes the title bar container to the button height plus y and moves the buttons sideways only, and it reapplies that from its view's `drawRect`, so the buttons kept the system's height. Instead the container is made the whole row and every button's origin is set on both axes, each time AppKit lays the title bar out again (title, page load, resize, focus, theme, scale change, all wired in `lib.rs`) and once more 120 ms later, when AppKit has settled. This is form.ext's module with its comments moved here.
+
+`set_window_title` is the page's way to name the window (the open project, for example): the title is set, then the lights are placed again, since a new title makes AppKit lay the bar out anew. On Windows and Linux `place` does nothing and the system title bar stays. The frontend lane's top bar reserves the 38 px row and the lights' width on macOS.
+
+---
+
+## Splash, then the main window with no blank frame · 0.1.0 (src/reveal.rs) {#splash}
+
+The family's splash, as form.ext and formvis have it. `mark_launch` (the first line of `run`) starts the clock. `round_splash` makes the macOS splash non-opaque with a clear background and masks its content layer to 16 px corners, then shows it (elsewhere it is simply shown). The main window is built behind it: on macOS hidden and then put on screen at alpha 0 with clicks passing through, because a hidden web view stops its animation frames and the page could never report its first paint; elsewhere built visible behind the splash. Both carry the page's ground (`BACKGROUND`, `#0a0a0a`), so no white frame shows.
+
+The window calls the `app_ready` command once its first pane has painted (the frontend lane's shell). The shell then waits out `SPLASH_MIN` (2.6 s from launch, the length of the splash bar's ease), runs `window.formanythingSplashDone()` in the splash so its bar completes, waits `BAR_FINISH` (220 ms), shows and focuses the main window and closes the splash. `REVEALED` makes this happen once. If the page never reports, `FALLBACK` shows the main window after 20 s anyway. `close_splash` is for the failure path.
+
+What the frontend lane supplies: `frontend/public/splash.html`, a 360 by 200 page on `#0a0a0a` with a 16 px radius, the app's mark, the words "Starting FormAnything" and the family gradient bar easing to 92% over 2.6 s, that defines `window.formanythingSplashDone` to finish the bar; and a call to `invoke("app_ready")` after the first frame. form.ext's `frontend/public/splash.html` is the model.
+
+---
+
+## The engine ends with the shell on Windows · 0.1.0 (src/win_job.rs)
+
+Windows has no parent-death signal and `TerminateProcess` on the engine leaves the frozen engine's own child behind. The shell therefore puts the engine in a job object made with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` (`hold`, right after spawning): when the shell exits by any route, a crash included, the system closes the job and ends every process in it. `end` terminates the job at once on a normal exit. A job that cannot be made leaves `hold` returning false and the engine still ends through its own shell watch (`startup.watch`, the engine log's `#startup`). form.ext's module, unchanged but for the crate; compiled on Windows only.
+
+---
+
+## Where the packaged engine is, and `formanything cli` and `mcp` · 0.1.0 (src/packaged.rs)
+
+form.ext's `packaged.rs`, renamed. The engine program is `formanything-engine` (`.exe` on Windows): first in a one-folder `engine/` (macOS `Contents/Resources/engine`, elsewhere `engine/` beside the binary), which is how the freeze step ships a fast-starting engine, then the one-file sidecar Tauri puts beside the binary. `launcher()` is the path a person runs, the AppImage itself on Linux when there is one, passed to the engine as `FORMANYTHING_LAUNCHER` so it can write agent configuration that names the installed app.
+
+When the app's own binary is run as `formanything cli ...` or `formanything mcp ...` no window is built: the arguments go to the engine binary (`exec` on macOS and Linux, so the agent's stdio is the engine's; a child and its exit code on Windows). The engine hands them to `app.cli` and `app.mcp`, which Phase 3 and Phase 5 add; until then it says they are not part of this build.
+
+---
+
+## A start that fails says why · 0.1.0 (src/engine_start.rs)
+
+form.ext's `engine_start.rs`, named for FormAnything and without its test module (the owner's no-tests answer). It names the waits and the ways a start can fail, and writes the one dialog the person sees. Waits: 90 s for the engine's address line (a cold frozen engine on a slow disk can take most of a minute to unpack), then 10 s more for the window key line. Failures: the engine program missing from the install, the program not starting (the system's reason), the engine stopping before the window opened (with its exit code; code 2 is the engine's own "another copy holds the data folder"), a wait running out, and the window failing to open.
+
+`Tail` keeps the engine's last 12 lines, each cut to 300 characters with control characters removed, and never a line holding `window-key`, so the key cannot reach a dialog or a screenshot. `message` puts the sentence, those lines and the engine log's path together. `data_folder` and `log_path` resolve the same folder as the engine's `paths.home()` (`FORMANYTHING_HOME` with `~` expanded, then the per-system folder named `ai.nodemode.formanything`) and the log as `Logs/formanything-engine.log` inside it; these two and the engine's `paths.py` and `runtime.py` change together.
+
+---
+
+## Hardened runtime exceptions · 0.1.0 (entitlements.plist)
+
+The macOS build is signed with the hardened runtime, and the frozen Python engine inside it loads its own extension libraries, which are not signed by Apple's team identifier, and maps executable memory for them. Two exceptions allow that and nothing else: `com.apple.security.cs.disable-library-validation` and `com.apple.security.cs.allow-unsigned-executable-memory`. These are form.ext's two, and every frozen family engine needs the same pair. No network, camera, file or JIT entitlement is asked for.
+
+---
+
+## What the page may ask of the shell · 0.1.0 (capabilities/default.json)
+
+One capability for the splash and main windows, form.ext's with FormAnything's address. The main window's page is loaded from the engine at `http://127.0.0.1:<port>` (a port chosen at start) or, in development, from `http://localhost:5660`; both are remote origins to Tauri, so `remote.urls` lists them, and no other origin gets any Tauri access. Granted: Tauri's core defaults; setting the title, closing, minimising and toggling maximise of its own window; `shell:allow-open` for links and folders handed to the system; the system's open, save, message and ask dialogs; and the three app commands from `build.rs` (`app_ready`, `engine_url`, `set_window_title`). Nothing grants file system access or process spawning to the page: the engine owns both.
+
+---
+
+## The app's configuration and splash window · 0.1.0 (tauri.conf.json, binaries/.gitkeep) {#config}
+
+`tauri.conf.json` is the version site formcompiler reads: productName `FormAnything`, mainBinaryName `formanything`, version `0.1.0`, identifier `ai.nodemode.formanything`. Development loads `http://localhost:5660` (the Vite window); a build bundles `../frontend/dist`, though the release shell loads the window from the engine's own address instead (see `#engine`).
+
+The one window declared here is the splash, exactly as form.ext and formvis have it: label `splash`, 360 by 200, not resizable, undecorated, centred, transparent, shadowless and built hidden; the shell rounds and shows it (`src/reveal.rs`). Its page is `splash.html` from the window's `public/` folder, which the frontend lane supplies. The main window is not declared; the shell builds it in code once it knows the engine's address. `macOSPrivateApi` is on for the transparent splash. `csp` is null as in the family, since the window's code is our own and talks only to its engine.
+
+The bundle carries the frozen engine as the sidecar `binaries/formanything-engine` (Tauri appends the target triple; the setup folder's freeze script writes it there, and `.gitignore` keeps everything in `binaries/` but `.gitkeep` out of git). Category DeveloperTool, publisher NodeAgentc, Inc., the root `LICENSE` as the licence file, macOS 13 or newer with the hardened runtime and `entitlements.plist`, Windows digests SHA-256 with DigiCert's timestamp server, no updater artifacts, as form.ext.
+
+Icons: the list names the family's five files (`icons/32x32.png`, `128x128.png`, `128x128@2x.png`, `icon.icns`, `icon.ico`), but none is in the tree. The Form family's generic icon folder (`formcompiler/assets/app-icon/`) holds only `formcompiler-256.png`, which is formcompiler's own mark at one size, so it was not copied and no art was made. The owner supplies a 1024 px source and `tauri icon` writes the five files; until then any Tauri build stops at the missing icon.
+
+---
+
+## The crate and its build step · 0.1.0 (Cargo.toml, build.rs)
+
+The crate is `formanything` 0.1.0, GPL-3.0-only, with the same dependencies as form.ext 0.11.0's shell: Tauri 2 with `devtools` and `macos-private-api` (the transparent splash needs it; it matters only for the Mac App Store), the shell, dialog and single-instance plugins, `regex` (reading the engine's two start-up lines), `serde_json`, `windows-sys` on Windows (the job object that ends the engine with the shell) and `objc2` with `objc2-app-kit` on macOS (splash corners, the hidden first frame, the traffic lights). The release profile is form.ext's: one codegen unit, LTO, size-optimised, abort on panic, symbols kept for crash reports.
+
+The code lives in a library target, `formanything_lib`, and `main.rs` only calls its `run()`, as Tauri 2's own layout does; the library is `rlib` only, since there is no mobile build. `build.rs` declares the three app commands (`app_ready`, `engine_url`, `set_window_title`) so Tauri generates their `allow-*` permissions, which `capabilities/default.json` grants.
+
+No `Cargo.lock` is written by hand; the first `cargo` run that resolves the graph makes it, and it is committed then. No `rust-toolchain.toml`, since form.ext has none; stable Rust at or above `rust-version` builds it.

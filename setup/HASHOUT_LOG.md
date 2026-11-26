@@ -1,0 +1,119 @@
+# HASHOUT_LOG · setup (the launchers, setup/, build_app and the check workflow)
+
+Living record of decisions for the install, boot, build and check scripts, newest entry first. The scripts carry no comments; what they would have said is here. Read before editing.
+
+Current build version: v0.1.0
+
+---
+
+## The doctor names missing desktop icons · 0.1.0 (setup/doctor, setup/doctor.bat)
+
+A desktop build stops when an icon that `tauri.conf.json` lists is missing (src-tauri's `#icons`), so the doctor now warns first. `doctor` reads `bundle.icon` from `tauri.conf.json` with the Python it already found (under `-I`) and prints one `warn   desktop icons` line naming every missing file, or `ok   desktop icons`. It is a warning, not a failure: the window and engine run from source without icons. `doctor.bat` checks the same five names as a fixed list, since a batch file has no JSON reader; the two lists must change together with `tauri.conf.json`. Checked with `bash -n setup/doctor` and `./formanything doctor`, which printed the warning with all five files and exited 0. `doctor.bat` was not run (no Windows here).
+
+---
+
+## Scripts change no tracked file, and carry no linter comment · 0.1.0 (setup/install_all, setup/lib.sh)
+
+`install_all` ran `chmod +x` on the launchers, `backend/boot_backend` and the extensionless `setup/` scripts. Those bits are already recorded in git (mode 100755), and a script must not change tracked files: on a checkout with `core.fileMode` off, or on a copy, it would show every script as modified. The two lines are gone; instead `install_all` runs `install_backend` and `install_frontend` through `bash`, as the launcher runs every script, so a copy that lost its bits still installs. `lib.sh` carried a `# shellcheck disable=SC1090` comment above the venv `source`; scripts carry no comments, so it is gone. `install_all.bat` had neither. Checked with `bash -n setup/install_all setup/lib.sh`, `./formanything install` (exit 0, no tracked file changed) and `./formanything doctor` (exit 0). The older entries below are corrected in place.
+
+---
+
+## One name for the engine's port · 0.1.0 (setup/lib.sh, setup/boot_all, setup/desktop_dev, setup/doctor)
+
+`lib.sh` kept the engine's port in a shell variable of its own, `FORMANYTHING_ENGINE_PORT`, and never exported it, while Vite read that name from its environment and the engine read `FORMANYTHING_PORT`. Setting `FORMANYTHING_PORT` moved the engine and left the window's proxy on the default, so `/api` broke. form.ext's engine, shell and documents use `FORMEXT_PORT`, so the one name here is `FORMANYTHING_PORT`: `lib.sh` gives it its default and exports it, `boot_all`, `desktop_dev` and `doctor` probe it, and the engine and Vite started from `boot_all` both read it. The Windows twins pass the person's environment through unchanged.
+
+---
+
+## Ports move to the 5660 block · 0.1.0 (setup/lib.sh, setup/boot_all.bat, setup/install_all.bat, ../formanything)
+
+The window, its preview and the engine were first placed at the bottom of formsubstrate's block, which owns 5650 to 5659 (formslot's contract, section Ports, and formsubstrate's `vite.config.ts`), so the two apps could not run side by side. The family keeps its blocks by tens: 5620 formMCP, 5630 formskills, 5640 formslot and form.ext, 5650 formsubstrate, 5660 FormAnything. `lib.sh` now writes window 5660, preview 5661 and engine 8660, and the Windows twins and the launcher's help say the same. The older entries below are corrected in place.
+
+---
+
+## The window boot runs Vite itself, not through npm · 0.1.0 (setup/boot_frontend)
+
+`boot_frontend` ran `npm run dev`. Run under `boot_all` and stopped with TERM, the engine stopped but Vite stayed behind holding the window's port: npm started Vite through `sh -c` and the signal reached npm and the shell, not Vite. It now runs `node node_modules/.bin/vite` with `exec`, as form.ext's launcher does, so the process `boot_all` stops is Vite itself. Seen here: `./formanything` in the background, both ports answering, TERM to `boot_all`, both ports free. The `.bat` twin keeps `npm run dev`, since it runs in its own console window that a person closes.
+
+## The launcher · 0.1.0 (../formanything, ../formanything.bat)
+
+`./formanything` is a dispatcher over `setup/`, FormCAD's form: one line per command, each handing over with `exec` and every argument, so a script can be run on its own and the launcher holds no logic of its own beyond `version` and `help`. Each script is run through `bash`, so a lost executable bit does not stop the launcher. It lists only the commands that work at 0.1.0: `boot` (also no command and `dev`), `install [--lite]`, `install-desktop`, `backend`, `frontend`, `build`, `freeze`, `desktop dev|build`, `doctor`, `clean [--all]`, `version`, `help`. `mcp`, `cli`, `agents`, `serve` and `test` are left out on purpose: a listed command must work, and those arrive with the engine's operations, the MCP server and the agent kit in later versions. `desktop build` passes everything after it to `setup/desktop_build`, which passes it to `tauri build`, because formcompiler runs `./formanything desktop build --config <file>`. `version` reads `frontend/src/version.ts` as FormCAD's does and adds the short commit when run in a git checkout. An unknown command prints the usage and exits 2.
+
+The Windows twin dispatches to the `.bat` twins the same way; `desktop build` passes its remaining arguments (`--config <file>`) through, as FormCAD's does.
+
+## Desktop window in development · 0.1.0 (setup/desktop_dev, setup/desktop_dev.bat)
+
+A debug shell does not start the sidecar: as form.ext's does, it opens `devUrl` (http://localhost:5660) and the window talks to the engine from source on 8660 (see `src-tauri/HASHOUT_LOG.md`). So `desktop dev` starts `boot_all` in the background when either port is silent, waits up to a minute for both, and runs `tauri dev --no-dev-server-wait` (no `beforeDevCommand` is configured, so Tauri must not wait for a server it did not start). The engine and window it started stop with it; ones that were already running are left alone. Tauri's build step refuses to run when an `externalBin` file is missing, even in development, so the sidecar for this target is frozen first when it is not there, as FormCAD's `desktop_dev` does. On Windows the twin opens the two consoles of `boot_all.bat` and leaves them open.
+
+## The desktop build for a person · 0.1.0 (../build_app, ../build_app.bat)
+
+`./build_app` is the family's start-to-finish desktop build at a person's own computer, FormCAD's 0.31.0 version in its steps: check the tools (and install Rust with rustup into `~/.cargo` when there is none, without touching the shell profile), install the engine and the window if needed, install PyInstaller, build the window, freeze the engine, run `tauri build`, then on macOS pack a disk image with `hdiutil`, copy the app to `/Applications` (or `~/Applications`) unless `--no-install`, and on Linux print the `.deb` and its `apt` line (`--install` runs it). `--config FILE` goes to `tauri build` as given, as in FormCAD. The product name and version are read from `src-tauri/tauri.conf.json`, so the script names the bundle the shell lane chose and has no second copy of either. On macOS without `APPLE_SIGNING_IDENTITY` the app is ad hoc signed. Linux builds the `.deb` only by default (`FORMANYTHING_BUNDLES` picks others), as form.ext does, because the AppImage step is slow and needs more system tools. Every line goes to `build_app.log`.
+
+The Windows twin parses the same options (`--install` and `--no-install` are accepted and do nothing there), runs the setup `.bat` scripts in order, logs to `build_app.log` and needs Git for Windows' bash for the freeze.
+
+## One-command install · 0.1.0 (../formanything_oc_install, ../formanything_oc_install.bat)
+
+The family names its install `<app>_oc_install`, and the README's first command is this one. It is FormCAD's: a thin hand-over to `setup/install_all` with the arguments, so `./formanything_oc_install`, `./formanything install` and formcompiler's `./formanything install --lite` are the same install. It runs the script through `bash` because this file is the one a person runs right after a download, when executable bits may already be lost; the launcher and `install_all` run every script through `bash`, so a lost bit stops nothing.
+
+## The check workflow · 0.1.0 (../.github/workflows/ci.yml)
+
+Four jobs, each a consistency or build check, none a test of behaviour: `frontend` (`npm ci`, `npm run typecheck`, `npm run build` in `frontend/`, Node from `.nvmrc`), `backend` (install `backend/requirements.txt`, `compileall` over `backend/app` and the engine entry, then `python backend/formanything_engine.py --selfcheck`), `scripts` (`bash -n` and the executable bit on every tracked file whose first line is a shell shebang, FormCAD's loop) and `kit` (`kit/tools/kit_hashes.py --check` and `kit/tools/formapp.py --version`, both under `python3 -I` so nothing in the checkout's folders is imported by accident). It runs on pushes to `main` and to `compile_v*` branches, because formcompiler's build gate needs every listed check green on the commit a `compile_v` branch points at, and on every pull request. Permissions are `contents: read` and checkout keeps no credentials. Every action is pinned to the full commit SHA formcompiler's own workflows use (checkout v7.0.1, setup-node v7.1.0, setup-python v7.1.0), with the version as a trailing comment. No `run:` script holds a `${{ }}` expression. None of it has run on GitHub yet: there is no pull request.
+
+## Desktop build, and --config for formcompiler · 0.1.0 (setup/desktop_build, setup/desktop_build.bat)
+
+`./formanything desktop build` is the step formcompiler's `contract` build mode runs, as `./formanything desktop build --config <file>`, after `install --lite` and `install-desktop`. It builds the window, freezes the engine into the sidecar and runs `tauri build` with every argument passed through unchanged, so formcompiler's `--config` file (signing, updater and bundle settings it owns) reaches Tauri exactly as given; `--config` without a value is refused here rather than by Tauri with a less clear message. It does not copy, install or open the app: that is `build_app`, for a person at their own computer. FormCAD's `desktop_build` is the model; its icon step is left out because the shell lane commits `src-tauri/icons/`. `fa_rust_fresh` cleans the Rust folder once when the compiler changed since the last build. The Windows twin passes `%*` through, so `--config <file>` reaches Tauri there too.
+
+## Engine freeze · 0.1.0 (setup/freeze_backend, setup/freeze_backend.bat)
+
+form.ext's freeze, the closest relative's: PyInstaller 6.22.3, one file, named `formanything-engine`, copied to `src-tauri/binaries/formanything-engine-<target triple>[.exe]`, the name Tauri's `externalBin` looks for, then run once with `--selfcheck` against an empty temporary `FORMANYTHING_HOME` so a broken freeze stops the build here and not on a person's machine. The target triple comes from `rustc -vV` or `FORMANYTHING_TARGET` (formcompiler's cross builds set it). The window build goes in as `frontend_dist` and `kit/` as `kit` when it exists, the two names `backend/app/services/paths.py` looks for under `sys._MEIPASS`. `app`, `uvicorn` and `websockets` are collected whole because routers are found at run time by `pkgutil`, which PyInstaller cannot follow. On Windows the engine is frozen without a console window (`FORMANYTHING_ENGINE_WINDOWED=0` keeps it for debugging).
+
+FormCAD freezes a folder into `src-tauri/engine` instead, which suits its large native packages; FormAnything's engine is two pure packages, so the one-file sidecar is simpler and is what the shell lane set up (`src-tauri/binaries/`). The Windows twin runs this script through Git for Windows' bash, as form.ext's `build_app.bat` does, so the freeze has one definition.
+
+## Clean · 0.1.0 (setup/clean, setup/clean.bat)
+
+Removes what a build makes and nothing a person wrote: `frontend/dist`, `backend/build`, `backend/dist-engine`, `src-tauri/target`, `src-tauri/gen`, `src-tauri/engine`, the frozen engine files in `src-tauri/binaries/` (the folder's `.gitkeep` stays), `build_app.log` and the Python caches under `backend/` and `kit/`. `--all` also removes `frontend/node_modules` and `backend/venv`, so the next `./formanything` installs again. Every path is one the root `.gitignore` already ignores. Both the sidecar folder (form.ext's one-file layout) and `src-tauri/engine` (FormCAD's folder layout) are cleaned, so the script stays right whichever the shell uses.
+
+## Doctor · 0.1.0 (setup/doctor, setup/doctor.bat)
+
+FormCAD's doctor, in its three grades: `FAIL` for what stops a source run (Node, npm, Python 3.12, and the files the other parts of the tree must provide: `backend/boot_backend`, `backend/requirements.txt`, `backend/formanything_engine.py`, `frontend/package.json`, `frontend/src/version.ts`, `src-tauri/tauri.conf.json`), `warn` for what one command fixes (the venv, the engine packages, the window packages) or what only the desktop build needs (Rust, WebKitGTK on Linux, PyInstaller), and `ok`. It exits 1 on any `FAIL` and 0 otherwise, so the Phase 1 exit criterion (`./formanything doctor` exits 0) holds on a fresh clone before the install, and a missing piece of the tree is caught. The three ports 5660, 5661 and 8660 are probed; a busy one is a warning, because the usual reason is a FormAnything already running. The Windows twin checks the same files and tools without the version and port probes.
+
+Missing here on purpose: the `claude` probe form.ext makes. FormAnything 0.1.0 has no dock and no `claude` command; it returns with them.
+
+Note on the desktop toolchain entry's commit: its body says this sandbox has no Rust toolchain. That was wrong; rustc 1.97.0 is present here. What is missing is WebKitGTK 4.1, so `install-desktop` stops at that check and no Tauri build can run here.
+
+## Desktop toolchain · 0.1.0 (setup/install_desktop, setup/install_desktop.bat)
+
+formcompiler runs `./formanything install-desktop` after `install --lite` and before `desktop build`. It puts PyInstaller 6.22.3 (the version FormCAD and form.ext freeze with) into `backend/venv`, or `backend/requirements_desktop.txt` if the engine lane ever adds one, then checks for Rust and, on Linux, the WebKitGTK headers Tauri needs, printing the apt line when they are missing. It does not install Rust itself; `build_app` does that for a person, and formcompiler installs its own. The Tauri command line comes from the window's packages (`@tauri-apps/cli` 2.11.4 in `frontend/package.json`).
+
+## Window build · 0.1.0 (setup/build_frontend, setup/build_frontend.bat)
+
+`./formanything build` runs the window's `npm run build`, which type checks (`tsc --noEmit`) and then builds into `frontend/dist`. The freeze and the desktop build call this script, so the one build path is the same from the launcher, from `build_app` and from formcompiler.
+
+## Boot both sides · 0.1.0 (setup/boot_all, setup/boot_all.bat)
+
+`./formanything` with no command, `boot` or `dev` lands here. It installs first when the venv or `node_modules` is missing (the first run after a clone is then one command), starts the engine and the window as children, and stops both on Ctrl+C or when the script exits. A side whose port already answers is reused, not started twice, as form.ext's boot does: a second `./formanything` while the desktop window's engine runs would otherwise fail on the bound port. On Windows each side opens in its own console window, as FormCAD's twin does, because `cmd` has no job control to stop both together.
+
+## Window boot · 0.1.0 (setup/boot_frontend, setup/boot_frontend.bat)
+
+Runs `npm run dev` in `frontend/`, which is Vite on http://localhost:5660 with `server.host` false and the port pinned (strict) in the window lane's `vite.config.ts`. When `node_modules` is missing it installs first instead of failing, as form.ext's `ensure_frontend` does; FormCAD stops with a message, which costs a person a second command for nothing.
+
+## Engine boot · 0.1.0 (setup/boot_backend, setup/boot_backend.bat)
+
+The engine's own start script is `backend/boot_backend` (and `.bat`), written by the engine lane as form.ext does it, because it knows the module path, the reload folders and the port variable. `setup/boot_backend` only checks that the script and the venv are there, then hands over with every argument. It runs the script through `bash` so a copy that lost its executable bit still starts. The engine binds 127.0.0.1:8660.
+
+## Install, and what --lite means here · 0.1.0 (setup/install_all, setup/install_all.bat)
+
+`install_all` runs the engine install, then the window install, each through `bash`. It changes no tracked file (see the entry on executable bits above). formcompiler's contract build mode calls `./formanything install --lite`, so `--lite` must be accepted. In FormCAD it skips the development workers; FormAnything 0.1.0 has no optional part, so `--lite` and the full install do the same thing. Any other option is refused rather than ignored, so a typo does not look like a success.
+
+## Window install · 0.1.0 (setup/install_frontend, setup/install_frontend.bat)
+
+Checks Node against the same floor as `fa_node_ok` and runs `npm ci` when `frontend/package-lock.json` exists (it does from the window lane's first commit), else `npm install`. `--no-audit --no-fund` as form.ext's installer, so the output is only the install.
+
+## Engine install · 0.1.0 (setup/install_backend, setup/install_backend.bat)
+
+Makes `backend/venv` with the first Python of 3.12 or newer it finds (on Windows `py -3.12`, else `python`), pins pip to 26.3 as FormCAD does, and installs `backend/requirements.txt`, which the backend lane pins to exact versions. There is no hash-checked lock yet: FormCAD added `requirements.lock` at 0.20.1 once its tree was settled, and the same step fits here when the engine's dependencies stop moving. The venv is reused when it exists, so a second run only brings the packages up to the file.
+
+## Shared helpers · 0.1.0 (setup/lib.sh)
+
+Every bash script under `setup/` sources `lib.sh`, which sets `FORMANYTHING_ROOT` to the repository root and gives the `fa_` helpers: `fa_say` and `fa_die` print with the `[formanything]` prefix, `fa_os` names macos, linux or windows (Git Bash and MSYS count as windows), `fa_python` finds a Python of 3.12 or newer, `fa_venv` and `fa_venv_python` reach `backend/venv` on both layouts (`bin/` and `Scripts/`), `fa_node_ok` accepts Node 20.19 or 22.12 and newer (what the pinned Vite 8.3.5 needs and what `frontend/package.json` says), `fa_listening` probes a loopback port with bash's `/dev/tcp`, `fa_version` reads `frontend/src/version.ts` as FormCAD's launcher does, and the Rust pair `fa_rust_env` and `fa_rust_fresh` is FormCAD's: it clears the compiler wrappers a shell may carry, honours a `rust-toolchain.toml` if one is ever added, and cleans the Rust folder when the compiler changed. The shape follows FormCAD 0.31.0's `setup/lib.sh` (the family's newer form, with the launcher as a dispatcher over `setup/`); names and messages follow form.ext's. Ports are written once here: window 5660, preview 5661, engine 8660 (`FORMANYTHING_PORT` moves the engine, and `lib.sh` exports it so the window's proxy follows).
+
+The `.bat` twins cannot source a bash file, so each carries its own few lines. They are written with LF line ends; the family stores `.bat` files as CRLF through `.gitattributes` (`*.bat text eol=crlf`), which this repository does not have yet.

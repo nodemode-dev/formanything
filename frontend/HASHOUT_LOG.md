@@ -1,0 +1,206 @@
+# HASHOUT_LOG · frontend · FormAnything
+
+Living log for the window: the shell, the shared styles, the engine client, the build files and the panes. Source files stay comment-free; what they would have said lives here. Newest entry first.
+
+Current build version: v0.1.0
+
+## Org-navi-map
+
+```
+frontend/
+├── index.html            every shell region in its final element, the theme set before first paint
+├── vite.config.ts        port 5660 (preview 5661), host false, /api proxied to 127.0.0.1:8660
+├── tsconfig.json         strict
+├── public/fonts/         Inter and JetBrains Mono woff2
+├── public/splash.html    the desktop shell's splash page, formanythingSplashDone
+└── src/
+    ├── main.ts           the style sheets in cascade order, then boot()
+    ├── version.ts        VERSION
+    ├── engine.ts         the one engine client: address, window key, requests, health watch
+    ├── icons.ts          inline currentColor SVG icons and the app mark
+    ├── styles/           tokens, base, scrollbars, layout, topbar, sidebar, statusbar, components
+    ├── shell/            boot, pane discovery and host, top bar, sidebar, status bar, theme, DOM helpers
+    └── panes/<name>/     one folder per pane, found by the shell (home)
+```
+
+---
+
+## Spacing and sizes come from tokens · 0.1.0 (src/styles/tokens.css, src/styles/components.css, src/styles/statusbar.css, src/styles/sidebar.css, src/panes/home/home.css)
+
+A review found raw lengths in component CSS. Spacing: the note glyph's `margin-top: 2px` and the sidebar nav's `gap: 2px` had no step on the scale (`--sp-1` is 4px), so one step was added below it, `--sp-hair: 2px`, and both use it. Sizes: the chip's 22px height, the chip icon's 12px, the status bar button's 20px height and the Home mark's 48px had no size token; `--chip-h`, `--icon-xs`, `--status-item-h` and `--icon-xl` were added beside the existing size tokens rather than borrowing spacing steps of the same number, so a change to the spacing scale never resizes a control. Rendered sizes are unchanged. A grep of every CSS file outside `tokens.css` then found no raw length left in a margin, padding, gap or inset and no raw colour; what remains are 1px borders, the 2px focus ring, the scrollbar's 8px width and the 7px status light, which are line and mark widths, not spacing. `index.html` keeps its two literal ground colours on purpose: they paint before any style sheet loads, which is the zero-flash rule. `npm run typecheck` and `npm run build` pass.
+
+---
+
+## The splash page · 0.1.0 (public/splash.html)
+
+`tauri.conf.json` declares a `splash` window on `splash.html` (360 by 200, transparent, undecorated), and `src-tauri/src/reveal.rs` runs `window.formanythingSplashDone && window.formanythingSplashDone()` in it once the main window has painted and 2.6 s have passed since launch, waits 220 ms, then shows the main window and closes the splash. The page was missing, so the splash had nothing to load. It is form.ext's `frontend/public/splash.html` adapted as a new file: a 16 px rounded card on `#0a0a0a` (the shell's `BACKGROUND`, so the native ground and the page agree and no frame of another colour shows), the words "Starting FormAnything" and the family gradient bar, which eases from 4% to 92% over 2.6 s, the same length as the shell's `SPLASH_MIN`. `formanythingSplashDone` freezes the bar where the ease has it, then lets it run to full width in 200 ms, inside the shell's 220 ms wait. With reduced motion the bar sits at 92% and fills without a transition.
+
+The mark is the top bar's own (`MARK` in `src/icons.ts`), inline as SVG with `currentColor`, no image file. The splash cannot load the style sheets, so the token colours are written in: the mark in `--hue-app` (`#8fe147`), the words in `--ink-soft` (`#a4a4a4`), the bar's track in `--edge` (`#2a2a2a`), the type in `--font-ui`'s stack. Nothing on it blinks or changes colour; the only motion is the bar's one ease.
+
+---
+
+## One variable moves the engine and the proxy · 0.1.0 (vite.config.ts)
+
+Vite read `FORMANYTHING_ENGINE_PORT` for its proxy target while the engine, its boot scripts and the desktop shell read `FORMANYTHING_PORT`, so an engine moved with `FORMANYTHING_PORT` left the window proxying to the default port and every `/api` call failed. form.ext names the engine's variable `FORMEXT_PORT` in its engine, shell, launcher and documents, which gives `FORMANYTHING_PORT` here; its Vite config reads a second name, `FORMEXT_BACKEND_PORT`, which is the same split and is not copied. `vite.config.ts` now reads `FORMANYTHING_PORT`, and `setup/lib.sh` exports it, so one setting moves both.
+
+---
+
+## Ports move to the 5660 block · 0.1.0 (vite.config.ts, src/engine.ts)
+
+The window and its preview were first given the two lowest ports of formsubstrate's block, which owns 5650 to 5659 (formslot's contract, section Ports, and formsubstrate's own `vite.config.ts`), so the two apps could not run side by side; the engine sat in the matching 8000s place. The family keeps its blocks by tens: 5620 formMCP, 5630 formskills, 5640 formslot and form.ext, 5650 formsubstrate, 5660 FormAnything. The window now serves on 5660, previews on 5661 and proxies `/api` to the engine on 8660; `engine.ts` names the same engine address and treats 5660 and 5661 as the window's own ports. The older entries below are corrected in place.
+
+---
+
+## Checks run · 0.1.0 (the whole folder)
+
+Ran here: `npm install` (22 packages, 0 vulnerabilities), `npm run typecheck` (no errors), `npm run build` (30 modules; the index, one style sheet, the entry script and the desktop shell's ready call as a separate chunk). `npm run dev` served the index on the window's port, `/src/main.ts` and a font answered 200, and `/api/health` answered 502 through the proxy with no engine; with a stand-in on the engine's port answering the agreed health body, the same request through the proxy answered 200 with that body. The server was then stopped.
+
+Not run: the window in a browser or in the desktop shell, so neither the reveal nor the Engine card's change from down to up was seen, and the zero-flash check under 4x CPU throttling was not done. No docs pane was made: there is no manual yet to show.
+
+---
+
+## Home · 0.1.0 (src/panes/home/index.ts, src/panes/home/home.css)
+
+The first pane, order 0. A head with the mark, the name, one line on what the app is and the window's version; an Engine card; and an "In this build" card that says in plain words what FormAnything does and that this build is the window and the engine, with the operations to come as their own panes. There are no buttons: New, Project, Check and the rest arrive with the engine's operations, and a button before then would do nothing.
+
+The Engine card shows what the engine says about itself, nothing the window decides: a chip and a State row (Checking, Reachable, Not reachable), the address the window calls, the engine's version and the app name it answers as, and a note. The note tells a person what to do: when the engine is down, the reason and how to start it (`./formanything` from the repository folder) and that the page updates by itself; when it is up but its version is not the window's, that the two differ and should be started from the same folder; when both agree, that they do. The markup is written once at mount and holds every row with a placeholder ("Not known yet"); after that the pane only writes text, `data-tone` and `data-empty`, through the compare-first helpers, so a health answer changes words and colours in boxes that were already their final size (the chip has a minimum of 13 characters, rows are fixed height, the note reserves two lines). The pane subscribes to the engine watcher and returns the unsubscribe as its cleanup.
+
+---
+
+## The note's glyph has its own box · 0.1.0 (src/styles/components.css)
+
+A `.note` is now `.note-glyph` (a fixed 16 px box) and `.note-text`. Changing the note's icon replaces only the SVG inside the glyph box and changing its sentence only the text node, so neither touches the other and the paragraph itself is never rebuilt.
+
+---
+
+## setHtml compares with what it wrote · 0.1.0 (src/shell/dom.ts)
+
+`setHtml` compared the new markup with `innerHTML`, but the browser serialises SVG differently from the source string (`<path/>` reads back as `<path></path>`), so every icon write looked like a change and replaced the element. It now remembers, per element, the last string it wrote and skips an equal one. Markup is only ever written into an element through this helper, so the remembered string is the element's content.
+
+---
+
+## The index, the theme before first paint and zero flash · 0.1.0 (index.html, src/main.ts)
+
+The index holds every shell region in its final element: `header.fa-top` (the brand button, the drag region, the theme switch), `aside.fa-side` with its `nav`, `main.fa-main` (the pane host) and `footer.fa-status` (engine, address, version). Script never adds or removes a region; it fills them. `main.ts` imports the style sheets in cascade order (tokens, base, scrollbars, layout, top bar, sidebar, status bar, components) and calls `boot()`.
+
+How the first frame is the final frame, as designed (it was not looked at in a browser here, see below):
+
+1. Theme. An inline script in the head, before any style sheet, reads `localStorage['formanything.theme']`, sets `data-theme` and `color-scheme` on the root, and on macOS inside the desktop shell adds `has-overlay-titlebar`. The inline critical style paints the page ground in the chosen theme (`#111111` or `#ecebe6`, the only colour literals outside `tokens.css`, kept equal to `--ground` because no sheet is loaded yet). So the very first paint is the right ground in the right theme, never white and never the other theme.
+2. Hidden until whole. `#app` is `visibility: hidden` in the critical style, which keeps its layout (so fonts load and boxes are measured) but draws nothing. In development Vite injects the sheets from script, so before script runs the regions have no styles; hiding them means that state is never seen. `boot()` builds the panes, the sidebar and the status texts, mounts every pane, and only after the fonts are ready and the first health answer is in (or 600 ms) adds `app-ready` on the next frame. The window appears once, complete.
+3. Fonts. All five faces are preloaded and `font-display: block`, so no text is drawn in a fallback face and then reflowed.
+4. Reserved space. Every box that script fills later has its size before it is filled: the status bar's engine item is a fixed 22 characters, the fact list's rows are fixed height with one-line values, the note reserves two lines, chips have a fixed height, icons sit in fixed boxes, and panes keep a stable scrollbar gutter. A later engine answer only changes text, an attribute and colours.
+5. No re-render. Writes compare first (`setText`, `setAttr`, `setHtml`), the engine watcher tells the page only of a change, and switching pane or theme flips one attribute; no live container is emptied and rebuilt.
+
+Not done: the visual check. No browser can be throttled in this sandbox, so a hard reload under 4x CPU throttling (the Phase 1 exit criterion) was not watched or measured. It should be done on a desktop with the engine up and with it down, in both themes.
+
+---
+
+## Components · 0.1.0 (src/styles/components.css)
+
+The shared pieces a pane builds from, only those a pane uses today: `.pane-page` (a centred column of `--page-max`), `.card` with `.card-head`, `.chip` with a `data-tone` of `up`, `down`, `wait` or `accent`, `.kv` (a two-column list of facts) and `.note` (an icon and a sentence). Each is sized so that what script writes into it cannot change its box: a chip has a fixed height, every `.kv` row is `--ctl-md` tall with its value on one line and an ellipsis, and a `.note` reserves two lines of text whether it holds one line or two. A tone changes colour, never size. form.ext's buttons, fields, tabs and tables come over when a pane first needs them.
+
+---
+
+## Boot · 0.1.0 (src/shell/shell.ts, src/shell/index.ts)
+
+`boot()` runs in this order while `#app` is still hidden: find the panes, build one section per pane and one sidebar button per pane, paint the top bar's mark and the theme switch, fill the status bar's address and version, mount every pane, open the first pane (hash, then the last pane, then Home), start the window key and the engine watcher. It then waits for the fonts and the first health answer, at most 600 ms, and reveals the window on the next animation frame by adding `app-ready` to the body. If the engine answers within that time (it normally does, on loopback), the first frame shows its real state and version; if not, the first frame shows "starting" in boxes already sized for the answer, which is then written in place. Inside the desktop shell the window also calls the shell's `app_ready` command on the frame after the reveal, so the native window can stay hidden until the page is complete; the call is ignored if the shell has no such command.
+
+`src/shell/index.ts` is the surface a pane imports from (`../../shell`): the two types, the compare-before-write helpers, `icon`, `mark` and `VERSION`. Panes reach the engine only through `ctx.engine`.
+
+---
+
+## The status bar · 0.1.0 (src/shell/status.ts, src/styles/statusbar.css)
+
+Three items, all present in the index at their final size: the engine (a dot and a label), the engine's address in the code face, and the app's name and version at the right. The engine item has a fixed width of 22 characters, wider than its longest label ("Engine not reachable"), so "Engine starting" becoming "Engine 0.1.0" moves nothing beside it; the address and version items keep minimum widths for the same reason. The dot is amber while the first check runs, green when the engine answers as FormAnything, red otherwise. The item is a button that checks again at once (the watcher also checks on its own), and its tooltip carries the reason when the engine is down. Only the dot's `data-state`, the label's text and the tooltip are ever written, each only when it changes.
+
+---
+
+## The sidebar · 0.1.0 (src/shell/sidebar.ts, src/styles/sidebar.css)
+
+One button per discovered pane, in pane order, built while the window is still hidden, so the list is complete in the first frame. A pane's `icon` is a name from `icons.ts` or a whole `<svg>` string. Each button has a fixed height (`--nav-h`) and an ellipsis label, so a long title never wraps or pushes the next row. The current pane is marked with `aria-current="page"` (the raised row and the accent icon), changed on the two buttons concerned and nowhere else. The column is a fixed `--sidebar-w`; a rail mode like form.ext's waits until there are enough panes to need it.
+
+---
+
+## The top bar · 0.1.0 (src/shell/topbar.ts, src/styles/topbar.css)
+
+Three columns: the app's mark and name (a button that opens Home, as the app name does in every family title row), a drag region that takes the rest, and the right-hand group, which in 0.1.0 holds only the theme switch, a 28 px cell. On macOS inside the desktop shell the title bar is an overlay, so the index's inline script adds `has-overlay-titlebar` before first paint and the bar starts after the traffic lights (`--traffic-w`); doing it later would slide the brand sideways on the first frame. The mark and the switch's icon are painted into boxes whose size the sheet fixes. No menu bar and no command palette yet: they come with Phase 4's command catalogue, and an empty menu would be a control that does nothing.
+
+---
+
+## Panes and the pane host · 0.1.0 (src/shell/types.ts, src/shell/panes.ts, src/styles/layout.css)
+
+A pane is a folder `src/panes/<name>/` whose `index.ts` exports `pane: PaneDef` (`id`, `title`, `icon`, `order`, `mount(el, ctx)`, which may return a cleanup) and imports its own style sheet. The shell finds every pane with `import.meta.glob('../panes/*/index.ts', { eager: true })`, so adding a pane is adding a folder and no core file changes; a module without a pane, or a second pane with an id already taken, is skipped with a console warning. Panes are sorted by `order`, then title. Phase 4's suggested orders: home 0, new 10, project 20, spec 30, check 40, family 50, build 60, submit 70, docs 80, preferences 90.
+
+The host is `main.fa-main`, a grid cell of fixed size. Each pane gets one `section.fa-pane[data-pane=id]` absolutely filling it, and every pane is mounted before the window is shown, so the first paint already holds each pane's final skeleton and switching panes only flips `data-active` (one attribute on the old section, one on the new). A pane that throws in `mount` shows an error state in its own section and the rest of the window keeps working. The selected pane is in the hash (`#/home`) and in `localStorage['formanything.pane']`, and the page title follows it.
+
+`ShellContext` gives a pane `engine.get`, `engine.post`, `engine.address()`, `engine.watch(cb)`, `openPane(id)` and `version`; it is the only door from a pane to the engine, which keeps the rule that the window renders engine state and dispatches and holds no truth of its own.
+
+`layout.css` is the window grid: top bar `--title-h`, sidebar `--sidebar-w`, status bar `--statusbar-h`, all from tokens, with `minmax(0, 1fr)` tracks so a long word in a pane can never widen a column.
+
+---
+
+## The theme switch · 0.1.0 (src/shell/theme.ts)
+
+Two themes, dark (the default) and light, chosen by the button at the right of the top bar. Switching sets `data-theme` and `color-scheme` on the root and stores the choice in `localStorage['formanything.theme']`; every colour follows through the tokens, so no element is rebuilt or re-rendered, only restyled. The button shows the theme it switches to (a sun in dark, a moon in light), its label says so, and `aria-pressed` is true in light; its icon is replaced only when it changes. A second window of the same origin follows a switch through the `storage` event. The choice is read again before first paint by the index's inline script, which this module mirrors.
+
+---
+
+## The engine client · 0.1.0 (src/engine.ts)
+
+`engine.ts` is the only file that calls `fetch`. The engine is `http://127.0.0.1:8660` and the address is found as form.ext finds it. When the page was loaded over http (the Vite server on 5660, the preview on 5661, or the engine itself serving the built window, which is how form.ext's desktop shell opens its window) every call goes to `/api/...` on the page's own origin: Vite's proxy carries it to 8660 in development, and in the packaged app the origin already is the engine, so the browser never makes a cross-origin call and the engine needs no CORS rule. When the page was loaded any other way (a `tauri:` or `file:` origin, should the shell ever load the bundled files directly) calls go to `ENGINE_ORIGIN` itself. `engineAddress()` names the engine for the interface: the page's host when the engine served it, otherwise `127.0.0.1:8660`.
+
+The window key follows form.ext's `window-key.ts` with this app's names. The desktop shell injects `window.__FORMANYTHING_WINDOW_KEY` for the engine's origin only; the window reads it once and deletes it. A source run has no shell, so the window keeps the key in `sessionStorage` (`formanything.window-key`) or claims it once with `POST /api/window/key`. Every write (any method but GET and HEAD) carries `X-Formanything-Window-Key`; a 403 on a write in a source run claims once more and retries once, which recovers after the engine restarts with a new key. Unlike form.ext, a key that could not be claimed because the engine was still starting is claimed again on the next write instead of never. 0.1.0 makes no write, but the guard is in place before the first one lands, because a route without it opens the engine to any local page.
+
+Health is `GET /api/health`, answering `{"ok": true, "app": "formanything", "version": "0.1.0"}`. The watcher asks at boot, every 10 s while the engine is up, every 3 s while it is down, and when the window regains focus or the network; at most one probe runs at a time. A body without `ok`, `app` and `version` counts as down with a sentence saying so, and an engine of another app on the port counts as down and names that app, because a person who started form.ext's engine on the wrong port should be told, not shown a green light. A proxy error (status 500 and up) is the same as no answer. Subscribers hear only a change: a status equal to the last one is not sent, so a steady engine causes no work in the page. Every call times out after 3 s.
+
+---
+
+## Writing into the page without re-rendering · 0.1.0 (src/shell/dom.ts, src/shell/storage.ts)
+
+Every write the shell and the panes make into a live element goes through `setText`, `setAttr` or `setHtml`, which compare first and write only when the value differs. A health check that answers the same thing every few seconds therefore touches nothing: no text node is replaced, no attribute mutation fires, no style is recalculated. `esc` escapes anything placed into markup. `storage` wraps `localStorage` because it throws in some private modes and in a webview with storage off; a failed read is the default and a failed write is dropped. Keys are prefixed `formanything.`.
+
+---
+
+## Icons · 0.1.0 (src/icons.ts)
+
+Every icon is a hand-written 24 by 24 stroke path set, drawn with `currentColor` at stroke 1.75 inside one `<svg>` template, so an icon takes the colour of the text around it and follows the theme with no rule of its own. `home`, `sun` and `moon` are form.ext's paths; `engine` (two stacked units), `check`, `error`, `wait` and `panes` (the fallback for a pane that names an icon the set does not have) are new. The app mark is a rounded square holding a capital A, stroke only, drawn on a 32 grid. There is no icon library and no three-star sparkle glyph, which the family bans. Icons are only ever placed into a box whose size the style sheet fixes, so painting one never moves anything.
+
+---
+
+## The version site · 0.1.0 (src/version.ts)
+
+`VERSION` is the window's one version string; the status bar and Home read it. It is written by hand at each release beside `package.json` and `src-tauri/tauri.conf.json` (the site formcompiler reads), never read from `package.json` at build time, so a release bump is a visible single-line change in each file.
+
+---
+
+## Scrollbars · 0.1.0 (src/styles/scrollbars.css)
+
+Thin scrollbars in the edge colour on a transparent track, in both engines' syntaxes, so a scrolled pane looks the same in the desktop webview and in a browser. form.ext hides scrollbars outright; this window shows them, because Phase 4's file tree and check report are long lists a person needs to see the extent of. A pane reserves the gutter (`scrollbar-gutter: stable` on `.fa-pane` in the shell sheet), so content that grows past the pane's height does not narrow the page by a scrollbar's width.
+
+---
+
+## Fonts and the base sheet · 0.1.0 (public/fonts, src/styles/base.css)
+
+Inter 400, 500 and 600 and JetBrains Mono 400 and 500, latin woff2, are copied from the two `@fontsource` packages into `public/fonts` (the same bytes form.ext ships) and declared with `font-display: block`. The index preloads every one of them, so the first text is drawn in its final face and never reflows when a font arrives; with `block` the browser keeps text invisible for the short wait instead of drawing a fallback and swapping it. Both faces are OFL-1.1. The base sheet is the reset, the type defaults read from tokens and four small utilities; no colour in it is a literal.
+
+---
+
+## Tokens · 0.1.0 (src/styles/tokens.css)
+
+One file holds every colour, space, radius, type size, control size and layer of the window. The palette is the family's Studio Dark as form.ext and FormPortal carry it (`#111111` ground, `#050505` main, `#0c0c0c` bars, `#2a2a2a` edges, `#f7f7f7` ink), cut down to the names this window reads; the light theme is the family's warm paper (`#ecebe6`) under `:root[data-theme="light"]`, overriding the same names, so no rule anywhere knows which theme is on. Dark is the default whatever the system says.
+
+FormAnything's hue `--hue-app` is `#8fe147` in dark and `#4d9310` in light: hue 92, the middle of the widest free gap (74 to 109) between the saturated hues in FormPortal's `app-hues.json` (FormSlide and FormDAM sit on either side). It is the accent here (the focus ring, the current page's icon, the app mark and the version chip), with dark ink on it in dark and white in light. The owner may change it; it is one line per theme, and FormPortal's file will need the same value when the app is listed.
+
+Layers are one named scale: `--z-base` 0, `--z-raised` 100, `--z-shell` 300, `--z-menu` 400, `--z-scrim` 500, `--z-dialog` 600, `--z-palette` 700, `--z-toast` 800, `--z-tooltip` 900, with `--z-pane` an alias of the base. The numbers match the family's site scale, so a module copied from another app keeps its place. No other file writes a number into `z-index`.
+
+---
+
+## Ports, proxy and the compiler · 0.1.0 (vite.config.ts, tsconfig.json)
+
+The window serves on 5660 and previews on 5661, both with `host: false` (loopback only) and `strictPort`, so a busy port fails loudly instead of moving the window somewhere the engine and the desktop shell do not expect. `/api` is proxied, WebSocket included, to the engine on `127.0.0.1:8660`, so in the browser the window calls the engine on its own origin, exactly as the packaged app does when the engine serves the built window (form.ext's arrangement). `FORMANYTHING_PORT`, the variable the engine itself reads, moves the proxy target with it when an engine runs on another port. TypeScript is strict with unused locals, unused parameters and missing returns as errors; `vite.config.ts` is outside the checked set because it reads `process.env` and the window carries no Node types.
+
+---
+
+## Package and pinned versions · 0.1.0 (package.json, package-lock.json)
+
+The window depends on three runtime packages and three build packages, each pinned to the exact version form.ext 0.11.0 uses: `@fontsource/inter` 5.3.0 and `@fontsource/jetbrains-mono` 5.3.0 (OFL-1.1, the family's two faces), `@tauri-apps/api` 2.11.1 (MIT or Apache-2.0, only for the desktop shell's ready call), and for building `vite` 8.3.5 (MIT), `typescript` 7.0.2 (Apache-2.0) and `@tauri-apps/cli` 2.11.4 (MIT or Apache-2.0). form.ext's editor, terminal and test packages are left out: there is no editor in this app, the dock arrives in Phase 4 and no tests are written. `npm install` resolved 22 packages; the lock file is committed so every machine gets the same tree. Among Vite's transitive packages the CSS minifier's platform builds are MPL-2.0, used unedited as in every family app.
