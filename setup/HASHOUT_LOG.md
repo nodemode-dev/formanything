@@ -6,6 +6,10 @@ Current build version: v0.1.0
 
 ---
 
+## One-command install · 0.1.0 (../formanything_oc_install, ../formanything_oc_install.bat)
+
+The family names its install `<app>_oc_install`, and the README's first command is this one. It is FormCAD's: a thin hand-over to `setup/install_all` with the arguments, so `./formanything_oc_install`, `./formanything install` and formcompiler's `./formanything install --lite` are the same install. It runs the script through `bash` because this file is the one a person runs right after a download, when executable bits may already be lost; `install_all` then restores them.
+
 ## The check workflow · 0.1.0 (../.github/workflows/ci.yml)
 
 Four jobs, each a consistency or build check, none a test of behaviour: `frontend` (`npm ci`, `npm run typecheck`, `npm run build` in `frontend/`, Node from `.nvmrc`), `backend` (install `backend/requirements.txt`, `compileall` over `backend/app` and the engine entry, then `python backend/formanything_engine.py --selfcheck`), `scripts` (`bash -n` and the executable bit on every tracked file whose first line is a shell shebang, FormCAD's loop) and `kit` (`kit/tools/kit_hashes.py --check` and `kit/tools/formapp.py --version`, both under `python3 -I` so nothing in the checkout's folders is imported by accident). It runs on pushes to `main` and to `compile_v*` branches, because formcompiler's build gate needs every listed check green on the commit a `compile_v` branch points at, and on every pull request. Permissions are `contents: read` and checkout keeps no credentials. Every action is pinned to the full commit SHA formcompiler's own workflows use (checkout v7.0.1, setup-node v7.1.0, setup-python v7.1.0), with the version as a trailing comment. No `run:` script holds a `${{ }}` expression. None of it has run on GitHub yet: there is no pull request.
