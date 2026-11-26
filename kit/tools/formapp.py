@@ -288,6 +288,22 @@ def arm_line(text: str, word: str, after: int = 0) -> tuple[int, str] | None:
     return None
 
 
+ARRAY_FILL_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\+?=\(([^)]*)\)")
+POSITIONAL_RE = re.compile(r"\$(?:@|[1-9]|\{(?:@|[1-9])\})")
+
+
+def passes_args(body: str) -> bool:
+    lines = [line for line in body.splitlines() if not line.lstrip().startswith("#")]
+    if any('"$@"' in line for line in lines):
+        return True
+    filled = {m.group(1) for line in lines for m in ARRAY_FILL_RE.finditer(line) if POSITIONAL_RE.search(m.group(2))}
+    for name in filled:
+        used = f'"${{{name}[@]}}"'
+        if any(used in line and not ARRAY_FILL_RE.search(line) for line in lines):
+            return True
+    return False
+
+
 def bat_commands(text: str) -> set[str]:
     found = {m.group(1).lower() for m in re.finditer(r'=="([A-Za-z0-9_.\-]+)"', text)}
     for m in re.finditer(r"for\s+%%\w\s+in\s+\(([^)]*)\)\s+do\s+if\s+/i\s+\"%\w+%\"==\"%%\w\"", text, re.IGNORECASE):
@@ -343,8 +359,8 @@ def check_launcher(app: App, r: Report) -> None:
                 ref = SETUP_REF_RE.search(build_at[1])
                 script = f"setup/{ref.group(1)}" if ref else None
                 body = app.text(script) if script else None
-                if script and body is not None and '"$@"' not in body:
-                    r.fail("2.4", "the desktop build script does not pass its arguments on to the build", script)
+                if script and body is not None and not passes_args(body):
+                    r.fail("2.4", "the desktop build script does not pass its arguments on to the build (\"$@\", or an array filled from them and expanded in a command)", script)
         for i, line in enumerate(text.splitlines(), 1):
             if line.lstrip().startswith("#"):
                 continue

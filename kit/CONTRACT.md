@@ -35,7 +35,7 @@ or `call <app>.bat ...` with the same words when the registry entry sets `window
 - **2.1** MUST, tool. `<app>` is at the root, is executable, and starts with `#!/usr/bin/env bash`.
 - **2.2** MUST, tool. The launcher handles these commands: no command (boot the engine and the window together), `install`, `install-desktop`, `desktop dev`, `desktop build`, `doctor` (check the toolchain, installs and ports), `mcp` (the MCP server on stdio), `agents` (with `sync`, `sync --check` and `install`, clause 6.5) and `help`.
 - **2.3** SHOULD, tool. It also handles `backend`, `frontend`, `build` (the window's production build), `serve`, `freeze` (the engine frozen for the desktop bundle), `clean` and `version`, the commands every released app but one or two has.
-- **2.4** MUST, tool. `install` and `desktop build` pass every further argument on (`"$@"`), so `--lite` and `--config <file>` reach the scripts; the script behind `desktop build` passes them on to the desktop build.
+- **2.4** MUST, tool. `install` and `desktop build` pass every further argument on (`"$@"`), so `--lite` and `--config <file>` reach the scripts; the script behind `desktop build` passes them on to the desktop build, either as `"$@"` or through an array it fills from its arguments and expands in the build command (`"${args[@]}"`).
 - **2.5** MUST, tool. Every script the launcher hands a command to under `setup/` exists.
 - **2.6** MUST, tool. `<app>.bat` is at the root and handles `install`, `install-desktop` and `desktop`.
 - **2.7** SHOULD, tool. `<app>.bat` handles every command of clause 2.2.
