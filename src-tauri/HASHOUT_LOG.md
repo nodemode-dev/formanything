@@ -107,7 +107,7 @@ Windows has no parent-death signal and `TerminateProcess` on the engine leaves t
 
 form.ext's `packaged.rs`, renamed. The engine program is `formanything-engine` (`.exe` on Windows): first in a one-folder `engine/` (macOS `Contents/Resources/engine`, elsewhere `engine/` beside the binary), which is how the freeze step ships a fast-starting engine, then the one-file sidecar Tauri puts beside the binary. `launcher()` is the path a person runs, the AppImage itself on Linux when there is one, passed to the engine as `FORMANYTHING_LAUNCHER` so it can write agent configuration that names the installed app.
 
-When the app's own binary is run as `formanything cli ...` or `formanything mcp ...` no window is built: the arguments go to the engine binary (`exec` on macOS and Linux, so the agent's stdio is the engine's; a child and its exit code on Windows). The engine hands them to `app.cli` and `app.mcp`, which Phase 3 and Phase 5 add; until then it says they are not part of this build.
+When the app's own binary is run as `formanything cli ...` or `formanything mcp ...` no window is built: the arguments go to the engine binary (`exec` on macOS and Linux, so the agent's stdio is the engine's; a child and its exit code on Windows). The engine hands them to `app.cli` and `app.mcp`. `app.cli` exists from 0.2.0 (`backend/HASHOUT_LOG.md`, `#cli`); `app.mcp` comes with Phase 5, and until then the engine says it is not part of this build. The working folder is kept across the hand-over, so a relative path typed after `formanything cli` means the folder the person was in, and the packaged engine's `engine.port` in the data folder is how the command line finds a running app. Not run here: no packaged build exists in this sandbox.
 
 ---
 
