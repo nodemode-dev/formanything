@@ -6,6 +6,14 @@ Current build version: v0.1.0
 
 ---
 
+## The data folder and bundled folders · 0.1.0 (app/services/paths.py)
+
+The data folder is resolved as form.ext resolves its own, named for this app: `FORMANYTHING_HOME` when set (a leading `~` expanded), otherwise `~/Library/Application Support/ai.nodemode.formanything` on macOS, `%APPDATA%\ai.nodemode.formanything` on Windows (then `%LOCALAPPDATA%`, then `~/AppData/Roaming`), and `$XDG_DATA_HOME/ai.nodemode.formanything` or `~/.local/share/ai.nodemode.formanything` on Linux. It is made on first use. `sub(name)` makes a named folder inside it, so later modules (`projects`, `sources`, `submissions`) ask for theirs without a new helper.
+
+Bundled folders come from the frozen bundle (`sys._MEIPASS`) first and the repository second, so the same code serves a source run and the sidecar. `kit_dir()` is the kit the Phase 3 checker runs. `frontend_dist()` looks at `FORMANYTHING_DIST`, then the frozen `frontend_dist`, then `frontend/dist`, and returns a folder only when it holds `index.html`. The desktop shell's Rust side resolves the same data folder for its error message (src-tauri/src/engine_start.rs); the two must change together.
+
+---
+
 ## The engine package · 0.1.0 (app/__init__.py, app/routers/__init__.py, app/services/__init__.py)
 
 `app` is the engine package and `app.__version__` is its one version site, read by health, the live hello, `--version` and `--selfcheck`. `app.routers` holds one module per feature, each exposing `router`; `app.services` holds the state and work those routers call. Both package files are empty on purpose, so adding a feature never edits them.
