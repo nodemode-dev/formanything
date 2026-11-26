@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## app.ts mounts the shell once and lets features find it · 0.1.0 (src/app.ts)
+
+The composition root, after FormCAD's. `startApp` writes the shell's markup into `#app` once (it refuses a second time, so nothing can rebuild it), collects the hosts each feature fills (the menu, the top bar's tools, the left panel, the main area, the status bar), then calls every `onShellMounted` hook a feature module registered when `main.ts` imported it. A feature is therefore one module and one import line; `app.ts` does not know the features (contract 4.12). After the hooks it starts the engine side: the catalogue, the document store and the live channel, and fetches the catalogue again whenever the channel reopens, because a restarted engine may have new commands. Clicks on any `[data-cmd]` button run that window command, and window keys run from one listener that stands aside while a dialog is open, ignores plain keys while a field has focus, and leaves `Mod+Z` inside a field to the field's own undo. `#app` stays hidden until the fonts are ready or 2.5 seconds pass, then `revealApp` shows the finished window in one paint.
+
 ## The shell is one grid whose tracks never change shape · 0.1.0 (src/styles/shell.css)
 
 Four rows (top bar, the work area, the dock, the status bar) and three columns (left panel, main area, a right dock), each sized from a token or a custom property, so the layout is known before any script runs and nothing a script does later can push a region sideways: filling the panel, the notes or the status line writes inside a box whose size is already fixed. The dock's row and column are `--ui-dock-h` and `--ui-dock-w`, zero until the dock is open; `dock-tokens.css` sets them from the dock module's own attributes, the way FormCAD's `agent-dock.css` does. Below 720 pixels the left panel's track closes and the panel is hidden rather than squeezed. The window is not selectable as text except inside fields and notes, as in the other Form apps.
