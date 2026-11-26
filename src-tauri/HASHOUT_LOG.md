@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## Hardened runtime exceptions · 0.1.0 (entitlements.plist)
+
+The macOS build is signed with the hardened runtime, and the frozen Python engine inside it loads its own extension libraries, which are not signed by Apple's team identifier, and maps executable memory for them. Two exceptions allow that and nothing else: `com.apple.security.cs.disable-library-validation` and `com.apple.security.cs.allow-unsigned-executable-memory`. These are form.ext's two, and every frozen family engine needs the same pair. No network, camera, file or JIT entitlement is asked for.
+
+---
+
 ## What the page may ask of the shell · 0.1.0 (capabilities/default.json)
 
 One capability for the splash and main windows, form.ext's with FormAnything's address. The main window's page is loaded from the engine at `http://127.0.0.1:<port>` (a port chosen at start) or, in development, from `http://localhost:5650`; both are remote origins to Tauri, so `remote.urls` lists them, and no other origin gets any Tauri access. Granted: Tauri's core defaults; setting the title, closing, minimising and toggling maximise of its own window; `shell:allow-open` for links and folders handed to the system; the system's open, save, message and ask dialogs; and the three app commands from `build.rs` (`app_ready`, `engine_url`, `set_window_title`). Nothing grants file system access or process spawning to the page: the engine owns both.
