@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## The command line script · 0.2.0 (setup/cli, setup/cli.bat)
+
+`setup/cli` runs the engine's command line, `backend/formanything_engine.py cli ...`, with the engine venv's Python, the same entry the frozen sidecar answers, so a source run and a packaged app take one path into `app.cli` (`backend/HASHOUT_LOG.md`, `#cli`). It needs the venv because a call with no running engine runs the engine's routes in-process, which imports FastAPI; without the venv it says to run the install. It keeps `FORMANYTHING_CALLER_DIR`, the folder the person typed the command in, which the launcher sets before it changes to the repository, so `projects open ../app` and `check .` mean what the person meant; run on its own it takes its own working folder. `cli.bat` is its twin: it sets the caller folder before `cd /d` and passes every argument through with `%*`. Checked with `bash -n setup/cli` and `projects open fa-proj` run from `/tmp`. `cli.bat` was not run (no Windows here).
+
+---
+
 ## Ports move to 6269, 6270 and 8269 · 0.2.0 (setup/lib.sh, setup/boot_all.bat, setup/install_all.bat, ../formanything)
 
 The owner chose new ports on 26 November 2026: window 6269, preview 6270, engine 8269. `lib.sh` writes them once, the Windows twins and the launcher's help say the same, and `FORMANYTHING_PORT` still moves the engine. The older entries below state the new numbers in place, except the entry on the move to the 5660 block, which records what was decided then. Checked with `bash -n` on `lib.sh` and the launcher and `./formanything help`.

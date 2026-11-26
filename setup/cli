@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+export FORMANYTHING_CALLER_DIR="${FORMANYTHING_CALLER_DIR:-$PWD}"
+[ -f "$FORMANYTHING_ROOT/backend/formanything_engine.py" ] || fa_die "backend/formanything_engine.py is missing"
+py="$(fa_venv_python)" || fa_die "engine venv missing, run ./formanything install"
+exec "$py" "$FORMANYTHING_ROOT/backend/formanything_engine.py" cli "$@"
