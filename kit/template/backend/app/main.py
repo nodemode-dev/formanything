@@ -25,6 +25,7 @@ ROUTERS = [
     ("app.routers.doc", "/api"),
     ("app.routers.terminal", "/api"),
     ("app.routers.agents", "/api"),
+    ("app.routers.mcp", ""),
 ]
 
 
