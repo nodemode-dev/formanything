@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## The document: notes, a revision and the history · 0.2.0 (app/doc/document.py, app/doc/events.py)
+
+The starter's document is a list of notes, each `{"id", "text"}`, with a revision number that rises by one on every change, undo and redo included, so the window can tell whether what it shows is current. It is saved after each change to `notes.json` in the data folder, written to a part file and moved into place, so a crash never leaves half a file. Ids are `n1`, `n2` and so on from a counter that is saved with the notes and never goes back, so an undo that brings a note back cannot give its id to another. Undo and redo keep the notes before and after each command (at most 200 steps, in memory only: a restart starts a fresh history, as in FormCAD's documents). A command that changes nothing leaves no step and no new revision. `events.py` is FormCAD's: subscribers in the engine, then the live channel's hub; each change publishes `{"type": "doc", "revision": n}`.
+
 ## Runtime: switches, the log file and the one-engine lock · 0.2.0 (app/core/runtime.py)
 
 FormCAD's `runtime.py` without the control port. The frozen engine takes `--user-data-dir`, `--port`, `--log-level` and `--portable` and turns them into environment variables before anything reads them. The log rotates at 1 MB, three files kept, under `Logs/` in the data folder. `engine.lock` holds the running engine's process id, so a second engine on the same data folder refuses to start (exit 2) instead of writing the same document beside the first; a lock left by a dead process is taken over.
