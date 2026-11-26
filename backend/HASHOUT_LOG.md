@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## The engine's log, lock and port file · 0.1.0 (app/services/runtime.py)
+
+As in form.ext, named for this app. `start_logging` writes `Logs/formanything-engine.log` in the data folder (rotating at 1 MB, three kept) for the `formanything`, `uvicorn` and `uvicorn.access` loggers, and is safe to call twice (uvicorn's own logging setup drops handlers, so `serve()` calls it again once the server is configured). The desktop shell names this file in its start-up error dialog (src-tauri/src/engine_start.rs), so the folder and the name must change together. `claim` takes the data folder's `engine.lock` through `startup` and logs when it ended a leftover engine; `release` removes `engine.lock` and `engine.port` only if they still name this process, so a second engine's files are never removed by the first.
+
+---
+
 ## One engine per data folder, and it ends with its shell · 0.1.0 (app/services/startup.py) {#startup}
 
 Taken from form.ext's `startup.py` with its names changed, because it carries fixes found on all three systems (form.ext 0.8.0 and 0.9.0) that a fresh write would lose. Process facts: `alive` (on Linux a zombie counts as gone; on Windows `OpenProcess` with `SYNCHRONIZE`, access denied meaning alive), `created` (process start time from `/proc`, `ps -o etime=` or `GetProcessTimes`), `end` (SIGTERM, 5 s, then SIGKILL; `taskkill /T /F` on Windows) and `finished` (an ended but not yet collected process on macOS counts as gone).
