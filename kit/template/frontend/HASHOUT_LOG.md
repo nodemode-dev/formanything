@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The window keeps no command list of its own: it reads the engine's · 0.1.0 (src/io/catalogue.ts)
+
+Contract 5.1 asks for one catalogue that the palette, the MCP tools, the command line and the skills are all made from. In the starter it lives in the engine, so the window asks `GET /api/commands` and builds its palette, its menu and its left panel from the answer; adding a command to the engine adds it to all three with no change here. Each entry is `{name, title, summary, params}`. The reader is lenient about two things another lane decides: the answer may be the list itself or `{"commands": [...]}`, and `params` may be a list of names, a list of `{name, type, summary}` objects, a name to type or object map, or a JSON Schema object with `properties` and `required`; all of them become one list of `{name, type, summary, required}`. A `read_only` flag is kept when the engine sends one. Listeners are told only when the list really changed, so a refresh that finds the same catalogue repaints nothing.
+
 ## The live channel is one WebSocket that says only which revision is current · 0.1.0 (src/io/live.ts)
 
 After FormCAD's events client, cut down to the one event the starter has. The window opens `/api/live` as a WebSocket with the key in its query and listens for `{"type":"doc","revision":n}`; anything else is ignored, so an engine that adds events later breaks nothing here. The event carries no notes on purpose: the window fetches the document when the revision is newer than the one it shows, so a missed message costs nothing and a burst of changes costs one fetch. A dropped socket reconnects after 0.5 seconds, doubling up to 10 seconds with a quarter of jitter, so a restarted engine is found again without a reload and several windows do not knock at once. The link state (`connecting`, `open`, `closed`) feeds the status bar.
