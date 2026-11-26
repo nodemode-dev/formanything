@@ -702,7 +702,162 @@ def check_agents(app: App, r: Report) -> None:
             r.fail("6.3", "the manifest lists http but no engine route serves /mcp", man_rel, json_line(man_text, "transports"))
 
 
-CHECKS = [check_name, check_launcher, check_layout, check_engine_window, check_agents]
+ARCHIVES = (".zip", ".tar", ".gz", ".tgz", ".bz2", ".xz", ".7z", ".rar", ".skill")
+PACK_SKIP = (".DS_Store",)
+XML_TAG_RE = re.compile(r"<[A-Za-z/!?][^>]*>")
+DOCK_MIN = (2, 2, 1)
+
+
+def front_matter(text: str) -> dict[str, str] | None:
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return None
+    out: dict[str, str] = {}
+    i = 1
+    while i < len(lines) and lines[i].strip() != "---":
+        m = re.match(r"^([A-Za-z0-9_-]+):\s*(.*)$", lines[i])
+        i += 1
+        if not m:
+            continue
+        key, value = m.group(1), m.group(2).strip()
+        if value in (">", ">-", "|", "|-", ">+", "|+"):
+            block = []
+            while i < len(lines) and lines[i].strip() != "---" and (not lines[i].strip() or lines[i][:1] in (" ", "\t")):
+                block.append(lines[i].strip())
+                i += 1
+            value = (" " if value.startswith(">") else "\n").join(b for b in block if b)
+        elif value.startswith('"') and value.endswith('"') and len(value) >= 2:
+            try:
+                value = json.loads(value)
+            except ValueError:
+                value = value[1:-1]
+        elif value.startswith("'") and value.endswith("'") and len(value) >= 2:
+            value = value[1:-1].replace("''", "'")
+        out[key] = value
+    if i >= len(lines):
+        return None
+    return out
+
+
+def skills_root(app: App) -> str:
+    if app.is_dir("skills") and any(p.is_dir() and (p / "SKILL.md").is_file() for p in app.path("skills").iterdir()):
+        return "skills"
+    return ".claude/skills"
+
+
+def packs_in(app: App, root: str) -> list[str]:
+    if not app.is_dir(root):
+        return []
+    return sorted(p.name for p in app.path(root).iterdir() if p.is_dir() and (p / "SKILL.md").is_file())
+
+
+def version_tuple(v: object) -> tuple[int, ...] | None:
+    if not isinstance(v, str) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", v):
+        return None
+    return tuple(int(x) for x in v.split("."))
+
+
+def check_skills_dock(app: App, r: Report) -> None:
+    import hashlib
+
+    r.check("6.8", "6.9", "6.10", "6.11", "6.12", "6.13")
+    lid = (app.name or "").lower()
+    root = skills_root(app)
+    packs = packs_in(app, root)
+    if not packs:
+        r.fail("6.8", "no skills folder with a pack: neither skills/ nor .claude/skills holds a folder with a SKILL.md", root)
+    entry = app.json(f"apps/{app.name}.json") if app.name else None
+    named = entry.get("agents", {}).get("skills") if isinstance(entry, dict) and isinstance(entry.get("agents"), dict) else None
+    if isinstance(named, str) and named.rstrip("/") != root:
+        r.fail("6.8", f"the entry names {named!r} as the skills folder, but the packs are in {root}", f"apps/{app.name}.json", json_line(app.text(f"apps/{app.name}.json"), "skills"))
+    files = app.files()
+    sub_found: dict[str, list[str]] = {}
+    for pack in packs:
+        rel = f"{root}/{pack}/SKILL.md"
+        fm = front_matter(app.text(rel) or "")
+        if fm is None:
+            r.fail("6.9", "SKILL.md does not start with front matter between --- lines", rel, 1)
+        else:
+            name = fm.get("name")
+            desc = fm.get("description")
+            if not name:
+                r.fail("6.9", "the front matter has no name", rel, line_of(app.text(rel), r"^---"))
+            elif name != pack or len(name) > 64:
+                r.fail("6.9", f"name {name!r} is not the folder's name or is over 64 characters", rel, line_of(app.text(rel), r"^name:"))
+            if not desc:
+                r.fail("6.9", "the front matter has no description", rel, line_of(app.text(rel), r"^---"))
+            elif len(desc) > 1024:
+                r.fail("6.9", f"the description is {len(desc)} characters, over 1024", rel, line_of(app.text(rel), r"^description:"))
+            for key, value in (("name", name), ("description", desc)):
+                if value and XML_TAG_RE.search(value):
+                    r.fail("6.9", f"the {key} holds an XML tag", rel, line_of(app.text(rel), rf"^{key}:"))
+        prefix = f"{root}/{pack}/"
+        mine = [f for f in files if f.startswith(prefix) and not f.endswith(".pyc") and f.rsplit("/", 1)[-1] not in PACK_SKIP]
+        for f in mine:
+            if f.lower().endswith(ARCHIVES):
+                r.fail("6.10", "an archive file in a skill pack", f)
+        if len(mine) > 200:
+            r.fail("6.10", f"the pack holds {len(mine)} files, over 200", f"{root}/{pack}")
+        size = sum(app.path(f).stat().st_size for f in mine)
+        if size >= 30 * 1024 * 1024:
+            r.fail("6.10", f"the pack is {size} bytes, not under 30 MB", f"{root}/{pack}")
+        subdir = f"{root}/{pack}/sub-skills"
+        sub_found[pack] = sorted(p.name for p in app.path(subdir).iterdir() if p.is_dir() and (p / "SUB-SKILL.md").is_file()) if app.is_dir(subdir) else []
+    if packs and f"{lid}-harness" not in packs:
+        r.fail("6.12", f"no pack named {lid}-harness", root)
+    if len(packs) == 1:
+        r.fail("6.12", "only one pack; a harness pack and a driving pack are expected", root)
+    for mirror in (".claude/skills", ".agents/skills"):
+        if mirror == root:
+            continue
+        for pack in packs:
+            src = app.path(f"{root}/{pack}/SKILL.md")
+            dst_rel = f"{mirror}/{pack}/SKILL.md"
+            if not app.is_file(dst_rel) or app.path(dst_rel).read_bytes() != src.read_bytes():
+                r.fail("6.13", f"{pack} is not mirrored unchanged into {mirror}", dst_rel)
+    man_rel = "agents/manifest.json"
+    man = app.json(man_rel)
+    man_text = app.text(man_rel)
+    if isinstance(man, dict) and isinstance(man.get("skills"), list):
+        listed = [s.get("name") for s in man["skills"] if isinstance(s, dict)]
+        if listed != packs:
+            r.fail("6.11", f"the manifest lists {listed} but the skills folder holds {packs}", man_rel, json_line(man_text, "skills"))
+        for s in man["skills"]:
+            if isinstance(s, dict) and s.get("name") in sub_found and sorted(s.get("sub_skills") or []) != sub_found[s["name"]]:
+                r.fail("6.11", f"the sub-skills listed for {s['name']} are not the folders under its sub-skills/", man_rel, line_of(man_text, r'"' + re.escape(s["name"]) + r'"'))
+    if isinstance(man, dict) and isinstance(man.get("mcp"), dict):
+        r.check("5.3")
+        if not man["mcp"].get("tools"):
+            r.fail("5.3", "the manifest lists no MCP tool", man_rel, json_line(man_text, "tools"))
+        refs = [f for f in files if f.startswith(f"{root}/") and "/references/" in f and re.search(r"tool|command", f.rsplit("/", 1)[-1], re.IGNORECASE)]
+        if not refs:
+            r.fail("5.3", "no pack carries a generated tool or command reference under references/", root)
+    dock = man.get("dock") if isinstance(man, dict) else None
+    if isinstance(dock, dict) and dock.get("present") is True:
+        r.check("6.14", "6.15")
+        folder = "frontend/src/dock"
+        dm_rel = f"{folder}/MANIFEST.json"
+        dm = app.json(dm_rel)
+        if not isinstance(dm, dict) or dm.get("module") != "dock" or not isinstance(dm.get("files"), dict) or version_tuple(dm.get("version")) is None:
+            r.fail("6.14", "the dock module's MANIFEST.json is missing or does not name module dock, a version and its files", dm_rel)
+        else:
+            present = sorted(p.name for p in app.path(folder).iterdir() if p.is_file() and p.name != "MANIFEST.json")
+            listed = dm["files"]
+            for n in present:
+                if n not in listed:
+                    r.fail("6.14", f"{n} is in the dock folder but not in its MANIFEST.json", f"{folder}/{n}")
+                elif hashlib.sha256(app.path(f"{folder}/{n}").read_bytes()).hexdigest() != listed[n]:
+                    r.fail("6.14", f"{n} differs from the SHA-256 in MANIFEST.json: the module was edited", f"{folder}/{n}")
+            for n in listed:
+                if n not in present:
+                    r.fail("6.14", f"{n} is listed in MANIFEST.json but missing", dm_rel, line_of(app.text(dm_rel), r'"' + re.escape(n) + r'"'))
+            if version_tuple(dm.get("version")) < DOCK_MIN:
+                r.fail("6.15", f"the dock module is {dm.get('version')}, older than 2.2.1", dm_rel, json_line(app.text(dm_rel), "version"))
+        if not app.is_file("frontend/src/dock-adapter.ts"):
+            r.fail("6.15", "the dock is not reached through frontend/src/dock-adapter.ts", "frontend/src/dock-adapter.ts")
+
+
+CHECKS = [check_name, check_launcher, check_layout, check_engine_window, check_agents, check_skills_dock]
 
 
 def validate(folder: Path, shown: str) -> dict:
