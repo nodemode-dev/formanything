@@ -6,6 +6,7 @@ import './styles/topbar.css';
 import './styles/sidebar.css';
 import './styles/statusbar.css';
 import './styles/components.css';
+import './styles/controls.css';
 import { boot } from './shell/shell';
 
 boot();

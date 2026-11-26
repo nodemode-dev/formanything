@@ -25,6 +25,12 @@ frontend/
 
 ---
 
+## Buttons and fields · 0.2.0 (src/styles/controls.css, src/main.ts)
+
+form.ext's `.btn` and `.field` come over now that panes have actions and a form, adapted to this window's tokens: `.btn` (28 px), `.btn.primary` in the app's accent with `--on-accent` ink, `.btn.ghost`, `.btn.lg` (32 px), `.btn.icon` (square), and `.btn-row`. A field is a label, the `.input`, a `.field-hint` that reserves one line, and a `.field-error` that is always `--error-h` tall and one line with an ellipsis, so a refusal from the engine appears under its field without moving the field below it. `.field-line` puts an input and a button on one row (the folder and its Choose button). An invalid input only changes its border colour. form.ext's select carries its arrow as an image with a colour written into it; no select is used here (the kind is typed), so none is copied. The sheet loads after `components.css`.
+
+---
+
 ## Sizes for lists, the tree and the viewer · 0.2.0 (src/styles/tokens.css)
 
 The new panes' boxes are fixed before data arrives, so their sizes are tokens: `--page-wide` (the Project and Check panes, which need room for a tree beside a viewer and for a file column), `--row-h` (a recent project: two lines of text and its buttons), `--finding-h` (a finding: the rule over the message), `--clause-h` (one contract clause), `--tree-row-h` and `--tree-indent` (one tree row and one level's step), `--tree-w` and `--browser-h` (the tree column and the height of the tree and viewer together, which scroll inside themselves and never grow the page), `--code-line-h` and `--gutter-w` (the viewer's line height, which is also how far one line scrolls, and its line number column), `--error-h` (the line under each field that holds the engine's refusal, reserved when empty), and `--list-min-rows` (how many rows a list reserves while it loads or is empty, so the list holds the same box in all three states). `--line-mark` is the accent at 16%, the viewer's mark on the line a finding points at; it follows the theme through `--accent`.
