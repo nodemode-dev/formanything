@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The notes view patches only the rows that changed · 0.1.0 (src/ui/notes-view.ts, src/styles/notes.css)
+
+The main area is the starter's one document: a head with the title, the count and Clear, a field to add a note, and the list. All of it is written once at mount. When the document store reports a revision, `patchList` keeps every row by note id: a new id gets a new row, a removed id loses its row, and the text of a row is written only when the store named that id as changed, so a note added by an agent does not touch the other rows, and a person's text selection in an untouched row survives. The count, the empty line and the Clear button are compare-before-write. Add sends `note.add {text}`, the cross on a row sends `note.remove {id}`, Clear sends `note.clear`; the window shows the result only when the revision comes back (`run.ts`). The field is emptied only if the engine accepted the note and the person has not typed something else meanwhile. The remove button appears on hover and on keyboard focus so it is reachable without a mouse. Note text keeps its line breaks and wraps long words.
+
 ## The left panel shows the catalogue as a list a person can click · 0.1.0 (src/ui/side-panel.ts, src/styles/panel.css)
 
 The starter's left panel is the third reader of the catalogue, beside the palette and the menu: every engine command with its title, its name in the monospace face and its sentence as the tooltip, run with one click (or its parameter form). It makes the loop of contract 5.1 visible in the first window an author sees: add a command to the engine, restart it, and it appears here. An app replaces this panel with its own (a layers list, a file tree) by changing this one module. Rows are patched by command name; until the engine answers, one line says the panel is waiting.
