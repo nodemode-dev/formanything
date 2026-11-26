@@ -240,3 +240,42 @@ A Form app often does the work another product does. It is written from what tha
 - **10.3** MUST, review. The app's names (the registry name, the display name, the identifier and the project file extensions) are its own: not taken in formcompiler's registry or in FormPortal's products, and not close enough to another product's name to confuse.
 - **10.4** MUST, review. A feature the owners have declined for a family app (for patent, licence or trademark risk) is not added under another name.
 - **10.5** MUST, review. When the app is approved, the family forks its repository into `nodemode-dev` and builds the fork. The original repository and its author are credited in the fork's `README.md` and `NOTICE.md`, in the registry's approved list and in FormPortal's row, and the fork is described as "the forked build included with the Form family". Every later change reaches the fork by pull request, and the original author becomes a maintainer of that one repository only.
+
+## 11. The proposed registry entry and products row
+
+An app proposes the two files the family needs to build and list it, in its own `apps/` folder. On approval an owner copies them: `apps/<app>.json` into formcompiler's `apps/`, and `apps/products-row.json` into FormPortal's `catalog/products.json`. formcompiler's own `scripts/registry.py check` is the final word on the entry; the registry runs it at check time. This section says what the kit checks before that, in its own words.
+
+`apps/<app>.json` is one object. A new app uses these fields and no others:
+
+| Field | What a new app writes |
+| --- | --- |
+| `app` | `<app>`, equal to the file name |
+| `repository` | `nodemode-dev/<repo>`, the fork the family will make |
+| `title` | the display name for release titles |
+| `enabled` | `true` |
+| `release` | `"draft"`: a release waits for an owner to publish it |
+| `version` | `{"file": "src-tauri/tauri.conf.json", "pattern": ""}` |
+| `checks` | `["ci.yml"]` |
+| `platforms` | from `macos-arm64`, `macos-x64`, `macos-universal`, `linux-x64`, `linux-arm64`, `windows-x64`, `windows-x86`, `windows-arm64`; a trailing `?` marks one experimental |
+| `toolchain` | `node` `"22"`, `python` `"3.12"`, `rust` true, `rust_targets`, `rust_cache` `["src-tauri"]`, `go`, `linux_packages`, `windows_msvc` |
+| `build` | `mode` `"contract"`, `cli` `<app>`, `install` true, `install_args`, `install_desktop` true, `windows_shell` `"bash"` or `"cmd"`, empty `macos`, `linux` and `windows`, `tauri_config` |
+| `setup`, `post_build` | `{"macos": "", "linux": "", "windows": ""}` |
+| `artifacts`, `extras` | `[]` |
+| `assets`, `notes` | `""` |
+| `updater` | `{"tauri": false, "tag_json": false, "files": []}` until the app carries the updater |
+| `signing` | `{"macos": "apple", "windows": "certificate"}` |
+| `agents` | `{"skills": "<skills folder>", "mcp": true}` |
+| `catalog` | `id`, `name`, `kind`, `summary`, `identifier`, `licence`, `state`, `project_extensions`, `minimum_os` |
+| `notes_for_owner` | anything the owner must know before the first build |
+
+`apps/products-row.json` is the app's row in FormPortal's product list: `id`, `name`, `kind`, `summary`, `identifier`, `repository` (`https://github.com/nodemode-dev/<repo>`), `licence`, and where they apply `alt_of`, `note`, `group`, `status`, `project_extensions`, `minimum_os`. `schema/products-row.schema.json` is its schema.
+
+- **11.1** MUST, tool. `apps/<app>.json` exists and is one JSON object.
+- **11.2** MUST, tool. It has every field the table marks for a new app and no field the table does not name (`tag_trigger`, `file_names`, `windows_start_check`, `with_portal`, `image`, `disabled_reason` and `updater` contents other than the table's are left for the owners to add).
+- **11.3** MUST, tool. `app` is `<app>`; `repository` is `nodemode-dev/<repo>`; `release` is `draft`; `version.file` is `src-tauri/tauri.conf.json`; every workflow named in `checks` exists under `.github/workflows/`; every platform is on the list.
+- **11.4** MUST, tool. `build.mode` is `contract`, `build.cli` is `<app>`, `build.install` and `build.install_desktop` are true, and `build.windows_shell` is `bash` or `cmd`.
+- **11.5** MUST, tool. `agents.skills` is the skills folder of clause 6.8, and `agents.mcp` is true exactly when the manifest's `mcp` is not null.
+- **11.6** MUST, tool. `catalog.identifier` is the identifier in `src-tauri/tauri.conf.json`; `catalog.id` matches `^[a-z][a-z0-9-]{1,31}$`; `catalog.kind` matches `^[a-z][a-z-]{1,23}$`; `catalog.state` is `prelaunch`, `public` or `live`; every project extension matches `^\.[a-z0-9]+$`.
+- **11.7** MUST, tool. `apps/products-row.json` exists and follows `schema/products-row.schema.json`, and its `id`, `kind`, `identifier`, `licence` and `project_extensions` are those of the entry's `catalog`.
+- **11.8** MUST, review. formcompiler's `scripts/registry.py check` accepts the entry placed in a clone of formcompiler, and the products row fits FormPortal's catalogue schema.
+- **11.9** MUST, review. A new app's catalogue `state` and FormPortal `status` are the ones the owners give at approval; until then the app proposes `public` and `in-development`.
