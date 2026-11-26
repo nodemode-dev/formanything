@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## A hairline space token · 0.2.0 (src/styles/tokens.css, controls.css, panel.css, palette.css)
+
+The focus ring, the panel list and the palette list wrote 2px and 1px as literals, against the rule that spacing comes from tokens. `--space-hair` (2px) joins the spacing scale; the ring uses it with `--line-w` as its offset, and the two lists use it as their gap.
+
 ## One name for the engine's port · 0.2.0 (vite.config.ts, ../setup/boot_frontend, ../setup/boot_frontend.bat, the harness skill)
 
 The Vite config read `FORMSTARTER_BACKEND_PORT` while every script and the engine use `FORMSTARTER_PORT`, and `boot_frontend` copied one into the other. The config now reads `FORMSTARTER_PORT` itself, the copy is gone from both boot scripts, and the harness skill names the one variable. The Vite config entry further down speaks of the old name.
