@@ -7,6 +7,21 @@
   padding: var(--sp-7) var(--sp-6) var(--sp-8);
 }
 
+.pane-page.wide { max-width: var(--page-wide); }
+
+.pane-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--sp-3);
+  min-height: var(--sp-7);
+}
+.pane-head-icon { display: inline-grid; width: var(--icon-m); height: var(--icon-m); color: var(--accent); }
+.pane-head-icon svg { width: var(--icon-m); height: var(--icon-m); }
+.pane-head-text { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.pane-head-text h1 { font-size: var(--fs-20); letter-spacing: var(--track-tight); }
+.pane-head-text p { max-width: var(--prose-max); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .card {
   display: flex;
   flex-direction: column;

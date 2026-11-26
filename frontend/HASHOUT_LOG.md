@@ -25,6 +25,16 @@ frontend/
 
 ---
 
+## New: the form behind projects new · 0.2.0 (src/panes/new/index.ts, src/panes/new/new.css)
+
+Order 10. One card holds every field `POST /api/projects/new` takes, in a two-column grid written once at mount: Name and Id, Folder across the row (with Choose in the desktop shell, from `chooseFolder`), Identifier and Kind, Summary across, Licence across, Window port and Engine port, then Create app and a one-line status. Each field is a label, the input, a hint and the reserved error line, so a refusal never moves the field below it. The licence is a read-only input that reads Apache-2.0, with the sentence that other licences come later and are weighed at review; the body always sends `licence: "Apache-2.0"`. Empty optional fields (identifier, kind, summary, ports) are left out of the body so the engine's defaults apply; a port typed is sent as a number.
+
+Typing the name fills Id and Identifier until the person edits them (see the rules entry below). The first Create checks the fields in the window; from then on every keystroke rechecks, so a message goes when it is fixed. A refusal from the engine goes under the field its `field` names and focuses it; one with no field, or an engine that cannot be reached, is written in the status line. The Create button keeps a minimum width so "Writing the app" does not widen it, and is disabled while the engine works. On success the form clears (the folder is kept, the next app likely goes beside this one) and the Project pane opens with `{from: 'new', id}`. Opening the pane with any arguments focuses Name.
+
+The shared pane head (`.pane-head`: an accent icon, the title and one line under it) and `.pane-page.wide` are in `components.css`, for New, Project and Check alike.
+
+---
+
 ## New: what is derived and what is checked before the engine · 0.2.0 (src/panes/new/rules.ts, src/strings.ts)
 
 The id is made from the name as a person types it: lower case, accents dropped, every run of other characters one hyphen, leading digits and hyphens dropped, at most 32 characters, which is the contract's pattern for a new app's registry name and catalogue id (clauses 1.2 and 11.6, `^[a-z][a-z0-9-]{1,31}$`). The identifier is made from the id as `ai.nodemode.<id>`, the form clause 4.6 asks of an app built in nodemode-dev. Each stops following once the person edits it, and follows again if they clear it.
