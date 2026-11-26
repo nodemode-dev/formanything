@@ -25,6 +25,14 @@ frontend/
 
 ---
 
+## Project: the read-only viewer · 0.2.0 (src/panes/project/viewer.ts, src/strings.ts)
+
+`GET /api/projects/{id}/file?path=` answers `{path, text, truncated}`. The viewer is a head (the path and "Line n"), a body and a foot, each written once at mount in a three-row grid whose outer rows are fixed, so a file of one line and a file of ten thousand hold the same box. The body is a line-number gutter and the text in two `pre` elements sharing `--code-line-h`; a file is one text node in `code` and one in the gutter, written through `setText`, not a node per line, so a large file costs one write. The gutter is sticky to the left, so line numbers stay put while a long line is scrolled sideways. Nothing is highlighted: no editor and no grammar package, as the plan says.
+
+Opening at a line places one mark element at `(line - 1) * --code-line-h` (a custom property, no layout read) and scrolls the line to a third of the way down. The empty state ("Choose a file"), reading, a refusal and a file that is not text (it holds a NUL) are the `.list` overlay over the same body. `truncated` writes "Only the start of this large file is shown" in the foot, which is always there. Answers that arrive after another file was asked for are dropped by the caller's token. The Project pane's words, these included, are in `S.project`.
+
+---
+
 ## Project: the file tree · 0.2.0 (src/panes/project/tree.ts)
 
 `GET /api/projects/{id}/tree` answers a flat list, `{entries: [{path, type, size}]}`. `FileTree` makes a node per path (adding any parent folder the list leaves out, so a list of files alone still nests), sorts each folder's children folders first and then by name, and shows only the rows whose folders are all open. Those visible rows go through `patchList`, keyed by path, into the one `role="tree"` element: opening a folder inserts its children's rows after it, closing one removes them, and every other row stays the same element, untouched unless its own data changed. The list is never rebuilt, and a refresh with the same files writes nothing.
