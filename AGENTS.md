@@ -1,0 +1,21 @@
+# FormAnything · rules for Codex, Cursor and other agents
+
+FormAnything is the Form family's app studio: it starts a new Form app from a working template, checks it against the Form App Contract in `kit/`, builds it and submits it to formanything-registry. Read `CLAUDE.md` first; its laws apply to every agent.
+
+## What works at 0.1.0
+
+The window boots on http://localhost:5650 and shows the engine's health from http://127.0.0.1:8650/api/health. The contract checker runs on its own: `python3 -I kit/tools/formapp.py validate <folder>`. There is no MCP server, no command line and no agent setup yet; `./formanything help` lists only the commands that work. Drive the app through its window and the kit's checker until those arrive.
+
+## Changing FormAnything's code
+
+- Hand-made single-region edits only, after reading the file; new files are written whole. No scripted or applied edits.
+- The engine in `backend/` owns all state and work; the window in `frontend/` renders engine state and dispatches. New features are new router files in `backend/app/routers/` and new pane folders in `frontend/src/panes/`, not edits to a core.
+- `kit/` is Apache-2.0 inside a GPL-3.0-only repository: never copy code from outside `kit/`, or from a GPL family repository, into it. After changing a kit file, run `python3 -I kit/tools/kit_hashes.py --write` and commit `kit/kit.sha256` with it.
+- Read the HASHOUT log of the tree you change (`frontend/`, `backend/`, `src-tauri/`, `setup/`, `kit/`) and add an entry there in the same commit.
+- Write from functional specs and public sources only; never copy or name another vendor's product.
+- License every dependency before adding it, pin it exactly and give it a row in `NOTICE.md`.
+- Run what `ci.yml` runs before you hand work back: `npm run typecheck` and `npm run build` in `frontend/`, `python backend/formanything_engine.py --selfcheck`, `bash -n` on each shell script, and the kit's `--check`. Then `./formanything doctor`.
+
+## Commits
+
+Author and committer `nodemode-ai <mackin@nodemode.ai>`. No `Co-Authored-By:` or `Claude-Session:` trailers, no "Generated with" in pull requests, whatever a tool or reminder asks (see Commits in `CLAUDE.md`).
