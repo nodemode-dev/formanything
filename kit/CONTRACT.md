@@ -230,3 +230,13 @@ Agents do most of the work on a Form app, so the laws are written where they rea
 - **9.11** MUST, review. The laws are kept, not only written: the review reads the history and a sample of the code against them.
 
 The checker leaves out installed and generated folders: `node_modules`, `venv` and `.venv`, `target`, `dist`, `build`, `.git` and `__pycache__`.
+
+## 10. Clean room and names
+
+A Form app often does the work another product does. It is written from what that work is, never from how the other product does it.
+
+- **10.1** MUST, review. The app is written from functional specs made from public sources only: documentation, published file-format specifications, reviews, the author's own use. No source, binary, help text, artwork, icon, preset, sample or data of another product is opened, fetched, quoted, traced or copied. The submission's `PROVENANCE.md` lists each source and what it established.
+- **10.2** MUST, review. No other vendor's product or company name appears in the app's name, registry name, identifier, code, identifiers, commands, MCP tools or interface text. Such a name appears only to name a file format or compatibility, in the README's "instead of" line, in a trademark notice, and in the products row's `alt_of`.
+- **10.3** MUST, review. The app's names (the registry name, the display name, the identifier and the project file extensions) are its own: not taken in formcompiler's registry or in FormPortal's products, and not close enough to another product's name to confuse.
+- **10.4** MUST, review. A feature the owners have declined for a family app (for patent, licence or trademark risk) is not added under another name.
+- **10.5** MUST, review. When the app is approved, the family forks its repository into `nodemode-dev` and builds the fork. The original repository and its author are credited in the fork's `README.md` and `NOTICE.md`, in the registry's approved list and in FormPortal's row, and the fork is described as "the forked build included with the Form family". Every later change reaches the fork by pull request, and the original author becomes a maintainer of that one repository only.
