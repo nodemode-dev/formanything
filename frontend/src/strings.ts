@@ -7,6 +7,18 @@ export const S = {
     another: (app: string) => `Another program (${app}) answers on this port.`,
     nothing: 'Nothing answers on this port.',
   },
+  shell: {
+    engineUp: (v: string) => `Engine ${v}`,
+    engineDown: 'Engine not reachable',
+    engineWait: 'Engine starting',
+    checkAgain: 'Click to check again.',
+    product: (v: string) => `FormAnything ${v}`,
+    toLight: 'Use the light theme',
+    toDark: 'Use the dark theme',
+    noPanes: 'No panes',
+    noPanesText: 'A pane is a folder under frontend/src/panes/ whose index.ts exports pane.',
+    paneFailed: (title: string) => `${title} could not start`,
+  },
   common: {
     unreachable: 'The engine is not reachable.',
     noProject: 'The engine answered without a project.',

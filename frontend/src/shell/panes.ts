@@ -1,6 +1,7 @@
 import { qs, esc, setAttr } from './dom';
 import { storage } from './storage';
 import { icon } from '../icons';
+import { S } from '../strings';
 import type { PaneDef, ShellContext } from './types';
 
 const LAST_PANE = 'formanything.pane';
@@ -45,7 +46,7 @@ export function buildPaneHost(defs: PaneDef[]): void {
     slots.set(def.id, { def, el, mounted: false });
   }
   if (!defs.length) {
-    host.innerHTML = `<div class="fa-empty">${icon('panes')}<h3>No panes</h3><p>A pane is a folder under frontend/src/panes/ whose index.ts exports pane.</p></div>`;
+    host.innerHTML = `<div class="fa-empty">${icon('panes')}<h3>${esc(S.shell.noPanes)}</h3><p>${esc(S.shell.noPanesText)}</p></div>`;
   }
 }
 
@@ -58,7 +59,7 @@ function mount(slot: Slot, ctx: ShellContext): void {
   } catch (err) {
     console.error(err);
     const msg = err instanceof Error ? err.message : String(err);
-    slot.el.innerHTML = `<div class="fa-empty">${icon('error')}<h3>${esc(slot.def.title)} could not start</h3><p>${esc(msg)}</p></div>`;
+    slot.el.innerHTML = `<div class="fa-empty">${icon('error')}<h3>${esc(S.shell.paneFailed(slot.def.title))}</h3><p>${esc(msg)}</p></div>`;
   }
 }
 
