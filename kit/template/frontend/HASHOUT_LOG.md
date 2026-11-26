@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The status bar says whether the engine is there, and the last thing worth saying · 0.1.0 (src/ui/status.ts, src/styles/status.css)
+
+Four cells in a fixed grid: the live channel's state as a dot and a sentence (connecting, connected, not reachable), the latest notice, the document's revision and the app's name and version from `version.ts`. Every cell is created at mount and only its text or a data attribute changes, so a stream of revisions repaints one cell. A notice clears itself after six seconds unless it is an error; an error stays until the next notice or until the engine is reached again, so a person who looked away still sees why their note did not appear. The message cell is a polite live region so a screen reader hears refusals too. The dock places its own controls before this bar.
+
 ## A restarted engine may repeat a revision number · 0.1.0 (src/ui/doc-store.ts)
 
 The store first skipped any fetched document whose revision equalled the one shown. An engine that restarts counts revisions from the start again, so after a restart and three edits it can report the same number the window last saw for a different list, and the window would keep showing the old notes. The store now compares the notes themselves (texts by id, removals and order) and skips only when the revision and all of those match; listeners are still called only on a real difference.
