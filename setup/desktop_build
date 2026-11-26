@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+fa_rust_env
+command -v cargo >/dev/null 2>&1 || fa_die "Rust not found; run ./formanything install-desktop"
+args=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --config)
+      [ $# -ge 2 ] || fa_die "--config needs a file or a JSON value"
+      args+=(--config "$2")
+      shift ;;
+    *) args+=("$1") ;;
+  esac
+  shift
+done
+cd "$FORMANYTHING_ROOT"
+[ -x frontend/node_modules/.bin/tauri ] || setup/install_frontend
+setup/build_frontend
+setup/freeze_backend
+fa_rust_fresh
+frontend/node_modules/.bin/tauri build ${args[@]+"${args[@]}"}
+fa_say "bundles are in ${CARGO_TARGET_DIR:-src-tauri/target}/release/bundle"

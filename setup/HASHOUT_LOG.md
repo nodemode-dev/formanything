@@ -6,6 +6,10 @@ Current build version: v0.1.0
 
 ---
 
+## Desktop build, and --config for formcompiler · 0.1.0 (setup/desktop_build, setup/desktop_build.bat)
+
+`./formanything desktop build` is the step formcompiler's `contract` build mode runs, as `./formanything desktop build --config <file>`, after `install --lite` and `install-desktop`. It builds the window, freezes the engine into the sidecar and runs `tauri build` with every argument passed through unchanged, so formcompiler's `--config` file (signing, updater and bundle settings it owns) reaches Tauri exactly as given; `--config` without a value is refused here rather than by Tauri with a less clear message. It does not copy, install or open the app: that is `build_app`, for a person at their own computer. FormCAD's `desktop_build` is the model; its icon step is left out because the shell lane commits `src-tauri/icons/`. `fa_rust_fresh` cleans the Rust folder once when the compiler changed since the last build. The Windows twin passes `%*` through, so `--config <file>` reaches Tauri there too.
+
 ## Engine freeze · 0.1.0 (setup/freeze_backend, setup/freeze_backend.bat)
 
 form.ext's freeze, the closest relative's: PyInstaller 6.22.3, one file, named `formanything-engine`, copied to `src-tauri/binaries/formanything-engine-<target triple>[.exe]`, the name Tauri's `externalBin` looks for, then run once with `--selfcheck` against an empty temporary `FORMANYTHING_HOME` so a broken freeze stops the build here and not on a person's machine. The target triple comes from `rustc -vV` or `FORMANYTHING_TARGET` (formcompiler's cross builds set it). The window build goes in as `frontend_dist` and `kit/` as `kit` when it exists, the two names `backend/app/services/paths.py` looks for under `sys._MEIPASS`. `app`, `uvicorn` and `websockets` are collected whole because routers are found at run time by `pkgutil`, which PyInstaller cannot follow. On Windows the engine is frozen without a console window (`FORMANYTHING_ENGINE_WINDOWED=0` keeps it for debugging).
