@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## The version site · 0.1.0 (src/version.ts)
+
+`VERSION` is the window's one version string; the status bar and Home read it. It is written by hand at each release beside `package.json` and `src-tauri/tauri.conf.json` (the site formcompiler reads), never read from `package.json` at build time, so a release bump is a visible single-line change in each file.
+
+---
+
 ## Scrollbars · 0.1.0 (src/styles/scrollbars.css)
 
 Thin scrollbars in the edge colour on a transparent track, in both engines' syntaxes, so a scrolled pane looks the same in the desktop webview and in a browser. form.ext hides scrollbars outright; this window shows them, because Phase 4's file tree and check report are long lists a person needs to see the extent of. A pane reserves the gutter (`scrollbar-gutter: stable` on `.fa-pane` in the shell sheet), so content that grows past the pane's height does not narrow the page by a scrollbar's width.
