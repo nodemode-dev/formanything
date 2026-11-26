@@ -98,3 +98,66 @@ Everything a person or an agent can do in the app is a command in one catalogue,
 - **5.2** MUST, review. Every command in the catalogue has a title and a sentence of description, and says whether it only reads.
 - **5.3** MUST, tool. When the app has an MCP server, its manifest lists at least one tool, and at least one skill pack carries the generated reference: a file under a `references/` folder whose name contains `tool` or `command`.
 - **5.4** SHOULD, tool. `ci.yml` runs `./<app> agents check` or `./<app> agents sync --check`, so a pull request that lets the catalogue and its references drift fails.
+
+## 6. Agents
+
+An agent reaches a Form app three ways: its MCP server, its skill packs, and the agent dock inside its window. `agents/manifest.json` says what the app offers, and the family's spec reads it at every released tag.
+
+### The MCP server
+
+`./<app> mcp` is the server on stdio; the running engine also serves it over HTTP at `/mcp`. Its tools are made from the catalogue (section 5).
+
+- **6.1** MUST, tool. `.mcp.json` at the root has `mcpServers` with a server named `<id>` that starts the app's server (the launcher's `mcp` command, or the engine's `/mcp` address).
+- **6.2** SHOULD, tool. `.codex/config.toml` and `.cursor/mcp.json` register the same server, and `.claude/settings.json` turns attribution off (`attribution.commit` and `attribution.pr` empty, `attribution.sessionUrl` false).
+- **6.3** MUST, tool. When the manifest lists the `http` transport, the engine has a `/mcp` route under `backend/app`.
+- **6.4** MUST, review. A tool marked read-only changes nothing, and a tool that changes the person's work either waits for the person's approval in the window or is confined to what the person allowed.
+
+### The agent manifest
+
+`agents/manifest.json`, written by `./<app> agents sync` and never by hand:
+
+```json
+{
+  "format": "form-agent-manifest",
+  "version": 1,
+  "app": "<app>",
+  "mcp": {"tools": ["..."], "read_only": ["..."], "approval_gated": ["..."], "transports": ["stdio", "http"]},
+  "skills": [{"name": "<id>-harness", "sub_skills": ["..."]}],
+  "dock": {"present": true, "positions": ["bottom", "right"], "tabs": ["terminal", "claude-code"]},
+  "extensions": null
+}
+```
+
+The seven keys are all required and no other key is allowed. `mcp` is `null` when there is no server; otherwise `tools` lists every tool the server lists, `read_only` and `approval_gated` are subsets of `tools`, `transports` holds `stdio`, `http` or both, and an optional `dispatch` list of `{"tool", "reaches"}` names tools that run many commands by name, with how many commands each reaches that `tools` does not list. `skills` lists every skill folder in the order of the skills folder, each with its sub-skills. `dock.positions` uses `left`, `right`, `bottom` and `floating`. `extensions` is `null` or `{"host_api": "<version>"}`. Every name matches `^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$` and appears once in its list.
+
+- **6.5** MUST, tool. `./<app> agents sync` writes the manifest, the generated references and the mirrors, and `./<app> agents sync --check` exits non-zero on drift: the agents script under `setup/` handles `sync` and `--check`.
+- **6.6** MUST, tool. `agents/manifest.json` has the shape above.
+- **6.7** MUST, tool. The manifest's `app` is `<app>`, compared without case; it SHOULD be `<app>` exactly.
+
+### Skill packs
+
+The skills folder is `skills/` when the app has one, else `.claude/skills`; it is the folder the registry entry names in `agents.skills`. Each folder in it with a `SKILL.md` is one pack. A pack's `SKILL.md` routes to its sub-skills, each at `sub-skills/<name>/SUB-SKILL.md`, and keeps its long material in `references/`. Every app has at least a harness pack, for changing the app's own code, and a driving pack, for using the running app through its MCP tools.
+
+`SKILL.md` starts with front matter:
+
+```
+---
+name: <id>-harness
+description: What the pack does and when to use it, in plain words.
+---
+```
+
+- **6.8** MUST, tool. The skills folder exists, holds at least one pack, and is the folder the registry entry names.
+- **6.9** MUST, tool. Each pack's `SKILL.md` has front matter with `name`, equal to its folder's name and at most 64 characters, and `description`, at most 1024 characters; neither holds an XML tag.
+- **6.10** MUST, tool. A pack holds no archive file, at most 200 files and under 30 MB.
+- **6.11** MUST, tool. The manifest's `skills` lists exactly the packs in the skills folder, in the folder's sorted order, and each pack's `sub_skills` are exactly the folders under its `sub-skills/` that hold a `SUB-SKILL.md`.
+- **6.12** SHOULD, tool. One pack is named `<id>-harness`, and there is at least one other pack.
+- **6.13** SHOULD, tool. Every pack is mirrored unchanged into `.claude/skills` and `.agents/skills` (the mirror of a pack's `SKILL.md` is byte for byte the same).
+
+### The agent dock
+
+The dock is the family's shared module (Terminal, Claude Code, the other agent programs and Chat) copied unchanged into `frontend/src/dock/` and reached through an adapter outside that folder. `CONTRACT.md` inside the module says what an engine has to provide, in sixteen clauses; `MANIFEST.json` lists the module version and the SHA-256 of every other file in the folder.
+
+- **6.14** MUST, tool. When the manifest says `dock.present`, `frontend/src/dock/MANIFEST.json` names the module `dock` and a version, and every file in the folder matches its listed SHA-256, with none missing and none extra: the module was not edited.
+- **6.15** SHOULD, tool. The module is at version 2.2.1 or later, and the app reaches it through `frontend/src/dock-adapter.ts`.
+- **6.16** MUST, review. The engine meets the dock module's sixteen engine clauses, or says in its port notes which it leaves out and the adapter leaves the matching member out.
