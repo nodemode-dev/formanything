@@ -26,16 +26,18 @@ FormAnything is to whole apps what form.ext is to extensions. A person and their
 
 It is not a code generator and not a code editor. It gives a working app shell and the knowledge to extend it; the person and their agent write the app.
 
-## What works in 0.1.0
+## What works in 0.2.0
 
-0.1.0 is the scaffold. It is not released and has no installers.
+0.2.0 makes a new Form app and checks it against the contract. It is not released and has no installers.
 
-- **The window** boots on http://localhost:6269: the shell with its top bar, sidebar, Home pane and status bar, dark by default with a light theme, laid out complete before the first paint.
-- **The engine** runs on 127.0.0.1:8269 and answers `GET /api/health` with its version, data folder and the routers it mounted. The status bar shows the engine's state live.
-- **The launcher** installs, boots, builds the window, freezes the engine and builds the desktop app (`./formanything help`). `./formanything doctor` checks the toolchain, the tree and the ports.
-- **The Form App Contract kit** in `kit/` (Apache-2.0): the contract's schemas and `kit/tools/formapp.py`, which checks an app folder from the command line on its own.
+- **The template:** `kit/template/` is FormStarter, a small Form app under Apache-2.0 modelled on FormCAD (window, engine with three note commands and an MCP server made from its catalogue, Tauri 2 shell, launcher and `setup/` scripts, `agents sync` and `check`, two skill packs). `kit/tools/formapp.py new` copies it under a new app's names and ports. An app made this way was installed, booted and checked here: no MUST failure, its `agents check` clean and its MCP smoke script passing.
+- **The window** boots on http://localhost:6269 with four panes: Home (recent projects, start a new app, open a folder), New (the form behind making an app), Project (the files as a tree, a read-only viewer, and the contract clause by clause with its state from the last check) and Check (the report; a finding opens its file at its line). Dark by default with a light theme. The panes have not yet been looked at in a browser.
+- **The engine** runs on 127.0.0.1:8269: health, the projects list and the contract check, the same for the window and the command line.
+- **The command line:** `./formanything cli projects list|new|open|forget` and `./formanything cli check`, printing JSON.
+- **The launcher** installs, boots, builds the window and freezes the engine (`./formanything help`). `./formanything doctor` checks the toolchain, the tree and the ports.
+- **The Form App Contract kit** in `kit/` (Apache-2.0): the contract, its schemas, the template, `kit/tools/formapp.py` (`validate`, `entry`, `new`) and `kit/kit.sha256`.
 
-### The engine's first operations (0.2.0, in development)
+### The engine's operations
 
 One engine answers the window and the command line alike. The projects list lives in the data folder and only remembers folders you chose; forgetting a project never deletes a file.
 
@@ -47,9 +49,10 @@ One engine answers the window and the command line alike. The projects list live
 | `DELETE /api/projects/{id}` | forgets a project; no file is touched |
 | `GET /api/projects/{id}/tree` | the project's files, without `node_modules`, `venv`, `dist`, `target` and `.git` |
 | `GET /api/projects/{id}/file?path=` | one UTF-8 text file inside the project, read only; links are not followed |
-| `POST /api/projects/{id}/check` | the kit's contract report for the project, unchanged |
+| `POST /api/projects/{id}/check` | the kit's contract report for the project, unchanged; the engine keeps it as the project's last report |
+| `GET /api/projects/{id}/check` | the last report kept for the project, `{id, checked_at, report}`, with `report` null before the first check |
 
-Writes need the window key. A refusal is `{"error": {"code", "message", "field"}}`. New apps are Apache-2.0 unless you choose another licence on the registry's list, which the owners weigh at review.
+Reads need no key. Every write (`new`, `open`, `DELETE`, `check`, and the settings) is refused with 403 unless it carries the window key. A refusal is `{"error": {"code", "message", "field"}}`. New apps are Apache-2.0 unless you choose another licence on the registry's list, which the owners weigh at review.
 
 ```sh
 ./formanything cli projects list
@@ -62,12 +65,14 @@ The command line prints JSON. It reads from a running engine that uses the same 
 
 ## What is not there yet
 
-These are planned and are being built now; none of them is in 0.1.0:
+These are planned; none of them is in 0.2.0:
 
-- the Check, Spec, Family, Build and Submit panes, and the registry pull request;
-- the agent dock (terminal, Claude Code, chat), the MCP server, and the skill packs;
-- the app template in `kit/template/`;
-- release builds for macOS, Windows and Linux. The desktop shell is configured, but no desktop build has been made yet, and its icons are not in the tree, so every desktop build stops until they are (see [Desktop icons](#desktop-icons)).
+- the Spec, Family, Build and Submit panes, and the registry pull request;
+- FormAnything's own `mcp` and `agents` commands, its MCP server, agent manifest and skill packs, and its agent dock (terminal, Claude Code, chat);
+- the app icon, which the owner is drawing;
+- any desktop build, and release builds for macOS, Windows and Linux. The desktop shell is configured, but no desktop build has been made, and its icons are not in the tree, so every desktop build stops until they are (see [Desktop icons](#desktop-icons)).
+
+Because of the first two, FormAnything itself still fails eight MUST clauses of its own contract.
 
 ## Under the hood
 
@@ -112,7 +117,7 @@ On Windows use `formanything_oc_install.bat` and `formanything.bat`. `./formanyt
 All five come from one square 1024 by 1024 px PNG with alpha: from the repository root, `frontend/node_modules/.bin/tauri icon path/to/app-icon-1024.png -o src-tauri/icons` writes them (and other sizes, which may stay out of the commit).
 
 > [!IMPORTANT]
-> **Status:** in development. FormAnything 0.1.0 boots from source and shows the engine's health; the studio's features arrive in the next versions. There is no release yet.
+> **Status:** in development. FormAnything 0.2.0 runs from source, makes a new app from the template and checks it; building and submitting arrive in the next versions. There is no release yet.
 
 **Contributing:** changes to the studio and the kit come here as pull requests into `main`; apps you made go to [formanything-registry](https://github.com/nodemode-dev/formanything-registry). See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 
