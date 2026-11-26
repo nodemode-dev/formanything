@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The shell is one grid whose tracks never change shape · 0.1.0 (src/styles/shell.css)
+
+Four rows (top bar, the work area, the dock, the status bar) and three columns (left panel, main area, a right dock), each sized from a token or a custom property, so the layout is known before any script runs and nothing a script does later can push a region sideways: filling the panel, the notes or the status line writes inside a box whose size is already fixed. The dock's row and column are `--ui-dock-h` and `--ui-dock-w`, zero until the dock is open; `dock-tokens.css` sets them from the dock module's own attributes, the way FormCAD's `agent-dock.css` does. Below 720 pixels the left panel's track closes and the panel is hidden rather than squeezed. The window is not selectable as text except inside fields and notes, as in the other Form apps.
+
 ## The palette lists the engine's catalogue first, then the window's own commands · 0.1.0 (src/ui/command-palette.ts, src/styles/palette.css)
 
 FormCAD's palette, with its fuzzy scorer copied unchanged in substance (word starts and camel humps score higher, gaps cost, long titles cost a little) and made safe for `noUncheckedIndexedAccess`. It searches each catalogue command by title and by name, and each window command by title and group, puts recently run ones first while the query is empty, and runs the choice through `invoke`, so a command with parameters opens its form. The twelve result rows are built once and filled in place; the list keeps the height of twelve rows whatever the count, so typing never moves the dialog. The palette asks the engine for the catalogue again each time it opens and repaints if the answer changed while it is open, so a command added to a running engine shows without a reload. Opened with `Mod+K`.
