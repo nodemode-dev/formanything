@@ -25,6 +25,12 @@ frontend/
 
 ---
 
+## Check: findings grouped by section · 0.2.0 (src/panes/check/findings.ts, src/strings.ts)
+
+The twelve sections of the contract are written at mount, each a heading, a one-line state and an empty list. A report becomes rows: every finding (`problems`) and every clause left to review (`review`), each put under the section its clause number names. Rows are keyed (a finding by clause, file, line and message; a review item by clause) and patched into their section's list, so a second run that finds the same things changes nothing, and a fixed finding's row is the only one removed. A row is the level (MUST in the error colour, SHOULD in the warning colour, Review in the accent), the clause number, the rule over the message, and the place: `file:line`, "the folder" for a finding with no file, nothing for a review item. A row with a file is a `button`, so it is in the tab order and opens with Enter; its label says which file at which line it opens. A row without one is not focusable, because it does nothing. Each section's state line always holds one line: "Not checked yet", "Nothing found", or the count of findings and of clauses left to review, in a colour that says the worst of them. The words are `S.check`.
+
+---
+
 ## Project: the pane · 0.2.0 (src/panes/project/index.ts, src/panes/project/project.css)
 
 Order 20. Four regions, all in their final box at mount: the head (the project's name and folder, or "No project open" and where to get one, and a version chip that is hidden, not absent, until there is a version); the identity card (Name, Id, Folder, Version, Licence, Kind, Opened, each a fixed `.kv` row reading None until known, and a two-line note, always reserved, that shows when the folder is gone); the files card (Refresh, then the tree and the viewer side by side in a `--browser-h` box, each scrolling inside itself); and the contract card (Run the check, Open Check, a one-line summary and the clauses).

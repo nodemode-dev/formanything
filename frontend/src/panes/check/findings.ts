@@ -1,0 +1,94 @@
+import { CONTRACT, esc, patchList, qs, S, sectionOf, setAttr, setText } from '../../shell';
+import type { ContractReport, KeyedSpec } from '../../shell';
+
+const C = S.check;
+
+export interface Row {
+  key: string;
+  section: number;
+  clause: string;
+  level: 'MUST' | 'SHOULD' | 'REVIEW';
+  rule: string;
+  message: string;
+  file: string | null;
+  line: number | null;
+}
+
+export function rowsOf(report: ContractReport): Row[] {
+  const out: Row[] = report.problems.map((p) => ({
+    key: `p|${p.clause}|${p.file ?? ''}|${p.line ?? ''}|${p.message}`,
+    section: sectionOf(p.clause),
+    clause: p.clause,
+    level: p.level,
+    rule: p.rule,
+    message: p.message,
+    file: p.file,
+    line: p.line,
+  }));
+  for (const r of report.review) {
+    out.push({ key: `r|${r.clause}`, section: sectionOf(r.clause), clause: r.clause, level: 'REVIEW', rule: r.rule, message: C.reviewMessage, file: null, line: null });
+  }
+  return out;
+}
+
+export function sectionsHtml(): string {
+  return CONTRACT.map(
+    (s) => `<section class="check-sec" data-section="${s.number}" aria-labelledby="check-sec-${s.number}">
+      <div class="check-sec-head"><h3 id="check-sec-${s.number}"><span class="check-sec-num">${s.number}.</span> ${esc(s.title)}</h3><span class="check-sec-state">${esc(C.sectionNone)}</span></div>
+      <ul class="check-rows"></ul>
+    </section>`,
+  ).join('');
+}
+
+function where(r: Row): string {
+  if (!r.file) return r.level === 'REVIEW' ? '' : C.folderWide;
+  return r.line ? `${r.file}:${r.line}` : r.file;
+}
+
+const spec: KeyedSpec<Row> = {
+  key: (r) => r.key,
+  create: (r) => {
+    const li = document.createElement('li');
+    li.className = 'check-row';
+    const tag = r.file ? 'button' : 'div';
+    li.innerHTML = `<${tag} class="check-row-main"${r.file ? ' type="button"' : ''}>
+      <span class="check-level"></span>
+      <span class="check-clause mono"></span>
+      <span class="check-text"><b class="check-rule"></b><span class="check-message"></span></span>
+      <span class="check-where mono"></span>
+    </${tag}>`;
+    return li;
+  },
+  update: (li, r) => {
+    const level = qs(li, '.check-level');
+    setText(level, r.level === 'REVIEW' ? C.reviewLevel : r.level);
+    setAttr(level, 'data-level', r.level);
+    setText(qs(li, '.check-clause'), r.clause);
+    setText(qs(li, '.check-rule'), r.rule);
+    const msg = qs(li, '.check-message');
+    setText(msg, r.message);
+    setAttr(msg, 'title', r.message);
+    setText(qs(li, '.check-where'), where(r));
+    const main = qs(li, '.check-row-main');
+    setAttr(main, 'aria-label', r.file ? `${r.clause} ${r.rule}. ${r.message} ${C.openAt(r.file, r.line)}` : null);
+    if (r.file) {
+      setAttr(li, 'data-file', r.file);
+      setAttr(li, 'data-line', r.line ? String(r.line) : null);
+    }
+  },
+};
+
+export function paintSections(box: HTMLElement, report: ContractReport | null): void {
+  const rows = report ? rowsOf(report) : [];
+  for (const sec of Array.from(box.querySelectorAll<HTMLElement>('.check-sec'))) {
+    const n = Number(sec.dataset.section);
+    const mine = rows.filter((r) => r.section === n);
+    patchList(qs(sec, '.check-rows'), mine, spec);
+    const findings = mine.filter((r) => r.level !== 'REVIEW');
+    const review = mine.length - findings.length;
+    const text = !report ? C.sectionNone : mine.length ? C.sectionCount(findings.length, review) : C.sectionClear;
+    setText(qs(sec, '.check-sec-state'), text);
+    const tone = !report ? null : findings.some((r) => r.level === 'MUST') ? 'down' : findings.length ? 'wait' : 'up';
+    setAttr(sec, 'data-tone', tone);
+  }
+}
