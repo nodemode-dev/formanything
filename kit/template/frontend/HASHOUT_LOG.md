@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The document store mirrors the engine and names what changed · 0.1.0 (src/ui/doc-store.ts)
+
+The starter's one document is a list of notes the engine owns; the window keeps a copy only to know what to repaint. The store fetches `GET /api/doc` at start, whenever the live channel reports a revision other than the one shown, and whenever the channel reopens (a restarted engine may have a different document and sends nothing until the next change). It compares the new notes with the old by id and tells its listeners which ids are new or edited and which left, so the view patches those rows and leaves the rest alone. Fetches never overlap: a revision that arrives during a fetch sets a flag and the store fetches once more when the first one lands, so a burst of edits from an agent costs at most two requests. Nothing in the window writes to the store; every change goes to the engine as a command and comes back as a revision.
+
 ## The window keeps no command list of its own: it reads the engine's · 0.1.0 (src/io/catalogue.ts)
 
 Contract 5.1 asks for one catalogue that the palette, the MCP tools, the command line and the skills are all made from. In the starter it lives in the engine, so the window asks `GET /api/commands` and builds its palette, its menu and its left panel from the answer; adding a command to the engine adds it to all three with no change here. Each entry is `{name, title, summary, params}`. The reader is lenient about two things another lane decides: the answer may be the list itself or `{"commands": [...]}`, and `params` may be a list of names, a list of `{name, type, summary}` objects, a name to type or object map, or a JSON Schema object with `properties` and `required`; all of them become one list of `{name, type, summary, required}`. A `read_only` flag is kept when the engine sends one. Listeners are told only when the list really changed, so a refresh that finds the same catalogue repaints nothing.
