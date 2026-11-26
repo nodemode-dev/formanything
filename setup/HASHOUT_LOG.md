@@ -6,6 +6,10 @@ Current build version: v0.1.0
 
 ---
 
+## Boot both sides · 0.1.0 (setup/boot_all, setup/boot_all.bat)
+
+`./formanything` with no command, `boot` or `dev` lands here. It installs first when the venv or `node_modules` is missing (the first run after a clone is then one command), starts the engine and the window as children, and stops both on Ctrl+C or when the script exits. A side whose port already answers is reused, not started twice, as form.ext's boot does: a second `./formanything` while the desktop window's engine runs would otherwise fail on the bound port. On Windows each side opens in its own console window, as FormCAD's twin does, because `cmd` has no job control to stop both together.
+
 ## Window boot · 0.1.0 (setup/boot_frontend, setup/boot_frontend.bat)
 
 Runs `npm run dev` in `frontend/`, which is Vite on http://localhost:5650 with `server.host` false and the port pinned (strict) in the window lane's `vite.config.ts`. When `node_modules` is missing it installs first instead of failing, as form.ext's `ensure_frontend` does; FormCAD stops with a message, which costs a person a second command for nothing.
