@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## boot_backend and its twin · 0.2.0 (boot_backend, boot_backend.bat)
+
+The engine from source with reload, as FormCAD's `boot_backend` runs it (reloading only on changes under `app/`) and as FormVis's `.bat` twin writes it for Windows: the backend's own `venv`, 127.0.0.1 and 8280 unless `FORMSTARTER_HOST` or `FORMSTARTER_PORT` say otherwise, and a sentence naming the install step when the venv is missing. The launcher's own `setup/boot_backend` does the same from the repository root through `lib.sh`; this pair is for running the engine from inside `backend/`. The `.bat` is checked out with CRLF by the template's `.gitattributes`.
+
 ## engine.port is removed by the lifespan, not after server.run · 0.2.0 (app/core/runtime.py)
 
 Stopping the frozen engine with SIGTERM left `engine.port` in the data folder. uvicorn captures the signal while it serves and raises it again once the server has shut down, so the process ends inside `server.run()` and the entry's `finally` block, which FormCAD also relies on to remove the port file, never runs. The lifespan's shutdown does run, and it already calls `runtime.release`, so `release` now removes `engine.port` as well as `engine.lock`, each only when it holds this process's id. Checked: booted the entry on 8280, sent SIGTERM, and both files were gone. The same gap is likely in FormCAD's `formcad_engine.py` (not checked there).
