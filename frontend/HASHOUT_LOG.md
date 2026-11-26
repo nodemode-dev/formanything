@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## setHtml compares with what it wrote · 0.1.0 (src/shell/dom.ts)
+
+`setHtml` compared the new markup with `innerHTML`, but the browser serialises SVG differently from the source string (`<path/>` reads back as `<path></path>`), so every icon write looked like a change and replaced the element. It now remembers, per element, the last string it wrote and skips an equal one. Markup is only ever written into an element through this helper, so the remembered string is the element's content.
+
+---
+
 ## The index, the theme before first paint and zero flash · 0.1.0 (index.html, src/main.ts)
 
 The index holds every shell region in its final element: `header.fa-top` (the brand button, the drag region, the theme switch), `aside.fa-side` with its `nav`, `main.fa-main` (the pane host) and `footer.fa-status` (engine, address, version). Script never adds or removes a region; it fills them. `main.ts` imports the style sheets in cascade order (tokens, base, scrollbars, layout, top bar, sidebar, status bar, components) and calls `boot()`.

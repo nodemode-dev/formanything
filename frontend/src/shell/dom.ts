@@ -26,6 +26,10 @@ export function setAttr(el: Element | null, name: string, value: string | null):
   }
 }
 
+const written = new WeakMap<Element, string>();
+
 export function setHtml(el: Element | null, html: string): void {
-  if (el && el.innerHTML !== html) el.innerHTML = html;
+  if (!el || written.get(el) === html) return;
+  written.set(el, html);
+  el.innerHTML = html;
 }
