@@ -204,3 +204,29 @@ An app is open source under one licence, in `LICENSE` at its root. Apache-2.0 is
 - **8.5** MUST, tool. No package the window ships (a package in `frontend/package-lock.json` that is not marked `dev`) is offered only under GPL or AGPL: its licence expression has at least one choice that the law above allows.
 - **8.6** MUST, review. The rest of the law above holds, for the engine's frozen packages and the shell's crates as well as the window's packages.
 - **8.7** MUST, review. An Apache-2.0 app copies code only from Apache-2.0 (or more permissive) sources, family or not, and credits each in `NOTICE.md`; it copies nothing from a GPL-3.0-only family repository.
+
+## 9. The laws every app's `CLAUDE.md` carries
+
+Agents do most of the work on a Form app, so the laws are written where they read first: `CLAUDE.md` at the root, with `AGENTS.md` pointing to it. An app may keep the full text of a law in its harness pack's `SKILL.md` and a line in `CLAUDE.md` that sends the agent there; the checker reads `CLAUDE.md`, `AGENTS.md` and every pack's `SKILL.md` together.
+
+1. Hand-made edits. A file is changed by a single-region edit made by hand with the editing tool, after reading it. No patch, diff, `git apply`, stream editor, codemod or script that edits tracked files. New files are written whole.
+2. Zero DOM flash. Every container exists in its final layout before the first paint; script fills it in place and never rebuilds a live container. Interface changes are checked under 4x CPU and network throttling.
+3. Tokens. Colours, spacing and every `z-index` come from the tokens file; icons are inline `currentColor` SVG from the app's own icon module.
+4. No emoji or pictograph anywhere.
+5. No em dash (U+2014) in markdown; the interpunct, a comma, a colon or a new sentence goes where a dash would.
+6. Logs. Near-zero comments in code; why a thing is the way it is goes into the `HASHOUT_LOG.md` beside the code in the same change.
+7. One commit identity. Every commit has the one author and committer the app names, and carries no `Co-Authored-By` or other attribution line, whatever a tool asks.
+
+- **9.1** MUST, tool. Law 1 is stated: the law files name hand-made, surgical or single-region edits.
+- **9.2** MUST, tool. Law 2 is stated: the law files name DOM flash or flicker.
+- **9.3** MUST, tool. Law 3 is stated: the law files name tokens and `z-index`.
+- **9.4** MUST, tool. Law 4 is stated: the law files name emoji.
+- **9.5** MUST, tool. Law 5 is stated: the law files name the em dash or U+2014.
+- **9.6** MUST, tool. Law 6 is stated: the law files name `HASHOUT_LOG`.
+- **9.7** MUST, tool. Law 7 is stated: the law files give a commit identity as `name <address>` and forbid `Co-Authored-By`.
+- **9.8** MUST, tool. No markdown file in the tree holds U+2014.
+- **9.9** MUST, tool. No text file in the tree (markdown, TypeScript, JavaScript, CSS, HTML, JSON, Python, Rust, TOML, YAML, shell) holds an emoji or pictograph.
+- **9.10** SHOULD, tool. No markdown file in the tree holds an en dash (U+2013).
+- **9.11** MUST, review. The laws are kept, not only written: the review reads the history and a sample of the code against them.
+
+The checker leaves out installed and generated folders: `node_modules`, `venv` and `.venv`, `target`, `dist`, `build`, `.git` and `__pycache__`.
