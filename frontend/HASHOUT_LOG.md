@@ -25,6 +25,16 @@ frontend/
 
 ---
 
+## Home: start, recent projects, engine · 0.2.0 (src/panes/home/index.ts, src/panes/home/start.ts, src/panes/home/recent.ts, src/panes/home/home.css)
+
+Home now has three cards under its head. The 0.1.0 "In this build" card is gone: what it promised has arrived, and the panes say it themselves. Its words, and the Engine card's, moved to `S.home`.
+
+Start: New app (opens the New pane) and Open folder, and under them a Folder path field with its Open button, always laid out. In the desktop shell Open folder asks the dialog for a folder and opens it at once; in the browser, or when the dialog is not there, it focuses the path field, and with a path typed it opens that. Opening goes through `ctx.projects.open`, then shows the Project pane. A refusal (no such folder, not a Form app) is written in the field's reserved error line, and typing clears it. The Open button keeps a minimum width so "Opening" does not widen it.
+
+Recent projects: a fixed list of `--list-min-rows` rows that scrolls inside, so Engine below it never moves, holding one row per project the engine lists, keyed by id and patched in place on each change: the folder icon (in the accent for the project now shown), name over path, then version, kind and when it was opened, or "Folder missing" in the warning colour when `exists` is false, which also disables Open; then Open and Forget. Forget calls `DELETE /api/projects/{id}`, and its label says no file is deleted. Loading, empty ("No projects yet") and an engine that cannot be reached all show their sentence over the same reserved rows. The count chip is hidden, not removed, until the list is in, and has a minimum width. One click handler on the list serves every row.
+
+---
+
 ## Times and refusals in words · 0.2.0 (src/shell/format.ts, src/shell/index.ts, src/strings.ts)
 
 `ago` turns a project's `opened_at` into "just now", "12 min ago", "3 h ago", "4 d ago" or, past thirty days, the local date, as form.ext's Home does. The engine's field may arrive as an ISO time or as seconds (or milliseconds) since 1970, and both are read; a missing time reads "not opened yet". `errorText` and `errorField` give a pane the sentence and the engine's `field` of any refusal without the pane importing the engine client. The words are in `S.time`; the Home section of `S` lands in the same change because Home is their first reader.
