@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## The MCP smoke script runs the server headless · 0.2.0 (../skills/formstarter-harness/scripts/mcp_smoke.py and its mirrors)
+
+The script gives `./formstarter mcp` a throwaway data folder in which it has allowed its own client, but `mcp` bridges to a running engine whenever one answers on the engine port, and the bridge then looks for that engine's window key in the throwaway folder and stops ("Cannot read the window key file"). So the smoke failed whenever the app was running, the usual case while developing. It now starts `mcp --headless`, which serves from the throwaway folder whether or not an engine runs. Checked in an app made by `new`, with that app booted: every step passed.
+
 ## Scripts follow FormCAD's wording · 0.2.0 (install_all, install_frontend, build_frontend, install_desktop, boot_all, doctor, lib.sh, their twins, ../formstarter, ../build_app.bat)
 
 The template is Apache-2.0 and may take code only from the Apache-2.0 family apps. A provenance review found lines in these scripts that matched FormAnything's own GPL-3.0-only scripts and not FormCAD's: npm's audit and fund switches, the install option check, the doctor's npm and package lines, the frontend install called from the build and desktop steps, and three lines of help text. Each is now FormCAD's form or new wording; what the scripts do is unchanged, except that `install` now names the one option it takes in its refusal.
