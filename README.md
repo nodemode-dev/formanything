@@ -43,7 +43,7 @@ These are planned and are being built now; none of them is in 0.1.0:
 - the Check, Spec, Family, Build and Submit panes, and the registry pull request;
 - the agent dock (terminal, Claude Code, chat), the command line and the MCP server, and the skill packs;
 - the app template in `kit/template/`;
-- release builds for macOS, Windows and Linux. The desktop shell is configured, but no desktop build has been made yet, and its icons are not in the tree.
+- release builds for macOS, Windows and Linux. The desktop shell is configured, but no desktop build has been made yet, and its icons are not in the tree, so every desktop build stops until they are (see [Desktop icons](#desktop-icons)).
 
 ## Under the hood
 
@@ -72,6 +72,20 @@ On Windows use `formanything_oc_install.bat` and `formanything.bat`. `./formanyt
 | Engine | http://127.0.0.1:8660 | FastAPI, loopback only; `FORMANYTHING_PORT` moves it |
 
 `FORMANYTHING_HOME` moves the data folder. The contract checker needs only Python: `python3 -I kit/tools/formapp.py validate path/to/app`.
+
+### Desktop icons
+
+`src-tauri/tauri.conf.json` names five icon files that are not in the tree, so `./formanything desktop build` and `./build_app` stop at the bundle step until the owner supplies them. No art has been made for them and none was copied from another app. `./formanything doctor` prints a `warn` line naming each missing file. The files, in `src-tauri/icons/`:
+
+| File | Size |
+|---|---|
+| `32x32.png` | 32 by 32 px, PNG with alpha |
+| `128x128.png` | 128 by 128 px, PNG with alpha |
+| `128x128@2x.png` | 256 by 256 px, PNG with alpha |
+| `icon.icns` | macOS icon set, 16 to 1024 px |
+| `icon.ico` | Windows icon, 16 to 256 px |
+
+All five come from one square 1024 by 1024 px PNG with alpha: from the repository root, `frontend/node_modules/.bin/tauri icon path/to/app-icon-1024.png -o src-tauri/icons` writes them (and other sizes, which may stay out of the commit).
 
 > [!IMPORTANT]
 > **Status:** in development. FormAnything 0.1.0 boots from source and shows the engine's health; the studio's features arrive in the next versions. There is no release yet.

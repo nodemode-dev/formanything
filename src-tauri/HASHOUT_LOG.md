@@ -29,6 +29,12 @@ Icons are missing (`#config`): the owner supplies them.
 
 ---
 
+## Open: the icon files every desktop build needs · 0.1.0 (tauri.conf.json) {#icons}
+
+Every Tauri build of FormAnything stops at the bundle step today, because `bundle.icon` in `tauri.conf.json` names five files that are not in the tree. No art was made and no other app's icon was copied (`#config`). The owner must add, in `src-tauri/icons/`: `32x32.png` (32 by 32 px), `128x128.png` (128 by 128 px), `128x128@2x.png` (256 by 256 px), each a PNG with alpha; `icon.icns` (macOS icon set, 16 to 1024 px); and `icon.ico` (Windows icon, 16 to 256 px). All five are written from one square 1024 by 1024 px PNG with alpha by `frontend/node_modules/.bin/tauri icon <file> -o src-tauri/icons` from the repository root. The README's Desktop icons section says the same, and `./formanything doctor` (and `doctor.bat`) prints a `warn` line naming each missing file, so the gap is seen before a build is started.
+
+---
+
 ## Open: a content security policy and the shell's open scope · 0.1.0 (tauri.conf.json, capabilities/default.json) {#csp}
 
 A review asked for a content security policy in place of `"csp": null` and a narrower `shell:allow-open`. Nothing was changed, because neither can be checked without a desktop build, which this sandbox cannot make (`#verify`). What was found:

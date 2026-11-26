@@ -12,5 +12,8 @@ for %%f in (backend\boot_backend.bat backend\requirements.txt backend\formanythi
 if exist backend\venv\Scripts\python.exe ( echo   ok     engine venv ) else ( echo   warn   engine venv, run formanything.bat install )
 if exist frontend\node_modules ( echo   ok     window packages ) else ( echo   warn   window packages, run formanything.bat install )
 where cargo >nul 2>nul && ( echo   ok     rust for desktop builds ) || ( echo   warn   rust, desktop builds need https://rustup.rs )
+set "ICONS="
+for %%i in (32x32.png 128x128.png 128x128@2x.png icon.icns icon.ico) do if not exist src-tauri\icons\%%i call set "ICONS=%%ICONS%% icons/%%i"
+if defined ICONS ( echo   warn   desktop icons, missing from src-tauri:%ICONS%; desktop builds stop until the owner supplies them, see README, Desktop icons ) else ( echo   ok     desktop icons )
 if "%FAIL%"=="0" ( echo [formanything] ready ) else ( echo [formanything] fix the FAIL lines above )
 exit /b %FAIL%

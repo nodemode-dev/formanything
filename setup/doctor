@@ -23,6 +23,13 @@ if command -v cargo >/dev/null 2>&1; then ok "rust $(rustc --version | awk '{pri
 if [ "$(fa_os)" = linux ]; then
   if pkg-config --exists webkit2gtk-4.1 2>/dev/null; then ok "webkit2gtk-4.1"; else warn "webkit2gtk-4.1" "desktop builds need libwebkit2gtk-4.1-dev"; fi
 fi
+missing=""
+if [ -n "$py" ]; then
+  for icon in $("$py" -I -c 'import json, sys; print("\n".join(json.load(open(sys.argv[1], encoding="utf-8"))["bundle"]["icon"]))' "$FORMANYTHING_ROOT/src-tauri/tauri.conf.json" 2>/dev/null); do
+    [ -f "$FORMANYTHING_ROOT/src-tauri/$icon" ] || missing="$missing $icon"
+  done
+fi
+if [ -n "$missing" ]; then warn "desktop icons" "missing from src-tauri:$missing; desktop builds stop until the owner supplies them (README, Desktop icons)"; else ok "desktop icons"; fi
 if [ -n "$vpy" ] && "$vpy" -c 'import PyInstaller' 2>/dev/null; then ok "pyinstaller for the engine freeze"; else warn "pyinstaller" "run ./formanything install-desktop before freeze or desktop build"; fi
 for port in "$FORMANYTHING_WINDOW_PORT" "$FORMANYTHING_PREVIEW_PORT" "$FORMANYTHING_PORT"; do
   if fa_listening "$port"; then warn "port $port" "already in use (a running FormAnything is fine)"; else ok "port $port free"; fi

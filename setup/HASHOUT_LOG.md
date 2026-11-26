@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## The doctor names missing desktop icons · 0.1.0 (setup/doctor, setup/doctor.bat)
+
+A desktop build stops when an icon that `tauri.conf.json` lists is missing (src-tauri's `#icons`), so the doctor now warns first. `doctor` reads `bundle.icon` from `tauri.conf.json` with the Python it already found (under `-I`) and prints one `warn   desktop icons` line naming every missing file, or `ok   desktop icons`. It is a warning, not a failure: the window and engine run from source without icons. `doctor.bat` checks the same five names as a fixed list, since a batch file has no JSON reader; the two lists must change together with `tauri.conf.json`. Checked with `bash -n setup/doctor` and `./formanything doctor`, which printed the warning with all five files and exited 0. `doctor.bat` was not run (no Windows here).
+
+---
+
 ## Scripts change no tracked file, and carry no linter comment · 0.1.0 (setup/install_all, setup/lib.sh)
 
 `install_all` ran `chmod +x` on the launchers, `backend/boot_backend` and the extensionless `setup/` scripts. Those bits are already recorded in git (mode 100755), and a script must not change tracked files: on a checkout with `core.fileMode` off, or on a copy, it would show every script as modified. The two lines are gone; instead `install_all` runs `install_backend` and `install_frontend` through `bash`, as the launcher runs every script, so a copy that lost its bits still installs. `lib.sh` carried a `# shellcheck disable=SC1090` comment above the venv `source`; scripts carry no comments, so it is gone. `install_all.bat` had neither. Checked with `bash -n setup/install_all setup/lib.sh`, `./formanything install` (exit 0, no tracked file changed) and `./formanything doctor` (exit 0). The older entries below are corrected in place.
