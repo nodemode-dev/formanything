@@ -25,6 +25,12 @@ frontend/
 
 ---
 
+## A pane can be opened with arguments · 0.2.0 (src/shell/bus.ts, src/shell/shell.ts, src/shell/types.ts, src/shell/index.ts)
+
+Check opens a file at a line in the Project pane, and New opens the project it made; both need to hand the next pane something. form.ext does this with `ctx.openPane(id, args)` and a `pane.open` event every pane hears. Here `ctx.openPane(id, args)` shows the pane and then calls the handlers that pane registered with `ctx.onOpen(id, cb)`; only the named pane hears it, and nothing is called when there are no arguments, so the sidebar's plain `openPane(id)` is unchanged. A handler that throws is logged and does not stop the others. `onOpen` returns its unsubscribe for the pane's cleanup. Arguments are not put in the hash: a reload opens the pane, not the file at the line, which is the state the engine does not keep either.
+
+---
+
 ## Lists are patched by key, in a box that does not change · 0.2.0 (src/shell/keyed.ts, src/styles/lists.css, src/shell/index.ts, src/main.ts)
 
 Every list in the window (recent projects, tree rows, findings, review clauses) goes through `patchList(box, items, spec)`. The box holds only keyed children (`data-key`). A row whose key is gone is removed; a new key gets a row from `spec.create`; every row is passed to `spec.update`, which writes through the compare-first helpers, so a row whose data did not change is not touched; a row is moved only when it is not already where the order puts it. The box is never emptied and refilled, so a second answer equal to the first changes nothing in the page, and focus and scroll stay where they were.

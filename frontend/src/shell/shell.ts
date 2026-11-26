@@ -6,11 +6,13 @@ import { mountStatusBar } from './status';
 import { checkEngine, engine, engineAddress, loadWindowKey, startEngineWatch, watchEngine } from '../engine';
 import { VERSION } from '../version';
 import type { ShellContext } from './types';
+import { emitOpen, onOpen } from './bus';
+import type { PaneArgs } from './bus';
 
 const REVEAL_WAIT_MS = 600;
 
-export function openPane(id: string): void {
-  showPane(id);
+export function openPane(id: string, args?: PaneArgs): void {
+  if (showPane(id) && args) emitOpen(id, args);
 }
 
 function goHome(): void {
@@ -20,6 +22,7 @@ function goHome(): void {
 const ctx: ShellContext = {
   engine: { get: engine.get, post: engine.post, del: engine.del, address: engineAddress, watch: watchEngine },
   openPane,
+  onOpen,
   version: VERSION,
 };
 

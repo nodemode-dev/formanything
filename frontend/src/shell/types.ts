@@ -1,4 +1,5 @@
 import type { EngineStatus } from '../engine';
+import type { PaneArgs } from './bus';
 
 export interface PaneDef {
   id: string;
@@ -16,6 +17,7 @@ export interface ShellContext {
     address(): string;
     watch(cb: (s: EngineStatus) => void): () => void;
   };
-  openPane(id: string): void;
+  openPane(id: string, args?: PaneArgs): void;
+  onOpen(id: string, cb: (args: PaneArgs) => void): () => void;
   version: string;
 }
