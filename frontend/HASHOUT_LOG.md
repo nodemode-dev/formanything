@@ -25,6 +25,14 @@ frontend/
 
 ---
 
+## New: what is derived and what is checked before the engine · 0.2.0 (src/panes/new/rules.ts, src/strings.ts)
+
+The id is made from the name as a person types it: lower case, accents dropped, every run of other characters one hyphen, leading digits and hyphens dropped, at most 32 characters, which is the contract's pattern for a new app's registry name and catalogue id (clauses 1.2 and 11.6, `^[a-z][a-z0-9-]{1,31}$`). The identifier is made from the id as `ai.nodemode.<id>`, the form clause 4.6 asks of an app built in nodemode-dev. Each stops following once the person edits it, and follows again if they clear it.
+
+The window checks only what it can say for certain before asking: name, id and folder present; the id, the identifier (`^[a-z0-9]+(\.[a-z0-9-]+)+$`, clause 4.5) and the kind (`^[a-z][a-z-]{1,23}$`, clause 11.6) in their patterns; ports whole numbers from 1024 to 65535, and not the same. Everything else (a folder that exists and is empty, an id already taken, a port already in another app's block) is the engine's to say, and its `field` puts that sentence under the field it names. The patterns are the contract's own, written here as the contract states them; when the contract changes them, the engine's refusal still lands in the right place.
+
+---
+
 ## Home: start, recent projects, engine · 0.2.0 (src/panes/home/index.ts, src/panes/home/start.ts, src/panes/home/recent.ts, src/panes/home/home.css)
 
 Home now has three cards under its head. The 0.1.0 "In this build" card is gone: what it promised has arrived, and the panes say it themselves. Its words, and the Engine card's, moved to `S.home`.
