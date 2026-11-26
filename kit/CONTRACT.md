@@ -44,6 +44,7 @@ or `call <app>.bat ...` with the same words when the registry entry sets `window
 - **2.9** SHOULD, tool. `build_app` and `build_app.bat` are at the root and build the installable desktop app start to finish.
 - **2.10** SHOULD, tool. Every bash script in `setup/` starts with `#!/usr/bin/env bash` and has a `.bat` twin, except `lib.sh` and scripts that exist for one platform only.
 - **2.11** MUST, review. The three commands formcompiler calls run with no question asked, no window opened and nothing typed, and they fail with a non-zero exit when they fail.
+- **2.12** SHOULD, tool. The launcher handles `cli`, which runs a command of the catalogue from a shell (section 5), so a person reaches every command without the window and without an agent.
 
 ## 3. Layout
 

@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## Clause 2.12: the launcher's cli · 0.2.0 (CONTRACT.md, tools/formapp.py)
+
+Section 5 already says the command line is made from the catalogue, but nothing said where a person finds it. The template answers with `./formstarter cli <command> [args]`, as FormVis and FormDeck do; FormCAD reaches its catalogue through the engine program (`formcad-engine run`) and FormSculpt has no shell form, so the clause is a SHOULD, added at the end of section 2 as version 1 allows. Ran validate on the four released apps, the template and this repository: FormCAD and FormSculpt are reported, the others hold.
+
 ## Clause 1.5: no template names left · 0.2.0 (CONTRACT.md, tools/formapp.py)
 
 The template taught that the one way a made app goes wrong without failing anything else is a file that still says FormStarter: a script copied in by hand after `new`, a log entry pasted from the template, a variable that still reads `FORMSTARTER_PORT` and so is never set. Clause 1.5 makes the tool look for the id in any case (which also finds the display name and the environment prefix) in every text file and path, the dock module left out because it is copied unchanged and names no app. It is a SHOULD because version 1 takes new clauses only as SHOULDs, and FormStarter itself, whose registry name is the template id, is exempt. Run on a fresh copy made by `new` with one line and one file name put back by hand (both reported, with the line), on FormCAD (nothing reported) and on the template (exempt).

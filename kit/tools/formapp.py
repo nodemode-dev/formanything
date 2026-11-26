@@ -31,6 +31,7 @@ CLAUSES: list[tuple[str, str, str, str]] = [
     ("2.9", "SHOULD", "tool", "build_app and build_app.bat are at the root"),
     ("2.10", "SHOULD", "tool", "setup scripts start with a bash shebang and have .bat twins"),
     ("2.11", "MUST", "review", "formcompiler's three calls run unattended and fail with a non-zero exit"),
+    ("2.12", "SHOULD", "tool", "the launcher handles cli, the catalogue from a shell"),
     ("3.1", "MUST", "tool", "README.md, LICENSE, NOTICE.md, CLAUDE.md, AGENTS.md and .gitignore at the root"),
     ("3.2", "SHOULD", "tool", "CHANGELOG.md, SECURITY.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md and .editorconfig at the root"),
     ("3.3", "MUST", "tool", "setup, frontend, backend, src-tauri, agents and .github/workflows exist"),
@@ -351,6 +352,9 @@ def check_launcher(app: App, r: Report) -> None:
         for word in LAUNCHER_SHOULD:
             if word not in arms:
                 r.fail("2.3", f"no {word} arm in the command case", name)
+        r.check("2.12")
+        if "cli" not in arms:
+            r.fail("2.12", "no cli arm in the command case", name)
         inst = arm_line(text, "install")
         if inst and '"$@"' not in inst[1]:
             r.fail("2.4", "install does not pass its arguments on (\"$@\")", name, inst[0])
