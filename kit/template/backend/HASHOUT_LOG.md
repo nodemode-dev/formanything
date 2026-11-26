@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## main.py: ROUTERS is the one place routers are mounted · 0.2.0 (app/main.py)
+
+FormCAD's `main.py` shape. `ROUTERS` lists every router module with its prefix, and `register` mounts them in that order; a module named there that does not exist is skipped (only when the missing module is that one, so a broken import inside a router still fails loudly). A feature is a new router module plus one line in `ROUTERS`, which is how the contract's clause 4.12 reads for an app that mounts from a list. The lifespan writes the window key, starts the log and binds the live hub to the running loop. When `frontend/dist` (or `FORMSTARTER_DIST`) holds a built window, the engine serves it at `/` and puts the window key into `index.html` once; the API's own description pages stay off unless `FORMSTARTER_API_DOCS=1`. CORS lists the window's two development origins only; the guard's own origin check is the real gate.
+
 ## The live channel · 0.2.0 (app/routers/live.py)
 
 FormCAD's events hub under the name the starter's window uses: a websocket at `/api/live`, the window key as `?token=`. On attach it sends the current `{"type": "doc", "revision": n}`, so a window that reconnects knows at once whether to read the document again, then every message the engine publishes: a `doc` event per change, and the outside-agent questions (`consent`, `consent_done`) described with the consent service. The engine never pushes the notes themselves; the window reads `GET /api/doc` when the revision moves, so a missed message cannot leave it showing stale notes. Publishing is thread-safe (commands run in worker threads) through the loop bound at start. At most 32 windows attach at once; the 33rd is closed with 4429.
