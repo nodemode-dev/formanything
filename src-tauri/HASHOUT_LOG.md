@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## What the page may ask of the shell · 0.1.0 (capabilities/default.json)
+
+One capability for the splash and main windows, form.ext's with FormAnything's address. The main window's page is loaded from the engine at `http://127.0.0.1:<port>` (a port chosen at start) or, in development, from `http://localhost:5650`; both are remote origins to Tauri, so `remote.urls` lists them, and no other origin gets any Tauri access. Granted: Tauri's core defaults; setting the title, closing, minimising and toggling maximise of its own window; `shell:allow-open` for links and folders handed to the system; the system's open, save, message and ask dialogs; and the three app commands from `build.rs` (`app_ready`, `engine_url`, `set_window_title`). Nothing grants file system access or process spawning to the page: the engine owns both.
+
+---
+
 ## The app's configuration and splash window · 0.1.0 (tauri.conf.json, binaries/.gitkeep) {#config}
 
 `tauri.conf.json` is the version site formcompiler reads: productName `FormAnything`, mainBinaryName `formanything`, version `0.1.0`, identifier `ai.nodemode.formanything`. Development loads `http://localhost:5650` (the Vite window); a build bundles `../frontend/dist`, though the release shell loads the window from the engine's own address instead (see `#engine`).
