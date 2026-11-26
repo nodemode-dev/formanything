@@ -1,0 +1,2 @@
+fastapi==0.141.1   # the engine's HTTP framework; MIT
+uvicorn[standard]==0.53.0   # the server and its websocket support; BSD-3-Clause
