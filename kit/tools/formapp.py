@@ -1359,6 +1359,97 @@ def cmd_entry(args: argparse.Namespace) -> int:
     return 0
 
 
+TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "template"
+TEMPLATE_MAP = "TEMPLATE.json"
+TEMPLATE_FIELDS = ["id", "name", "env_prefix", "identifier", "window_port", "preview_port", "engine_port", "version", "kind", "summary", "licence"]
+TOKEN_MATCHES = {"text", "number", "keyed"}
+
+
+class NewError(Exception):
+    pass
+
+
+def load_template(template: Path) -> dict:
+    if template.is_symlink() or not template.is_dir():
+        raise NewError(f"the template folder {template} is missing")
+    path = template / TEMPLATE_MAP
+    if path.is_symlink() or not path.is_file():
+        raise NewError(f"{path} is missing: the template declares its tokens there")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise NewError(f"{path} cannot be read as JSON ({e})")
+    if not isinstance(data, dict) or data.get("format") != "form-app-template" or data.get("format_version") != 1:
+        raise NewError(f"{path} is not a form-app-template file, format version 1")
+    ident = data.get("template")
+    if not isinstance(ident, dict) or any(k not in ident for k in TEMPLATE_FIELDS):
+        raise NewError(f"{path}: template must give {', '.join(TEMPLATE_FIELDS)}")
+    tokens = data.get("tokens")
+    if not isinstance(tokens, list) or not tokens:
+        raise NewError(f"{path}: tokens must be a non-empty list")
+    for t in tokens:
+        if not isinstance(t, dict) or not isinstance(t.get("token"), str) or not t["token"] or t.get("match") not in TOKEN_MATCHES or not isinstance(t.get("field"), str):
+            raise NewError(f"{path}: each token needs token, field and a match of text, number or keyed")
+        if t["match"] == "keyed" and (not isinstance(t.get("keys"), list) or not t["keys"]):
+            raise NewError(f"{path}: the keyed token {t['token']!r} names no keys")
+    for key in ("names", "locks"):
+        if not isinstance(data.get(key), list):
+            raise NewError(f"{path}: {key} must be a list")
+    for key in ("verbatim", "never_copied"):
+        if not isinstance(data.get(key), dict):
+            raise NewError(f"{path}: {key} must be an object")
+    return data
+
+
+def under(rel: str, prefixes: list[str]) -> bool:
+    return any(rel == p.rstrip("/") or rel.startswith(p.rstrip("/") + "/") for p in prefixes)
+
+
+def never_copied(rel: str, is_dir: bool, rules: dict) -> bool:
+    if rel in rules.get("kept", []):
+        return False
+    name = rel.rsplit("/", 1)[-1]
+    if is_dir and name in rules.get("folders", []):
+        return True
+    if under(rel, rules.get("paths", [])) and not any(k.startswith(rel + "/") for k in rules.get("kept", [])):
+        return True
+    if not is_dir and (name in rules.get("files", []) or name.endswith(tuple(rules.get("suffixes", [])))):
+        return True
+    return False
+
+
+def plan_copy(template: Path, data: dict) -> list[tuple[str, str]]:
+    rules = data["never_copied"]
+    verbatim = data["verbatim"]
+    locks = set(data["locks"])
+    plan: list[tuple[str, str]] = []
+    for top, dirs, names in os.walk(template, followlinks=False):
+        base = Path(top)
+        kept_dirs = []
+        for d in sorted(dirs):
+            rel = (base / d).relative_to(template).as_posix()
+            if (base / d).is_symlink():
+                raise NewError(f"the template holds a symbolic link at {rel}; new never follows one")
+            if not never_copied(rel, True, rules):
+                kept_dirs.append(d)
+        dirs[:] = kept_dirs
+        for n in sorted(names):
+            p = base / n
+            rel = p.relative_to(template).as_posix()
+            if p.is_symlink():
+                raise NewError(f"the template holds a symbolic link at {rel}; new never follows one")
+            if not p.is_file() or never_copied(rel, False, rules):
+                continue
+            if rel in locks:
+                kind = "lock"
+            elif under(rel, verbatim.get("folders", [])) or rel in verbatim.get("files", []) or n.lower().endswith(tuple(verbatim.get("suffixes", []))):
+                kind = "verbatim"
+            else:
+                kind = "renamed"
+            plan.append((rel, kind))
+    return plan
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="formapp", description="Check a Form app folder against the Form App Contract. Reads files only; runs nothing from the folder.")
     ap.add_argument("--version", action="version", version=f"Form App Contract {CONTRACT_VERSION}")

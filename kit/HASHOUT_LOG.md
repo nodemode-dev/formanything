@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## new plans the whole copy before it writes · 0.2.0 (tools/formapp.py)
+
+`load_template` reads and checks `TEMPLATE.json`, and `plan_copy` walks the template once with links unfollowed and sorts every file into one of three kinds: renamed (tokens replaced in its text), lock (the id alone replaced) or verbatim (bytes copied). A symbolic link anywhere in the template stops `new` before anything is written, because a link could point outside the template and the tool promises never to follow one; the template has none, and a copy that gained one should fail loudly rather than be copied as something else. An installed folder is left out by its name wherever it sits (a `node_modules` under any folder), a generated path by its place (`src-tauri/binaries`, keeping its `.gitkeep`).
+
 ## kit.sha256 leaves out installed folders · 0.2.0 (tools/kit_hashes.py)
 
 With `template/` in the kit, an install inside the template (`npm ci`, a `venv`, a desktop build) puts thousands of files under it that are never committed. The hash list now leaves out the same installed and generated folders the template never copies (`node_modules`, `venv`, `.venv`, `dist`, `target`, `dist-engine`, `.vite`, `.git`, beside `__pycache__`), so `--check` passes on a template someone has booted, and the registry's vendored copy, which has none of them, gets the same list.
