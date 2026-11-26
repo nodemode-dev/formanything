@@ -6,6 +6,12 @@ Current build version: v0.1.0
 
 ---
 
+## The freeze bundles the kit without installs · 0.2.0 (setup/freeze_backend)
+
+The sidecar carries `kit/` because `projects new` and `check` run its tool. The freeze added the folder as it stood, and in a working checkout the template inside it holds its own `node_modules` and `venv` once someone installs it, 206 MB here against 1.5 MB of kit, all of which would have gone into every desktop build. The freeze now copies the kit into `backend/build/kit` first, without `node_modules`, `venv`, `.venv`, `dist`, `target`, `__pycache__`, `.git`, `.vite`, compiled Python, logs and `.DS_Store` (the template's own `never_copied` folders), keeping links as links, and bundles that copy as `kit`. `backend/build` is already ignored and removed by `clean`. Checked with `bash -n setup/freeze_backend` and the copy step run on its own (1.5 MB, no install folders). The whole freeze was not run here: PyInstaller is not installed and a desktop target is not built in this sandbox.
+
+---
+
 ## The doctor checks the command line and the kit's tool · 0.2.0 (setup/doctor, setup/doctor.bat)
 
 `kit/tools/formapp.py` joins the files a checkout must have (FAIL when missing): the engine's `new` and `check` run it. With the venv present, the doctor runs `formanything_engine.py cli --version` from `backend/` and prints `ok command line`, or a warning that says to install, so a broken command line shows before a person relies on it. It runs `formapp.py new --help` under `-I` with the Python it found and warns when the kit has no `new` yet, since `projects new` cannot run without it; the kit is written by another lane and this keeps the two honest with each other. `doctor.bat` gains only the file check, as its other checks are presence checks too. Checked with `bash -n setup/doctor` and `./formanything doctor` (exit 0, all three new lines ok). `doctor.bat` was not run (no Windows here).
