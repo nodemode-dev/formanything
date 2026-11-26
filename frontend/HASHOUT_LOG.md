@@ -25,6 +25,12 @@ frontend/
 
 ---
 
+## The engine client's sentences move to the strings module · 0.2.0 (src/engine.ts, src/strings.ts)
+
+The sentences the engine client makes (no answer, a late answer, an answer it cannot read, another program on the port, a bare status) reach every pane through `EngineError.message` and the health detail, so they are interface text and now live in `S.engine`. `engine.ts` imports `strings.ts`, which imports nothing, so there is no cycle.
+
+---
+
 ## A project's kind and licence may be null · 0.2.0 (src/shell/projects.ts, src/panes/project/index.ts)
 
 The engine lane's running engine, read with `GET /api/projects` on 8269 while this was built, answers `"kind": null` for a folder whose kind it could not find (FormAnything's own repository has no `apps/` entry yet). `Project.kind` and `Project.licence` are now `string | null`, and the Project pane writes None for either when it is null; Home already left an empty part out of a row's line. The same engine answered a refusal with `"field": null`, which `errorOf` already reads as no field.

@@ -1,3 +1,5 @@
+import { S } from './strings';
+
 export const ENGINE_ORIGIN = 'http://127.0.0.1:8269';
 const WINDOW_PORTS = new Set(['6269', '6270']);
 const KEY_HEADER = 'X-Formanything-Window-Key';
@@ -117,7 +119,7 @@ async function reclaim(): Promise<boolean> {
 }
 
 function errorOf(status: number, body: unknown, fallback: string): EngineError {
-  const plain = fallback || `The engine answered ${status}.`;
+  const plain = fallback || S.engine.answered(status);
   if (!body || typeof body !== 'object') return new EngineError(status, plain);
   const b = body as Record<string, unknown>;
   const e = b.error;
@@ -149,7 +151,7 @@ export async function request<T>(method: string, path: string, body?: unknown, t
     if (res.status === 403 && write && (await reclaim())) res = await send();
   } catch (err) {
     const late = err instanceof DOMException && err.name === 'TimeoutError';
-    throw new EngineError(0, late ? 'The engine did not answer in time.' : 'The engine is not reachable.', late ? 'timeout' : 'unreachable');
+    throw new EngineError(0, late ? S.engine.late : S.engine.unreachable, late ? 'timeout' : 'unreachable');
   }
   let data: unknown = null;
   try {
@@ -189,12 +191,12 @@ function publish(next: EngineStatus): void {
 async function probe(): Promise<EngineStatus> {
   try {
     const h = readHealth(await engine.get<unknown>('/api/health'));
-    if (!h) return { state: 'down', version: '', app: '', detail: 'The engine gave an answer the window does not understand.' };
-    if (h.app !== 'formanything') return { state: 'down', version: h.version, app: h.app, detail: `Another program (${h.app}) answers on this port.` };
+    if (!h) return { state: 'down', version: '', app: '', detail: S.engine.garbled };
+    if (h.app !== 'formanything') return { state: 'down', version: h.version, app: h.app, detail: S.engine.another(h.app) };
     return { state: 'up', version: h.version, app: h.app, detail: '' };
   } catch (err) {
     const answered = err instanceof EngineError && err.status > 0 && err.status < 500;
-    const detail = answered ? (err as EngineError).message : 'Nothing answers on this port.';
+    const detail = answered ? (err as EngineError).message : S.engine.nothing;
     return { state: 'down', version: '', app: '', detail };
   }
 }

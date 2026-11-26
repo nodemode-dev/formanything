@@ -1,4 +1,12 @@
 export const S = {
+  engine: {
+    answered: (status: number) => `The engine answered ${status}.`,
+    late: 'The engine did not answer in time.',
+    unreachable: 'The engine is not reachable.',
+    garbled: 'The engine gave an answer the window does not understand.',
+    another: (app: string) => `Another program (${app}) answers on this port.`,
+    nothing: 'Nothing answers on this port.',
+  },
   common: {
     unreachable: 'The engine is not reachable.',
     noProject: 'The engine answered without a project.',
