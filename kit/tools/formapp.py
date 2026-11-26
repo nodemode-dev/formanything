@@ -1559,6 +1559,102 @@ def new_values(args: argparse.Namespace, data: dict, taken: set[str]) -> dict[st
     }
 
 
+def is_binary(data: bytes) -> bool:
+    if b"\x00" in data[:8192]:
+        return True
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return True
+    return False
+
+
+def open_destination(dest: Path, template: Path) -> Path:
+    if os.path.islink(dest):
+        raise NewError(f"{dest} is a symbolic link; new never follows one")
+    try:
+        dest.resolve().relative_to(template.resolve())
+    except ValueError:
+        pass
+    else:
+        raise NewError(f"{dest} is inside the template")
+    if dest.exists():
+        if not dest.is_dir():
+            raise NewError(f"{dest} exists and is not a folder")
+        if any(dest.iterdir()):
+            raise NewError(f"{dest} exists and is not empty")
+    else:
+        parent = dest.absolute().parent
+        if not parent.is_dir():
+            raise NewError(f"the folder {parent} does not exist")
+        os.mkdir(dest)
+    return dest.resolve()
+
+
+def make_dirs(root: Path, rel_dir: str) -> None:
+    at = root
+    for part in [p for p in rel_dir.split("/") if p]:
+        at = at / part
+        if os.path.islink(at):
+            raise NewError(f"{at} became a symbolic link while new was writing")
+        if not at.exists():
+            os.mkdir(at)
+        elif not at.is_dir():
+            raise NewError(f"{at} is not a folder")
+
+
+def write_new(template: Path, root: Path, plan: list[tuple[str, str]], renamer: Renamer) -> list[str]:
+    targets: dict[str, str] = {}
+    for rel, _ in plan:
+        out = renamer.rel(rel)
+        parts = out.split("/")
+        if out.startswith("/") or any(p in ("", ".", "..") for p in parts):
+            raise NewError(f"{rel} would be written as {out!r}, outside the new folder")
+        if out in targets:
+            raise NewError(f"{rel} and {targets[out]} would both be written as {out}")
+        targets[out] = rel
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    written: list[str] = []
+    for rel, kind in plan:
+        out = renamer.rel(rel)
+        src = template / rel
+        data = src.read_bytes()
+        if kind != "verbatim" and not is_binary(data):
+            data = renamer.contents(data.decode("utf-8"), kind).encode("utf-8")
+        target = root / out
+        make_dirs(root, out.rpartition("/")[0])
+        try:
+            target.parent.resolve().relative_to(root)
+        except ValueError:
+            raise NewError(f"{out} would be written outside {root}")
+        mode = src.lstat().st_mode & 0o777
+        fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | nofollow | getattr(os, "O_BINARY", 0), mode)
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.chmod(target, mode)
+        written.append(out)
+    return sorted(written)
+
+
+def cmd_new(args: argparse.Namespace) -> int:
+    template = Path(args.template) if args.template else TEMPLATE_DIR
+    try:
+        data = load_template(template)
+        values = new_values(args, data, set())
+        renamer = Renamer(data["tokens"], values, data["names"])
+        plan = plan_copy(template, data)
+        root = open_destination(Path(args.dest), template)
+        files = write_new(template, root, plan, renamer)
+    except (NewError, OSError) as e:
+        print(f"formapp new: {e}", file=sys.stderr)
+        return 1
+    print(f"made {root}: {values['name']} ({values['id']}) from the {data['template']['name']} template")
+    print(f"  identifier {values['identifier']} · window {values['window_port']} · preview {values['preview_port']} · engine {values['engine_port']} · kind {values['kind']} · licence {values['licence']}")
+    print(f"  {len(files)} files; nothing was installed, built or regenerated")
+    print(f"next: cd {root} && ./{values['id']}_oc_install, then ./{values['id']} doctor")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="formapp", description="Check a Form app folder against the Form App Contract. Reads files only; runs nothing from the folder.")
     ap.add_argument("--version", action="version", version=f"Form App Contract {CONTRACT_VERSION}")
@@ -1570,6 +1666,18 @@ def main(argv: list[str] | None = None) -> int:
     e = sub.add_parser("entry", help="print the app's proposed registry entry, apps/<app>.json")
     e.add_argument("folder")
     e.set_defaults(fn=cmd_entry)
+    n = sub.add_parser("new", help="copy the app template into a new folder under a new name; installs, builds and regenerates nothing")
+    n.add_argument("dest", help="the new app's folder: must not exist, or be empty")
+    n.add_argument("--id", required=True, help="the catalogue id, launcher and registry name: lower-case letters and digits")
+    n.add_argument("--name", required=True, help="the display name, one word: FormDemo")
+    n.add_argument("--identifier", help="the bundle identifier (default ai.nodemode.<id>)")
+    n.add_argument("--kind", help="the catalogue kind (default the template's)")
+    n.add_argument("--summary", help="the one-line catalogue summary (default the template's)")
+    n.add_argument("--licence", help="the SPDX id of the app's licence (only Apache-2.0 for now)")
+    n.add_argument("--window-port", type=int, help="the window's port; the preview takes the next one (default the template's)")
+    n.add_argument("--engine-port", type=int, help="the engine's port (default the template's)")
+    n.add_argument("--template", help=argparse.SUPPRESS)
+    n.set_defaults(fn=cmd_new)
     args = ap.parse_args(argv)
     return args.fn(args)
 
