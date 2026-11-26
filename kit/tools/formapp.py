@@ -19,6 +19,7 @@ CLAUSES: list[tuple[str, str, str, str]] = [
     ("1.2", "SHOULD", "tool", "a new app's registry name is lower case and is its catalogue id"),
     ("1.3", "MUST", "review", "one kind of work, network use said plainly, no tracking, looks like the family"),
     ("1.4", "MUST", "review", "built from its own public source by formcompiler in contract mode on three systems"),
+    ("1.5", "SHOULD", "tool", "an app made from the template keeps none of the template's names"),
     ("2.1", "MUST", "tool", "the launcher is at the root, executable, with a bash shebang"),
     ("2.2", "MUST", "tool", "the launcher handles boot, install, install-desktop, desktop dev and build, doctor, mcp, agents, help"),
     ("2.3", "SHOULD", "tool", "the launcher handles backend, frontend, build, serve, freeze, clean, version"),
@@ -1141,6 +1142,28 @@ def check_laws(app: App, r: Report) -> None:
             r.fail("9.9", f"an emoji or pictograph (U+{ord(m.group(0)):04X})", rel, text.count("\n", 0, m.start()) + 1)
 
 
+TEMPLATE_ID = "formstarter"
+
+
+def check_template_names(app: App, r: Report) -> None:
+    r.check("1.5")
+    if (app.name or "").lower() == TEMPLATE_ID:
+        return
+    pattern = re.compile(re.escape(TEMPLATE_ID), re.IGNORECASE)
+    for rel in app.files():
+        if rel.startswith("frontend/src/dock/") or app.path(rel).stat().st_size > MAX_TEXT_BYTES:
+            continue
+        name = rel.rsplit("/", 1)[-1]
+        if not (name.endswith(TEXT_SUFFIXES + (".txt", ".lock", ".gitignore")) or "." not in name):
+            continue
+        text = app.text(rel) or ""
+        m = pattern.search(text)
+        if m:
+            r.fail("1.5", f"{len(pattern.findall(text))} mention(s) of the template's name {m.group(0)}", rel, text.count("\n", 0, m.start()) + 1)
+        elif pattern.search(rel):
+            r.fail("1.5", "the path still carries the template's name", rel)
+
+
 SCHEMA_DIR = Path(__file__).resolve().parent.parent / "schema"
 ENTRY_FIELDS = ["app", "repository", "title", "enabled", "release", "version", "checks", "platforms", "toolchain", "build", "setup", "post_build", "artifacts", "extras", "assets", "notes", "updater", "signing", "agents", "catalog"]
 ENTRY_OPTIONAL = ["notes_for_owner"]
@@ -1292,7 +1315,7 @@ def check_entry(app: App, r: Report) -> None:
         r.fail("12.2", f"version is {fa.get('version')!r}, not {r.version}", "apps/form-app.json", json_line(app.text("apps/form-app.json"), "version"))
 
 
-CHECKS = [check_name, check_launcher, check_layout, check_engine_window, check_agents, check_skills_dock, check_versions, check_licences, check_laws, check_entry]
+CHECKS = [check_name, check_template_names, check_launcher, check_layout, check_engine_window, check_agents, check_skills_dock, check_versions, check_licences, check_laws, check_entry]
 
 
 def validate(folder: Path, shown: str) -> dict:
