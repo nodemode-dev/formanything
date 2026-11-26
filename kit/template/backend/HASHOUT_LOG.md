@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## The command registry · 0.2.0 (app/cmd/registry.py)
+
+The one catalogue of section 5 of the contract. As in FormCAD, a command is a function under `app/cmd/commands/` with a `@command(...)` decorator, and the registry imports every module in that folder the first time anything asks, so adding a command is one new file or one new function and no edit to a core. FormCAD's entry carries aliases, groups and menus for its command line; the starter's carries what the contract asks of every command and nothing else: `name`, `title`, a one-sentence `summary`, typed `params` (each `name`, `type` of `string`, `integer`, `number` or `boolean`, `summary`, `required`, and `maxLength` for a string that has one) and `readOnly`. From that one entry come the catalogue route, the MCP tools' input schemas (`schema()`) and the command line's checks (`clean()`), which refuses unknown parameters, missing required ones and values of the wrong type with a sentence naming the parameter. A boolean is not accepted as a number.
+
 ## The document: notes, a revision and the history · 0.2.0 (app/doc/document.py, app/doc/events.py)
 
 The starter's document is a list of notes, each `{"id", "text"}`, with a revision number that rises by one on every change, undo and redo included, so the window can tell whether what it shows is current. It is saved after each change to `notes.json` in the data folder, written to a part file and moved into place, so a crash never leaves half a file. Ids are `n1`, `n2` and so on from a counter that is saved with the notes and never goes back, so an undo that brings a note back cannot give its id to another. Undo and redo keep the notes before and after each command (at most 200 steps, in memory only: a restart starts a fresh history, as in FormCAD's documents). A command that changes nothing leaves no step and no new revision. `events.py` is FormCAD's: subscribers in the engine, then the live channel's hub; each change publishes `{"type": "doc", "revision": n}`.
