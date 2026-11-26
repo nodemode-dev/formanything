@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## index.html decides the theme, then loads the styles, then the code · 0.1.0 (index.html, src/main.ts)
+
+The order in the head is the zero flash law written out. A small inline style paints the page background in the chosen theme's colour and keeps `#app` hidden; the inline script sets `data-theme` from local storage (contract 4.8 asks for it before the module script); the stylesheets are plain links, which block the first paint until they load, so no node is ever painted unstyled; the module script comes last. The two background colours in the inline style repeat `--bg-primary` of each theme because the tokens file has not loaded when that rule is needed; they are the only colours outside the tokens file and they are not under `src/`. `#overlay-root` is a sibling of `#app` so dialogs and menus never sit inside the grid. `main.ts` imports `app.ts` and then each feature module, whose import is how it registers itself, and calls `startApp`. Checked with `npm run build`: the built page keeps the inline script before the module script.
+
 ## The theme is one attribute on <html>, chosen before the first paint · 0.1.0 (src/ui/themes.ts)
 
 The choice is `dark` or `light`, kept in local storage under `formstarter.theme`. `index.html` reads it in an inline script before any stylesheet or module loads and sets `data-theme` on `<html>`, so the first paint is already in the right theme (contract 4.8); `themes.ts` changes the same attribute later and tells its listeners, which is how the dock repaints its terminal colours. FormCAD's thirty named profiles, accent picker and intensity are left out: a starter carries the mechanism, and an app adds profiles as further `[data-theme]` blocks in the tokens file. The window command `theme.toggle` switches between the two.
