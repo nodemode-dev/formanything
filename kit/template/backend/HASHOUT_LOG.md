@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## MCP on stdio: a bridge to the running engine, or headless · 0.2.0 (app/automation/stdio.py)
+
+FormCAD's two stdio modes. The bridge reads one JSON-RPC line at a time and posts it to the running engine's `/mcp` with the window key from `session.token` (or `FORMSTARTER_TOKEN`), adding `X-FormStarter-Agent` from the `clientInfo.name` the agent gave at `initialize`, so the question in the window names it; it never sends the key to anything but a loopback address. The engine is found from `FORMSTARTER_URL`, else the `engine.port` file the frozen entry writes, else `FORMSTARTER_PORT` or 8280, which is where `boot_backend` puts it. A refused connection says the call did not run; a reply lost mid-call says it may have run. The headless server answers in this process on the same data folder, and is used only when no FormStarter engine answers there, so two processes never write `notes.json` at once. FormCAD defaults to headless and bridges only with `--connect`; the starter bridges by default when an engine is running (`running_engine`), because the person's window is where the notes are and where the question can be asked.
+
 ## Waiting questions end with the engine · 0.2.0 (app/main.py)
 
 When the engine stops, every outside agent still waiting for the person is refused at once (`consent.withdraw_all`) instead of holding its worker thread until the 120 seconds run out, so the server shuts down promptly and the agent reads a refusal, not a lost connection.
