@@ -263,7 +263,121 @@ def check_name(app: App, r: Report) -> None:
             r.fail("1.2", f"the catalogue id {cid!r} differs from the registry name {name!r}", f"apps/{name}.json", line_of(app.text(f"apps/{name}.json"), r'"catalog"'))
 
 
-CHECKS = [check_name]
+LAUNCHER_MUST = ["install", "install-desktop", "desktop", "doctor", "mcp", "agents", "help"]
+LAUNCHER_SHOULD = ["backend", "frontend", "build", "serve", "freeze", "clean", "version"]
+BAT_MUST = ["install", "install-desktop", "desktop"]
+ARM_RE = re.compile(r"^\s*([A-Za-z0-9_.\-]+(?:\s*\|\s*[A-Za-z0-9_.\-]+)*)\s*\)", re.MULTILINE)
+SETUP_REF_RE = re.compile(r"setup/([A-Za-z0-9_.\-]+)")
+
+
+def launcher_arms(text: str) -> dict[str, int]:
+    arms: dict[str, int] = {}
+    for m in ARM_RE.finditer(text):
+        line = text.count("\n", 0, m.start()) + 1
+        for word in m.group(1).split("|"):
+            arms.setdefault(word.strip(), line)
+    return arms
+
+
+def arm_line(text: str, word: str, after: int = 0) -> tuple[int, str] | None:
+    lines = text.splitlines()
+    for i in range(after, len(lines)):
+        m = ARM_RE.match(lines[i])
+        if m and word in [w.strip() for w in m.group(1).split("|")]:
+            return i + 1, lines[i]
+    return None
+
+
+def bat_commands(text: str) -> set[str]:
+    found = {m.group(1).lower() for m in re.finditer(r'=="([A-Za-z0-9_.\-]+)"', text)}
+    for m in re.finditer(r"for\s+%%\w\s+in\s+\(([^)]*)\)\s+do\s+if\s+/i\s+\"%\w+%\"==\"%%\w\"", text, re.IGNORECASE):
+        found.update(w.lower() for w in m.group(1).split())
+    return found
+
+
+def check_launcher(app: App, r: Report) -> None:
+    r.check("2.1", "2.8", "2.9")
+    name = app.name
+    if name is None:
+        return
+    for rel in (f"{name}_oc_install", f"{name}_oc_install.bat"):
+        if not app.is_file(rel):
+            r.fail("2.8", f"{rel} is missing", rel)
+    for rel in ("build_app", "build_app.bat"):
+        if not app.is_file(rel):
+            r.fail("2.9", f"{rel} is missing", rel)
+    text = app.text(name)
+    if text is None:
+        r.fail("2.1", f"the launcher {name} is missing", name)
+    else:
+        r.check("2.2", "2.3", "2.4", "2.5")
+        if not os.access(app.path(name), os.X_OK):
+            r.fail("2.1", "the launcher is not executable", name)
+        if text.splitlines()[:1] != ["#!/usr/bin/env bash"]:
+            r.fail("2.1", "the first line is not #!/usr/bin/env bash", name, 1)
+        arms = launcher_arms(text)
+        if not re.search(r"\$\{1:-boot\}", text) or "boot" not in arms:
+            r.fail("2.2", "no command does not boot: expected cmd=\"${1:-boot}\" and a boot arm", name)
+        for word in LAUNCHER_MUST:
+            if word not in arms:
+                r.fail("2.2", f"no {word} arm in the command case", name)
+        desk = arm_line(text, "desktop")
+        build_at = None
+        if desk:
+            for sub in ("dev", "build"):
+                found = arm_line(text, sub, desk[0])
+                if not found or found[0] > desk[0] + 12:
+                    r.fail("2.2", f"desktop has no {sub} sub-command", name, desk[0])
+                elif sub == "build":
+                    build_at = found
+        for word in LAUNCHER_SHOULD:
+            if word not in arms:
+                r.fail("2.3", f"no {word} arm in the command case", name)
+        inst = arm_line(text, "install")
+        if inst and '"$@"' not in inst[1]:
+            r.fail("2.4", "install does not pass its arguments on (\"$@\")", name, inst[0])
+        if build_at:
+            if '"$@"' not in build_at[1]:
+                r.fail("2.4", "desktop build does not pass its arguments on (\"$@\")", name, build_at[0])
+            else:
+                ref = SETUP_REF_RE.search(build_at[1])
+                script = f"setup/{ref.group(1)}" if ref else None
+                body = app.text(script) if script else None
+                if script and body is not None and '"$@"' not in body:
+                    r.fail("2.4", "the desktop build script does not pass its arguments on to the build", script)
+        for i, line in enumerate(text.splitlines(), 1):
+            if line.lstrip().startswith("#"):
+                continue
+            for m in SETUP_REF_RE.finditer(line):
+                rel = f"setup/{m.group(1)}"
+                if not app.is_file(rel):
+                    r.fail("2.5", f"{rel} is named but missing", name, i)
+    bat = app.text(f"{name}.bat")
+    r.check("2.6", "2.7")
+    if bat is None:
+        r.fail("2.6", f"{name}.bat is missing", f"{name}.bat")
+    else:
+        words = bat_commands(bat)
+        for word in BAT_MUST:
+            if word not in words:
+                r.fail("2.6", f"{name}.bat does not handle {word}", f"{name}.bat")
+        for word in ["boot", "doctor", "mcp", "agents", "help"]:
+            if word not in words:
+                r.fail("2.7", f"{name}.bat does not handle {word}", f"{name}.bat")
+    r.check("2.10")
+    if app.is_dir("setup"):
+        for p in sorted(app.path("setup").iterdir()):
+            if not p.is_file() or p.suffix not in ("", ".sh") or p.name == "lib.sh":
+                continue
+            rel = f"setup/{p.name}"
+            first = (app.text(rel) or "").splitlines()[:1]
+            if first != ["#!/usr/bin/env bash"]:
+                r.fail("2.10", "the first line is not #!/usr/bin/env bash", rel, 1)
+            if p.suffix == "" and not any(k in p.name for k in ("macos", "linux")) and not app.is_file(f"{rel}.bat"):
+                r.fail("2.10", f"{rel} has no .bat twin", rel)
+
+
+CHECKS = [check_name, check_launcher]
 
 
 def validate(folder: Path, shown: str) -> dict:
