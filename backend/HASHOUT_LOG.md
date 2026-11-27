@@ -32,6 +32,14 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## What the dock's tabs hand to /mcp, and what was checked · 0.3.0 (app/services/terminal.py, app/services/claude_code.py, app/services/agent_programs.py)
+
+An agent started by the dock (a Claude Code, Codex, Cursor or Antigravity tab, or Chat) gets three names in the environment of the `formanything mcp` server it starts: `FORMANYTHING_URL` (this engine), `FORMANYTHING_MCP_URL` (its `/mcp`) and `FORMANYTHING_TAB_TOKEN`, a token made for that tab. For Claude Code and Chat they are in the 0600 config file's `formanything_tab` entry; for Antigravity in its 0600 `.agents/mcp_config.json`; for Codex and Cursor in the program's own environment. `terminal.tab_of(value)` answers which tab a token belongs to while that tab is open, and `None` after it closes. For the tab's calls to count as the tab's, the stdio server has to forward that token to `/mcp` (today it sends the engine-wide agent token from `agent_token`) and `/mcp` has to accept a value for which `tab_of` answers; whether a tab's call still asks the person in the window is that lane's decision. No dock route accepts a tab token: every one takes the window key only.
+
+Checked on 8273 at the end: each of `GET /api/terminal`, `GET /api/agents/status`, `GET /api/chat/status`, `POST /api/terminal`, `POST /api/claude/tab`, `POST /api/agents/tab` and `POST /api/chat/start` answered 403 without the key; a live tab's token sent as the window key, and as a bearer token, answered 403; a terminal stream with a wrong key closed with 4403. A Claude Code tab resumed a Chat session by id (`--resume` on its command line), and a resume id with other characters was refused before anything ran.
+
+---
+
 ## The programs' status is warmed when the dock first lists its tabs · 0.3.0 (app/services/agent_programs.py, app/routers/terminal.py)
 
 The first status answer asks the person's login shell for its PATH and each found program for its version, which takes a quarter of a second here and up to ten seconds on a machine with a slow shell profile, and the dock asks for it each time it opens (clause 10 wants that cheap). The window lists the tabs when the dock mounts, at boot, so the terminal list now starts `agent_programs.warm()`, a one-time background run of `status()` that fills the cache. Measured on 8273: a cold status call took 0.24 s; with the list asked first, the status call two seconds later took 0.002 s.
@@ -53,6 +61,12 @@ A tab's or Chat's MCP config file is deleted when the tab closes or Chat stops, 
 ## At most sixteen terminal tabs · 0.3.0 (app/services/terminal.py)
 
 Each tab is a program, a reader thread and up to 256 K of kept output, and nothing else bounds how many a window (or a stuck script holding the key) may open. `open_session` now refuses the seventeenth with `busy` (429), which the dock shows as "busy", not as an outage (clause 13). Closing a tab makes room again. Checked on 8273: sixteen opens answered 200, the seventeenth 429 with the sentence, and all closed cleanly.
+
+---
+
+## The read-only tools as an allow list · 0.3.0 (app/mcp.py)
+
+`./formanything mcp --allowed-tools` prints the tools that only read, one per line, in the form an agent's allow list names an MCP tool (`mcp__formanything__formanything_projects_list`), as form.ext's `--allowed-tools` does, so the setup lane's `agents` script or a person can let an agent read without asking while every write still asks the agent's own question and `build_start` still asks the person in the window. It is the same flag the annotations carry, so the two cannot disagree. Checked: 17 lines, the same count as `readOnlyHint` in `tools/list`.
 
 ---
 
