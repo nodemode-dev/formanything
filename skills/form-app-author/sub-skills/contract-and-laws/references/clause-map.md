@@ -128,13 +128,15 @@ Every clause of the Form App Contract, version 1 (`kit/CONTRACT.md`), with its l
 
 | Clause | Level | By | In practice |
 | --- | --- | --- | --- |
-| 8.1 | MUST | tool | `LICENSE` holds the app's licence. Only an empty file fails; a text the checker does not recognise, or a named licence off the registry's eight, is listed under `marked` for the owners' decision. |
+| 8.1 | MUST | tool | `LICENSE` holds the app's licence. An empty file fails, and so does the placeholder `new` writes for an unlisted licence (first line `LICENSE PLACEHOLDER`) until it is replaced with the licence's full text; a text the checker does not recognise, or a named licence off the registry's eight, is listed under `marked` for the owners' decision. |
 | 8.2 | MUST | tool | The licence is named the same in `package.json`, `tauri.conf.json` (when set), `apps/[id].json` and `apps/products-row.json`. |
 | 8.3 | MUST | tool | `NOTICE.md` has a table with a licence column. |
 | 8.4 | SHOULD | tool | Every direct dependency of `package.json` and `requirements.txt` is named in `NOTICE.md`. |
 | 8.5 | MUST | tool | No shipped npm package is GPL or AGPL only. |
 | 8.6 | MUST | review | The licence law holds for the engine's frozen packages and the shell's crates. |
 | 8.7 | MUST | review | An Apache-2.0 app copies only from permissive sources, credited, never from a GPL-3.0-only family repository. |
+| 8.8 | SHOULD | tool | `license` of `[package]` in `src-tauri/Cargo.toml`, when set, names the same licence as the sites of 8.2. |
+| 8.9 | SHOULD | tool | An app whose `LICENSE` is not Apache-2.0 and that carries the dock module also carries the Apache-2.0 text in `LICENSES/Apache-2.0.txt` (which `new` writes), because the dock and every file taken from the template stay Apache-2.0. |
 
 ## 9 The laws in CLAUDE.md
 
