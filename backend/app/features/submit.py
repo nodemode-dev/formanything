@@ -67,7 +67,7 @@ register(
        "Answers each check's status (PASS, FAIL, NOT RUN) with its errors (rule, file, line, message) and notes. It runs a program, so the person approves it first.",
        check, [P_ID], read_only=False, approval=True, precheck=ready, route=("POST", "/api/projects/{id}/submit/check"), cli=("submit", "check")),
     Op("submit_commands", "Pull request commands", "The exact commands that branch, commit and push the prepared submission and open the pull request to formanything-registry, in order, for the person to run themselves: "
-       "FormAnything never pushes, never signs and never opens the pull request. Each step has its command, a sentence and, when the gh program is on the path, its gh one-line form as text; nothing is run.",
+       "When the app's own commit is not pushed yet, its push comes first. FormAnything never pushes, never signs and never opens the pull request. Each step has its command, a sentence and, when the gh program is on the path, its gh one-line form as text; nothing is run.",
        commands, [P_ID], route=("GET", "/api/projects/{id}/submit/commands"), cli=("submit", "commands")),
     Op("submit_files", "Prepared files", "The submission files as Prepare last wrote them, read back from their folder, with where and when they were written, what was missing and what else is in the folder.", preview, [P_ID], route=("GET", "/api/projects/{id}/submit/files"), cli=("submit", "files")),
 )
