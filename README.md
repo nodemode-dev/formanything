@@ -130,6 +130,8 @@ Tools that only read say so (`readOnlyHint`) and run at once. The twelve that ru
 These are planned, and none of them is done:
 
 - a desktop build of FormAnything for macOS and Windows, and a published release with installers. A first Linux desktop build was made on 27 November 2026 (a `.deb`, an `.rpm` and an AppImage, each started once under a virtual display, nothing signed; `src-tauri/HASHOUT_LOG.md` records the run); it was not run on macOS or Windows, and no release has been published.
+- a run of every `.bat` file, and a signed-in agent turn in Claude Code, Codex, Cursor or Antigravity. None was run here: the programs were started and given the skill packs, but not signed in.
+- a submission taken through to a merged registry pull request. The checks and the hand-off preview ran against a clone of the registry on one computer; no pull request was opened.
 
 Not planned, by design: FormAnything pushing, signing or opening the registry pull request for you. The Submit step gives the commands and you run them.
 
