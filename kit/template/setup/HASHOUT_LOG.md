@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## The doctor reads the Linux libraries from a list of its own · 0.5.0 (doctor, doctor.bat)
+
+The doctor's library check is now a list of module and package pairs read one line at a time, each asked for its version with `pkg-config --modversion`, which answers the version or fails when the module is absent; a missing `pkg-config` is named first. The Windows twin asks the engine's Python for `PyInstaller --version` and says the same two sentences as before. Same checks, same packages, written in the template's own form. Checked on Linux in an app made by `new`: every library found with its version, and with `PKG_CONFIG_LIBDIR` pointed at an empty place each of the five named with its package. `doctor.bat` was not run (no Windows).
+
 ## The message file is judged by the handle it is read through · 0.5.0 (agent_launch.py, ../formstarter.bat)
 
 `first_message` looked at the owner and mode of `FORMSTARTER_MESSAGE_FILE` by name, then opened the name a second time to read it; between the two another account allowed to rename in that folder could put a different file there. `message_from_file` now opens the file once, takes owner, mode and kind from the open descriptor (the person's own, no write bit for group or others, a regular file) and reads the same descriptor. The launcher's jump labels for the engine and the agents command are now `:to_engine` and `:to_agents`, names of the template's own. Checked on Linux with a recording program put in through `FORMSTARTER_CODEX_BIN` in an app made by `new`: a 0600 file passed its words exactly, a 0622 file and a folder were refused with the sentence. The batch file was not run (no Windows here).
