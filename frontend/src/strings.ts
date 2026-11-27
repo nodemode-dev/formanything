@@ -293,7 +293,7 @@ export const S = {
   },
   submit: {
     title: 'Submit',
-    lead: (name: string) => `Send ${name} to formanything-registry: prepare the submission, check it, then open the pull request yourself.`,
+    lead: (name: string) => `${name} to the registry: prepare, check, then open the pull request yourself.`,
     noProject: 'Open or make a project first; Submit works on the open project.',
     idleNote: 'Open a project to see what its submission needs.',
     reread: 'Read again',
@@ -302,7 +302,7 @@ export const S = {
     preparingNote: 'Writing the submission folder from the project\'s own files.',
     check: 'Check',
     checking: 'Checking',
-    checkingNote: 'Running the registry\'s eight checks on the prepared folder.',
+    checkingNote: 'Running the registry\'s eight checks on the prepared folder, then its hand-off\'s read-only preview. This takes a minute or two.',
     saving: 'Saving',
     saved: 'Saved.',
     reading: 'Reading the project, its git and its contract check.',
