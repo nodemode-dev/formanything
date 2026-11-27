@@ -7,7 +7,7 @@ const P = S.prefs;
 const OTHER = '__other';
 
 interface Choices {
-  licence: string[];
+  licences: { id?: unknown }[];
 }
 
 export const licence: PrefsSection = {
@@ -105,9 +105,9 @@ export const licence: PrefsSection = {
     const offEngine = ctx.engine.watch((s) => {
       if (s.state !== 'up' || asked) return;
       asked = true;
-      void ctx.engine.get<Choices>('/api/prefs/choices').then(
+      void ctx.engine.get<Choices>('/api/new/licences').then(
         (c) => {
-          fill(Array.isArray(c.licence) ? c.licence.filter((x) => typeof x === 'string') : []);
+          fill(Array.isArray(c.licences) ? c.licences.map((x) => x?.id).filter((x): x is string => typeof x === 'string') : []);
           paint(ctx.settings.state());
         },
         () => {
