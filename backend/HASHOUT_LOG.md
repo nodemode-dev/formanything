@@ -42,6 +42,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## New gives every app its own block of ports · 0.4.0 (app/services/projects.py, app/features/projects.py)
+
+New left the ports to the template, so every made app came out on 6280, 6281 and 8280 and two of them could not run at once. `projects.propose_ports` takes the first block (window W, preview W+1, engine E) from 6300 and 8300 in steps of ten where no family app's known port (FormAnything, FormBlocks, the template, FormCAD, FormVis, FormSculpt, FormDeck and the rest, read from their configs into `FAMILY_PORTS`), no port of a project FormAnything remembers, and nothing listening on this computer is in the block. `validate_new` uses it when neither port is given, so the command line and an agent get the same; the read-only `projects_ports` (GET `/api/new/ports`, not under `/api/projects/` where `{id}` would catch it) lets the window show the block before Create. Checked on 8297: the first app got 6300/8300, the next 6310/8310, and 6330 was skipped for FormBlocks' 8330.
+
+---
+
 ## An unlisted licence is marked, not refused, and licences.py is the one list · 0.4.0 (app/services/licences.py, projects.py, settings.py, submit_rules.py, app/routers/settings.py)
 
 The owner's rule is that a licence outside the registry's eight is allowed and marked for the owners' decision. New (`projects.validate_new`) and the settings (`settings.update`) refused it; they now refuse only a value that is not shaped like an SPDX id (the registry's submission schema pattern) and say why. New already answers `licences.note`, and the settings routes now answer `licence_note` beside the values (read-only, dropped from a PUT body). `submit_rules.ACCEPTED` keeps the registry's text markers but takes its ids from `licences.LICENCES`, and the outside note lists that same tuple, so a change to the list is one edit. The kit's `new` still writes only Apache-2.0 text, so New with any other licence is refused by the kit, not by the engine.

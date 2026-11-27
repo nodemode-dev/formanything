@@ -272,6 +272,31 @@ def _plain(body: dict, key: str, code: str, limit: int, required: bool) -> str |
     return value.strip()
 
 
+FAMILY_PORTS = frozenset({
+    6269, 6270, 8269, 5330, 5331, 8330, 6280, 6281, 8280, 5640, 5641, 8640, 5290, 5291, 8290, 5620, 5197, 5297, 8197,
+    3250, 5260, 5261, 8260, 5630, 5650, 5655, 5190, 5191, 8190,
+})
+FIRST_WINDOW, FIRST_ENGINE, PORT_STEP, PORT_TRIES = 6300, 8300, 10, 160
+
+
+def propose_ports() -> dict:
+    from app.services import build_steps
+
+    taken = set(FAMILY_PORTS)
+    for row in listing():
+        for value in (row.get("ports") or {}).values():
+            if isinstance(value, int):
+                taken.add(value)
+    for n in range(PORT_TRIES):
+        window, engine = FIRST_WINDOW + n * PORT_STEP, FIRST_ENGINE + n * PORT_STEP
+        block = (window, window + 1, engine)
+        if any(p in taken for p in block) or any(build_steps.listening(p) for p in block):
+            continue
+        return {"window": window, "preview": window + 1, "engine": engine,
+                "reason": "the first block from 6300 and 8300, in steps of ten, that no family app or known project uses and nothing on this computer listens on"}
+    raise OpError("invalid_port", "no free block of ports was found from 6300 to 7900; give window_port and engine_port", "window_port")
+
+
 def _port(body: dict, key: str) -> int | None:
     value = body.get(key)
     if value is None or value == "":
@@ -307,6 +332,9 @@ def validate_new(body) -> dict:
         raise OpError("invalid_licence", licences.SHAPE, "licence")
     window_port = _port(body, "window_port")
     engine_port = _port(body, "engine_port")
+    if window_port is None and engine_port is None:
+        block = propose_ports()
+        window_port, engine_port = block["window"], block["engine"]
     if window_port is not None and window_port == engine_port:
         raise OpError("invalid_port", "the window and the engine need different ports", "engine_port")
     return {"name": name, "id": pid, "parent": parent.resolve(), "identifier": identifier or None, "kind": kind or None, "summary": summary, "licence": licence, "window_port": window_port, "engine_port": engine_port}
