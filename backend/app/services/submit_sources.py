@@ -8,8 +8,8 @@ from app.services.spec import entries as spec_entries
 TEXT_MAX = 2 * 1024 * 1024
 CONF = "src-tauri/tauri.conf.json"
 SIDE_FILES = ("products-row.json", "form-app.json")
-INSTEAD_FILES = ("spec/SPEC.md", "spec/README.md", "README.md")
-INSTEAD = re.compile(r"\binstead of\s+([^:.<>\n*]{2,80}?)\s*(?:[:.<*]|\Z)", re.I)
+INSTEAD_FILES = ("README.md", "spec/README.md", "spec/SPEC.md")
+INSTEAD = re.compile(r"\b[Ii]nstead of\s+([A-Z0-9][^:.<>\n*]{1,79}?)\s*:")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 DRAWN = re.compile(r"network|first run|download", re.I)
 SCREENSHOT_PLACES = ("docs", "assets", "spec", ".")
