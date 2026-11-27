@@ -96,7 +96,21 @@
   background: var(--main);
   scrollbar-gutter: stable;
 }
-.sub-sentence { padding: var(--sp-1) 0; color: var(--ink-soft); font-size: var(--fs-12); overflow-wrap: anywhere; }
+.sub-sentence { color: var(--ink-soft); font-size: var(--fs-12); }
+.sub-sentence-open {
+  display: block;
+  width: 100%;
+  padding: var(--sp-1) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: default;
+}
+.sub-sentence-open[data-file] { cursor: pointer; }
+.sub-sentence-open[data-file]:hover { text-decoration: underline; }
 .sub-sentence[data-kind="head"] { color: var(--ink-faint); }
 .sub-sentence[data-kind="error"] { color: var(--error); }
 

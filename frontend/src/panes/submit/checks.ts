@@ -29,12 +29,35 @@ export function firstSentence(c: CheckOutcome): string {
   return c.notes[0] ?? T().passed;
 }
 
-export function sentences(c: CheckOutcome | null): string[] {
+export interface Sentence {
+  text: string;
+  kind: 'head' | 'error' | 'note';
+  file: string;
+  line: number;
+}
+
+const AT_COMMIT = /^[^\s:]+@[0-9a-f]{7,40}:(.+)$/;
+
+export function projectFile(c: CheckOutcome, file: string): string {
+  if (!file || c.number === 1) return '';
+  const m = AT_COMMIT.exec(file);
+  const rel = m ? m[1] : file;
+  if (rel.startsWith('/') || rel.startsWith('submissions/') || rel.startsWith('kit/') || rel.includes('..')) return '';
+  return rel;
+}
+
+export function sentences(c: CheckOutcome | null): Sentence[] {
   if (!c) return [];
-  const out = c.errors.map((e) => `${T().errorWord} · ${e.rule}${e.file ? ` · ${e.file}${e.line ? `:${e.line}` : ''}` : ''} · ${e.message}`);
-  if (c.status === 'NOT RUN' && c.reason) out.push(`${T().checkStatus['NOT RUN']} · ${c.reason}`);
-  for (const n of c.notes) out.push(`${T().noteWord} · ${n}`);
-  if (!out.length && c.status === 'PASS') out.push(T().passed);
+  const out: Sentence[] = c.errors.map((e) => ({
+    text: `${T().errorWord} · ${e.rule}${e.file ? ` · ${e.file}${e.line ? `:${e.line}` : ''}` : ''} · ${e.message}`,
+    kind: 'error',
+    file: projectFile(c, e.file),
+    line: e.line || 0,
+  }));
+  const plain = (text: string): Sentence => ({ text, kind: 'note', file: '', line: 0 });
+  if (c.status === 'NOT RUN' && c.reason) out.push(plain(`${T().checkStatus['NOT RUN']} · ${c.reason}`));
+  for (const n of c.notes) out.push(plain(`${T().noteWord} · ${n}`));
+  if (!out.length && c.status === 'PASS') out.push(plain(T().passed));
   return out;
 }
 

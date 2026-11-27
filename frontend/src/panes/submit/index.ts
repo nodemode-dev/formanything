@@ -3,6 +3,7 @@ import { ago, errorText, esc, icon, qs, S, setAttr, setText } from '../../shell'
 import type { PaneDef, Project, ShellContext } from '../../shell';
 import { fixLabel, itemsHtml, paintItem } from './items';
 import { checksHtml, outcome, paintCheck, sentences } from './checks';
+import type { Sentence } from './checks';
 import { commandsHtml, copyText, paintCommand } from './commands';
 import { CHECK_NUMBERS, FILE_NAMES, ITEM_KEYS } from './types';
 import type { CheckResult, StatusItem, SubmitCommands, SubmitFiles, SubmitStatus } from './types';
@@ -173,7 +174,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
     row('target', status?.target ?? '');
     const p = status?.prepared ?? null;
-    const stale = status?.stale.prepared ? ` · ${t.stalePrepared}` : '';
+    const stale = status?.stale?.prepared ?` · ${t.stalePrepared}` : '';
     row('prepared', p ? t.preparedAt(p.written.length, ago(p.at), (p.commit ?? '').slice(0, 7)) + stale : '');
     row('missing', p ? (p.missing.length ? p.missing.map((m) => m.what).join('; ') : p.extra.length ? t.extra(p.extra.join(', ')) : t.nothingMissing) : '');
     const family = reg?.ok ? Object.entries(reg.family).filter(([, v]) => v).map(([k]) => k) : [];
@@ -200,8 +201,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     for (const [n, li] of checkRows) setAttr(qs(li, '.sub-check-main'), 'aria-pressed', n === focusCheck && result ? 'true' : 'false');
     const lines = result ? sentences(outcome(result, focusCheck)) : [];
     const when = result ? `${t.checkedBy(result.by === 'registry' ? result.checker : t.ownChecks)} · ${ago(result.checked_at)} · ${(result.commit ?? '').slice(0, 7)}` : '';
-    const head = result ? [status?.stale.check ? `${when} · ${t.staleCheck}` : when, ...result.notes] : [t.checkIdle];
-    const all = [...head.map((s) => ({ s, k: 'head' })), ...lines.map((s) => ({ s, k: s.startsWith(t.errorWord) ? 'error' : 'note' }))];
+    const head = result ? [status?.stale?.check ?`${when} · ${t.staleCheck}` : when, ...result.notes] : [t.checkIdle];
+    const all: Sentence[] = [...head.map((text): Sentence => ({ text, kind: 'head', file: '', line: 0 })), ...lines];
     const have = Array.from(sentencesBox.children) as HTMLElement[];
     for (let i = 0; i < Math.max(all.length, have.length); i++) {
       const item = all[i];
@@ -213,10 +214,16 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       if (!li) {
         li = document.createElement('li');
         li.className = 'sub-sentence';
+        li.innerHTML = '<button class="sub-sentence-open" type="button" tabindex="-1"></button>';
         sentencesBox.append(li);
       }
-      if (li.dataset.kind !== item.k) li.dataset.kind = item.k;
-      setText(li, item.s);
+      if (li.dataset.kind !== item.kind) li.dataset.kind = item.kind;
+      const btn = qs<HTMLButtonElement>(li, '.sub-sentence-open');
+      setText(btn, item.text);
+      setAttr(btn, 'data-file', item.file || null);
+      setAttr(btn, 'data-line', item.file ? String(item.line) : null);
+      setAttr(btn, 'title', item.file ? t.openAt(item.file, item.line) : null);
+      btn.tabIndex = item.file ? 0 : -1;
     }
   }
 
@@ -364,6 +371,11 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (!li) return;
     focusCheck = Number(li.dataset.number) || 0;
     paintSentences(status?.check ?? null);
+  });
+  sentencesBox.addEventListener('click', (ev) => {
+    const btn = (ev.target as HTMLElement).closest<HTMLElement>('.sub-sentence-open');
+    const file = btn?.dataset.file;
+    if (file) ctx.openPane('project', { path: file, line: Number(btn.dataset.line) || 0 });
   });
   $('.sub-tabs').addEventListener('click', (ev) => {
     const tab = (ev.target as HTMLElement).closest<HTMLElement>('.sub-tab');
