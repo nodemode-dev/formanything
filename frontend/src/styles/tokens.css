@@ -96,6 +96,13 @@
   --error-h: 18px;
   --list-min-rows: 4;
   --line-mark: color-mix(in srgb, var(--accent) 16%, transparent);
+  --step-h: 60px;
+  --step-count: 7;
+  --steps-w: 480px;
+  --log-line-h: 18px;
+  --build-log-h: calc(var(--step-h) * var(--step-count));
+  --step-action-w: 11ch;
+  --step-state-w: 15ch;
   --radius-xs: 3px;
   --ctl-sm: 24px;
   --ctl-lg: 34px;
