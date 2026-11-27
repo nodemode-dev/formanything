@@ -29,6 +29,14 @@ Icons: the owner's, in `icons/` since 0.4.0. The first desktop build, its times 
 
 ---
 
+## formcompiler's Linux sequence, run from a fresh clone for 0.6.0 · 0.6.0 (all of src-tauri)
+
+Run on 27 November 2026 on Ubuntu 24.04 (2 processors shared with about a dozen other jobs, Rust 1.97.0, WebKitGTK 2.52.6, Node 22, Python 3.13.18 from the path), each time from a fresh `git clone` of the working branch into a scratch folder, by formcompiler's own `scripts/run_build.py --os=linux --cli=formanything --install-args=--lite --extra-config=<this app's tauri_config>` with `FORMCOMPILER_UPDATER_TAURI=false` and `APPIMAGE_EXTRACT_AND_RUN=1`, as `desktop-release.yml` calls it: it merged the config into `src-tauri/tauri.linux.conf.json` (and the kit template's, `../setup/HASHOUT_LOG.md`), then ran `./formanything install --lite`, `./formanything install-desktop` and `./formanything desktop build --config <file>`, unsigned, with the shared Rust folder (`FORMANYTHING_CARGO_TARGET`) under the machine's cargo lock. Nothing was installed on the system: the `.deb` was unpacked with `dpkg -x` and started under Xvfb.
+
+The first run, on the branch as 0.5.0 left it with the Tauri pins of that release, passed: 572 s for the three commands (the shell's release compile 4 min 49 s), `FormAnything_0.5.0_amd64.deb` 31,879,376 bytes, `FormAnything-0.5.0-1.x86_64.rpm` 39,246,481, `FormAnything_0.5.0_amd64.AppImage` 110,488,056; linuxdeploy was fetched again into `~/.cache/tauri`. The window, the dock's shell tab, the Docs pane with the manual from the frozen engine, `GET /api/health` (`frozen: true`) and closing the window with no process left all worked; what the run and the reading around it found is fixed in this version's other entries here and in `../setup/HASHOUT_LOG.md` and `../backend/HASHOUT_LOG.md`. The last run, with those fixes and the engine's port memory (`../backend/HASHOUT_LOG.md`; its probe's one line for TIME_WAIT came after the run and was checked by freezing that engine into the unpacked package), passed in 247 s (the shell's compile 1 min 42 s): `.deb` 32,144,248 bytes, `.rpm` 39,521,585, AppImage 110,766,584, the shell binary 11.3 MB; the freeze's self-check reported the kit, the window, the manual, the terminal and the skill packs, and the frozen kit holds no `tauri.linux.conf.json`. Not done: a link clicked in the window, because no outward link is reachable in the window without a made app running from the Build pane; the shell's link handling is unchanged since the 0.5.0 check (`#links`), and the stand-in `xdg-open` recorded nothing.
+
+---
+
 ## macOS and Windows, read against formcompiler and the family before the first formai-build · 0.6.0 (tauri.conf.json, capabilities/, entitlements.plist, icons/, ../apps/formanything.json, ../setup/) {#owner-runs}
 
 Read only: nothing here was built or run on macOS or Windows. Compared with formcompiler's `release.yml`, `desktop-release.yml`, `run_build.py`, `tauri_config.py`, `plan.py`, `stage.py`, `windows_signing.py` and `windows_start_check.py`, and with form.ext, FormVis and FormCAD.
@@ -39,7 +47,7 @@ Cannot tell from here, the short list for the owner's first Mac and Windows runs
 
 1. The shell's first compile on macOS and Windows. `traffic_lights.rs` (objc2 0.6, objc2-app-kit 0.3) and `win_job.rs` (windows-sys 0.61) have never been compiled; `ci.yml` checks the shell on Linux only.
 2. macOS: the one-file engine inside the hardened, ad hoc signed app. `codesign -d --entitlements - FormAnything.app/Contents/MacOS/formanything-engine` should show the two exceptions, and the app should get past the splash; form.ext ships the same arrangement, FormVis signs each Mach-O of its engine itself.
-3. macOS: which Python froze the engine. `fa_python` takes the newest `python3.x` on the path, which on a runner may be a Homebrew build for a newer macOS than 14; the freeze's self-check line in the build log should say Python 3.12.
+3. macOS: which Python froze the engine. `fa_python` now takes setup-python's `pythonLocation` before any newer `python3.x` on the path (a Homebrew build for a newer macOS than 14 would otherwise be taken); the freeze's self-check line in the build log should say Python 3.12.
 4. Windows: the windowed (`--noconsole`) engine's two lines reach the shell through its pipe; if not, the start ends in the 90 s wait dialog. The artifact `start-check-formanything-windows-x64` shows it.
 5. Windows: a shell tab opens in the dock, which proves pywinpty and its ConPTY helpers were collected.
 6. Windows: `formanything.exe cli --version` in a terminal prints its line; the shell is a Windows-subsystem program that hands the command to the engine.
