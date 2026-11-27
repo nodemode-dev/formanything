@@ -13,6 +13,7 @@ const READ_WAIT_MS = 120000;
 const CHECK_WAIT_MS = 960000;
 const COPIED_MS = 1600;
 const CREDIT = ['author', 'contact', 'login'] as const;
+const PLACES = ['repository', 'origin'] as const;
 
 function render(el: HTMLElement): void {
   const t = T();
@@ -50,6 +51,10 @@ function render(el: HTMLElement): void {
         </div>
         <div class="sub-credit">
           ${CREDIT.map((k) => `<div class="field"><label for="sub-${k}">${esc(t.credit[k])}</label><input id="sub-${k}" class="input sub-credit-input" data-credit="${k}" type="text" spellcheck="false" autocomplete="off"><div class="field-hint sub-credit-source" data-source="${k}"></div></div>`).join('')}
+        </div>
+        <div class="sub-credit">
+          ${PLACES.map((k) => `<div class="field"><label for="sub-${k}">${esc(t.credit[k])}</label><input id="sub-${k}" class="input mono sub-credit-input" data-place="${k}" type="text" spellcheck="false" autocomplete="off" placeholder="${esc(t.repositoryPlaceholder)}"><div class="field-hint sub-credit-source" data-source="${k}"></div></div>`).join('')}
+          <div class="field"><label for="sub-fork">${esc(t.credit.fork)}</label><input id="sub-fork" class="input mono sub-fork" type="text" readonly><div class="field-hint sub-credit-source" data-source="fork"></div></div>
         </div>
         <div class="btn-row"><button class="btn sub-save" type="button" disabled>${esc(t.saveCredit)}</button></div>
         <dl class="kv sub-kv">
@@ -90,6 +95,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const fixBtn = $<HTMLButtonElement>('.sub-fix');
   const registryInput = $<HTMLInputElement>('.sub-registry');
   const creditInputs = new Map(CREDIT.map((k) => [k, $<HTMLInputElement>(`[data-credit="${k}"]`)]));
+  const placeInputs = new Map(PLACES.map((k) => [k, $<HTMLInputElement>(`[data-place="${k}"]`)]));
+  const forkInput = $<HTMLInputElement>('.sub-fork');
   const itemRows = new Map(ITEM_KEYS.map((k) => [k as string, $(`.sub-item[data-key="${k}"]`)]));
   const checkRows = new Map(CHECK_NUMBERS.map((n) => [n as number, $(`.sub-check[data-number="${n}"]`)]));
   const cmdRows = Array.from(el.querySelectorAll<HTMLElement>('.sub-cmd'));
@@ -145,7 +152,9 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   function paintFocus(): void {
     for (const [key, li] of itemRows) setAttr(qs(li, '.sub-item-main'), 'aria-pressed', key === focusKey ? 'true' : 'false');
     const it = focusKey ? itemOf(focusKey) : null;
-    setText($('.sub-focus-text'), it ? `${t.items[focusKey as keyof typeof t.items]}: ${it.detail}` : status ? t.focusPick : t.focusIdle);
+    const said = it ? `${t.items[focusKey as keyof typeof t.items]}: ${it.detail}` : status ? t.focusPick : t.focusIdle;
+    setText($('.sub-focus-text'), said);
+    setAttr($('.sub-focus-text'), 'title', it ? said : null);
     setText($('.sub-fix-label'), fixLabel(it));
     fixBtn.disabled = !it || (!it.fix.pane && !it.fix.file);
   }
@@ -170,8 +179,18 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     for (const k of CREDIT) {
       const c = status?.credit[k];
       if (!typedCredit) creditInputs.get(k)!.value = c?.value ?? '';
-      setText($(`[data-source="${k}"]`), c?.value ? t.from(c.source ?? '') : t.creditNone);
+      setText($(`[data-source="${k}"]`), c?.value ? (c.given ? t.given : t.from(c.source ?? '')) : t.creditNone);
     }
+    for (const k of PLACES) {
+      const c = status?.credit[k];
+      if (!typedCredit) placeInputs.get(k)!.value = c?.value ?? '';
+      setText($(`[data-source="${k}"]`), c?.value ? (c.given ? t.given : t.from(c.source ?? '')) : t.creditNone);
+    }
+    const fork = status?.credit.fork;
+    const forkSaid = fork?.value && fork.source ? fork.source[0].toUpperCase() + fork.source.slice(1) : t.forkNone;
+    forkInput.value = fork?.value ?? '';
+    setText($('[data-source="fork"]'), forkSaid);
+    setAttr($('[data-source="fork"]'), 'title', forkSaid);
     row('target', status?.target ?? '');
     const p = status?.prepared ?? null;
     const stale = status?.stale?.prepared ?` · ${t.stalePrepared}` : '';
@@ -345,6 +364,11 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     typedCredit = false;
     const body: Record<string, string> = {};
     for (const [k, input] of creditInputs) body[k] = input.value.trim();
+    for (const [k, input] of placeInputs) {
+      const was = status?.credit[k];
+      const typed = input.value.trim();
+      body[k] = typed && (was?.given || typed !== (was?.value ?? '')) ? typed : '';
+    }
     void choose(body);
   });
   registryInput.addEventListener('input', () => {
@@ -354,7 +378,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   registryInput.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter' && !useBtn.disabled) useBtn.click();
   });
-  for (const input of creditInputs.values()) input.addEventListener('input', () => (typedCredit = true));
+  for (const input of [...creditInputs.values(), ...placeInputs.values()]) input.addEventListener('input', () => (typedCredit = true));
 
   $('.sub-items').addEventListener('click', (ev) => {
     const li = (ev.target as HTMLElement).closest<HTMLElement>('.sub-item');
