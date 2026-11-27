@@ -64,6 +64,12 @@ With a registry clone chosen, `submit_check` runs that clone's `tools/check.py -
 
 ---
 
+## A Claude Code tab has FormAnything's skill packs at hand · 0.4.0 (app/services/claude_code.py)
+
+A tab opened in a project starts in the app's folder, where the skills are the app's own, so FormAnything's packs for driving it and for making a Form app were out of reach. `skills_plugin()` keeps a copy of the packs an agent uses (every pack but the harness) in the data folder's `agent-skills/skills/`, with a `.claude-plugin/plugin.json`, and refreshes a pack only when its bytes differ; a Claude Code tab gets `--plugin-dir` on that folder, Claude Code's documented way to load skills for one session. The system note now names the program it is for, so the other programs' tabs can share it, and says where the packs are and which to read first. The folder is a path, not a secret; the token stays in the 0600 file. `TAB_VARS` lists the three variables a tab's MCP entry needs (token, MCP address, engine address), for the entries the other programs read. Checked on 8291 with a stand-in for `claude`: its arguments carried `--plugin-dir /tmp/a1/home/agent-skills`, which held the two packs and the plugin file.
+
+---
+
 ## Every agent's call shows in a read-only Agent calls tab · 0.4.0 (app/services/terminal.py, app/services/agent_feed.py)
 
 Clause 3's `agent` kind is a read-only tab showing what agents do. The feed already published each `tools/call` that reaches `/mcp` (from a dock tab, an outside agent or the command line); it now also writes a line for the call and one for its end into one terminal session of kind `agent`, made on the first call and kept like any tab's scrollback, so a window opened later replays it. The session has no program: input is ignored, restart is refused with a sentence, and closing it only ends the tab until the next call makes it again. Lines are the time, then the agent's name and the operation's title with the project, then `done` or `refused or failed (code)` with the call it ends, in the terminal's dim, green and yellow. Checked on 8291: a call to `formanything_contract` with the agent token made the tab, and the window's dock showed both lines.
