@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## A ready registry clone says how to make "up to date" true · 0.6.0 (app/services/submit_status.py)
+
+The item reads the clone without the network, so "up to date with origin/main" is as of the clone's last fetch, which on the day may be days old while the registry's checker changed since. A ready clone's sentence now gives the one fetch that makes it true (`git -C <clone> fetch <remote>`) and says to Read again before Prepare and Check, since the pull request commands fetch only after the check has run. Run in-process on the rehearsal's layout.
+
+---
+
 ## The pushed item names the branch that matters first · 0.6.0 (app/services/submit_git.py)
 
 On FormBlocks' `main` the item said the commit is on `origin/feat/pins-and-stud-seating-0.6.0, origin/main`: every later working branch holds the release commit, and git lists branches by name, so the value column, cut to its width, showed a feature branch and the reader had to open the row to learn the commit is on `main`. The branches are now ordered with the one HEAD tracks first, then the remote's `main` (or `master`), then the rest by name. Run in-process on the rehearsal's clone: `origin/main, origin/feat/pins-and-stud-seating-0.6.0`.
