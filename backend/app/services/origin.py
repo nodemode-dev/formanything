@@ -1,4 +1,8 @@
+import base64
+import hashlib
 import json
+import re
+from pathlib import Path
 from urllib.parse import urlparse
 
 ORIGINS = (
@@ -59,3 +63,24 @@ class OriginGuard:
         body = json.dumps({"detail": REFUSED, "error": {"code": "origin", "message": REFUSED, "field": None}}).encode("utf-8")
         await send({"type": "http.response.start", "status": 403, "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
         await send({"type": "http.response.body", "body": body})
+
+
+INLINE_SCRIPT = re.compile(rb"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", re.S | re.I)
+
+
+def window_policy(dist: Path) -> str:
+    hashes = sorted({f"'sha256-{base64.b64encode(hashlib.sha256(body).digest()).decode()}'" for page in dist.glob("*.html") for body in INLINE_SCRIPT.findall(page.read_bytes())})
+    return "; ".join((
+        "default-src 'self'",
+        " ".join(("script-src 'self'", *hashes)),
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob:",
+        "font-src 'self' data:",
+        "connect-src 'self' ipc: http://ipc.localhost",
+        "worker-src 'self' blob:",
+        "object-src 'none'",
+        "frame-src 'none'",
+        "base-uri 'none'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    ))
