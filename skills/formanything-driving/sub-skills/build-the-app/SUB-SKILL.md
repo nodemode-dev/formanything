@@ -11,7 +11,7 @@ Run the project's own launcher steps and turn the log into one plain answer: bui
 
 ## Preconditions
 
-A project with a clean check (`check-and-fix`): a build of an app that fails MUST clauses wastes the person's time. Starting a build is a write and waits for approval.
+A project with a clean check (`check-and-fix`): a build of an app that fails MUST clauses wastes the person's time. Starting a build waits for the person's approval in the FormAnything window, because it installs packages and toolchains on their computer; ask them to keep the window open (`connect`).
 
 ## The steps are the app's own
 
@@ -25,7 +25,13 @@ FormAnything never builds an app by its own recipe. It runs the commands the app
 
 Run them in that order; each assumes the one before it. The person may also run them in a terminal in the app's folder; the result is the same.
 
-Arriving in 0.3.0: `formanything_build`. It starts one step for one project and streams the log; argument names and how the log is read back come from `references/tools.md`. Until it lands, give the person the three commands to run in the app's folder, or run them in the dock's terminal tab.
+Through FormAnything:
+
+1. `formanything_build_start` with the project's `id`, and `steps` set to `all` (the default) or one of `install`, `install-desktop`, `desktop-build`. It answers at once; the job runs in the project's folder with a fixed command list and no shell. One job per project at a time: a second start is refused as `build_busy`.
+2. `formanything_build_status` with `id` and `since` (start at 0, then the `next` it answers) gives the job's state, each step with its exit code, and the log lines from there. Poll it every few seconds until the state has ended; the whole log is also kept in the data folder's `builds/[id].log`.
+3. `formanything_build_cancel` stops the running step and skips the rest.
+
+The FormAnything build gives `desktop build` no `--config`; that is only for the family's release pipeline. A build started from the command line (`./formanything cli build start [id]`) is refused with `no_window`, since the command line has no window to ask; use the MCP server with the window open, let the person press Build in the window, or have them run the three commands in the app's folder or the dock's terminal tab.
 
 To try the app without a desktop build, boot it from source: `./[id]` starts its engine and its window together, on the ports chosen when it was made. `./[id] doctor` checks its toolchain, installs and ports first.
 
