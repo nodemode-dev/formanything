@@ -37,6 +37,10 @@ frontend/
 
 ---
 
+## Build's "Not on this computer" list reserves its height as a whole, and Jobs shows its placeholder · 0.6.0 (src/styles/build.css, src/styles/tokens.css)
+
+Each of the three lines of the list reserved two lines, so a one-line item left a line's gap before the next. The list now reserves the three items' two lines each as one height, and an item has only its own height once its text arrives (an empty one keeps a line), so the space left over falls after the last item. The Jobs field was 12ch wide, which cut its placeholder "Cargo decides" to "Cargo dec"; `--build-rust-jobs-w` is now 17ch. Checked on 9170 at 1280 by 800 and 1000 by 700 under 4x CPU and a slow network on a hard reload of Build: layout shift 0, the three items evenly spaced and the placeholder whole.
+
 ## New refuses an engine port on the preview's port before asking the engine · 0.6.0 (src/panes/new/rules.ts, src/strings.ts)
 
 The window refused only an engine port equal to the window port, so an engine port one above it (the preview's) went to the kit, which refused it with status 502 and its own sentence under the button. The window now refuses both on the Engine port field: "Not the window port or the next, which the preview takes." Checked on 9170 at 1280 by 800 and 1000 by 700 with 9174 and 9175: the field showed the sentence and nothing was sent.

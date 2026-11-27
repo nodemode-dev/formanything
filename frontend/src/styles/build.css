@@ -141,8 +141,9 @@
 }
 .build-rust-save { min-width: 10ch; justify-content: flex-start; }
 .build-rust-said { grid-column: 1 / -1; height: var(--build-limit-h); overflow-y: auto; }
-.build-limit-list { display: flex; flex-direction: column; gap: var(--sp-2); margin: 0; padding-left: var(--sp-5); }
-.build-limit { min-height: var(--build-limit-h); color: var(--ink-soft); }
+.build-limit-list { display: flex; flex-direction: column; gap: var(--sp-2); min-height: calc(3 * var(--build-limit-h) + 2 * var(--sp-2)); margin: 0; padding-left: var(--sp-5); }
+.build-limit { color: var(--ink-soft); }
+.build-limit:empty { min-height: calc(var(--fs-13) * var(--line)); }
 
 .build-run-state { min-width: 12ch; }
 .build-run-act { min-width: 10ch; justify-content: flex-start; }

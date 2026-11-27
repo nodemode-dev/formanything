@@ -120,7 +120,7 @@
   --bundle-rows: 3;
   --bundle-kind-w: 10ch;
   --bundle-size-w: 10ch;
-  --build-rust-jobs-w: 12ch;
+  --build-rust-jobs-w: 17ch;
   --build-limit-h: calc(2 * var(--fs-13) * var(--line));
   --radius-xs: 3px;
   --ctl-sm: 24px;
