@@ -11,12 +11,33 @@ KEEP = 300
 PREFIX = "formanything_"
 _lock = threading.Lock()
 _log: deque = deque(maxlen=KEEP)
+_titles: dict[str, str] = {}
+DIM, PLAIN, GOOD, BAD = "\x1b[2m", "\x1b[0m", "\x1b[32m", "\x1b[33m"
 
 
 def _publish(name: str, item: dict) -> None:
     with _lock:
         _log.append(item)
+        if item["type"] == "call":
+            _titles[item["id"]] = item["line"]
+            while len(_titles) > KEEP:
+                _titles.pop(next(iter(_titles)))
+            shown = f"{DIM}{_clock(item['at'])}{PLAIN}  {item['line']}\n"
+        else:
+            began = _titles.pop(item["id"], "")
+            mark = GOOD if item["ok"] else BAD
+            shown = f"{DIM}{_clock(item['at'])}{PLAIN}  {mark}{item['line']}{PLAIN}{DIM}{' · ' + began if began else ''}{PLAIN}\n"
+    try:
+        from app.services import terminal
+
+        terminal.agent_write(shown)
+    except Exception:
+        pass
     bus.emit(name, item)
+
+
+def _clock(at: float) -> str:
+    return time.strftime("%H:%M:%S", time.localtime(at))
 
 
 def backlog() -> list[dict]:

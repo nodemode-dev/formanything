@@ -52,6 +52,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Every agent's call shows in a read-only Agent calls tab · 0.4.0 (app/services/terminal.py, app/services/agent_feed.py)
+
+Clause 3's `agent` kind is a read-only tab showing what agents do. The feed already published each `tools/call` that reaches `/mcp` (from a dock tab, an outside agent or the command line); it now also writes a line for the call and one for its end into one terminal session of kind `agent`, made on the first call and kept like any tab's scrollback, so a window opened later replays it. The session has no program: input is ignored, restart is refused with a sentence, and closing it only ends the tab until the next call makes it again. Lines are the time, then the agent's name and the operation's title with the project, then `done` or `refused or failed (code)` with the call it ends, in the terminal's dim, green and yellow. Checked on 8291: a call to `formanything_contract` with the agent token made the tab, and the window's dock showed both lines.
+
+---
+
 ## A page that has gone gives the window key back · 0.4.0 (app/services/window_key.py, app/routers/window.py, app/services/consent.py)
 
 The engine handed its key to the first page and refused every later claim until it restarted, so after that page closed a reload in another tab, or a desktop window opened again, was read only and its dock said the engine was not reachable. The key now has a holder that is present while one of its live streams is admitted or it used the key within `HOLD` (15 s: any keyed request, or `POST /api/window/beat`, which the window sends every 4 s). When the last live stream closes the hold ends `GRACE` (2.5 s) later, so a reload of the same tab, which keeps its key in session storage, never loses it. A claim while the holder is present is still refused with 409; a claim after it has gone gets a fresh key, so a page that comes back from the back-forward cache with the old one is refused and shows the note rather than writing beside the new holder. Consent counts a window as open when a stream is admitted or the holder is present, and closes waiting questions only once the grace has passed with no window, so a reload no longer drops a question the person was about to answer. Checked on 8291: a second claim answered 409 while the first holder was fresh, and 200 with a new key 16 s after the first went quiet; the old key was then refused 403.
