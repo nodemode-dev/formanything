@@ -20,7 +20,7 @@ interface Pending { windows?: number; pending?: Ask[] }
 interface ChatStatus extends ProgramRow { running: boolean; state: string; session: string | null; mode?: ChatMode; folder?: string | null; formmcp?: boolean }
 
 export const DOCK_KEY = 'formanything.dock';
-export const DOCK_SIZES = { minHeight: 140, maxHeightShare: 0.7, defaultHeight: 300, minWidth: 320, maxWidthShare: 0.6, defaultWidth: 440 };
+export const DOCK_SIZES = { minHeight: 140, maxHeightShare: 0.7, defaultHeight: 300, minWidth: 320, maxWidthShare: 0.6, defaultWidth: 560 };
 export const DOCK_RIGHT_MIN = 960;
 const CONTRACT_MAJOR = '2.';
 const KINDS: Kind[] = ['shell', 'claude', 'codex', 'cursor', 'antigravity'];

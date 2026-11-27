@@ -67,6 +67,12 @@ The Build step of the studio: the open project's launcher steps as seven fixed r
 
 ---
 
+## A dock on the right starts wide enough for Chat's bar · 0.4.0 (src/dock-adapter.ts, index.html)
+
+At the old default of 440 px the module's Chat bar (mode, Stop, Continue in Claude Code, New Chat) needed 503 px and was clipped on the right. The default width is now 560 px, in the adapter and in the pre-paint script, so the first dock on the right is drawn at its final width; a width the person already chose is kept, and the module still limits it to 60 percent of the window. Checked headless on 8291 under throttling: at 560 px the bar's content fits (scroll width equal to its width), at 440 it was 503 in 439; a fresh window moved to the right stored 560 and reloaded there with no layout shift.
+
+---
+
 ## The programs' status is read as soon as the dock is open · 0.4.0 (src/dock-adapter.ts, src/shell/shell.ts)
 
 The module reads the programs' status after it has attached the tabs it restores, and attaching waits for the terminal emulator's chunk (333 kB). With the network at 50 kB/s that took about ten seconds, so the launch buttons were missing for that long and a More agents menu opened meanwhile filled its rows late: 0.0005 of layout shift on the links row with no input. `prime()` asks the engine for the status the moment the dock is mounted open or opened, which also warms the engine's cache, and then calls `refresh()`, so the module reads the answer while the emulator is still loading. Checked headless on 8291 under throttling with real Claude Code and Codex and stand-ins for the other two: all four launch buttons shown 9 s after a hard reload (none before), the menu's rows read "installed" when it opened, and no layout shift on load, on the menu or on opening each program's tab.
