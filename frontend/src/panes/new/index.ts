@@ -310,7 +310,9 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     void propose();
     void loadLicences();
   });
-  void loadLicences();
+  const offEngine = ctx.engine.watch((s) => {
+    if (s.state === 'up') void loadLicences();
+  });
   const offSettings = ctx.settings.watch((st) => {
     preferred = st.values?.licence ?? '';
     startOn(preferred);
@@ -318,6 +320,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   return () => {
     window.clearTimeout(judgeTimer);
     offSettings();
+    offEngine();
     offOpen();
     offProjects();
   };

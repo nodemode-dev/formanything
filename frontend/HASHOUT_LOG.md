@@ -35,6 +35,12 @@ frontend/
 
 ---
 
+## New reads the licences once the engine is up · 0.5.0 (src/panes/new/index.ts)
+
+New asked the engine for the licences when it was mounted and again only when another pane opened it with arguments. On a slow start (4x processor, 400 ms network) the engine was not up at mount, the ask failed, and the menu kept only Apache-2.0 and Another SPDX id for the whole session, so it could not open on a listed default either. New now asks whenever the engine comes up until the list has arrived. Checked in the built window on 9170 under 4x CPU and the slow network: Preferences set to BSD-3-Clause, a reload, then New showed BSD-3-Clause; layout shift 0.
+
+---
+
 ## New opens on the default licence kept in Preferences · 0.5.0 (src/panes/new/index.ts, ../docs/MANUAL.md)
 
 Preferences said New starts with its default licence, but New always opened on Apache-2.0: it read the licences list, whose `default` is the family's (Apache-2.0), and never the settings. New now watches the settings and starts on their licence: a listed one is chosen in the menu, any other id goes into the box with Another SPDX id chosen, and the note under it follows. Once the person touches the menu or the box, a later settings change leaves the choice alone. Checked in the built window: Preferences set to MIT, then New showed MIT before and after a reload; EUPL-1.2 showed Another SPDX id with EUPL-1.2 in the box and the outside-the-list note; back to Apache-2.0 showed Apache-2.0. The manual said what was seen; it now says what happens.
