@@ -27,6 +27,12 @@ frontend/
 
 ---
 
+## The family's dock module, unchanged · 0.3.0 (src/dock/)
+
+`src/dock/` is the shared dock module 2.2.1, its sixteen files copied byte for byte from FormVis, the app that writes it. Nothing in the folder is edited here, ever: the window reaches it only through `src/dock-adapter.ts`, and every one of its fifteen other files matches the SHA-256 in its `MANIFEST.json` (checked with a small hash script outside the repository when it was copied). A newer module version is taken by copying the folder again whole. `CONTRACT.md` in the folder is what the engine has to provide; the engine's side of each clause is noted in `backend/HASHOUT_LOG.md`. The folder type-checks under this window's strict settings with nothing added.
+
+---
+
 ## The terminal screen's two packages · 0.3.0 (package.json, package-lock.json)
 
 The dock's terminal tabs draw with `@xterm/xterm` 6.0.0 and size with `@xterm/addon-fit` 0.11.0, both MIT, the versions form.ext and FormVis pin for the same module. Only `src/dock/terminal.ts` imports them, and the dock loads that file when the first terminal tab opens, so the window's first paint carries neither.
