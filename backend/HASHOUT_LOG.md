@@ -34,6 +34,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## An operation that breaks answers in the error shape · 0.3.0 (app/op_routes.py, app/mcp.py, app/services/errors.py)
+
+A bug inside an operation (anything but an `OpError`) gave the window uvicorn's plain-text "Internal Server Error", and an MCP client a JSON-RPC internal error, so neither could read a code. A route now logs the traceback to the engine's log and answers 500 with `{"error": {"code": "failed", ...}}` naming the operation; an MCP tool answers a tool result with `isError` and the same code, its traceback on standard error. `failed` joins `errors.STATUS` at 500. Checked by replacing the contract operation's function with one that raises, in a script under `/tmp` that calls the app in-process: the route answered 500 with code `failed`, and the MCP tool the same code.
+
+---
+
 ## The command line writes through the engine's /mcp · 0.3.0 (app/cli.py)
 
 As form.ext's command line does: when an engine with the same data folder is running, every operation that is not a GET read (the writes, and reads with no GET route such as `check_folder`) is sent to that engine's `/mcp` as a `tools/call`, with the agent token from the data folder and the name `the formanything command line`. The engine is then the only process that writes its state, the window sees each change through the agent feed and its own events, and an approval-gated command such as `build start` waits for the person in the window like any agent's call, since a command line run by an agent in a terminal cannot be told apart from one the person typed. Reads with a GET route still go to the route. With no engine, or with `--local`, the operation runs in this process as before, and an approval-gated one is refused because no window can be open there. The tool's answer is unpacked to what the route would have given (the structured content, or the text read as JSON), and a refusal keeps its code, message and field, so the command line's output and exit codes do not depend on which path ran. Checked from `/tmp` with the engine on 8271: `projects forget` and `open`, `spec cite`, `build start` (refused, no window), `check` by id and by folder (exit 1 on a bare folder); six `POST /mcp` in the engine's log and six lines in `GET /api/mcp/calls`. Then with no engine on another data folder: `projects open` and `spec read` in-process, `build start` refused.

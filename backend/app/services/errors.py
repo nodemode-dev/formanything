@@ -39,6 +39,7 @@ STATUS = {
     "source_failed": 502,
     "tool_failed": 502,
     "tool_timeout": 504,
+    "failed": 500,
 }
 
 

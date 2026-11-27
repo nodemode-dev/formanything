@@ -169,7 +169,8 @@ class Server:
             data = operations.call(op.name, args, agent=agent or "An agent")
         except OpError as err:
             return _refusal(err.body())
-        except (OSError, ValueError, TypeError) as err:
+        except Exception as err:
+            traceback.print_exc(file=sys.stderr)
             return _refusal({"error": {"code": "failed", "message": f"{name} failed: {type(err).__name__}: {err}", "field": None}})
         return _result(data)
 

@@ -1,4 +1,6 @@
 import json
+import logging
+import traceback
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -8,6 +10,7 @@ from app import operations
 from app.services.errors import OpError, answer
 
 BODY_MAX = 64 * 1024
+log = logging.getLogger("formanything")
 
 
 async def body_of(request: Request) -> dict:
@@ -39,6 +42,9 @@ def _endpoint(op: operations.Op):
             data = await run_in_threadpool(op.run, **args)
         except OpError as err:
             return answer(err)
+        except Exception as exc:
+            log.error("the operation %s failed\n%s", op.name, traceback.format_exc())
+            return answer(OpError("failed", f"{op.title} failed inside the engine ({type(exc).__name__}); the engine's log has the details"))
         return JSONResponse(data)
 
     handle.__name__ = f"op_{op.name}"
