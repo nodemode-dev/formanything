@@ -6,6 +6,12 @@ Current build version: v0.5.0
 
 ---
 
+## The freeze names the terminal's module for each system · 0.6.0 (setup/freeze_backend)
+
+The dock's terminal tabs import `winpty` on Windows and `ptyprocess` elsewhere inside a `try` (`app/services/terminal.py`), and a failed import quietly leaves the engine without terminals, so a freeze that loses the module ships a dock with Chat only and no error. pywinpty is a compiled module that starts helper programs and libraries kept in its own folder, which PyInstaller's import analysis does not follow and for which PyInstaller's contributed hooks (2026.10 here) have no hook. The freeze now names the module on each system and on Windows collects every binary in the `winpty` package, as FormCAD's freeze does for the same dependency. Checked on Linux: `./formanything freeze` passed (175 s on the shared machine) and the frozen engine's self-check reported `"terminal": true`, which the self-check now requires of a frozen engine (`../backend/HASHOUT_LOG.md`). The Windows freeze was not run here; whether the collected binaries are all that ConPTY needs is for the first Windows build (`../src-tauri/HASHOUT_LOG.md`, the list for the owner's runs).
+
+---
+
 ## The frozen engine carries the kit as kit.sha256 lists it · 0.6.0 (setup/freeze_backend)
 
 formcompiler's build (`scripts/run_build.py`) writes its Tauri settings into a `tauri.<system>.conf.json` beside every `tauri.conf.json` it finds in the checkout, and on Windows with Artifact Signing `windows_signing.py prepare` writes a `signCommand` naming the runner's signing tools the same way. The kit's template has a `tauri.conf.json`, so both land in `kit/template/src-tauri/`, and the freeze copied the whole `kit/` folder into the engine: the 27 November 2026 run of formcompiler's Linux sequence printed `formcompiler: tauri config merged into .../kit/template/src-tauri/tauri.linux.conf.json` and that file went into the frozen engine, so every app made from the installed FormAnything would carry formcompiler's settings, on Windows a signing command for a machine that no longer exists. The freeze now copies exactly the files `kit/kit.sha256` names, and the list itself, and stops with a sentence when a listed file is missing. Checked: the staged kit from a checkout holding formcompiler's file is the kit's tracked files and nothing else, and `kit_hashes.py --check --kit` on it says 268 files match.

@@ -20,6 +20,7 @@ if [ -d "$FORMANYTHING_ROOT/kit" ]; then
   data+=(--add-data "$(fa_native_path "$kit_stage")${sep}kit")
 fi
 extra=()
+if [ "$os" = windows ]; then extra+=(--hidden-import winpty --collect-binaries winpty); else extra+=(--hidden-import ptyprocess); fi
 if [ "$os" = windows ] && [ "${FORMANYTHING_ENGINE_WINDOWED:-1}" != 0 ]; then extra+=(--noconsole); fi
 cd "$FORMANYTHING_ROOT/backend"
 rm -rf build/pyinstaller dist-engine
