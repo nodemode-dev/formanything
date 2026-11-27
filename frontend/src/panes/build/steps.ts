@@ -153,7 +153,8 @@ export function paintStep(li: HTMLElement, r: StepRow, busy: boolean, now: numbe
 export function machineLine(m: Overview['machine']): string {
   if (!m) return B.machineNone;
   const parts = Object.entries(m.needs).map(([name, n]) => {
-    const version = n.found?.match(/\d+\.\d+(?:\.\d+)?/)?.[0] ?? n.found ?? '';
+    const words = (n.found ?? '').split(/\s+/).map((w) => w.replace(/^v(?=\d)/, ''));
+    const version = words.find((w) => /^\d+\.\d+/.test(w)) ?? n.found ?? '';
     return `${B.needs[name] ?? name} ${n.ok ? version : B.missing}`.trim();
   });
   return B.machine(ago(m.probed_at), parts.join(', '));
