@@ -34,6 +34,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## What agents do, for the window to show · 0.3.0 (app/services/agent_feed.py, app/routers/mcp.py)
+
+form.ext's agent feed, on the live channel instead of a stream of its own: each `tools/call` that reaches `/mcp` is announced as `agents.call` (the agent's name, the tool, its title, the project, whether it only reads and whether it needs approval, and a line to show such as `stdio-check: Last check in formdemo`) and, when it ends, `agents.done` (whether it worked, and the refusal's code when it did not). Arguments and results are not kept or sent: the feed says which tool ran, never what was written. The last 300 are kept for a window that opens late, at `GET /api/mcp/calls`. Calls made in-process by the stdio server or the command line without an engine are not in it, since no window can be watching them. Checked on 8271 with the websocket client: a read tool's call and done, and an approval-gated call followed by its `consent.asked`.
+
+---
+
 ## /mcp on the running engine, behind an agent token · 0.3.0 (app/routers/mcp.py, app/services/agent_token.py, app/services/window_key.py)
 
 `POST /mcp` is the same server as the stdio one (`#mcp`), on the running engine, for the stdio server's forwarded calls, the command line's writes and any agent that speaks MCP over HTTP. It is on the window key guard's open list, as in form.ext, because agents never hold the window key; it has its own guard instead: the agent token. The Origin and Host guard still runs first, so a page of another site is refused before the token is read.

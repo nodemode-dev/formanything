@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 from app.mcp import Server
-from app.services import agent_token, consent
+from app.services import agent_feed, agent_token, consent
 
 router = APIRouter(tags=["mcp"])
 SESSIONS_KEPT = 200
@@ -41,7 +41,12 @@ def _caller(request: Request, message) -> tuple[str, str | None]:
 
 
 def _one(message, agent: str):
-    return _server.handle(message, agent)
+    watched = isinstance(message, dict) and message.get("method") == "tools/call" and message.get("id") is not None
+    call = agent_feed.began(agent, message.get("params")) if watched else None
+    answer = _server.handle(message, agent)
+    if call:
+        agent_feed.ended(call, answer)
+    return answer
 
 
 def _answer(message, agent: str):
@@ -73,3 +78,8 @@ async def mcp(request: Request) -> Response:
 @router.get("/mcp", include_in_schema=False)
 def mcp_stream() -> Response:
     return Response(status_code=405, headers={"Allow": "POST"})
+
+
+@router.get("/api/mcp/calls")
+def calls() -> dict:
+    return {"calls": agent_feed.backlog()}
