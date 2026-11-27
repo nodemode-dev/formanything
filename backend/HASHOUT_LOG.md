@@ -38,6 +38,12 @@ A feature declares its operations in `app/features/<feature>.py` with `register(
 
 ---
 
+## The agent programs' status route · 0.3.0 (app/routers/agents.py)
+
+`GET /api/agents/status` (window key only, like every dock route) answers `{contract, programs}`: the dock contract version this engine implements (clause 16), and the four programs as `agent_programs.status` gives them (clause 10). `?fresh=true` asks every program again. Checked on 8273: refused without the key; with it, Claude Code 2.1.332 found and not signed in on this machine, Codex, Cursor and Antigravity missing with their install lines, in 0.28 s the first time.
+
+---
+
 ## Finding the four agent programs · 0.3.0 (app/services/agent_programs.py)
 
 Claude Code (`claude`), Codex (`codex`), Cursor (`cursor-agent`) and Antigravity (`agy`) are found the way form.ext's shared finder finds them, cut to what this engine needs: the development override `FORMANYTHING_<KIND>_BIN`, the engine's PATH, the usual install folders (npm prefixes, `~/.local/bin`, version-manager folders, each program's own home folders, the system folders), then the person's own login shell PATH, asked once and kept, because an engine started from the desktop gets the system's short PATH. A found program is asked `--version` through the person's login shell, in the environment a tab would get, and the answer is kept per file (path, time and size) so the status stays cheap enough for every open of the dock (clause 10); a program that does not start is asked again after a minute.
