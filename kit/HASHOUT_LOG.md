@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## Clause 4.10 names the build tools too, as the checker always has · 0.6.0 (CONTRACT.md)
+
+4.10 said "the window's dependencies", which a reader takes for `dependencies` alone, while the checker has read `devDependencies` as well since version 1 began, so an author with `"vite": "^8.3.5"` was failed by a clause that seemed not to cover it. The text now names both lists and says what exact means. This writes down what the tool already refused rather than making the MUST stricter, so the contract stays version 1: no app's result changes. Checked: FormAnything, FormBlocks and a made app still pass 4.10.
+
 ## Clause 2.10 says which files are scripts and which need no twin · 0.6.0 (CONTRACT.md)
 
 "Every bash script" and "scripts that exist for one platform only" left a reader to guess what the checker counts: it reads the files of `setup/` with no suffix or `.sh` (so `agents.py` is not a bash script), asks the shebang of each but `lib.sh`, and asks a twin only of those without a suffix whose name holds neither `macos` nor `linux`. The clause now says so; an author with a Linux-only script knows to name it as such. The check is unchanged. Checked: FormAnything, FormBlocks and a made app still hold 2.10.
