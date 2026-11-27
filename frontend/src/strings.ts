@@ -362,7 +362,7 @@ export const S = {
   },
   family: {
     title: 'Family',
-    lead: 'The Form family as a source of working parts: what each app offers, and what your app may take from it.',
+    lead: 'The Form family as a source of working parts, and what your app may take from it.',
     fetch: 'Fetch the list',
     listTitle: 'The family list',
     from: { loading: 'Reading', network: 'Fetched now', cache: 'Kept copy', none: 'Not fetched' } as Record<string, string>,
