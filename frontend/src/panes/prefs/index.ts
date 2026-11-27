@@ -4,9 +4,10 @@ import type { PaneDef, ShellContext } from '../../shell';
 import type { PrefsSection } from './section';
 import { look } from './look';
 import { licence } from './licence';
+import { data } from './data';
 
 const P = S.prefs;
-const SECTIONS: PrefsSection[] = [look, licence];
+const SECTIONS: PrefsSection[] = [look, licence, data];
 
 function mount(el: HTMLElement, ctx: ShellContext): () => void {
   el.innerHTML = `
