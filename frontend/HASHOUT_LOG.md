@@ -31,6 +31,14 @@ frontend/
 
 ---
 
+## Check keeps its findings in a reserved box · 0.3.0 (src/panes/check/index.ts, src/panes/check/findings.ts, src/panes/check/check.css, src/strings.ts, src/styles/tokens.css)
+
+Each contract section used to hold its own findings, so a report that arrived late filled the first sections and pushed every later one down (a shift of 0.077 measured by the dock's lane), and once the clause list came from the engine the same happened on a reload. The pane is now the summary, then one Findings card whose list has a fixed height (`--findings-h`, six findings) and scrolls inside, then the sections as an index of one fixed-height row each (number, title, what was found there). Rows are sorted by section, so a clause number says where a finding belongs; the card's chip says "Not run" or how many were found and how many are left to review. The list fills inside its reserved box and the index, the last thing on the page, grows downward only.
+
+Checked headless on 8275 under 4x CPU and the network at 400 ms and 50 kB/s, with a project whose LICENSE was removed: Run the check reported Fails with 1 found and 26 to review in 27 rows, no layout shift after the click; a hard reload of the pane with that report kept, no layout shift (before the reserved box, the same reload measured 0.051 from the findings card).
+
+---
+
 ## The clause list comes from the engine alone · 0.3.0 (src/shell/contract.ts, src/panes/check/index.ts, vite.config.ts)
 
 The window no longer bundles `kit/CONTRACT.md`: `CONTRACT` starts empty and is filled from `GET /api/contract` when the engine first answers, and both panes that show clauses (Project and, new here, Check) rewrite their lists once from it through `watchContract`, then paint the last report over them. One parse of the contract (the engine's) means a window and an engine from different commits can no longer show different clauses, and the Vite server no longer needs to read outside `frontend/`. Both lists are the last thing in their pane, so their arrival grows the page downward and moves nothing above it. The entry "The Project pane reads the contract from the engine" below describes the bundled copy this replaces.

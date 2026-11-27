@@ -160,6 +160,10 @@ export const S = {
     idleNote: 'Run the check to read this project against every clause the tool can check.',
     passNote: 'No MUST clause failed. The clauses left to review are for an owner at submission.',
     failNote: 'A MUST clause failed. Click a finding to open its file at the line.',
+    sections: 'Sections',
+    findings: 'Findings',
+    findingsNone: 'Not run',
+    findingsCount: (findings: number, review: number) => `${findings} found · ${review} to review`,
     sectionNone: 'Not checked yet.',
     sectionClear: 'Nothing found.',
     sectionCount: (findings: number, review: number) =>

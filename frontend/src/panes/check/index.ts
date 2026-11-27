@@ -22,7 +22,14 @@ function render(el: HTMLElement): void {
         <dl class="kv check-kv">${ROWS.map((k) => `<dt>${esc(C.rows[k])}</dt><dd data-row="${k}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
         <p class="note check-note" data-tone="wait"><span class="note-glyph">${icon('wait')}</span><span class="note-text">${esc(C.idleNote)}</span></p>
       </section>
-      <div class="check-sections">${sectionsHtml()}</div>
+      <section class="card check-findings" aria-labelledby="check-findings">
+        <div class="card-head">${icon('review')}<h2 id="check-findings">${esc(C.findings)}</h2><span class="chip check-findings-count">${esc(C.findingsNone)}</span></div>
+        <ul class="check-rows"></ul>
+      </section>
+      <section class="card check-index" aria-labelledby="check-index">
+        <div class="card-head">${icon('contract')}<h2 id="check-index">${esc(C.sections)}</h2></div>
+        <ol class="check-sections">${sectionsHtml()}</ol>
+      </section>
     </div>`;
 }
 
@@ -31,6 +38,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const runBtn = qs<HTMLButtonElement>(el, '.check-run');
   const fixBtn = qs<HTMLButtonElement>(el, '.check-fix');
   const sections = qs(el, '.check-sections');
+  const findings = qs(el, '.check-findings');
   let shown: Project | null = null;
 
   function row(key: (typeof ROWS)[number], value: string): void {
@@ -68,7 +76,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     else if (!report) note('wait', 'wait', C.idleNote);
     else if (report.ok) note('up', 'check', C.passNote);
     else note('down', 'error', C.failNote);
-    paintSections(sections, report);
+    paintSections(sections, findings, report);
     fixBtn.disabled = running || !report || report.ok || !shown || !shown.exists;
   }
 
@@ -97,7 +105,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (prompt) void ctx.dock.claude(prompt);
   });
 
-  sections.addEventListener('click', (ev) => {
+  findings.addEventListener('click', (ev) => {
     const btn = (ev.target as HTMLElement).closest('button.check-row-main');
     const li = btn?.closest<HTMLElement>('.check-row');
     const path = li?.dataset.file;
@@ -115,7 +123,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   });
   const offContract = watchContract(() => {
     setHtml(sections, sectionsHtml());
-    paintSections(sections, shown ? (ctx.checks.last(shown.id).report ?? null) : null);
+    paintSections(sections, findings, shown ? (ctx.checks.last(shown.id).report ?? null) : null);
   });
 
   return () => {

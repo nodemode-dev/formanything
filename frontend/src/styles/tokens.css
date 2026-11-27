@@ -83,6 +83,7 @@
   --prose-max: 64ch;
   --row-h: 44px;
   --finding-h: 56px;
+  --findings-h: calc(var(--finding-h) * 6);
   --clause-h: 32px;
   --tree-row-h: 26px;
   --tree-indent: 14px;
