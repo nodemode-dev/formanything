@@ -42,7 +42,14 @@ machine, or a page that is not FormAnything's window, could get further than it 
   its engine, or a second page receiving it in the desktop app is a vulnerability. Started from source, the engine
   gives the key to the first page that asks; that is a known limit of a source run, not a vulnerability.
 - **The desktop shell and its sidecar**: the shell starting an engine binary other than the one it ships, or passing
-  the window key anywhere but the engine's own window.
+  the window key anywhere but the engine's own window. The main window refuses to navigate off the engine's own
+  address and never opens a second web view: an `http`, `https` or `mailto` address is handed to the system's opener
+  and anything else is dropped. A way to load another page into the window, or to open a `file:` address, is a
+  vulnerability. This was checked on Linux only.
+- **The content security policy**: the engine sends a `Content-Security-Policy` header with every built page. Scripts
+  come from the engine and from the SHA-256 of each inline script on disk, connections go to the engine and the
+  desktop shell's own channel, and frames, plugins, a base address and embedding are refused. A page that gets
+  around it, or an inline script the policy lets through without its hash, is a vulnerability.
 - **The contract kit**: `kit/tools/formapp.py` reads the folder it checks and never runs, imports or builds anything
   from it. Anything that makes it execute code from a checked folder, or write outside it, is a vulnerability.
 - **Projects and their files** (0.2.0): the engine reads a project's files only inside the project's folder and never
