@@ -55,6 +55,7 @@ case "$cmd" in
   mcp) exec bash setup/mcp "$@" ;;
   agents) exec bash setup/agents "$@" ;;
   claude) exec bash setup/claude "$@" ;;
+  codex|cursor|antigravity) exec bash "setup/$cmd" "$@" ;;
   doctor) exec bash setup/doctor "$@" ;;
   clean) exec bash setup/clean "$@" ;;
   version|--version|-V)
