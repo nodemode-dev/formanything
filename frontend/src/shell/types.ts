@@ -4,6 +4,7 @@ import type { ProjectsApi } from './projects';
 import type { ChecksApi } from './checks';
 import type { LiveApi } from './live';
 import type { SettingsApi } from './settings';
+import type { CommandsApi } from './commands';
 
 export type PaneGroup = 'studio' | 'steps' | 'foot';
 
@@ -45,6 +46,7 @@ export interface ShellContext {
   checks: ChecksApi;
   live: LiveApi;
   settings: SettingsApi;
+  commands: CommandsApi;
   dock: DockApi;
   version: string;
 }

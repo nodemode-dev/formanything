@@ -12,6 +12,8 @@ import { projects } from './projects';
 import { checks } from './checks';
 import { live } from './live';
 import { settings } from './settings';
+import { commands } from './commands';
+import { paneCommands } from './command-sets';
 import { DOCK_RIGHT_MIN, dockChord, windowDock } from '../dock-adapter';
 import type { WindowDock } from '../dock-adapter';
 import type { DockApi } from './types';
@@ -62,6 +64,7 @@ const ctx: ShellContext = {
   checks,
   live,
   settings,
+  commands,
   dock: dockApi,
   version: VERSION,
 };
@@ -77,6 +80,7 @@ function reveal(): void {
 
 export function boot(): void {
   const defs = discoverPanes();
+  commands.register(paneCommands(defs, ctx));
   buildPaneHost(defs);
   buildSidebar(defs, openPane);
   mountTopBar(goHome);
