@@ -17,6 +17,7 @@ import type { DockApi } from './types';
 import { mountDockItem } from './dockbar';
 import { qs } from './dom';
 import { loadContract } from './contract';
+import { holdWindow } from './hold';
 
 const REVEAL_WAIT_MS = 600;
 
@@ -73,11 +74,15 @@ export function boot(): void {
   const made = windowDock(ctx);
   theDock = made.dock;
   const paintDock = mountDockItem(dockApi, made.terminals, dockChord());
-  made.dock.onChange = paintDock;
+  made.dock.onChange = () => {
+    paintDock();
+    made.prime();
+  };
   made.dock.onTab = paintDock;
   mountAll(ctx);
   made.dock.mount(qs(document, '.fa-dock-host'));
   paintDock();
+  made.prime();
   const first = initialPane(defs);
   if (first) openPane(first);
   window.addEventListener('hashchange', () => {
@@ -85,7 +90,7 @@ export function boot(): void {
     if (id && hasPane(id)) openPane(id);
   });
 
-  void loadWindowKey();
+  void loadWindowKey().then(holdWindow);
   startEngineWatch();
   projects.start();
   live.start();

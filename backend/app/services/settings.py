@@ -48,8 +48,8 @@ def update(patch: dict) -> dict:
         raise ValueError(f"unknown settings: {', '.join(unknown)}")
     if "theme" in patch and patch["theme"] not in THEMES:
         raise ValueError(f"theme is one of {', '.join(THEMES)}")
-    if "licence" in patch and patch["licence"] not in licences.LICENCES:
-        raise ValueError(f"licence is one of {', '.join(licences.LICENCES)}")
+    if "licence" in patch and not licences.well_formed(patch["licence"]):
+        raise ValueError(licences.SHAPE)
     with _lock:
         stored = {**_known(_read()), **patch}
         _write(stored)

@@ -1,45 +1,94 @@
+import json
+import logging
 import os
+import re
 import secrets
 import signal
 import subprocess
 import threading
 import time
+import urllib.error
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.services import paths, projects, runtime
+from app.services import build_steps, paths, projects, runtime
+from app.services.build_steps import BY_NAME
 from app.services.bus import bus
 from app.services.errors import OpError
 
-STEPS = {
-    "install": ("install", "--lite"),
-    "install-desktop": ("install-desktop",),
-    "desktop-build": ("desktop", "build"),
-}
-ORDER = ("install", "install-desktop", "desktop-build")
-CHOICES = ["all", *ORDER]
+CHOICES = ["all", *build_steps.NAMES]
 KEEP = 20000
 LINE_MAX = 4000
 FLUSH = 0.25
 BATCH = 200
 STOP_WAIT = 5.0
 READ_MAX = 5000
-DROPPED = ("VIRTUAL_ENV", "PYTHONHOME", "PYTHONPATH", "PYTHONSTARTUP")
+TAIL = 80
+SAID_MAX = 280
+UP_EVERY = 0.5
+UP_WAIT = 300
+ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]")
+CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 _lock = threading.Lock()
+_records_lock = threading.Lock()
 _jobs: dict[str, "Job"] = {}
+_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+log = logging.getLogger("formanything")
 
 
 def _now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
+def clean(raw: str) -> str:
+    text = ANSI_RE.sub("", raw)
+    if "\r" in text:
+        parts = [p for p in text.split("\r") if p.strip()]
+        text = parts[-1] if parts else ""
+    return CONTROL_RE.sub("", text)[:LINE_MAX]
+
+
+def _folder(pid: str) -> Path:
+    return paths.sub("builds") / pid
+
+
+def log_file(pid: str, step: str) -> Path:
+    return _folder(pid) / f"{step}.log"
+
+
+def records(pid: str) -> dict:
+    try:
+        data = json.loads((_folder(pid) / "steps.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    rows = data.get("steps") if isinstance(data, dict) else None
+    return {k: v for k, v in rows.items() if k in BY_NAME and isinstance(v, dict)} if isinstance(rows, dict) else {}
+
+
+def _keep(pid: str, step: str, row: dict) -> None:
+    with _records_lock:
+        rows = records(pid)
+        rows[step] = row
+        folder = _folder(pid)
+        folder.mkdir(parents=True, exist_ok=True)
+        tmp = folder / f"steps.{os.getpid()}.tmp"
+        tmp.write_text(json.dumps({"format": "formanything-build-steps", "format_version": 1, "id": pid, "steps": rows}, indent=2) + "\n", encoding="utf-8")
+        os.replace(tmp, folder / "steps.json")
+
+
 class Job:
-    def __init__(self, pid: str, root: Path, command: list[str], steps: tuple[str, ...]) -> None:
+    def __init__(self, pid: str, root: Path, command: list[str], launcher: str, steps: tuple[str, ...], ports: dict) -> None:
         self.pid = pid
         self.root = root
         self.command = command
+        self.launcher = launcher
         self.id = secrets.token_hex(6)
-        self.steps = [{"step": s, "args": list(STEPS[s]), "state": "waiting", "exit_code": None, "started_at": None, "ended_at": None} for s in steps]
+        self.steps = list(steps)
+        self.ports = ports
+        self.step: str | None = None
+        self.address: str | None = None
+        self.up = False
         self.state = "running"
         self.started_at = _now()
         self.ended_at: str | None = None
@@ -52,14 +101,22 @@ class Job:
         self.batch: list[str] = []
         self.batch_from = 0
         self.flushed = time.monotonic()
-        self.log_file = paths.sub("builds") / f"{pid}.log"
+        self.sink = None
 
     def view(self) -> dict:
         with self.lock:
-            return {"job": self.id, "id": self.pid, "folder": str(self.root), "launcher": self.command[-1],"state": self.state, "steps": [dict(s) for s in self.steps], "started_at": self.started_at, "ended_at": self.ended_at, "total_lines": self.total, "log_file": str(self.log_file)}
+            return {"job": self.id, "id": self.pid, "folder": str(self.root), "launcher": self.launcher, "state": self.state, "steps": list(self.steps), "step": self.step, "started_at": self.started_at, "ended_at": self.ended_at, "total_lines": self.total, "address": self.address, "up": self.up, "ports": self.ports}
 
-    def add(self, line: str, sink) -> None:
-        line = line[:LINE_MAX]
+    def begin(self, step: str) -> None:
+        self.flush()
+        with self.lock:
+            self.step = step
+            self.lines, self.first, self.total = [], 0, 0
+            self.batch, self.batch_from = [], 0
+
+    def add(self, raw: str) -> None:
+        line = clean(raw)
+        sink = self.sink
         with self.lock:
             if not self.batch:
                 self.batch_from = self.total
@@ -70,10 +127,11 @@ class Job:
                 drop = len(self.lines) - KEEP
                 del self.lines[:drop]
                 self.first += drop
-        try:
-            sink.write(line + "\n")
-        except OSError:
-            pass
+        if sink is not None:
+            try:
+                sink.write(line + "\n")
+            except (OSError, ValueError):
+                pass
         if len(self.batch) >= BATCH or time.monotonic() - self.flushed > FLUSH:
             self.flush()
 
@@ -81,20 +139,23 @@ class Job:
         with self.lock:
             if not self.batch:
                 return
-            batch, start = self.batch, self.batch_from
+            batch, start, step = self.batch, self.batch_from, self.step
             self.batch = []
             self.flushed = time.monotonic()
-        bus.emit("build.log", {"id": self.pid, "job": self.id, "from": start, "lines": batch})
+        bus.emit("build.log", {"id": self.pid, "job": self.id, "step": step, "from": start, "lines": batch})
 
     def since(self, start: int, count: int) -> tuple[int, list[str]]:
         with self.lock:
             begin = max(start, self.first)
             return begin, self.lines[begin - self.first : begin - self.first + count]
 
+    def tail(self, count: int) -> list[str]:
+        with self.lock:
+            return self.lines[-count:]
+
 
 def launcher(root: Path, pid: str) -> list[str]:
-    names = sorted(p.name[: -len("_oc_install")] for p in root.glob("*_oc_install") if p.is_file() and not p.is_symlink())
-    chosen = next((n for n in names if n.lower() == pid), names[0] if len(names) == 1 else None)
+    chosen = build_steps.launcher_name(root, pid)
     if not chosen:
         raise OpError("no_launcher", f"no launcher was found at the root of {root} (a file <app> beside <app>_oc_install, contract clause 1.1)", "id")
     if os.name == "nt":
@@ -108,10 +169,144 @@ def launcher(root: Path, pid: str) -> list[str]:
     return [str(script)]
 
 
-def _env() -> dict:
-    env = {k: v for k, v in os.environ.items() if not k.startswith("FORMANYTHING_") and k not in DROPPED}
-    env["PYTHONUNBUFFERED"] = "1"
-    return env
+OWN = "[formanything] "
+FAIL_RE = re.compile(r"^\s*FAIL\s+(.+)$")
+SAID_RES = (
+    re.compile(r"^\[[a-z0-9-]+\] error: (.+)$"),
+    re.compile(r"^npm (?:ERR!|error) (?!code\b|errno\b|path\b|syscall\b|A complete log|Log files)(.+)$"),
+    re.compile(r"^(?:.*\(\d+,\d+\): )?error (TS\d+: .+)$"),
+    re.compile(r"^(?:[A-Za-z_][\w.]*(?:Error|Exception): .+)$"),
+    re.compile(r"^ERROR: (.+)$"),
+    re.compile(r"^.*\berror(?:\[E\d+\])?: (.+)$", re.IGNORECASE),
+)
+
+
+def took(seconds: float) -> str:
+    whole = int(round(seconds))
+    if whole < 60:
+        return f"{whole} s"
+    minutes, rest = divmod(whole, 60)
+    if minutes < 60:
+        return f"{minutes} min {rest} s" if rest else f"{minutes} min"
+    hours, minutes = divmod(minutes, 60)
+    return f"{hours} h {minutes} min"
+
+
+def said(title: str, tail: list[str], code: int | None) -> str:
+    lines = [line.strip() for line in tail if line.strip() and not line.startswith("$ ") and not line.startswith(OWN)]
+    found = "; ".join(m.group(1).strip() for line in lines if (m := FAIL_RE.match(line)))
+    if not found:
+        for pattern in SAID_RES:
+            hits = [(m.group(1) if m.groups() else m.group(0)).strip() for line in lines if (m := pattern.match(line))]
+            if hits:
+                found = hits[0] if pattern is SAID_RES[1] else hits[-1]
+                break
+    if not found and lines:
+        found = lines[-1]
+    text = f"{title} failed: {found}" if found else f"{title} failed"
+    if len(text) > SAID_MAX:
+        text = text[: SAID_MAX - 3].rstrip() + "..."
+    text = text.rstrip(" .:;") + "."
+    if code is not None and code != 0:
+        text += f" The launcher ended with exit code {code}."
+    elif code is None:
+        text += " The launcher did not start."
+    return text
+
+
+def _answers(port: int, path: str = "/") -> bool:
+    for host in ("127.0.0.1", "[::1]"):
+        try:
+            with _opener.open(f"http://{host}:{port}{path}", timeout=1):
+                return True
+        except urllib.error.HTTPError:
+            return True
+        except (OSError, ValueError):
+            continue
+    return False
+
+
+def _watch(job: Job, proc: subprocess.Popen) -> None:
+    window, engine = job.ports.get("window"), job.ports.get("engine")
+    end = time.monotonic() + UP_WAIT
+    while proc.poll() is None and not job.cancelled:
+        if window and _answers(window) and (not engine or _answers(engine, "/api/health")):
+            address = f"http://localhost:{window}/"
+            with job.lock:
+                job.up, job.address = True, address
+            job.add(f"{OWN}the app answers at {address}" + (f" with its engine on 127.0.0.1:{engine}" if engine else ""))
+            job.flush()
+            bus.emit("build.step", {"id": job.pid, "job": job.id, "step": job.step, "state": "running", "address": address, "up": True})
+            return
+        if time.monotonic() > end:
+            job.add(f"{OWN}nothing answered on port {window} after {took(UP_WAIT)}; the app keeps running until it is stopped")
+            job.flush()
+            return
+        time.sleep(UP_EVERY)
+
+
+def _doctor_lines(job: Job) -> None:
+    found = build_steps.probe()
+    build_steps.remember(found)
+    job.add(f"{OWN}this computer, as FormAnything reads it:")
+    for need, row in found["needs"].items():
+        job.add(f"{OWN}  {need}: {row.get('found') or 'not found'}")
+    for step in build_steps.STEPS:
+        why = build_steps.blocked(step.name, found)
+        if why:
+            job.add(f"{OWN}cannot run here: {step.title}, because {why}")
+
+
+def _step(job: Job, name: str) -> str:
+    step = BY_NAME[name]
+    started = time.monotonic()
+    command = f"./{job.launcher} {' '.join(step.words)}"
+    row = {"state": "running", "job": job.id, "command": command, "started_at": _now(), "ended_at": None, "duration_ms": None, "exit_code": None, "summary": None, "lines": 0, "address": None}
+    _keep(job.pid, name, row)
+    job.begin(name)
+    bus.emit("build.step", {"id": job.pid, "job": job.id, "step": name, **row})
+    target = log_file(job.pid, name)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    code: int | None = None
+    proc = None
+    with open(target, "w", encoding="utf-8", errors="replace", buffering=1) as sink:
+        job.sink = sink
+        job.add(f"$ {command}")
+        extra = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+        try:
+            proc = subprocess.Popen([*job.command, *step.words], cwd=job.root, env=build_steps.child_env(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, shell=False, **extra)
+        except OSError as exc:
+            job.add(f"{OWN}the launcher could not start: {exc}")
+        if proc is not None:
+            job.proc = proc
+            if step.serves:
+                threading.Thread(target=_watch, args=(job, proc), name=f"formanything-run-{job.pid}", daemon=True).start()
+            for raw in proc.stdout:
+                job.add(raw.decode("utf-8", "replace").rstrip("\r\n"))
+            code = proc.wait()
+            job.proc = None
+            _stop(proc, False)
+        if name == "doctor" and not job.cancelled:
+            _doctor_lines(job)
+        if job.cancelled:
+            state = "passed" if step.serves and job.up else "cancelled"
+        else:
+            state = "passed" if proc is not None and code == 0 else "failed"
+        seconds = time.monotonic() - started
+        summary = None
+        if state == "failed":
+            summary = said(step.title, job.tail(TAIL), code)
+        elif state == "cancelled":
+            summary = f"{step.title} was cancelled after {took(seconds)}; it and every process it started were stopped."
+        elif step.serves and job.up:
+            summary = f"Ran at {job.address} for {took(seconds)}, then stopped."
+        job.add(f"{OWN}{step.title} {state} after {took(seconds)}" + (f", exit code {code}" if code is not None else ""))
+        job.flush()
+        job.sink = None
+    row.update(state=state, ended_at=_now(), duration_ms=int(seconds * 1000), exit_code=code, summary=summary, lines=job.total, address=job.address)
+    _keep(job.pid, name, row)
+    bus.emit("build.step", {"id": job.pid, "job": job.id, "step": name, **row})
+    return state
 
 
 def _stop(proc: subprocess.Popen, hard: bool) -> None:
@@ -125,90 +320,160 @@ def _stop(proc: subprocess.Popen, hard: bool) -> None:
         pass
 
 
+def _pump(job: Job) -> None:
+    while job.state == "running":
+        time.sleep(FLUSH)
+        job.flush()
+
+
 def _run(job: Job) -> None:
-    job.log_file.parent.mkdir(parents=True, exist_ok=True)
-    with open(job.log_file, "w", encoding="utf-8", errors="replace") as sink:
-        for step in job.steps:
+    final = "passed"
+    threading.Thread(target=_pump, args=(job,), name=f"formanything-build-pump-{job.pid}", daemon=True).start()
+    try:
+        for name in job.steps:
             if job.cancelled:
-                step["state"] = "skipped"
-                continue
-            argv = [*job.command, *step["args"]]
-            with job.lock:
-                step["state"], step["started_at"] = "running", _now()
-            bus.emit("build.step", {"id": job.pid, "job": job.id, "step": step["step"], "state": "running"})
-            job.add(f"$ ./{Path(job.command[-1]).name} {' '.join(step['args'])}", sink)
-            extra = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
-            try:
-                proc = subprocess.Popen(argv, cwd=job.root, env=_env(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, shell=False, **extra)
-            except OSError as exc:
-                job.add(f"the launcher could not start: {exc}", sink)
-                with job.lock:
-                    step["state"], step["ended_at"], step["exit_code"] = "failed", _now(), None
+                final = "cancelled"
                 break
-            job.proc = proc
-            for raw in proc.stdout:
-                job.add(raw.decode("utf-8", "replace").rstrip("\r\n"), sink)
-            code = proc.wait()
-            job.proc = None
-            ok = code == 0 and not job.cancelled
-            with job.lock:
-                step["exit_code"], step["ended_at"] = code, _now()
-                step["state"] = "done" if ok else "cancelled" if job.cancelled else "failed"
-            bus.emit("build.step", {"id": job.pid, "job": job.id, "step": step["step"], "state": step["state"], "exit_code": code})
-            if not ok:
+            state = _step(job, name)
+            if state != "passed":
+                final = state
                 break
-        for step in job.steps:
-            if step["state"] == "waiting":
-                step["state"] = "skipped"
-        states = [s["state"] for s in job.steps]
-        final = "cancelled" if job.cancelled else "done" if all(s == "done" for s in states) else "failed"
-        job.add(f"build {final}", sink)
-    job.flush()
+    except Exception:
+        log.exception("the build of %s stopped inside the engine", job.pid)
+        final = "failed"
+    if job.cancelled and final == "passed" and not (job.step and BY_NAME[job.step].serves):
+        final = "cancelled"
     with job.lock:
         job.state, job.ended_at = final, _now()
     bus.emit("build.ended", {"id": job.pid, "job": job.id, "state": final})
 
 
-def ready(pid: str, steps: str = "all") -> None:
-    if steps not in CHOICES:
-        raise OpError("bad_request", f"steps is one of {', '.join(CHOICES)}", "steps")
-    launcher(projects.folder(pid), pid)
+def _live(pid: str) -> "Job | None":
     with _lock:
-        held = _jobs.get(pid)
-        if held and held.state == "running":
-            raise OpError("build_busy", f"{pid} is already building (job {held.id}); cancel it or wait", "id")
+        job = _jobs.get(pid)
+    return job if job is not None and job.state == "running" else None
 
 
-def start(pid: str, steps: str = "all") -> dict:
+def _plan(pid: str, steps: str) -> tuple[Path, list[str], str, list[str], dict]:
     if steps not in CHOICES:
         raise OpError("bad_request", f"steps is one of {', '.join(CHOICES)}", "steps")
     root = projects.folder(pid)
     command = launcher(root, pid)
-    chosen = ORDER if steps == "all" else (steps,)
+    cat = build_steps.catalogue(root, pid)
+    rows = {r["step"]: r for r in cat["steps"]}
+    found = build_steps.machine()
+    if found is None and steps != "doctor":
+        found = build_steps.probe()
+        build_steps.remember(found)
+    if steps == "all":
+        chosen = [n for n in build_steps.PIPELINE if rows.get(n, {}).get("offered") and not build_steps.blocked(n, found) and not build_steps.unready(root, n)]
+        if not chosen:
+            raise OpError("not_offered", "the launcher offers no step that can run on this computer", "steps")
+    else:
+        row = rows.get(steps)
+        if row is None or not row["offered"]:
+            raise OpError("not_offered", (row or {}).get("reason") or f"the contract has no {steps} step", "steps")
+        why = build_steps.blocked(steps, found) or build_steps.unready(root, steps)
+        if why:
+            raise OpError("cannot_run_here", f"{row['title']} cannot run here: {why}. Run Doctor again once it is installed.", "steps")
+        chosen = [steps]
+    found_ports = build_steps.ports(root)
+    if any(BY_NAME[n].serves for n in chosen):
+        if not found_ports["window"]:
+            raise OpError("not_offered", "the app's window port could not be read from frontend/vite.config.ts (contract clause 4.4), so Run could not say where the app is", "steps")
+        busy = build_steps.clashes(found_ports)
+        if busy:
+            held = "; ".join(f"Port {c['port']} ({'the engine' if c['role'] == 'engine' else 'the window'}) already has something listening" for c in busy)
+            raise OpError("port_busy", f"{held}. Stop what holds it, or change the app's port, before Run.", "steps")
+    held = _live(pid)
+    if held is not None:
+        doing = BY_NAME[held.step].title if held.step else "a step"
+        raise OpError("build_busy", f"{pid} is already running {doing} (job {held.id}); cancel it or wait", "id")
+    return root, command, cat["launcher"] or "", chosen, found_ports
+
+
+def ready(pid: str, steps: str = "all") -> None:
+    _plan(pid, steps)
+
+
+def start(pid: str, steps: str = "all") -> dict:
+    root, command, name, chosen, found_ports = _plan(pid, steps)
     with _lock:
         held = _jobs.get(pid)
-        if held and held.state == "running":
-            raise OpError("build_busy", f"{pid} is already building (job {held.id}); cancel it or wait", "id")
-        job = Job(pid, root, command, chosen)
+        if held is not None and held.state == "running":
+            raise OpError("build_busy", f"{pid} is already running a step (job {held.id}); cancel it or wait", "id")
+        job = Job(pid, root, command, name, tuple(chosen), found_ports)
         _jobs[pid] = job
     threading.Thread(target=_run, args=(job,), name=f"formanything-build-{pid}", daemon=True).start()
     bus.emit("build.started", {"id": pid, "job": job.id, "steps": list(chosen)})
     return {"build": job.view()}
 
 
-def status(pid: str, since: int = 0, lines: int | None = None) -> dict:
-    projects.find(pid)
+def _record(name: str, kept: dict | None, live: "Job | None") -> dict:
+    out = {"state": "none", "started_at": None, "ended_at": None, "duration_ms": None, "exit_code": None, "summary": None, "lines": 0, "address": None}
+    if kept:
+        out.update({k: kept.get(k) for k in out})
+    if out["state"] == "running" and not (live is not None and live.step == name and live.id == (kept or {}).get("job")):
+        out["state"] = "cancelled"
+        out["summary"] = "The engine stopped while this step ran, so the step was stopped with it."
+    if live is not None:
+        if live.step == name:
+            out["state"], out["lines"], out["address"] = "running", live.total, live.address
+        elif name in live.steps and live.steps.index(name) > live.steps.index(live.step or live.steps[0]):
+            out["state"] = "waiting"
+    return out
+
+
+def _latest(kept: dict) -> str | None:
+    dated = [(str(v.get("started_at") or ""), k) for k, v in kept.items()]
+    return max(dated)[1] if dated else None
+
+
+def _kept_lines(pid: str, step: str) -> list[str]:
+    target = log_file(pid, step)
+    if target.is_symlink() or not target.is_file():
+        return []
+    return target.read_text(encoding="utf-8", errors="replace").splitlines()
+
+
+def overview(pid: str) -> dict:
+    root = projects.folder(pid)
+    cat = build_steps.catalogue(root, pid)
+    kept = records(pid)
+    found = build_steps.machine()
+    live = _live(pid)
     with _lock:
         job = _jobs.get(pid)
-    if job is None:
-        kept = paths.sub("builds") / f"{pid}.log"
-        if not kept.is_file() or kept.is_symlink():
-            return {"build": None, "from": 0, "lines": [], "next": 0}
-        every = kept.read_text(encoding="utf-8", errors="replace").splitlines()[-KEEP:]
-        chosen = every[since : since + min(lines or READ_MAX, READ_MAX)]
-        return {"build": None, "earlier_log": str(kept), "from": since, "lines": chosen, "next": since + len(chosen)}
-    begin, chosen = job.since(since, min(lines or READ_MAX, READ_MAX))
-    return {"build": job.view(), "from": begin, "lines": chosen, "next": begin + len(chosen)}
+    rows = []
+    for row in cat["steps"]:
+        rec = _record(row["step"], kept.get(row["step"]), live)
+        rows.append({**row, **rec, "blocked": build_steps.blocked(row["step"], found) if row["offered"] else None, "unready": build_steps.unready(root, row["step"]) if row["offered"] else None})
+    return {"id": pid, "launcher": cat["launcher"], "steps": rows, "running": live.step if live else None, "build": job.view() if job else None, "machine": found, "ports": build_steps.ports(root)}
+
+
+def status(pid: str, step: str | None = None, since: int = 0, lines: int | None = None) -> dict:
+    projects.find(pid)
+    if step is not None and step not in BY_NAME:
+        raise OpError("bad_request", f"step is one of {', '.join(build_steps.NAMES)}", "step")
+    with _lock:
+        job = _jobs.get(pid)
+    live = _live(pid)
+    kept = records(pid)
+    name = step or (live.step if live and live.step else _latest(kept))
+    count = min(lines or READ_MAX, READ_MAX)
+    out = {"build": job.view() if job else None, "step": name, "record": _record(name, kept.get(name), live) if name else None, "from": since, "lines": [], "next": since, "total": 0}
+    if name is None:
+        return out
+    if live is not None and live.step == name:
+        begin, chosen = live.since(since, count)
+        out.update({"from": begin, "lines": chosen, "next": begin + len(chosen), "total": live.total})
+        return out
+    every = _kept_lines(pid, name)
+    first = max(0, len(every) - KEEP)
+    begin = max(since, first)
+    chosen = every[begin : begin + count]
+    out.update({"from": begin, "lines": chosen, "next": begin + len(chosen), "total": len(every), "log_file": str(log_file(pid, name))})
+    return out
 
 
 def cancel(pid: str) -> dict:

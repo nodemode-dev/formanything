@@ -1,6 +1,6 @@
 ---
 name: add-a-pane
-description: "Adding or changing a pane of FormAnything's window without a flash: a folder under frontend/src/panes/[name]/ that exports its PaneDef and registers itself, markup in its final layout before the first paint, filling nodes in place from engine state, strings in strings.ts, icons as inline currentColor SVG in icons.ts, colours, spacing and layers from tokens.css, and the throttled headless look that proves it. Use for a new pane (Spec, Family, Build), a change to Home, New, Project or Check, or any window change that shifts, flickers or keeps its own state."
+description: "Adding or changing a pane of FormAnything's window without a flash: a folder under frontend/src/panes/[name]/ that exports its PaneDef with its sidebar group (Studio or Steps) and order and registers itself, markup in its final layout before the first paint, filling nodes in place from engine state, strings in strings.ts, icons as inline currentColor SVG in icons.ts, colours, spacing and layers from tokens.css, and the throttled headless look that proves it. Use for a new pane, a change to Home, New, Project, Family, Spec, Check, Build or Submit, or any window change that shifts, flickers or keeps its own state."
 ---
 
 # add-a-pane
@@ -15,7 +15,24 @@ Add a view of the engine's state that paints complete in its first frame and nev
 
 ## How panes are found
 
-`frontend/src/shell/panes.ts` finds every `frontend/src/panes/[name]/index.ts` with `import.meta.glob`, takes its exported `pane`, sorts by `order`, gives each one a `section.fa-pane` in the pane host, and mounts every pane once at boot. The sidebar is built from the same list. Adding a pane is adding a folder; no core file lists panes.
+`frontend/src/shell/panes.ts` finds every `frontend/src/panes/[name]/index.ts` with `import.meta.glob`, takes its exported `pane`, sorts by `order` (then title), gives each one a `section.fa-pane` in the pane host, and mounts every pane once at boot. The sidebar is built from the same list. Adding a pane is adding a folder; no core file lists panes.
+
+## The sidebar's groups and the order
+
+Since 0.4.0 the sidebar has two labelled groups, in the order a person works: **Studio** and **Steps**. Both group containers and their headings are already in `frontend/index.html` (`.fa-side-group[data-group="studio"]` and `[data-group="steps"]`), so the first paint has the final height; `frontend/src/shell/sidebar.ts` only appends each pane's button into the group its `group` field names, in `order`. Set both fields on every pane:
+
+| Pane | `order` | `group` |
+| --- | --- | --- |
+| Home | 0 | studio |
+| New | 10 | studio |
+| Project | 20 | studio |
+| Family | 30 | steps |
+| Spec | 35 | steps |
+| Check | 40 | steps |
+| Build | 50 | steps |
+| Submit | 60 | steps |
+
+Pick an `order` between the neighbours it belongs between (a step between Check and Build takes 45). `group` is `'studio'` or `'steps'` (the `PaneGroup` type in `frontend/src/shell/types.ts`); a pane that leaves it out falls into Steps when its `order` is 30 or more and Studio below that, but a pane should say its group. A third group is a change to `index.html`, the type and `sidebar.css` together, with its heading in place before the first paint, and is logged in `frontend/HASHOUT_LOG.md`. The `icon` is a name in `frontend/src/icons.ts`.
 
 ```ts
 import './tides.css';
@@ -46,12 +63,12 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   });
 }
 
-export const pane: PaneDef = { id: 'tides', title: 'Tides', icon: 'tides', order: 50, mount };
+export const pane: PaneDef = { id: 'tides', title: 'Tides', icon: 'tides', order: 45, group: 'steps', mount };
 ```
 
 The existing panes write their markup as one template string with `esc()` around every value and `icon()` for each glyph (read `render` in `frontend/src/panes/check/index.ts`); either way, the whole layout exists before `mount` returns.
 
-`ShellContext` gives the pane `engine` (`get`, `post`, `del`; the window key goes on writes by itself), `projects`, `checks`, `live` (the engine's live channel), `openPane` and `onOpen`. Read `frontend/src/shell/types.ts` for the current shape rather than this example.
+`ShellContext` gives the pane `engine` (`get`, `post`, `del`, `address`, `watch`; the window key goes on writes by itself), `projects`, `checks`, `live` (the engine's live channel), `openPane` and `onOpen` (another pane can open this one with arguments, as Family opens Spec with a search hit to record), `dock` (open it, or start Claude Code with a prompt) and `version`. Read `frontend/src/shell/types.ts` for the current shape rather than this example.
 
 ## Zero flash, in practice
 

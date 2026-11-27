@@ -53,7 +53,7 @@ Branch on `code`. `message` is for the person and may change wording; `field` na
 | `declined` | 403 | the person chose deny | stop; do not call again unless they ask |
 | `unanswered` | 408 | nobody answered in the window within two minutes | ask the person to look at the window, then call again |
 
-## Family, source, spec and build
+## Family, source, spec, build and submit
 
 | Code | Status | Meaning | Next step |
 | --- | --- | --- | --- |
@@ -62,10 +62,16 @@ Branch on `code`. `message` is for the person and may change wording; `field` na
 | `no_source` | 404 | that app's source is not on this computer yet | `formanything_source_get` first |
 | `source_busy` | 409 | the same source is being pulled already | call again in a moment |
 | `source_failed` | 502 | git could not pull the tag, or ran too long | report the message; do not loop |
-| `git_missing` | 503 | no git on this computer | the person installs git |
-| `no_spec` | 409 | the project has no `spec/PROVENANCE.md` yet | `formanything_spec_init` first |
-| `build_busy` | 409 | a build of that project is already running | follow it with `formanything_build_status`, or cancel it |
+| `git_missing` | 503 | no git on this computer, for a pull or for the Submit step's reading of the app's history | the person installs git |
+| `no_spec` | 409 | the project has no `spec/SPEC.md` or `spec/PROVENANCE.md` yet | `formanything_spec_init` first |
+| `bad_request` on `base` | 400 | `spec_write`: the section changed since it was read | read the spec again, show the difference, write on the new base (`spec-step`) |
+| `build_busy` | 409 | a step of that project is already running | follow it with `formanything_build_status`, or `formanything_build_cancel` |
 | `no_launcher` | 422 | the project has no runnable launcher at its root | fix the launcher in the project (`check-and-fix`, section 2) |
+| `not_offered` | 422 | the launcher has no such step, `all` found no step this computer can run, or Run cannot read the window port | read the message; fix the launcher (`build-step`) |
+| `cannot_run_here` | 422 | this computer lacks what the step needs, a step before it has not run, or the desktop build has no icons | install or run what the message names, then Doctor again |
+| `port_busy` | 409 | Run found something already listening on the app's window or engine port | stop what holds it, or change the app's ports |
+| `invalid_folder` on `registry` | 400 | `submit_choose` or Prepare: the path is not a clone of formanything-registry | give the clone's own folder, or an empty string to forget it (`submit-step`) |
+| `not_found` from `submit_check` | 404 | nothing has been prepared yet | `formanything_submit_prepare` first |
 
 ## The kit and the engine
 
@@ -74,7 +80,8 @@ Branch on `code`. `message` is for the person and may change wording; `field` na
 | `tool_failed` | 502 | the kit's tool refused or stopped; the message is the kit's own sentence | follow that sentence; for `new` it names the value at fault |
 | `tool_timeout` | 504 | the kit's tool ran too long | call once more; if it repeats, report it |
 | `kit_missing` | 503 | the engine cannot find its `kit/` | the install is damaged; ask the person to reinstall |
-| `python_missing` | 503 | no Python to run the kit's tool | Python 3.12 or newer, then the install again |
+| `python_missing` | 503 | no Python to run the kit's tool, or none with `jsonschema` for the registry's checker in `submit_check` | Python 3.12 or newer, then the install again; for the registry, the clone's `tools/requirements.txt` |
+| `failed` | 500 | the engine hit an error it did not expect | report the message and what was called |
 
 ## Command line only
 

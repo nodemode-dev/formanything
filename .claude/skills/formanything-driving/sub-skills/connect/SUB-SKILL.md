@@ -1,6 +1,6 @@
 ---
 name: connect
-description: "Reaching FormAnything's engine as an outside agent: the formanything MCP server, the ./formanything cli command line, which engine a call lands on, the data folder, what waits for the person's approval in the window and what is refused when no window is open. Use when the formanything tools are missing, a call says the engine is not answering, a project seems to be missing, or a client (Claude Code, Codex, Cursor) needs setting up."
+description: "Reaching FormAnything's engine as an outside agent: the formanything MCP server and its 40 tools, the ./formanything cli command line, the launcher's arms for the four programs, which engine a call lands on, the data folder, the twelve tools that wait for the person's approval in the window and what is refused when no window is open. Use when the formanything tools are missing, a call says the engine is not answering, a project seems to be missing, or a client (Claude Code, Codex, Cursor, Antigravity) needs setting up."
 ---
 
 # connect
@@ -28,23 +28,24 @@ The tools are named `formanything_[operation]`, one per operation of the engine'
 | --- | --- |
 | projects | `formanything_projects_list`, `_new`, `_open`, `_show`, `_forget`, `_tree`, `_file` |
 | check | `formanything_check`, `formanything_check_last`, `formanything_check_folder` |
-| contract and family | `formanything_contract`, `formanything_family`, `formanything_family_app` |
-| source and skills | `formanything_source_get`, `_list`, `_files`, `_read`, `_search`, `_remove`; `formanything_skills_list`, `_read` |
-| spec | `formanything_spec_init`, `_read`, `_cite` |
-| build | `formanything_build_start`, `_status`, `_cancel` |
+| contract and family | `formanything_contract`, `formanything_family`, `formanything_family_app`, `formanything_family_rights` |
+| source and skills | `formanything_source_get`, `_list`, `_files`, `_read`, `_search`, `_search_all`, `_remove`; `formanything_skills_list`, `_read` |
+| spec | `formanything_spec_init`, `_read`, `_cite`, `_write`, `_undo`, `_borrow` |
+| build | `formanything_build_steps`, `_start`, `_status`, `_cancel` |
+| submit | `formanything_submit_status`, `_choose`, `_prepare`, `_check`, `_commands`, `_files` |
 
-The command line has the same operations as commands, the name split at its first underscore (`./formanything cli projects list`, `./formanything cli source get formcad`), with three exceptions: `check [id-or-folder]` covers `check` and `check_folder`, the last report is `last-check [id]`, and `family-app` is one word. `./formanything cli --help` and `./formanything mcp --list-tools` print the live lists. Arguments and their names come from the live tool list or from `references/tools.md` in this pack, which `./formanything agents sync` writes from the same table. Never guess an argument name: a near miss fails at call time.
+FormAnything 0.4.0 answers 40 tools. The command line has the same operations as commands, the name split at its first underscore (`./formanything cli projects list`, `./formanything cli source get formcad`, `./formanything cli submit status tidechart`), with these exceptions: `check [id-or-folder]` covers `check` and `check_folder`, the last report is `last-check [id]`, `family-app` and `family-rights` are one word each, and `source search-all` takes a hyphen. `./formanything cli --help` and `./formanything mcp --list-tools` print the live lists. Arguments and their names come from the live tool list or from `references/tools.md` in this pack, which `./formanything agents sync` writes from the same table. Never guess an argument name: a near miss fails at call time.
 
 ## Setting up a client
 
 The repository carries the wiring; nothing needs writing by hand.
 
 - Claude Code: `.mcp.json` at the repository root runs `./formanything mcp`. Open the session in the checkout.
-- Codex: `.codex/config.toml`. Cursor: `.cursor/mcp.json`. Both run the same command.
+- Codex: `.codex/config.toml`. Cursor: `.cursor/mcp.json` and the rule `.cursor/rules/formanything.mdc`. Each runs the same command.
 - Any other client: the command is `[checkout]/formanything mcp`, stdio.
-- `./formanything claude` starts Claude Code in the checkout already connected to the tools.
-- For use outside the checkout, `./formanything agents install` registers the server with Claude Code, Codex, Cursor and Antigravity for the person's account (`--dry-run` shows what it would change first) and copies this pack and `form-app-author` to their skills folders; `./formanything agents status` says what is set up. It changes the person's settings, so ask before running it.
-- A tab of FormAnything's own agent dock is already connected, in the open project's folder.
+- The launcher's arms start a program already connected: `./formanything claude` in the checkout, and `./formanything claude|codex|cursor|antigravity --in [folder or project id]` in an app's folder, with the `formanything` server registered for that run only.
+- For use outside the checkout, `./formanything agents install` registers the server with Claude Code, Codex, Cursor and Antigravity for the person's account (`--dry-run` shows what it would change first) and copies this pack and `form-app-author` to their skills folders; `./formanything agents status` says, program by program, whether it is installed and signed in, where the server is registered and which arm starts it. It changes the person's settings, so ask before running it.
+- A tab of FormAnything's own agent dock is already connected, in the open project's folder, as the `formanything_tab` server with a token of its own (`agent-dock`).
 
 The same files also wire `formmcp`, the family's general server. This pack covers only `formanything`.
 
@@ -69,9 +70,9 @@ Each tool carries its marks in the tool list: `readOnlyHint` true for a tool tha
 
 One rule decides: a tool that runs a program, brings code from the network or writes outside FormAnything's data folder waits for the person; a tool that only reads never does.
 
-- **Reads never wait:** listing and showing projects, the tree and files, the contract, the family list (one public index file), the last check, listing and reading pulled source and skills, reading the spec, a build's status.
-- **Writes inside the data folder run at once, and the person sees them in the window:** forgetting a project, a check (FormAnything's own checker reads the project and keeps its report in the data folder), removing pulled source, cancelling a build, opening again a folder already on the list, a `formanything_source_get` whose tag is already here. Say what you are about to change before you call them.
-- **These wait for the person:** `formanything_projects_new` (writes a new folder), `formanything_projects_open` of a folder not on the list yet (its files become readable through the tools), `formanything_spec_init` and `formanything_spec_cite` (write into the project), `formanything_source_get` when it fetches (brings code from the network), and `formanything_build_start` (runs the project's launcher and installs packages). The window asks; the person allows or denies; nobody answering for two minutes counts as no.
+- **Reads never wait:** listing and showing projects, the tree and files, the contract, the family list (one public index file) and `family_rights`, the last check, listing, reading and searching pulled source and skills, reading the spec, the build steps and a step's log, the submission's status, its commands and its files.
+- **Writes inside the data folder run at once, and the person sees them in the window:** forgetting a project, a check (FormAnything's own checker reads the project and keeps its report in the data folder), removing pulled source, cancelling a build step, opening again a folder already on the list, a `formanything_source_get` whose tag is already here. Say what you are about to change before you call them.
+- **These wait for the person (twelve tools):** `formanything_projects_new` (writes a new folder), `formanything_projects_open` of a folder not on the list yet (its files become readable through the tools), `formanything_spec_init`, `_cite`, `_write`, `_undo` and `_borrow` (write into the project), `formanything_source_get` when it fetches (brings code from the network), `formanything_build_start` (runs the project's launcher), `formanything_submit_choose` (decides where Prepare writes), `formanything_submit_prepare` (writes the submission folder) and `formanything_submit_check` (runs the registry's checker). The window asks with Deny and Allow once; nobody answering for two minutes counts as no.
 
 A gated tool is refused with one of three codes, each with a sentence to pass on:
 

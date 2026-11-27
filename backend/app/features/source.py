@@ -32,7 +32,10 @@ def remove(app: str) -> dict:
 
 register(
     "source",
-    Op("source_get", "Get source", "Bring a public Form app's source onto this computer at its newest released tag: a shallow clone of its public repository into the data folder's sources/, made read only, never into a project. When that tag is already here nothing is fetched. Answers where it is, the tag, the commit and the licence; source_files, source_read and source_search then read it. A pull that fetches needs the person's approval in the FormAnything window, because it brings code from the network onto this computer.", pull, [P_APP], read_only=False, approval=True, precheck=pull_ready, asks=pull_fetches, open_world=True, route=("POST", "/api/sources/{app}")),
+    Op("source_get", "Get source", "Bring a public Form app's source onto this computer at its newest released tag: a shallow clone of its public repository into the data folder's sources/, made read only, never into a project. "
+       "When FORMANYTHING_SOURCES_FROM names a folder holding a git clone of the repository under its own name, the copy is taken from that clone instead, at the released tag when the clone has it and at its checked-out commit when it does not, and the answer says so. "
+       "When that tag is already here nothing is fetched. Answers where it is, the tag, the commit, how and from where it was pulled, when, its file count and size, and the licence; source_files, source_read and source_search then read it. "
+       "A pull that fetches needs the person's approval in the FormAnything window, because it brings code from the network onto this computer.", pull, [P_APP], read_only=False, approval=True, precheck=pull_ready, asks=pull_fetches, open_world=True, route=("POST", "/api/sources/{app}")),
     Op("source_list", "Sources", "The family apps whose source is on this computer, with tag, commit, licence and folder.", listing, route=("GET", "/api/sources")),
     Op("source_remove", "Remove source", "Delete the copy of a family app's source from the data folder. Nothing outside the data folder's sources/ is touched.", remove, [P_APP], read_only=False, destructive=True, route=("DELETE", "/api/sources/{app}")),
     Op("source_files", "Source files", "The files of a pulled source with their sizes: all of them, one folder (under) or those matching a glob such as *.py or backend/app/*.", source_read.files, [
@@ -55,5 +58,15 @@ register(
         Param("regex", "boolean", "Treat query as a regular expression."),
         Param("case", "boolean", "Match upper and lower case exactly."),
         Param("limit", "integer", "At most this many matches (default 60, at most 500).", minimum=1, maximum=source_read.SEARCH_MAX),
+        Param("context", "integer", "Lines of context before and after each match (default 0, at most 5).", minimum=0, maximum=source_read.CONTEXT_MAX),
     ], route=("GET", "/api/sources/{app}/search")),
+    Op("source_search_all", "Search all pulled source", "Search every pulled family source at once (or those named in apps) for a symbol or phrase: results grouped by app and file, each match with its line, a few lines of context around it, and the tag and commit it was read at. Reads only what source_get already brought onto this computer; never reaches the network.", source_read.search_all, [
+        Param("query", help="The symbol or phrase to find, or a regular expression with regex.", required=True, positional=True),
+        Param("apps", help="Only these pulled apps, comma separated, such as formcad,formvis."),
+        Param("glob", help="Only files whose path or name matches this pattern, such as *.ts."),
+        Param("regex", "boolean", "Treat query as a regular expression."),
+        Param("case", "boolean", "Match upper and lower case exactly."),
+        Param("limit", "integer", "At most this many matches in all (default 60, at most 500).", minimum=1, maximum=source_read.SEARCH_MAX),
+        Param("context", "integer", "Lines of context before and after each match (default 0, at most 5).", minimum=0, maximum=source_read.CONTEXT_MAX),
+    ], route=("GET", "/api/source-search"), cli=("source", "search-all")),
 )

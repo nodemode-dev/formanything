@@ -1,5 +1,5 @@
 import './home.css';
-import { esc, icon, mark, qs, setAttr, setHtml, setText, S, VERSION } from '../../shell';
+import { esc, icon, qs, setAttr, setHtml, setText, S, VERSION } from '../../shell';
 import type { EngineStatus, PaneDef, ShellContext } from '../../shell';
 import { mountStart } from './start';
 import { mountRecent } from './recent';
@@ -17,7 +17,7 @@ function render(el: HTMLElement, address: string): void {
   el.innerHTML = `
     <div class="pane-page home">
       <header class="home-head">
-        <span class="home-mark">${mark()}</span>
+        <img class="home-mark" src="/mark.png" width="56" height="56" alt="" decoding="sync">
         <div class="home-title">
           <h1>FormAnything</h1>
           <p class="muted">${esc(H.tagline)}</p>

@@ -2,13 +2,15 @@ import secrets
 import threading
 import time
 
+from app.services import window_key
 from app.services.bus import bus
 from app.services.errors import OpError
 
 WAIT = 120.0
 ANSWERS = ("allow", "deny")
-SHOWN = ("id", "tool", "operation", "title", "summary", "agent", "project", "arguments", "at", "expires")
+SHOWN = ("id", "tool", "operation", "title", "target", "summary", "agent", "project", "arguments", "at", "expires")
 VALUE_MAX = 200
+TARGET_PART_MAX = 80
 NO_WINDOW = "FormAnything asks the person before an agent runs {title}, and no FormAnything window is open to ask. Ask them to open FormAnything, then try again."
 DENIED = "The person did not allow {title} in the FormAnything window, so it was not run. Do not try again unless they ask you to."
 CLOSED = "The FormAnything window closed before the person answered, so {title} was not run. Ask them to open FormAnything, then try again."
@@ -17,29 +19,59 @@ UNANSWERED ="Nobody answered in the FormAnything window within two minutes, so {
 _lock = threading.Lock()
 _pending: dict[str, dict] = {}
 _windows = {"count": 0}
+_caller = threading.local()
+GONE = "The agent hung up before the person answered, so {title} was not run."
+
+
+def calling(key: str | None) -> None:
+    _caller.key = key
+
+
+def hang_up(key: str) -> int:
+    with _lock:
+        left = [r for r in _pending.values() if r["answer"] is None and r["caller"] == key]
+        for item in left:
+            item["answer"] = "gone"
+    for item in left:
+        item["done"].set()
+        bus.emit("consent.answered", {"id": item["id"], "answer": None, "reason": "gone"})
+    return len(left)
 
 
 def window_opened() -> None:
     with _lock:
         _windows["count"] += 1
+    window_key.opened()
     bus.emit("consent.windows", {"windows": windows()})
 
 
 def window_closed() -> None:
     with _lock:
         _windows["count"] = max(0, _windows["count"] - 1)
-        left = [] if _windows["count"] else [r for r in _pending.values() if r["answer"] is None]
+    window_key.closed()
+    timer = threading.Timer(window_key.GRACE + 0.2, _sweep)
+    timer.daemon = True
+    timer.start()
+    bus.emit("consent.windows", {"windows": windows()})
+
+
+def _sweep() -> None:
+    if windows():
+        return
+    with _lock:
+        left = [r for r in _pending.values() if r["answer"] is None]
         for item in left:
             item["answer"] = "closed"
     for item in left:
         item["done"].set()
         bus.emit("consent.answered", {"id": item["id"], "answer": None, "reason": "closed"})
-    bus.emit("consent.windows", {"windows": windows()})
+    bus.emit("consent.windows", {"windows": 0})
 
 
 def windows() -> int:
     with _lock:
-        return _windows["count"]
+        live = _windows["count"]
+    return live or (1 if window_key.present() else 0)
 
 
 def clean_name(value) -> str:
@@ -55,10 +87,24 @@ def _shown(value):
     return "(an object)"
 
 
+def target(op, args: dict) -> str:
+    if op.target is not None:
+        return clean_name(op.target(**args))[:VALUE_MAX]
+    parts = []
+    for name, value in args.items():
+        if name == "id" or isinstance(value, bool) or not isinstance(value, (str, int, float)):
+            continue
+        text = clean_name(str(value))
+        if text and len(text) <= TARGET_PART_MAX:
+            parts.append(f"{name.replace('_', ' ')} {text}")
+    return ", ".join(parts)[:VALUE_MAX]
+
+
 def pending() -> dict:
     with _lock:
         items = sorted((r for r in _pending.values() if r["answer"] is None), key=lambda r: r["at"])
-        return {"windows": _windows["count"], "pending": [{k: r[k] for k in SHOWN} for r in items]}
+        shown = [{k: r[k] for k in SHOWN} for r in items]
+    return {"windows": windows(), "pending": shown}
 
 
 def answer(request_id, choice) -> dict:
@@ -84,6 +130,7 @@ def ask(op, args: dict, agent: str) -> None:
         "tool": f"formanything_{op.name}",
         "operation": op.name,
         "title": title,
+        "target": target(op, args),
         "summary": op.summary,
         "agent": clean_name(agent) or "An agent",
         "project": str(args.get("id") or ""),
@@ -91,6 +138,7 @@ def ask(op, args: dict, agent: str) -> None:
         "at": now,
         "expires": now + WAIT,
         "answer": None,
+        "caller": getattr(_caller, "key", None),
         "done": threading.Event(),
     }
     with _lock:
@@ -109,4 +157,6 @@ def ask(op, args: dict, agent: str) -> None:
         raise OpError("declined", DENIED.format(title=title))
     if item["answer"] == "closed":
         raise OpError("no_window", CLOSED.format(title=title))
+    if item["answer"] == "gone":
+        raise OpError("unanswered", GONE.format(title=title))
     raise OpError("unanswered", UNANSWERED.format(title=title))

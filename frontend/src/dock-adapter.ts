@@ -2,7 +2,7 @@ import type { ChatMode, ConsentRequest, DockAdapter, DockAgentStatus, DockChanne
 import { Dock } from './dock/dock';
 import './dock/dock.css';
 import './styles/dock-tokens.css';
-import { engine, EngineError, socketUrl, windowHello } from './engine';
+import { engine, EngineError, socketUrl, watchHeld, windowHello } from './engine';
 import type { ShellContext } from './shell';
 import { S } from './strings';
 
@@ -15,12 +15,13 @@ interface Ended { type?: string; code?: number | null; signal?: number | null }
 interface Listing { terminals: Row[]; contract?: string; pty?: boolean }
 interface ProgramRow { installed?: boolean; version?: string | null; install?: string; signedIn?: boolean | null; label?: string; note?: string }
 interface Status { contract?: string; programs?: Partial<Record<Program, ProgramRow>> }
-interface Ask { id: string; agent?: string; tool?: string; operation?: string; title?: string; summary?: string; project?: string; expires?: number }
+interface Ask { id: string; agent?: string; tool?: string; operation?: string; title?: string; target?: string; summary?: string; project?: string; expires?: number }
 interface Pending { windows?: number; pending?: Ask[] }
 interface ChatStatus extends ProgramRow { running: boolean; state: string; session: string | null; mode?: ChatMode; folder?: string | null; formmcp?: boolean }
 
 export const DOCK_KEY = 'formanything.dock';
-export const DOCK_SIZES = { minHeight: 140, maxHeightShare: 0.7, defaultHeight: 300, minWidth: 320, maxWidthShare: 0.6, defaultWidth: 440 };
+export const DOCK_SIZES = { minHeight: 140, maxHeightShare: 0.7, defaultHeight: 300, minWidth: 320, maxWidthShare: 0.6, defaultWidth: 560 };
+export const DOCK_RIGHT_MIN = 960;
 const CONTRACT_MAJOR = '2.';
 const KINDS: Kind[] = ['shell', 'claude', 'codex', 'cursor', 'antigravity'];
 const PROGRAMS: Program[] = ['claude', 'codex', 'cursor', 'antigravity'];
@@ -31,7 +32,7 @@ export const dockChord = (): string => S.dock.chord(mac());
 
 function request(r: Ask): ConsentRequest {
   const title = r.title || r.tool || r.operation || '';
-  const what = title ? S.dock.askedTool(title, r.project ?? '') : S.dock.asked;
+  const what = title ? S.dock.askedTool(title, r.project ?? '', r.target ?? '') : S.dock.asked;
   const notes = [r.summary, S.dock.onceNote].filter((n): n is string => typeof n === 'string' && n.length > 0);
   return {
     id: r.id,
@@ -45,7 +46,7 @@ function request(r: Ask): ConsentRequest {
   };
 }
 
-const kindOf = (value: string | undefined): Kind => (KINDS.includes(value as Kind) ? (value as Kind) : 'shell');
+const kindOf = (value: string | undefined): Kind | 'agent' => (value === 'agent' ? 'agent' : KINDS.includes(value as Kind) ? (value as Kind) : 'shell');
 
 function program(row: ProgramRow | undefined): DockProgramStatus | undefined {
   if (!row) return undefined;
@@ -82,11 +83,13 @@ function stale(contract: string | undefined): void {
 export interface WindowDock {
   dock: Dock<Extra>;
   terminals(): number;
+  prime(): void;
 }
 
 export function windowDock(ctx: ShellContext): WindowDock {
-  const open = new Map<string, Kind>();
+  const open = new Map<string, Kind | 'agent'>();
   let pty = true;
+  let held = false;
   let refresh = (): void => undefined;
   const project = (): string | undefined => ctx.projects.current()?.id || undefined;
 
@@ -168,7 +171,7 @@ export function windowDock(ctx: ShellContext): WindowDock {
       chatPlaceholder: S.dock.chatPlaceholder,
       tourAskBody: S.dock.tourAskBody,
     },
-    placement: { mode: 'own', storage: { key: DOCK_KEY }, sizes: DOCK_SIZES, canDockRight: () => false },
+    placement: { mode: 'own', storage: { key: DOCK_KEY }, sizes: DOCK_SIZES, canDockRight: () => window.innerWidth >= DOCK_RIGHT_MIN },
     isDockChord: isChord,
     chordLabel: () => S.dock.chord(mac()),
     tabs: () => ({ builtin: pty ? ALL_TABS : ['chat'] }),
@@ -176,7 +179,7 @@ export function windowDock(ctx: ShellContext): WindowDock {
     t: (_key, english) => english,
     onTheme: () => undefined,
     errors: {
-      message: (err) => (err instanceof EngineError ? err.message : null),
+      message: (err) => (held && errorKind(err) === 'refused' ? S.shell.heldElsewhere : err instanceof EngineError ? err.message : null),
       kind: errorKind,
     },
     firstRun: () => true,
@@ -212,8 +215,8 @@ export function windowDock(ctx: ShellContext): WindowDock {
       let got: Status;
       try {
         got = await engine.read<Status>('/api/agents/status', 30000);
-      } catch {
-        return null;
+      } catch (err) {
+        return errorKind(err) === 'refused' ? {} : null;
       }
       const out: DockAgentStatus<Extra> = {};
       for (const name of PROGRAMS) {
@@ -338,5 +341,19 @@ export function windowDock(ctx: ShellContext): WindowDock {
 
   const dock = new Dock<Extra>(adapter);
   refresh = () => dock.refresh();
-  return { dock, terminals: () => open.size };
+  watchHeld((now) => {
+    if (now === held) return;
+    held = now;
+    refresh();
+  });
+  ctx.live.on('agents', () => {
+    if (![...open.values()].includes('agent')) void dock.sync();
+  });
+  let primed = false;
+  const prime = (): void => {
+    if (primed || !dock.isOpen()) return;
+    primed = true;
+    void engine.read<Status>('/api/agents/status', 30000).then(() => refresh(), () => { primed = false; });
+  };
+  return { dock, terminals: () => open.size, prime };
 }

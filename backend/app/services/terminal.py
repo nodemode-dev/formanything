@@ -28,7 +28,8 @@ QUEUE_MAX = 4000
 MIN_COLS, MAX_COLS = 10, 500
 MIN_ROWS, MAX_ROWS = 4, 200
 MAX_TABS = 16
-KINDS = ("shell", "claude", "codex", "cursor", "antigravity")
+KINDS = ("shell", "claude", "codex", "cursor", "antigravity", "agent")
+AGENT_TITLE = "Agent calls"
 SECRET_RE = re.compile(r"^FORMANYTHING_.*(KEY|TOKEN|SECRET|PASSWORD)")
 DROPPED = ("FORMANYTHING_WINDOW_KEY_STDOUT", "FORMANYTHING_INPROCESS")
 
@@ -295,8 +296,27 @@ def _stop(proc) -> None:
         pass
 
 
+def agent_session() -> Session:
+    with _open_lock:
+        session = next((s for s in SESSIONS.values() if s.kind == "agent"), None)
+        if session is None:
+            session = Session(new_id(), AGENT_TITLE, "", "agent", None, None)
+            session.alive = True
+            SESSIONS[session.id] = session
+        return session
+
+
+def agent_write(text: str) -> None:
+    session = agent_session()
+    text = text.replace("\r\n", "\n").replace("\n", "\r\n")
+    session.keep(text)
+    _send(session, text)
+
+
 def restart(sid: str) -> Session:
     session = get(sid)
+    if session.kind == "agent":
+        raise Refusal("bad_request", "The agent calls tab shows what agents asked FormAnything to do; it runs no program to restart.")
     session.gen += 1
     _stop(session.proc)
     session.proc = None

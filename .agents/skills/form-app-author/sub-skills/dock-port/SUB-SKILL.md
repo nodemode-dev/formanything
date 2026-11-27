@@ -1,6 +1,6 @@
 ---
 name: dock-port
-description: Keeps the family's shared agent dock module working in a Form app, copied unchanged into frontend/src/dock and checked against its MANIFEST.json, reached only through the app's own dock-adapter.ts, with the engine meeting the module's sixteen engine clauses. Use when the dock check fails, when moving to a new dock version, when changing what the dock offers, or when the engine's terminal, agent program, chat or consent routes change.
+description: Keeps the family's shared agent dock module working in a Form app, copied unchanged into frontend/src/dock and checked against its MANIFEST.json, reached only through the app's own dock-adapter.ts, where the template keeps each of the module's sixteen engine clauses, and moving to a new module version; the clauses themselves are dock-contract's. Use when the dock check fails, when moving to a new dock version, when changing what the dock offers, or when the engine's terminal, agent program, chat or consent routes change.
 ---
 
 # Dock port
@@ -33,9 +33,9 @@ The adapter tells the module who the app is and how to reach the engine. In the 
 
 A member the engine cannot serve is left out of the adapter, and the module hides what depends on it. Change words and placement freely: update `WORDS`, `LEAD` and the `example` when the app's document stops being notes.
 
-## The sixteen engine clauses
+## Where the template meets the sixteen clauses
 
-`frontend/src/dock/CONTRACT.md` states them; this is what each asks of the engine, and where the template meets it.
+`frontend/src/dock/CONTRACT.md` states them; `sub-skills/dock-contract/SUB-SKILL.md` says each in plain words, with what every one of the four programs (Claude Code, Codex, Cursor, Antigravity) needs from the adapter and the engine. This table is only where the template keeps each clause, for finding the file to change.
 
 | Clause | Asks | In the template |
 | --- | --- | --- |

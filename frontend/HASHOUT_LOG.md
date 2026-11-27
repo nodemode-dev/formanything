@@ -2,7 +2,7 @@
 
 Living log for the window: the shell, the shared styles, the engine client, the build files and the panes. Source files stay comment-free; what they would have said lives here. Newest entry first.
 
-Current build version: v0.3.0
+Current build version: v0.4.0
 
 ## Org-navi-map
 
@@ -18,7 +18,7 @@ frontend/
     ├── version.ts        VERSION
     ├── strings.ts        S: every sentence and label the window shows, by pane, the dock's included
     ├── engine.ts         the one engine client: address, window key, requests, keyed reads, socket hello, health watch
-    ├── icons.ts          inline currentColor SVG icons and the app mark
+    ├── icons.ts          inline currentColor SVG icons
     ├── dock/             the family's dock module 2.2.1, copied unchanged, checked against its MANIFEST.json
     ├── dock-adapter.ts   the module's adapter: terminals, agent programs, Chat and consent over the engine
     ├── styles/           tokens, base, scrollbars, layout, topbar, sidebar, statusbar, components, controls, lists,
@@ -26,8 +26,128 @@ frontend/
     ├── shell/            boot, pane discovery and host, top bar, sidebar, status bar, theme, DOM helpers,
     │                     keyed lists, pane arguments, projects, checks, contract clauses (bundled, then the engine's),
     │                     folder choice, formats, live channel, the dock's status item
-    └── panes/<name>/     one folder per pane, found by the shell (home, new, project, check)
+    └── panes/<name>/     one folder per pane, found by the shell (home, new, project, check, build: its style sheet is styles/build.css, its gate line is shared with project and check)
 ```
+
+---
+
+## The main area fits beside a right-side dock · 0.4.0 (src/styles/layout.css, build.css, family.css, spec.css, submit.css, dock-tokens.css)
+
+With the dock at the right the grid did shrink the main column, but the panes kept their wide grids, so Build's log card ran under the dock and, at 1100 px, the main area was 324 px wide. The dock's column is now at most what leaves the main area `--main-min-w` (560 px), and never under `--dock-side-min-w` (320 px). `.fa-main` is a size container named `main`, and each pane narrows its own grids with `@container main (max-width: ...)`: Build stacks its steps above the log below 1040 px, and Family, Spec and Submit, below 900 px, drop the Family table's kind, offers and source columns, shrink the Spec checklist's label column and Submit's value column, and stack the two-column forms. The query's width cannot be a token (custom properties do not work in a container condition), so the two numbers are written there; each query sits at the end of its file, because a rule inside a query has no more specificity than the base rule. Chat's bar wraps its buttons when a narrow dock cannot hold them, and its status line gives way first. Checked headless at 1440 and 1100 wide with the dock at the right, 4x CPU and a slow network: Build, Submit, Family and Spec have nothing past the main area's edge (Build's log scrolls inside its own box), and moving the dock right, to the bottom and back recorded layout shift 0.
+
+---
+
+## The dock's More agents menu stays inside the dock, and a tab behind keeps its size · 0.4.0 (src/styles/dock-tokens.css)
+
+Seen in the review walk at 1440 by 900 with the dock at the bottom: the menu with three programs' notes and install lines ran past the dock's lower edge into the status bar, so its last rows could not be reached. FormBlocks met the same in 0.4.0 and fixed it outside the module, which is never edited; the same four rules go here: the menu is at most the dock's height below its head and scrolls inside, its rows and command lines wrap within it, and a terminal tab that is not in front is hidden by visibility at full size instead of `display: none`, so xterm keeps laying it out and the tab shows its newest output when it comes forward. Checked headless on the engine-served window: the menu's box inside the dock at the bottom (scrolling) and at the right, every tab behind at the stage's height, layout shift 0.
+
+---
+
+## Submit: a check sentence opens its file, the tabs take the arrow keys · 0.4.0 (src/panes/submit/)
+
+A check's error names a file in two forms: the registry's checker writes `owner/repo@sha:path` for the app at the commit and `submissions/<id>/...` for the submission folder; FormAnything's own checks write the path in the tree, except Shape, whose files are the submission's. Only a path inside the app opens Project (`projectFile` refuses Shape, the submission folder, the kit, absolute paths and `..`), and each sentence is a button so the keyboard reaches it; the others stay plain and are skipped by Tab. The four file tabs are one tab stop with a roving tabindex and Left and Right move between them, wrapping. The stale flags are read with optional chaining, because an engine older than the pane has none and a thrown paint left the check card on Checking. Checked headless on 8294: a removed NOTICE row in a scratch app, Dependencies failing, its sentence opening `src-tauri/Cargo.toml` at line 11, layout shift 0.
+
+---
+
+## The Spec pane · 0.4.0 (src/panes/spec/, src/styles/spec.css)
+
+Spec is a step (group `steps`, order 35): the app's specification as the project carries it, section by section, with the registry's checklist above. Everything the pane shows comes from `GET /api/projects/<id>/spec`: the nine sections with their text and base, the checklist with each item's state, and the undo count; the pane never decides a state itself. All nine section cards and all eight checklist rows are written by `render` before the first paint, the rows with fixed heights and one line of detail (the whole sentence in the title), each card with a text area and its rendered preview side by side at a fixed height from the tokens (taller for Features and Sources), the instead-of card with one line, a counter and its preview line, and a reserved error line. Nothing is rich text: the text area holds the Markdown the file holds, and `markdown.ts` renders a small, escaped subset for the preview (headings of level three and below, lists, paragraphs, code, bold, and source tags such as `[S1]` and `[B2]` drawn in the accent), redrawn at most once a frame while typing. Save (or Ctrl+S in the section, Enter in the instead-of line) sends the section's text with the base it was read as; a section changed elsewhere since is answered on `base` and the card says so instead of overwriting. A reload never replaces a section with unsaved edits. Undo is the engine's journal (`spec_undo`), so an agent's edit and the person's are undone the same way, one step a click. Add a source and Add a borrowed part call `spec_cite` and `spec_borrow`; the borrowed part's app is chosen from the pulled sources, and the engine's verdict comes back in the form's line. Looked at on 6292 against an engine on 8292 with the template project: the load, typing and saving the goal, the instead-of line saved by Enter, a long dash refused in the statement and reverted, a source added, a borrowed part recorded, an undo and a checklist Open; layout shift 0 on each with the CPU slowed four times and a slow network.
+
+---
+
+## The Family pane · 0.4.0 (src/panes/family/, src/styles/family.css)
+
+Family is a step (group `steps`, order 30): the family's apps as a source of working parts, and for the open project which of them it may take code from. It opens on the kept copy (`GET /api/family?cached=true`), so opening the pane never reaches the network; Fetch the list and Pull the source each ask first in a native modal `dialog` built with the page (the top layer takes no room, so asking moves nothing), and only then call the engine. The verdicts are the engine's (`GET /api/projects/<id>/family`), never worked out here, and the folders a pulled source licenses differently are shown with the app. Every region is in place before the first paint: the five list rows, the three verdict counts, the apps list with its column heads, the detail card's eight rows and three-line note, the pulled sources list, the search form and its results box. The apps and the pulled sources are keyed lists patched in place; the pulled list is ordered by when each was pulled, so a new pull is appended and nothing above it moves. Each offer (MCP, skills, dock, extension host) has a fixed slot drawn three ways: on, off (struck through) and not said by the app's manifest (dashed), because "not known" is not "no". Search results replace the inside of a fixed-height box whose state line covers the loading, empty and error states. Arrow keys move the choice in the apps list. The stylesheet is imported by the pane itself, so `main.ts` is untouched. Looked at on 6292 against an engine on 8292 with the template project open: the load, a choice by click and by arrow key, the filter typed, a pull of FormSculpt from the local clone after the question, a search for `approval` in `*.py` with two lines of context, and a fetch; layout shift 0 on each with the CPU slowed four times and a slow network.
+
+---
+
+## The Submit pane · 0.4.0 (src/panes/submit/, src/styles/submit.css)
+
+Submit is the last of the steps (group `steps`, order 60). Every region is written by `render` before the first paint and only patched after: the twenty status rows (their titles are the window's own strings, keyed by the engine's fixed item keys, so the rows exist before the engine answers), the eight check rows, the four file tabs and the preview box, and ten command slots. Each row has a fixed height and one line per text with an ellipsis; the full sentence of the chosen row is in the focus line under the list (three lines reserved), and the full sentences of the chosen check in a scrolling box of fixed height, so a long answer never moves anything. Empty command slots keep their place with `visibility: hidden`. The pane reads `GET /api/projects/<id>/submit`, `/files` and `/commands` together, and reads again after Prepare, Check, a choice of clone or credit, a `submit.*` or `project.checked` event for the open project, or Read again; a newer read wins over an older one by a generation counter. The fix button opens Project at the file and line, or the Check or Spec pane. Copy uses the clipboard and falls back to a hidden fixed-position text area, which takes no room. The stylesheet is imported by the pane itself, so `main.ts` is untouched.
+
+---
+
+## The Build pane after looking at it · 0.4.0 (src/panes/build/, src/styles/build.css)
+
+What the headless runs changed. A step's log reloads on the engine's `build.step` running event, not on the click: the click read the old run's kept file before the new job existed and then took the new lines for an overlap. A refused start (`port_busy`, `cannot_run_here`) keeps its sentence under the log instead of being painted over by the refresh after it. Jump to the end is an icon button named by its label and title, so the log's title fits; Copy log has one width whatever it says. The log is `aria-live="off"`: `role="log"` alone is a polite live region and would read an install aloud line by line. Build all runs the engine's `steps=all`, and the steps behind the running one read Waiting. ArrowUp and ArrowDown move between the steps, each showing its log. The doctor's line names only versions. Checked headless on 8293, all under 4x CPU and the network at 400 ms and 50 kB/s, layout shift 0 on load and on every action: a FormProof app made through New on 16393 and 18393, then Doctor, Install cancelled after six seconds (its session held three processes, then none), Install again streaming to passed, the window's build, Run answering at http://localhost:16393/ (window and health 200; the app's own page screenshotted), a reload keeping the running state and the log, Stop (seven processes in Run's session, then none; both ports refused), a failing freeze with its sentence, Copy log, a port clash refused, and an agent's `build start` from the command line answered with Allow once in the window.
+
+---
+
+## Project and Check lead into Build · 0.4.0 (src/panes/project/, src/panes/check/index.ts, src/panes/build/gate.ts)
+
+Both panes now end their first card with the same gate line as the Build pane: "The contract passes: build it.", or how many MUST clauses block and their numbers, or that the app has not been checked, with Open Build beside it. Project's identity card shows the bundle identifier and the window, preview and engine ports beside the version, the facts a build and Run depend on. Project's "folder is not there any more" note, which held two empty lines in reserve below the rows for a case that is rare, now speaks through the gate line in its place, so the card has no blank band and still moves nothing when a folder goes missing. Check's summary card is titled Result (the pane and the card both read Check), and Check asks the engine for its kept report when it is the first pane shown, which only Project did before, so a reload into Check no longer read Not run beside a kept report. Seen headless on 8293 under 4x CPU and slow network: no layout shift on load of either pane.
+
+---
+
+## The Build pane · 0.4.0 (src/panes/build/, src/styles/build.css)
+
+The Build step of the studio: the open project's launcher steps as seven fixed rows (doctor, install, the window's build, the desktop toolchain, the engine's freeze, the desktop build, Run), a log box of the same height beside them, the contract's gate above and Run's facts below. The rows are in the first paint with their titles from `S.build.titles`; `build_steps` fills each row's command, state chip, glyph and one line (the launcher's own words, when it last ran and how long it took, the failure's sentence, or why it cannot run here), and live `build.step` events patch the one row they name. One step runs at a time, so every Start is disabled while a step runs, and the running row's button becomes Cancel (Stop for Run). A step that starts takes the log box; any row can be chosen to read its last log, which the engine keeps per step, so a reload shows the same text. `LogView` only appends: live `build.log` batches are added as line nodes when their `from` meets the last line shown (an overlap is trimmed, a gap reloads from the engine), events that arrive while a log loads are queued and replayed, the box keeps the newest 4000 lines (dropping 500 from the top at a time), follows the end only when it was already at the end, and "Jump to the end" is enabled only when it is not. The box has `overflow-anchor: none` and a fixed height, so a line arriving never moves anything outside it. ANSI codes are removed in the engine, so the window never sees them. Copy log reads every line the engine keeps (up to 20000) and falls back to a hidden text area where the clipboard is refused. The gate (`gate.ts`, shared with Check) says "the contract passes: build it" or which MUST clauses block, from the window's last check. Run's card gives the address once the app's window and engine answer, the ports its files set, its identifier and version, Open and Stop. Seen headless on the engine serving the built window (8293, a FormStarter app on 16293 and 18293), with the processor slowed four times and the network at 400 ms and 50 kB/s: no layout shift on load.
+
+---
+
+## A dock on the right starts wide enough for Chat's bar · 0.4.0 (src/dock-adapter.ts, index.html)
+
+At the old default of 440 px the module's Chat bar (mode, Stop, Continue in Claude Code, New Chat) needed 503 px and was clipped on the right. The default width is now 560 px, in the adapter and in the pre-paint script, so the first dock on the right is drawn at its final width; a width the person already chose is kept, and the module still limits it to 60 percent of the window. Checked headless on 8291 under throttling: at 560 px the bar's content fits (scroll width equal to its width), at 440 it was 503 in 439; a fresh window moved to the right stored 560 and reloaded there with no layout shift.
+
+---
+
+## The programs' status is read as soon as the dock is open · 0.4.0 (src/dock-adapter.ts, src/shell/shell.ts)
+
+The module reads the programs' status after it has attached the tabs it restores, and attaching waits for the terminal emulator's chunk (333 kB). With the network at 50 kB/s that took about ten seconds, so the launch buttons were missing for that long and a More agents menu opened meanwhile filled its rows late: 0.0005 of layout shift on the links row with no input. `prime()` asks the engine for the status the moment the dock is mounted open or opened, which also warms the engine's cache, and then calls `refresh()`, so the module reads the answer while the emulator is still loading. Checked headless on 8291 under throttling with real Claude Code and Codex and stand-ins for the other two: all four launch buttons shown 9 s after a hard reload (none before), the menu's rows read "installed" when it opened, and no layout shift on load, on the menu or on opening each program's tab.
+
+---
+
+## The Agent calls tab appears when an agent first calls · 0.4.0 (src/dock-adapter.ts)
+
+The engine keeps a read-only terminal of kind `agent` with every call agents make to FormAnything (backend log). The adapter passed every kind it did not know as `shell`, so that tab would have been drawn as a shell; `agent` now goes through as itself, and the module draws it without a restart and without taking the focus from the tab in front. A live `agents.*` event asks the module to `sync` while no such tab is listed, which adopts the tab the engine has just made. Checked headless on 8291 under throttling: a call through `/mcp` with the dock open added "Agent calls" beside the shell tab, its two lines readable, no layout shift.
+
+---
+
+## The dock goes at the bottom or on the right · 0.4.0 (src/styles/layout.css, src/dock-adapter.ts)
+
+The family offers the dock at the bottom and on the right; FormAnything had hidden the side button (`canDockRight` false). The shell's grid now has a third column, `--fa-dock-col`, that is zero unless the dock is open on the right, where it takes `--ft-dock-wsize`; on the right the grid areas put the dock beside the main area from the top bar to the status bar, and at the bottom the dock row spans the main area and that empty column. Every size comes from the attributes the module and the pre-paint script set, so the side is decided before the first paint and the module's first `apply` changes nothing. Right is offered from 960 px of window width (`DOCK_RIGHT_MIN`, the same number in index.html); below it a stored right side shows at the bottom and is kept for a wider window. The module remembers the side in `formanything.dock`.
+
+Checked headless on 8291 at 1280 by 800, 4x CPU, the network at 400 ms and 50 kB/s: load, open at the bottom, move right, a hard reload (opened on the right, read from storage), the More agents menu, back to the bottom and closed; no layout shift without input at any step (the move itself shifts the main area by 0.37 inside the input window, as any placement change must). Screenshots read: the dock fills the right column, the menu drops below its button. The module's Chat bar is wider than 440 px and is clipped on the right at the default width; that bar is the module's.
+
+---
+
+## The window keeps its hold, and a second page takes over when the first has gone · 0.4.0 (src/shell/hold.ts, src/shell/shell.ts, src/dock-adapter.ts)
+
+The engine now ends a window's hold on its key when the page has gone (backend log, same day). `hold.ts` sends `POST /api/window/beat` every 4 s and when the page becomes visible again; for the page that holds the key that keeps the hold, and for a page that was told another window holds it, the engine client's own retry turns the same beat into a new claim, so the second page takes over within a few seconds of the first closing, its top bar note clears and its dock reads the programs again. While a page really is the second one, the dock no longer says the engine is not reachable: a refusal reads as the top bar's sentence, and the programs' status answers empty rather than null.
+
+---
+
+## The sidebar groups panes by a field of the pane · 0.4.0 (index.html, src/shell/sidebar.ts, src/shell/types.ts, src/styles/sidebar.css)
+
+The sidebar listed every pane in one column under "Studio". The studio now has two labelled groups in the order a person works: Studio (Home, New, Project) and Steps (Family, Spec, Check, Build, Submit). Both group containers and their headings are in index.html, so first paint already has the final height; sidebar.ts only appends buttons into the group named by the pane's `group` field ('studio' or 'steps'), inside each group by `order` as discovery already sorts. A pane with no `group` falls into Steps when its `order` is 30 or more and Studio below that, so Check (order 40) lands in Steps without being edited. A pane should still set `group` itself. The sidebar scrolls vertically if the window is too short for the groups.
+
+Values for the panes: Family order 30, Spec 35, Check 40 (existing), Build 50, Submit 60, all group 'steps'. Checked headless on 6295 with a throwaway Family pane (deleted, never committed): groups as listed in both themes, theme switch and the Agents control working, layout shift 0 under 4x CPU and slow network on Home, New and Check.
+
+---
+
+## The drawn letter mark is gone · 0.4.0 (src/icons.ts, src/shell/index.ts)
+
+Nothing draws the letter mark any more: the top bar, Home and the splash page use the owner's `mark.png`. `mark()` and its SVG are removed from icons.ts and from the shell's re-exports, and the `.fa-brand-mark svg` and `.home-mark svg` rules went with the three picture commits. `tsc --noEmit` is clean. The shell index is not in any lane's list; the one-word edit is only the export.
+
+---
+
+## The splash page shows the owner's mark · 0.4.0 (public/splash.html)
+
+The drawn letter in an inline SVG is replaced by `mark.png` at 96 px, `width` and `height` set, `decoding="sync"`, with a 12 px negative margin above and below because the art has air around it, so the text and bar sit where they did. The path is relative, as FormBlocks has it, so it resolves wherever the shell serves the page from. The page stays dark only. Looked at in headless Chrome at 640 by 400: mark, line and bar centred.
+
+---
+
+## Home shows the large mark as a picture · 0.4.0 (src/panes/home/index.ts, src/panes/home/home.css)
+
+The head of Home used the drawn letter mark at 48 px. It is now `mark.png` in an `img` with `width` and `height` 56 (`--mark-l`), so the grid column is its final size before the picture decodes. The head's row grows by 8 px, which is inside the pane's own layout and moves nothing else after first paint. Checked headless on 6295 with 4x CPU and slow network on a hard reload: shift 0.
+
+---
+
+## The top bar shows the owner's mark · 0.4.0 (index.html, src/shell/topbar.ts, src/styles/topbar.css)
+
+The brand button held an empty span that topbar.ts filled with a drawn letter mark. It is now an `img` in index.html with `width` and `height` 24 (the same number as `--mark-s`), `decoding="sync"` and a preload in the head, so the box is reserved and the picture is there at first paint. The head also carries the favicon, the .ico and the touch icon from `public/`. The image is the owner's `mark.png`, used as sent. topbar.ts no longer touches the brand.
+
+Checked headless on 6295 at 1x and 2x, dark theme, and with 4x CPU and the network at 400 ms and 50 kB/s on a hard reload of Home, New and Check: layout shift 0 on each.
 
 ---
 

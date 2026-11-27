@@ -51,15 +51,16 @@ A capability one surface has and another lacks is a bug in the table, never a re
    | `summary` | The tool's description and the command's help. Say what it returns and what it changes, in plain words; no other vendor's name. |
    | `params` | `string`, `integer`, `boolean` or `object`; `required`, `enum`, `minimum` and `maximum` are checked before the function runs. `positional` and `flag` shape the command line; `local_path` makes a path absolute against the caller's folder; `cli_default` fills a value a person would otherwise type. |
    | `read_only` | True only when nothing anywhere changes. Anything that writes is False. |
-   | `approval` | One rule: True when the operation runs a program (other than FormAnything's own checker), brings code from the network or writes outside FormAnything's data folder; a pure read is never gated. An agent's call then waits for the person in the window (`call(name, args, agent)`). Today: `projects_new`, `projects_open`, `spec_init`, `spec_cite`, `source_get`, `build_start`. |
+   | `approval` | One rule: True when the operation runs a program (other than FormAnything's own checker), brings code from the network or writes outside FormAnything's data folder; a pure read is never gated. An agent's call then waits for the person in the window (`call(name, args, agent)`). At 0.4.0 the twelve are `projects_new`, `projects_open`, `source_get`, `spec_init`, `spec_cite`, `spec_write`, `spec_undo`, `spec_borrow`, `build_start`, `submit_choose`, `submit_prepare` and `submit_check`; `agents/manifest.json` lists them as `approval_gated` after a sync. A write inside the data folder (`check`, `source_remove`, `build_cancel`) is not gated. |
    | `asks` | With `approval`, a function of the same arguments that says whether this call asks: `projects_open` asks only for a folder not on the list, `source_get` only when it would fetch. Without it every agent call asks. |
-   | `precheck` | With `approval`, a function that refuses a call that cannot run before the person is asked (an unknown project, a missing folder). |
+   | `precheck` | With `approval`, a function that refuses a call that cannot run before the person is asked: an unknown project, a missing folder, or, for `build_start`, the whole of `build.ready` (`not_offered`, `cannot_run_here`, `port_busy`, `build_busy`), so the window never asks about a step that would be refused. |
+   | `target` | With `approval`, a function of the same arguments that gives the short words the window's question shows after the operation's title (`build_start` says "the Install step" or "every step this computer can run, up to the desktop build"). Without it the question lists the plain arguments other than `id`. |
    | `destructive` | True when the operation may remove or replace something (`build_start`, `source_remove`); it becomes the tool's `destructiveHint`. |
    | `open_world` | True when it reaches the network. |
    | `route` | GET for a read; POST or DELETE for anything that writes. The window key guard admits every GET, HEAD and OPTIONS without the key, so a GET that writes is a hole any local page can use. |
    | `cli` | Other command words, `None` for no command, or left empty for the default. |
    | `mcp` | False only for an operation agents must never call. |
-   | `checks` | False only when the service already checks every field with its own codes. |
+   | `checks` | False only when the service already checks every field with its own codes, as `spec_write` does because a Features section is longer than the table's 8192-character text limit. |
    | `resolve` | A hook that picks another operation from the command line's arguments, as `check` does for a folder. |
 
 3. **The router.** When any operation has a route, `backend/app/routers/[feature].py` is two lines:

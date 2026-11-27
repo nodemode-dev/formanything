@@ -1,0 +1,452 @@
+import '../../styles/family.css';
+import { ago, errorText, esc, icon, listState, patchList, qs, S, setAttr, setHtml, setText } from '../../shell';
+import type { PaneDef, Project, ShellContext } from '../../shell';
+import { appRow, headHtml, offersHtml, paintOffers, shortCommit, size, sourceRow } from './rows';
+import type { AppItem } from './rows';
+import { hitsHtml } from './search';
+import type { FamilyApp, FamilyList, Rights, RightRow, SearchAll, Source, Sources, Verdict } from './types';
+
+const F = S.family;
+const FETCH_WAIT_MS = 30000;
+const PULL_WAIT_MS = 900000;
+const SEARCH_WAIT_MS = 60000;
+const READ_WAIT_MS = 10000;
+const CONTEXT = 2;
+const STATUS_ROWS = ['from', 'fetched', 'apps', 'pulled', 'clones'] as const;
+const DETAIL_ROWS = ['repository', 'licence', 'release', 'folders', 'pulled', 'by', 'when', 'size'] as const;
+const VERDICTS: Verdict[] = ['take', 'read', 'review'];
+
+function render(el: HTMLElement): void {
+  el.innerHTML = `
+    <div class="pane-page wide family">
+      <header class="pane-head">
+        <span class="pane-head-icon">${icon('family')}</span>
+        <div class="pane-head-text"><h1>${esc(F.title)}</h1><p class="muted">${esc(F.lead)}</p></div>
+        <button class="btn lg fam-fetch" type="button" disabled>${icon('download')}<span>${esc(F.fetch)}</span></button>
+      </header>
+      <section class="card fam-status" aria-labelledby="fam-status">
+        <div class="card-head">${icon('family')}<h2 id="fam-status">${esc(F.listTitle)}</h2><span class="chip fam-from">${esc(F.from.loading)}</span></div>
+        <dl class="kv fam-kv">${STATUS_ROWS.map((k) => `<dt>${esc(F.rows[k])}</dt><dd data-row="${k}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
+        <p class="note fam-note" data-tone="wait"><span class="note-glyph">${icon('wait')}</span><span class="note-text">${esc(F.loading)}</span></p>
+      </section>
+      <section class="card fam-rights" aria-labelledby="fam-rights">
+        <div class="card-head">${icon('shield')}<h2 id="fam-rights">${esc(F.rightsTitle)}</h2>
+          ${VERDICTS.map((v) => `<span class="chip fam-count" data-verdict="${v}" title="${esc(F.verdictMeaning[v])}">${esc(F.countOf(v, 0))}</span>`).join('')}
+        </div>
+        <p class="fam-rights-lead">${esc(F.rightsNoProject)}</p>
+        <p class="muted fam-rule">${esc(F.rule)}</p>
+      </section>
+      <section class="card fam-apps" aria-labelledby="fam-apps">
+        <div class="card-head">${icon('panes')}<h2 id="fam-apps">${esc(F.appsTitle)}</h2>
+          <label class="fam-filter"><span class="sr-only">${esc(F.filterLabel)}</span>${icon('search')}<input class="input fam-filter-input" type="search" placeholder="${esc(F.filterPlaceholder)}" aria-label="${esc(F.filterLabel)}" autocomplete="off" spellcheck="false"></label>
+          <span class="chip fam-shown">${esc(F.shown(0, 0))}</span>
+        </div>
+        ${headHtml()}
+        <div class="list fixed fam-list" data-state="loading" aria-busy="true">
+          <ul class="list-rows fam-rows" aria-label="${esc(F.appsTitle)}"></ul>
+          <div class="list-state"><span class="list-state-text">${esc(F.loading)}</span></div>
+        </div>
+      </section>
+      <div class="fam-split">
+        <section class="card fam-detail" aria-labelledby="fam-detail" data-empty>
+          <div class="card-head">${icon('file')}<h2 id="fam-detail" class="fam-detail-name">${esc(F.detailNone)}</h2><span class="chip fam-detail-verdict">&nbsp;</span></div>
+          <p class="fam-detail-summary muted">${esc(F.detailNoneText)}</p>
+          ${offersHtml}
+          <dl class="kv fam-detail-kv">${DETAIL_ROWS.map((k) => `<dt>${esc(F.detail[k])}</dt><dd data-row="${k}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
+          <p class="note fam-detail-note" data-tone="wait"><span class="note-glyph">${icon('review')}</span><span class="note-text">&nbsp;</span></p>
+          <div class="btn-row">
+            <button class="btn primary fam-pull" type="button" disabled>${icon('download')}<span class="fam-pull-label">${esc(F.pull)}</span></button>
+            <button class="btn ghost fam-remove" type="button" disabled>${icon('close')}<span>${esc(F.remove)}</span></button>
+          </div>
+        </section>
+        <section class="card fam-pulled-card" aria-labelledby="fam-pulled">
+          <div class="card-head">${icon('folder')}<h2 id="fam-pulled">${esc(F.pulledTitle)}</h2><span class="chip fam-pulled-count">${esc(F.pulledCount(0))}</span></div>
+          <p class="muted fam-root">${esc(F.pulledLead)}</p>
+          <div class="list fixed fam-src-list" data-state="loading" aria-busy="true">
+            <ul class="list-rows fam-srcs" aria-label="${esc(F.pulledTitle)}"></ul>
+            <div class="list-state"><span class="list-state-text">${esc(F.loading)}</span></div>
+          </div>
+        </section>
+      </div>
+      <section class="card fam-search" aria-labelledby="fam-search">
+        <div class="card-head">${icon('search')}<h2 id="fam-search">${esc(F.searchTitle)}</h2><span class="chip fam-search-count">${esc(F.searchIdle)}</span></div>
+        <form class="fam-search-form" autocomplete="off">
+          <input class="input mono fam-q" type="search" name="q" placeholder="${esc(F.searchPlaceholder)}" aria-label="${esc(F.searchLabel)}" spellcheck="false">
+          <input class="input mono fam-glob" type="text" name="glob" placeholder="${esc(F.globPlaceholder)}" aria-label="${esc(F.globLabel)}" spellcheck="false">
+          <select class="input fam-in" name="in" aria-label="${esc(F.inLabel)}"><option value="">${esc(F.inAll)}</option></select>
+          <button class="btn fam-go" type="submit" disabled>${icon('search')}<span>${esc(F.search)}</span></button>
+        </form>
+        <div class="list fixed fam-results" data-state="empty">
+          <div class="fam-hits"></div>
+          <div class="list-state"><span class="list-state-text">${esc(F.searchNone)}</span></div>
+        </div>
+      </section>
+      <dialog class="fam-ask" aria-labelledby="fam-ask-title">
+        <form method="dialog" class="fam-ask-form">
+          <h2 id="fam-ask-title" class="fam-ask-title"></h2>
+          <p class="fam-ask-text"></p>
+          <p class="muted fam-ask-where mono"></p>
+          <div class="btn-row fam-ask-row">
+            <button class="btn ghost" type="submit" value="no">${esc(F.cancel)}</button>
+            <button class="btn primary fam-ask-yes" type="submit" value="yes"></button>
+          </div>
+        </form>
+      </dialog>
+    </div>`;
+}
+
+function mount(el: HTMLElement, ctx: ShellContext): () => void {
+  render(el);
+  const fetchBtn = qs<HTMLButtonElement>(el, '.fam-fetch');
+  const list = qs(el, '.fam-list');
+  const rows = qs(el, '.fam-rows');
+  const srcList = qs(el, '.fam-src-list');
+  const srcRows = qs(el, '.fam-srcs');
+  const filter = qs<HTMLInputElement>(el, '.fam-filter-input');
+  const detail = qs(el, '.fam-detail');
+  const pullBtn = qs<HTMLButtonElement>(el, '.fam-pull');
+  const removeBtn = qs<HTMLButtonElement>(el, '.fam-remove');
+  const form = qs<HTMLFormElement>(el, '.fam-search-form');
+  const query = qs<HTMLInputElement>(el, '.fam-q');
+  const glob = qs<HTMLInputElement>(el, '.fam-glob');
+  const within = qs<HTMLSelectElement>(el, '.fam-in');
+  const goBtn = qs<HTMLButtonElement>(el, '.fam-go');
+  const results = qs(el, '.fam-results');
+  const hits = qs(el, '.fam-hits');
+  const ask = qs<HTMLDialogElement>(el, '.fam-ask');
+
+  let family: FamilyList | null = null;
+  let held: Sources | null = null;
+  let rights: Rights | null = null;
+  let project: Project | null = null;
+  let selected = '';
+  let fetching = false;
+  let searching = false;
+  const pulling = new Set<string>();
+  const notes = new Map<string, { tone: string; text: string }>();
+  let familyToken = 0;
+  let rightsToken = 0;
+  let searchToken = 0;
+
+  function row(key: string, value: string, root: HTMLElement = el, title?: string): void {
+    const dd = qs(root, `[data-row="${key}"]`);
+    setText(dd, value || S.common.none);
+    setAttr(dd, 'data-empty', value ? null : '');
+    setAttr(dd, 'title', title ?? (value || null));
+  }
+
+  function note(box: HTMLElement, tone: string, glyph: string, text: string): void {
+    setAttr(box, 'data-tone', tone);
+    setHtml(qs(box, '.note-glyph'), icon(glyph));
+    setText(qs(box, '.note-text'), text || ' ');
+  }
+
+  function rightOf(id: string): RightRow | null {
+    return rights?.apps.find((r) => r.app === id) ?? null;
+  }
+
+  function sourceOf(id: string): Source | null {
+    return held?.sources.find((s) => s.app === id && s.present) ?? null;
+  }
+
+  function paintStatus(): void {
+    const chip = qs(el, '.fam-from');
+    const from = family ? family.from : 'loading';
+    setText(chip, F.from[from]);
+    setAttr(chip, 'data-tone', from === 'network' || from === 'cache' ? 'up' : from === 'none' && family?.reachable === false ? 'down' : null);
+    row('from', family?.url ?? '');
+    row('fetched', family?.fetched_at ? `${ago(family.fetched_at)} · ${new Date(family.fetched_at).toLocaleString()}` : '');
+    row('apps', family && family.from !== 'none' ? String(family.count) : '');
+    const pulled = held?.sources.filter((s) => s.present).length ?? 0;
+    row('pulled', held ? F.pulledCount(pulled) : '');
+    row('clones', held?.clones ?? '', el, held?.clones ? F.clonesTitle : F.clonesNone);
+    const box = qs(el, '.fam-note');
+    if (fetching) note(box, 'wait', 'wait', F.fetching);
+    else if (!family) note(box, 'wait', 'wait', F.loading);
+    else if (family.from === 'none') note(box, family.reachable === false ? 'down' : 'wait', family.reachable === false ? 'error' : 'download', family.reachable === false ? family.message : F.notFetched);
+    else if (family.reachable === false) note(box, 'down', 'warn', family.message);
+    else note(box, 'up', 'check', F.fetchedNote(family.from === 'network'));
+    fetchBtn.disabled = fetching;
+  }
+
+  function paintRights(): void {
+    for (const v of VERDICTS) setText(qs(el, `.fam-count[data-verdict="${v}"]`), F.countOf(v, rights?.counts[v] ?? 0));
+    const lead = qs(el, '.fam-rights-lead');
+    if (!project) setText(lead, F.rightsNoProject);
+    else if (!rights) setText(lead, F.rightsLoading(project.name));
+    else if (!rights.accepted) setText(lead, rights.note ?? '');
+    else if (!family || family.from === 'none') setText(lead, F.rightsNoList(project.name, rights.licence));
+    else setText(lead, F.rightsLead(project.name, rights.licence, rights.counts));
+  }
+
+  function shownApps(): FamilyApp[] {
+    const words = filter.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const apps = family?.apps ?? [];
+    if (!words.length) return apps;
+    return apps.filter((a) => {
+      const hay = [a.id, a.name, a.kind, a.summary, a.licence, rightOf(a.id)?.verdict ? F.verdict[rightOf(a.id)!.verdict] : ''].join(' ').toLowerCase();
+      return words.every((w) => hay.includes(w));
+    });
+  }
+
+  function paintApps(): void {
+    const apps = shownApps();
+    const items: AppItem[] = apps.map((app) => ({ app, right: rightOf(app.id), selected: app.id === selected }));
+    patchList(rows, items, appRow);
+    setText(qs(el, '.fam-shown'), F.shown(apps.length, family?.apps.length ?? 0));
+    if (!family) listState(list, 'loading', F.loading);
+    else if (!family.apps.length) listState(list, 'empty', family.from === 'none' ? F.listEmptyNone : F.listEmpty);
+    else if (!apps.length) listState(list, 'empty', F.filterEmpty);
+    else listState(list, 'ready');
+  }
+
+  function paintSources(): void {
+    const present = (held?.sources.filter((s) => s.present) ?? []).sort((a, b) => (a.fetched_at ?? '').localeCompare(b.fetched_at ?? ''));
+    patchList(srcRows, present, sourceRow);
+    setText(qs(el, '.fam-pulled-count'), F.pulledCount(present.length));
+    const root = qs(el, '.fam-root');
+    setText(root, held ? F.pulledRoot(held.root) : F.pulledLead);
+    setAttr(root, 'title', held?.root ?? null);
+    if (!held) listState(srcList, 'loading', F.loading);
+    else if (!present.length) listState(srcList, 'empty', F.pulledEmpty);
+    else listState(srcList, 'ready');
+    const want = within.value;
+    const options = [`<option value="">${esc(F.inAll)}</option>`, ...present.map((s) => `<option value="${esc(s.app)}">${esc(s.name || s.app)}</option>`)].join('');
+    setHtml(within, options);
+    within.value = present.some((s) => s.app === want) ? want : '';
+    goBtn.disabled = searching || !present.length;
+  }
+
+  function paintDetail(): void {
+    const app = family?.apps.find((a) => a.id === selected) ?? null;
+    setAttr(detail, 'data-empty', app ? null : '');
+    setText(qs(detail, '.fam-detail-name'), app ? app.name || app.id : F.detailNone);
+    setText(qs(detail, '.fam-detail-summary'), app ? app.summary || '' : F.detailNoneText);
+    const right = app ? rightOf(app.id) : null;
+    const chip = qs(detail, '.fam-detail-verdict');
+    setText(chip, right ? F.verdict[right.verdict] : ' ');
+    setAttr(chip, 'data-verdict', right?.verdict ?? null);
+    if (app) paintOffers(detail, app.offers);
+    else paintOffers(detail, { manifest: false, mcp: false, tools: null, skills: false, skill_count: null, dock: null, dock_tabs: null, extensions: null });
+    const src = app ? sourceOf(app.id) : null;
+    row('repository', app ? app.repository : '', detail);
+    row('licence', app?.licence ?? '', detail);
+    row('release', app?.release ? F.release(app.release.tag, app.release.published ? new Date(app.release.published).toLocaleDateString() : '') : '', detail);
+    const folders = right?.folders ?? [];
+    row('folders', folders.map((f) => `${f.path}/ ${f.licence} (${F.verdict[f.verdict]})`).join(', '), detail);
+    row('pulled', src ? F.refAt(src.tag ?? '', shortCommit(src.commit)) : '', detail, src?.commit ?? undefined);
+    row('by', src ? F.by(src.by, src.origin) : '', detail, src?.origin ?? undefined);
+    row('when', src?.fetched_at ? new Date(src.fetched_at).toLocaleString() : '', detail);
+    row('size', src ? F.files(src.files ?? 0, size(src.bytes)) : '', detail);
+    const box = qs(detail, '.fam-detail-note');
+    const said = app ? notes.get(app.id) : undefined;
+    if (!app) note(box, 'wait', 'review', F.detailHint);
+    else if (pulling.has(app.id)) note(box, 'wait', 'wait', F.pulling(app.name || app.id));
+    else if (said) note(box, said.tone, said.tone === 'down' ? 'error' : 'check', said.text);
+    else if (right) note(box, right.verdict === 'take' ? 'up' : right.verdict === 'read' ? 'wait' : 'down', right.verdict === 'take' ? 'check' : 'review', right.reason);
+    else note(box, 'wait', 'review', project ? F.verdictNoneTitle : F.rightsNoProject);
+    const busy = app ? pulling.has(app.id) : false;
+    pullBtn.disabled = !app || busy || !app.release;
+    setText(qs(pullBtn, '.fam-pull-label'), busy ? F.pullingShort : src ? F.pullAgain : F.pull);
+    removeBtn.disabled = !app || !src || busy;
+  }
+
+  function paint(): void {
+    paintStatus();
+    paintRights();
+    paintApps();
+    paintSources();
+    paintDetail();
+  }
+
+  async function loadFamily(refresh = false): Promise<void> {
+    const token = ++familyToken;
+    try {
+      const got = await ctx.engine.get<FamilyList>(refresh ? '/api/family?refresh=true' : '/api/family?cached=true', refresh ? FETCH_WAIT_MS : READ_WAIT_MS);
+      if (token !== familyToken) return;
+      family = got;
+    } catch (err) {
+      if (token !== familyToken) return;
+      family = family ?? { url: '', from: 'none', reachable: false, message: errorText(err), fetched_at: null, count: 0, apps: [] };
+      if (family.apps.length) family = { ...family, reachable: false, message: errorText(err) };
+    }
+  }
+
+  async function loadSources(): Promise<void> {
+    try {
+      held = await ctx.engine.get<Sources>('/api/sources', READ_WAIT_MS);
+    } catch {
+      held = held ?? { root: '', clones: null, sources: [] };
+    }
+  }
+
+  async function loadRights(): Promise<void> {
+    const token = ++rightsToken;
+    if (!project || !project.exists) {
+      rights = null;
+      return;
+    }
+    try {
+      const got = await ctx.engine.get<Rights>(`/api/projects/${encodeURIComponent(project.id)}/family`, READ_WAIT_MS);
+      if (token === rightsToken) rights = got;
+    } catch {
+      if (token === rightsToken) rights = null;
+    }
+  }
+
+  async function reload(): Promise<void> {
+    await Promise.all([loadFamily(), loadSources(), loadRights()]);
+    paint();
+  }
+
+  function confirm(title: string, text: string, where: string, yes: string): Promise<boolean> {
+    setText(qs(ask, '.fam-ask-title'), title);
+    setText(qs(ask, '.fam-ask-text'), text);
+    setText(qs(ask, '.fam-ask-where'), where || ' ');
+    setText(qs(ask, '.fam-ask-yes'), yes);
+    ask.returnValue = '';
+    return new Promise((done) => {
+      ask.addEventListener('close', () => done(ask.returnValue === 'yes'), { once: true });
+      ask.showModal();
+      qs<HTMLButtonElement>(ask, '.fam-ask-yes').focus();
+    });
+  }
+
+  fetchBtn.addEventListener('click', async () => {
+    const ok = await confirm(F.askFetchTitle, F.askFetch, family?.url || '', F.fetch);
+    if (!ok) return;
+    fetching = true;
+    paintStatus();
+    await loadFamily(true);
+    fetching = false;
+    await Promise.all([loadSources(), loadRights()]);
+    paint();
+    fetchBtn.focus();
+  });
+
+  rows.addEventListener('click', (ev) => {
+    const li = (ev.target as HTMLElement).closest<HTMLElement>('.fam-row');
+    if (!li?.dataset.key) return;
+    selected = li.dataset.key;
+    paintApps();
+    paintDetail();
+  });
+
+  rows.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+    const li = (ev.target as HTMLElement).closest<HTMLElement>('.fam-row');
+    const next = (ev.key === 'ArrowDown' ? li?.nextElementSibling : li?.previousElementSibling) as HTMLElement | null;
+    const btn = next?.querySelector<HTMLButtonElement>('.fam-row-main');
+    if (!btn) return;
+    ev.preventDefault();
+    btn.focus();
+    btn.click();
+  });
+
+  filter.addEventListener('input', () => paintApps());
+
+  hits.addEventListener('click', (ev) => {
+    const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>('.fam-hit-borrow');
+    if (!btn?.dataset.app || !btn.dataset.path) return;
+    ctx.openPane('spec', { borrow: { app: btn.dataset.app, path: btn.dataset.path } });
+  });
+
+  pullBtn.addEventListener('click', async () => {
+    const app = family?.apps.find((a) => a.id === selected);
+    if (!app?.release) return;
+    const fromClone = held?.clones ? F.askPullClone(held.clones) : '';
+    const ok = await confirm(F.askPullTitle(app.name || app.id), F.askPull(app.release.tag, app.repository) + fromClone, held?.root ?? '', F.pull);
+    if (!ok) return;
+    pulling.add(app.id);
+    notes.delete(app.id);
+    paintDetail();
+    try {
+      const got = await ctx.engine.post<{ fetched: boolean; source: Source }>(`/api/sources/${encodeURIComponent(app.id)}`, undefined, PULL_WAIT_MS);
+      notes.set(app.id, { tone: 'up', text: got.fetched ? F.pulled(got.source.tag ?? '', shortCommit(got.source.commit)) : F.already(got.source.tag ?? '') });
+    } catch (err) {
+      notes.set(app.id, { tone: 'down', text: errorText(err) });
+    }
+    pulling.delete(app.id);
+    await Promise.all([loadFamily(), loadSources(), loadRights()]);
+    paint();
+  });
+
+  removeBtn.addEventListener('click', async () => {
+    const app = family?.apps.find((a) => a.id === selected);
+    const src = app ? sourceOf(app.id) : null;
+    if (!app || !src) return;
+    const ok = await confirm(F.askRemoveTitle(app.name || app.id), F.askRemove, src.path, F.remove);
+    if (!ok) return;
+    try {
+      await ctx.engine.del<unknown>(`/api/sources/${encodeURIComponent(app.id)}`);
+      notes.set(app.id, { tone: 'up', text: F.removed });
+    } catch (err) {
+      notes.set(app.id, { tone: 'down', text: errorText(err) });
+    }
+    await Promise.all([loadFamily(), loadSources(), loadRights()]);
+    paint();
+  });
+
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const q = query.value.trim();
+    if (!q || searching) return;
+    const token = ++searchToken;
+    searching = true;
+    goBtn.disabled = true;
+    listState(results, 'loading', F.searching(q));
+    setText(qs(el, '.fam-search-count'), F.searchingShort);
+    const params = new URLSearchParams({ query: q, context: String(CONTEXT) });
+    if (glob.value.trim()) params.set('glob', glob.value.trim());
+    if (within.value) params.set('apps', within.value);
+    try {
+      const got = await ctx.engine.get<SearchAll>(`/api/source-search?${params}`, SEARCH_WAIT_MS);
+      if (token !== searchToken) return;
+      setHtml(hits, hitsHtml(got.files, (id) => rightOf(id)?.verdict ?? null));
+      hits.scrollTop = 0;
+      results.scrollTop = 0;
+      setText(qs(el, '.fam-search-count'), F.found(got.match_count, got.files.length, got.truncated));
+      if (got.files.length) listState(results, 'ready');
+      else listState(results, 'empty', F.searchEmpty(q, got.files_searched));
+    } catch (err) {
+      if (token !== searchToken) return;
+      setHtml(hits, '');
+      setText(qs(el, '.fam-search-count'), F.searchFailed);
+      listState(results, 'error', errorText(err));
+    } finally {
+      if (token === searchToken) {
+        searching = false;
+        goBtn.disabled = !(held?.sources.some((s) => s.present) ?? false);
+      }
+    }
+  });
+
+  const offProjects = ctx.projects.watch((s) => {
+    const next = s.list.find((p) => p.id === s.currentId) ?? null;
+    const changed = (next?.id ?? '') !== (project?.id ?? '') || next?.licence !== project?.licence || next?.exists !== project?.exists;
+    project = next;
+    if (!changed) return;
+    rights = null;
+    paintRights();
+    void loadRights().then(paint);
+  });
+  const offEngine = ctx.engine.watch((s) => {
+    if (s.state === 'up' && !family) void reload();
+  });
+  const offLive = [
+    ctx.live.on(ctx.live.opened, () => void reload()),
+    ctx.live.on('family', () => void reload()),
+    ctx.live.on('source', (ev) => {
+      if (ev.name !== 'source.pulling') void reload();
+    }),
+  ];
+
+  paint();
+  return () => {
+    offProjects();
+    offEngine();
+    for (const off of offLive) off();
+  };
+}
+
+export const pane: PaneDef = { id: 'family', title: 'Family', icon: 'family', order: 30, group: 'steps', mount };

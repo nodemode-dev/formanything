@@ -1,16 +1,16 @@
 ---
 name: formanything-harness
-description: "Changes the code of FormAnything, the Form family's app studio: engine, window, launcher, desktop shell and the Apache-2.0 kit. Use whenever the work is inside the FormAnything checkout: installing or booting it on ports 6269, 6270 and 8269; verifying a change with doctor, the self-check, type check and build, a throttled headless look at the window, agents check, kit_hashes.py and formapp.py validate; adding an operation to the one table that feeds the routes, ./formanything cli and the formanything MCP tools; adding a pane without layout shift; changing a Form App Contract clause, the checker or the template; the GPL and Apache licence split; HASHOUT logs and commits; freezing the engine or a desktop build. Not for using FormAnything to make a person's app (use formanything-driving) and not for writing a Form app's own code (use form-app-author)."
+description: "Changes the code of FormAnything, the Form family's app studio: engine, window, launcher, desktop shell and the Apache-2.0 kit. Use whenever the work is inside the FormAnything checkout: installing or booting it on ports 6269, 6270 and 8269; verifying a change with doctor, the self-check, type check and build, a throttled headless look at the window, agents check, kit_hashes.py and formapp.py validate; adding an operation to the one table that feeds the routes, ./formanything cli and the formanything MCP tools; adding a pane to the sidebar's Studio or Steps group without layout shift; changing a Build step or the Submit service; changing a Form App Contract clause, the checker or the template; the GPL and Apache licence split; HASHOUT logs and commits; freezing the engine or a desktop build. Not for using FormAnything to make a person's app (use formanything-driving) and not for writing a Form app's own code (use form-app-author)."
 license: GPL-3.0-only
 metadata:
   product: FormAnything
-  pack-version: "0.3.0"
+  pack-version: "0.4.0"
   audience: developer agent
 ---
 
 # FormAnything harness
 
-FormAnything is the Form family's app studio. A Python and FastAPI engine in `backend/` owns every project, check, pulled source, spec paper and build, and declares each capability once in an operations table; the routes, `./formanything cli` and the `formanything` MCP server are made from that table. A vanilla TypeScript and Vite window in `frontend/` renders the engine's state and dispatches. A Tauri 2 shell in `src-tauri/` carries the frozen engine as a sidecar. `kit/`, under Apache-2.0 inside this GPL-3.0-only repository, is the Form App Contract, its checker, and the template every new app is made from.
+FormAnything is the Form family's app studio. A Python and FastAPI engine in `backend/` owns every project, check, pulled source, spec paper, build step and submission, and declares each capability once in an operations table; the routes, `./formanything cli` and the `formanything` MCP server are made from that table. A vanilla TypeScript and Vite window in `frontend/` renders the engine's state and dispatches. A Tauri 2 shell in `src-tauri/` carries the frozen engine as a sidecar. `kit/`, under Apache-2.0 inside this GPL-3.0-only repository, is the Form App Contract, its checker, and the template every new app is made from.
 
 This pack is the operating manual for an agent that changes that code: the order of work, the checks that prove a change, and the rules every change keeps. It never repeats what the tree can tell you: operation names come from `backend/app/features/`, routes from the table, panes from `frontend/src/panes/`, tool names from the MCP server. When this pack and the tree disagree, the tree wins and this pack needs a fix.
 
@@ -38,7 +38,8 @@ Paths that start with `references/` or `scripts/` resolve from this pack's root,
 | Before editing anything: the laws, hand-made edits, HASHOUT logs, version sites, commits | `sub-skills/laws-and-logs/SUB-SKILL.md` |
 | Copying or adapting code from any Form app or from FormAnything's own folders, the `kit/` boundary, a new dependency | `sub-skills/licence-split/SUB-SKILL.md` |
 | A new or changed route, command or MCP tool; a parameter; read-only, approval and network marks; refusal codes; `agents sync` | `sub-skills/add-an-operation/SUB-SKILL.md` |
-| A new or changed pane, a window change that shifts or flickers, strings, icons, tokens | `sub-skills/add-a-pane/SUB-SKILL.md` |
+| A new or changed pane, its sidebar group and order, a window change that shifts or flickers, strings, icons, tokens | `sub-skills/add-a-pane/SUB-SKILL.md` |
+| A Build step, a step's refusal or log, Run, a Submit item, what Prepare writes, how Check runs the registry's checker, the commands Submit gives | `sub-skills/build-and-submit-layout/SUB-SKILL.md` |
 | A contract clause, the checker, the template, `formapp.py new`, `kit.sha256`, the registry's kit copy | `sub-skills/change-the-kit/SUB-SKILL.md` |
 | Freezing the engine, the desktop app, `build_app`, the icons, formcompiler's build, a version | `sub-skills/freeze-and-ship/SUB-SKILL.md` |
 | Using FormAnything to make, check, build or submit a person's app | the `formanything-driving` pack |

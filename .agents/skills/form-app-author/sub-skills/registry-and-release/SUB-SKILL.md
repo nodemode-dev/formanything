@@ -39,12 +39,9 @@ submissions/[id]/
   screenshot.png     the screenshot the README shows
 ```
 
-No app source, no build output, no binaries. Start `submission.json` from `assets/submission.template.json` and the README from `assets/SUBMISSION-README.template.md`. Every field of `submission.json` is required and no other is allowed (`kit/schema/submission.schema.json`): `id`, `name`, `kind`, `summary`, `licence`, `identifier`, `platforms`, `project_extensions` and `version` agree with the app's own files at the commit; `commit` is the full 40-character hash; `origin` names the original repository, its author and login, and `fork` `nodemode-dev/[repo]`. `PROVENANCE.md` lists the public sources, the third-party code with licences, and the sentence "No other product's source code, binary, help text, artwork or data was opened, copied or used to make this app."
+Nothing else: any other file, a folder or a link is refused by name, and the screenshot may have any name ending in the extension its bytes say. No app source, no build output, no binaries. Every field of `submission.json` is required and no other is allowed (`kit/schema/submission.schema.json`): `id`, `name`, `kind`, `summary`, `licence`, `identifier`, `platforms`, `project_extensions` and `version` agree with the app's own files at the commit; `commit` is the full 40-character hash; `origin` names the original repository, its author and login, and `fork` `nodemode-dev/[repo]`. `PROVENANCE.md` lists the public sources, the third-party code with licences, and the sentence "No other product's source code, binary, help text, artwork or data was opened, copied or used to make this app."
 
-Two ways to open it:
-
-- **FormAnything's Submit step**, where the FormAnything in use has it: it writes the folder from the app's files, runs the eight checks locally against the pushed commit, and shows the `git` and `gh` commands that fork the registry, commit the folder on a branch and open the pull request.
-- **By hand**: fork the registry, add the folder, run the checks, push a branch, open the pull request against `main` and fill in its template (what the app does, what it sends over the network, its licence).
+Two ways to make and open it, each file traced to its source in the app: FormAnything's Submit step, which writes the folder, runs the registry's own checker on the local commit and gives the author the git commands to run, or by hand from `assets/`. `sub-skills/submission-folder/SUB-SKILL.md` walks both. Either way the author pushes and opens the pull request against `main` and fills in its template (what the app does, what it sends over the network, its licence). The rules the owners settled (who may submit, NOTICE rows, links, the folder's contents, licences, the hand-off) are `sub-skills/registry-rules/SUB-SKILL.md`.
 
 ## The eight checks
 
@@ -61,11 +58,11 @@ They read files only and never run anything of the app. Exit 0 only when all eig
 | Check | Fails when | Fix in |
 | --- | --- | --- |
 | 1 Shape | `submission.json` breaks the schema, the version has a suffix, `origin.fork` is not `nodemode-dev/[repo]`, the folder name is not the id, a required file is missing | the submission |
-| 2 Repository | not public, the commit is missing, `LICENSE` absent or not the declared licence, the licence not on `registry/licences.json`, over 100000 files or 1 GiB | the app's repository |
+| 2 Repository | not public, the commit is missing, `LICENSE` absent or not the declared licence, over 100000 files or 1 GiB; a licence not on `registry/licences.json` is marked for the owners, not failed | the app's repository |
 | 3 Contract | the kit's checker finds a broken MUST clause at the commit, or the manifest fails formadaptor's schema; each line names clause, rule, file, line | the app, then a new commit in `submission.json` |
 | 4 Entry | formcompiler's own `scripts/registry.py check` refuses `apps/[id].json`, or the entry, the row and `submission.json` disagree, or the row fails FormPortal's schema | `apps/` in the app |
-| 5 Dependencies | a lock file is missing for a toolchain, or `NOTICE.md` lacks a direct dependency; limited licences are noted for the owners | the app |
-| 6 Refusals | a secret by pattern, a prebuilt executable or library, a source line over 1000 characters or a long encoded blob | the app |
+| 5 Dependencies | a lock file is missing for a toolchain, or `NOTICE.md` lacks a direct dependency, build tools included; limited licences are noted for the owners | the app |
+| 6 Refusals | a secret by pattern, a prebuilt executable or library, a source line over 1000 characters, a long encoded blob, or a symbolic link pointing outside the app | the app |
 | 7 Names | the id, name or identifier is taken in formcompiler's registry or holds another vendor's name | the app's names (a new id means a new app folder) |
 | 8 Block list | the id or version is on `registry/blocklist.json` | not resubmittable under another id |
 
@@ -73,14 +70,14 @@ A red check is fixed in the app's repository: push the fix, put the new commit (
 
 ## Review
 
-An owner reads the submission, the repository at the pinned commit and the clean-room statement against the registry's `POLICY.md` standards (believable provenance, does what it says, respects the person, safe to leave installed, lawful, looks like the family, keeps the agent surface, a licence that fits), following the registry's `docs/REVIEWING.md`, and asks for changes in the pull request. When the app is worth trying on three systems an owner starts the `candidate` workflow: an unsigned build of the pinned commit with the app's own launcher on macOS, Windows and Linux, with no secrets, kept seven days. Then the owner approves and merges, adding the app's line to `registry/approved.json`, or declines and says which rule it does not meet.
+An owner reads the submission, the repository at the pinned commit and the clean-room statement against the registry's `POLICY.md` standards (believable provenance, does what it says, respects the person, safe to leave installed, lawful, looks like the family, keeps the agent surface, a licence that fits), following the registry's `docs/REVIEWING.md`, and asks for changes in the pull request. When the app is worth trying on three systems an owner starts the `candidate` workflow: an unsigned build of the pinned commit with the app's own launcher on macOS, Windows and Linux, with no secrets, kept seven days. Then the owner approves: before merging, they run `tools/handoff.py [id]` on the pull request's branch, add the approved row it writes (with its hand-off record) to `registry/approved.json` in the same pull request, and merge. Or the owner declines and says which rule it does not meet.
 
 ## After approval: the fork rule
 
 1. nodemode-dev forks the repository as `nodemode-dev/[repo]`. The fork is what formcompiler builds; the author's own repository is never changed by the family.
 2. The original repository and author are credited by name in the fork's `README.md` and `NOTICE.md`, in `registry/approved.json` and in FormPortal's row; the fork is described as "the forked build included with the Form family" (contract 10.5).
 3. The author becomes a maintainer of that one repository.
-4. `tools/handoff.py [id]` writes the three files and pull request texts: the entry for formcompiler's `apps/[id].json` (with `repository` the fork), the row for FormPortal's `catalog/products.json`, the row for formadaptor's `spec/ids.json`. An owner opens the three pull requests.
+4. The hand-off that ran before the merge wrote the three files and pull request texts into the registry's `dist/handoff/[id]/`: the entry for formcompiler's `apps/[id].json` (with `repository` the fork), the row for FormPortal's `catalog/products.json`, the row for formadaptor's `spec/ids.json`. An owner opens the three pull requests.
 5. formcompiler builds the fork when an owner pushes `compile_v[version]` on a commit of `main` whose version file names that version and whose `checks` passed. It signs the installers, drafts the release `v[version]` on the fork with the installers, `SHA256SUMS.txt`, `form-app.json` and `[id]-skills-v[version].zip`, and an owner publishes it. FormPortal offers the app from its next catalogue refresh; formadaptor describes it to agents.
 
 Every later change is a pull request to the fork, reviewed there, version bumped at every site, with a `CHANGELOG.md` entry. Come back to the registry only when the name, kind, summary, identifier or licence changes. No workflow of the app ever signs, publishes or uploads, and no signing key or release token lives in its repository (12.1). Before approval, withdrawing is closing the pull request; after it, an issue in the registry.

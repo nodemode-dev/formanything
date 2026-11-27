@@ -1,9 +1,7 @@
 .project-version { min-width: 9ch; }
 .project-version[data-empty] { visibility: hidden; }
 .project-kv { grid-template-columns: 12ch minmax(0, 1fr); }
-.project-kv dd[data-row="path"] { font-family: var(--font-code); font-size: var(--fs-12); }
-.project-missing { visibility: hidden; }
-.project-missing[data-show] { visibility: visible; }
+.project-kv dd[data-row="path"], .project-kv dd[data-row="identifier"] { font-family: var(--font-code); font-size: var(--fs-12); }
 
 .project-split {
   display: grid;

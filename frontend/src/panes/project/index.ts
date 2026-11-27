@@ -5,12 +5,16 @@ import { FileTree } from './tree';
 import type { Entry } from './tree';
 import { Viewer } from './viewer';
 import { clausesHtml, paintClauses } from './clauses';
+import { gateHtml, gateOf, paintGate } from '../build/gate';
 
 const P = S.project;
 const TREE_WAIT_MS = 10000;
 const FILE_WAIT_MS = 10000;
 
-const ROWS = ['name', 'id', 'path', 'version', 'licence', 'kind', 'opened'] as const;
+const ROWS = ['name', 'id', 'path', 'version', 'identifier', 'ports', 'licence', 'kind', 'opened'] as const;
+const LABELS: Record<(typeof ROWS)[number], string> = { ...P.rows, ...S.build.facts };
+
+type Facts = Project & { identifier?: string | null; ports?: { window: number | null; preview: number | null; engine: number | null } | null };
 
 function render(el: HTMLElement): void {
   el.innerHTML = `
@@ -21,8 +25,8 @@ function render(el: HTMLElement): void {
         <span class="chip project-version" data-tone="accent" data-empty>&nbsp;</span>
       </header>
       <section class="card project-identity" aria-label="${esc(P.title)}">
-        <dl class="kv project-kv">${ROWS.map((key) => `<dt>${esc(P.rows[key])}</dt><dd data-row="${key}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
-        <p class="note project-missing" data-tone="down"><span class="note-glyph">${icon('warn')}</span><span class="note-text"></span></p>
+        <dl class="kv project-kv">${ROWS.map((key) => `<dt>${esc(LABELS[key])}</dt><dd data-row="${key}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
+        ${gateHtml('build', S.build.toBuild)}
       </section>
       <section class="card project-browser" aria-labelledby="project-files">
         <div class="card-head">${icon('folder')}<h2 id="project-files">${esc(P.files)}</h2>
@@ -65,14 +69,29 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   let treeReady = false;
   let pending: { path: string; line: number } | null = null;
 
-  function identity(p: Project | null): void {
+  function gateFor(p: Project | null, run: CheckRun | null): void {
+    paintGate(qs(el, '.gate'), p && !p.exists ? { tone: 'down', glyph: 'warn', text: P.missing, passes: false } : gateOf(run));
+    qs<HTMLButtonElement>(el, '.gate-act').disabled = !p || !p.exists;
+  }
+
+  function identity(p: Facts | null): void {
     setText(qs(el, '.project-title'), p ? p.name : P.noneTitle);
     setText(qs(el, '.project-lead'), p ? p.path : P.noneLead);
     const chip = qs(el, '.project-version');
     setText(chip, p?.version || ' ');
     setAttr(chip, 'data-empty', p?.version ? null : '');
     const values: Record<string, string> = p
-      ? { name: p.name, id: p.id, path: p.path, version: p.version ?? '', licence: p.licence ?? '', kind: p.kind ?? '', opened: p.opened_at ? ago(p.opened_at) : '' }
+      ? {
+          name: p.name,
+          id: p.id,
+          path: p.path,
+          version: p.version ?? '',
+          identifier: p.identifier ?? '',
+          ports: p.ports ? S.build.ports(p.ports.window, p.ports.preview, p.ports.engine) : '',
+          licence: p.licence ?? '',
+          kind: p.kind ?? '',
+          opened: p.opened_at ? ago(p.opened_at) : '',
+        }
       : {};
     for (const key of ROWS) {
       const dd = qs(el, `[data-row="${key}"]`);
@@ -81,9 +100,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       setAttr(dd, 'data-empty', v ? null : '');
       setAttr(dd, 'title', v || null);
     }
-    const missing = qs(el, '.project-missing');
-    setText(qs(missing, '.note-text'), p && !p.exists ? P.missing : '');
-    setAttr(missing, 'data-show', p && !p.exists ? '' : null);
+    gateFor(p, p ? ctx.checks.last(p.id) : null);
     checkBtn.disabled = !p || !p.exists || ctx.checks.last(p.id).state === 'running';
     refreshBtn.disabled = !p || !p.exists;
     agentBtn.disabled = !p || !p.exists;
@@ -142,6 +159,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   function paintCheck(run: CheckRun | null): void {
     const report = run?.report ?? null;
     paintClauses(clauses, report);
+    gateFor(shown, run);
     const running = run?.state === 'running';
     checkBtn.disabled = running || !shown || !shown.exists;
     if (running) setText(summary, P.states.running);
@@ -176,6 +194,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (shown) void ctx.checks.run(shown.id);
   });
   qs(el, '[data-act="open-check"]').addEventListener('click', () => ctx.openPane('check'));
+  qs(el, '.gate-act').addEventListener('click', () => ctx.openPane('build'));
 
   const offProjects = ctx.projects.watch((s) => show(s.list.find((p) => p.id === s.currentId) ?? null));
   const offChecks = ctx.checks.watch((run) => {

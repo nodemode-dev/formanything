@@ -8,3 +8,5 @@ can I copy form.ext's terminal service into formanything's kit template
 verify my change to formanything before I commit
 freeze the formanything engine into the desktop sidecar
 where do I write the reason for this engine change, which HASHOUT log
+add a pane to the Steps group of FormAnything's sidebar
+add a build step or change the Submit service in FormAnything

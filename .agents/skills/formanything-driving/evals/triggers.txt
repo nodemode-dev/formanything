@@ -8,3 +8,8 @@ write the clean-room spec and provenance for my app
 build my Form app with its own launcher
 what will formanything-registry check when I submit my app
 the formanything tools are not showing up in Claude Code
+which Form family apps may my app take code from
+write the features section of my app's spec
+run the build steps of my Form app one at a time
+prepare and check my submission to formanything-registry
+what does an agent in FormAnything's dock get for Codex, Cursor or Antigravity

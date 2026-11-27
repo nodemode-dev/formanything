@@ -6,7 +6,8 @@
   padding: var(--sp-3) var(--sp-2);
   border-right: 1px solid var(--edge);
   background: var(--ground);
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -19,6 +20,7 @@
   text-transform: uppercase;
 }
 
+.fa-side-group + .fa-side-group { margin-top: var(--sp-4); }
 .fa-side-nav { display: flex; flex-direction: column; gap: var(--sp-hair); }
 
 .fa-nav {

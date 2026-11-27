@@ -2,7 +2,7 @@
 
 Living log for the engine (Python, FastAPI). Source files stay comment-free; what they would have said lives here, newest entry first.
 
-Current build version: v0.3.0
+Current build version: v0.4.0
 
 ## Map
 
@@ -25,7 +25,9 @@ backend/
     │                         two-line router per feature made by op_routes
     └── services/             paths, bus, origin, window_key, settings, startup, runtime, errors, kit_tool,
                               projects, project_files, contract, family, sources, source_read, skills, spec,
-                              build, consent (#consent), agent_token, agent_feed
+                              build (one launcher step at a time, kept logs, Run), build_steps (the steps,
+                              ports and this computer's needs, read with the kit's own parser),
+                              consent (#consent), agent_token, agent_feed
 
 the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
     routers/terminal.py       /api/terminal: list, open, resize, restart, close, the stream socket; the window-key-only guard
@@ -37,6 +39,238 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
     services/claude_code.py   the 0600 MCP config file with formanything_tab and formmcp, the Claude Code tab
     services/chat.py          the stream-JSON conversation, permission answers, replay
 ```
+
+---
+
+## A dock tab's entry no longer reads as the person's change · 0.4.0 (app/services/agent_programs.py, submit_status.py, submit.py, app/features/submit.py)
+
+Cursor and Antigravity tabs lent their `formanything_tab` entry into the open project's `.cursor/mcp.json` or `.agents/mcp_config.json`, so while a tab was open the project's tree was not clean and Submit said so. FormBlocks starts its Cursor tab in a folder of its own, but a FormAnything tab must work in the app being made, so the equivalent here is to keep the entry out of the project: a Cursor tab's entry (only `${env:NAME}` references, no token) is lent into the person's `~/.cursor/mcp.json`, which Cursor reads beside the project's, and given back byte for byte. Antigravity reads its servers only from the working folder (module 2.2.0), so its entry stays there; `agent_programs.lent_in(root)` names each lent file inside a project whose content differs from what was there only by that entry, `submit_status` answers it as `dock_entries`, and the clean-tree item leaves it out and says it is the dock's own, temporary, and removed when the tab closes. A real change beside it still counts. Checked with stand-ins named `cursor-agent` and `agy` on 8297 with a scratch HOME: with both tabs open the project showed only `.agents/mcp_config.json` changed and Submit's clean item was ready with that sentence; the Cursor stand-in found its entry in the scratch `~/.cursor/mcp.json` and reached `/mcp` (initialize 200, `/api` with its token 403); after both tabs closed the project was clean and the home file had its first SHA-256 again; a stray file still made the item missing.
+
+---
+
+## New gives every app its own block of ports · 0.4.0 (app/services/projects.py, app/features/projects.py)
+
+New left the ports to the template, so every made app came out on 6280, 6281 and 8280 and two of them could not run at once. `projects.propose_ports` takes the first block (window W, preview W+1, engine E) from 6300 and 8300 in steps of ten where no family app's known port (FormAnything, FormBlocks, the template, FormCAD, FormVis, FormSculpt, FormDeck and the rest, read from their configs into `FAMILY_PORTS`), no port of a project FormAnything remembers, and nothing listening on this computer is in the block. `validate_new` uses it when neither port is given, so the command line and an agent get the same; the read-only `projects_ports` (GET `/api/new/ports`, not under `/api/projects/` where `{id}` would catch it) lets the window show the block before Create. Checked on 8297: the first app got 6300/8300, the next 6310/8310, and 6330 was skipped for FormBlocks' 8330.
+
+---
+
+## An unlisted licence is marked, not refused, and licences.py is the one list · 0.4.0 (app/services/licences.py, projects.py, settings.py, submit_rules.py, app/routers/settings.py)
+
+The owner's rule is that a licence outside the registry's eight is allowed and marked for the owners' decision. New (`projects.validate_new`) and the settings (`settings.update`) refused it; they now refuse only a value that is not shaped like an SPDX id (the registry's submission schema pattern) and say why. New already answers `licences.note`, and the settings routes now answer `licence_note` beside the values (read-only, dropped from a PUT body). `submit_rules.ACCEPTED` keeps the registry's text markers but takes its ids from `licences.LICENCES`, and the outside note lists that same tuple, so a change to the list is one edit. The kit's `new` still writes only Apache-2.0 text, so New with any other licence is refused by the kit, not by the engine.
+
+---
+
+## A consent question names what was asked for · 0.4.0 (app/operations.py, app/services/consent.py, app/features/build.py, frontend/src/dock-adapter.ts)
+
+The question showed only the operation's title and summary, so "Build" read the same for Doctor and for the desktop build. A pending question now carries `target`: an `Op` may name it with its own `target` function (build_start says "the Window build step" or "every step this computer can run, up to the desktop build"), and any other gated operation lists its short arguments other than `id` (a value over 80 characters, such as a spec section's body, is left to the summary). The adapter puts it in brackets after the title: "run Build (the Window build step) in the project formtrial".
+
+---
+
+## A question is withdrawn when its agent hangs up · 0.4.0 (app/routers/mcp.py, app/services/consent.py)
+
+Dock contract clause 15 asks the engine to say when a waiting request is gone because its caller hung up. A call to `/mcp` now runs in the thread pool beside a half-second watch on the HTTP connection; each call carries a key that `consent.ask` records through a thread-local, and when the connection drops `consent.hang_up(key)` answers that call's questions as `gone` and emits `consent.answered` with reason `gone`, which the adapter already turns into `withdraw(id)`. The stdio server forwards over HTTP, so an agent program that exits closes that connection too. Checked with a curl that gave up after four seconds: the question was waiting at 1.5 s and gone at 5.5 s, and no folder was made.
+
+---
+
+## One table of refusal codes · 0.4.0 (app/services/errors.py, build_steps.py, build.py)
+
+Build's refusals `not_offered`, `cannot_run_here` (422) and `port_busy` (409) had their own table and an `OpError` subclass that overrode the code after the base class had replaced it with `bad_request`. They are now rows of `errors.STATUS` and build raises plain `OpError`, so the command line, the MCP tool and the route all read one table and no code can fall back to 400 unnoticed.
+
+---
+
+## What the first real runs of Submit changed · 0.4.0 (app/services/submit*.py)
+
+Running Submit on FormBlocks and on a project made with New, against scratch copies of the registry, changed five things. The instead-of line is read first from `alt_of` in `apps/products-row.json`, where the Spec step keeps it, and otherwise only in the tagline form "instead of <Name>:", README first, because a sentence in FormBlocks' `SPEC.md` ("copies instead of moving") had been read as the product's name. The screenshot follows the registry's newer rule: one PNG, JPEG or WebP whose name agrees with its first bytes, at most 5 MiB. Relative links in the README sections become links to the repository at the submitted commit, since inside `submissions/<id>/` they would point into the registry. Without a clone the copy command makes `submissions/<id>/` and copies the folder's contents, so running it twice does not nest a second folder, and it says the commands are bash (Git Bash on Windows). `submit_status` answers `stale.prepared` and `stale.check` when HEAD or the target folder moved since, so an old green check is never read as the commit about to be submitted.
+
+---
+
+## The pull request is the person's: commands as text, never run · 0.4.0 (app/services/submit_commands.py, app/features/submit.py)
+
+The plan had Submit fork the registry with `gh`, push and open the pull request the way form.ext's `registry_pr.py` does. For apps the task for 0.4.0 says otherwise: FormAnything never pushes and never signs, so `submit_commands` only answers the commands, in order, for the person to read and run. With a clone: enter it, add a `fork` remote when none points at `<login>/formanything-registry` (or use the `nodemode-dev` remote when the login is nodemode-dev's own), fetch the registry's main when a remote points at it, a branch `submit/<id>-<version>` from it, `git add` and `git commit` of `submissions/<id>` alone, `git push -u` to the fork, and the compare address that starts the pull request. Without a clone: clone the fork, copy the prepared `dist/submission/<id>/` in, then the same. When `gh` is on the path each step that has one also carries its one-line `gh` form (`gh repo fork`, `gh pr create --web`), as text; the engine never calls `gh`. Values are quoted with `shlex.quote`. The commit is the person's own git, so whether it is signed is theirs. Checked with `./formanything cli submit commands formblocks --local`.
+
+---
+
+## Check runs the registry's own checker, offline · 0.4.0 (app/services/submit_check.py, app/features/submit.py)
+
+With a registry clone chosen, `submit_check` runs that clone's `tools/check.py --json --source <project> <folder>`, so the person sees the same eight checks the `verify` workflow will run, judged by the registry's code at the clone's commit rather than a copy inside FormAnything that could drift. `--source` makes check 2 read the commit from the project's own git, so nothing is fetched and nothing leaves the computer; whether the repository is public is then not asked, and the report says so. formcompiler, formadaptor and formportal are passed only when their checkouts sit beside the clone, the layout the registry's README gives; without them checks 4 and 7 come back NOT RUN, which the registry counts as a failure, and the status item for the clone says so. The checker needs `jsonschema`, which the engine does not carry, so the Python is the first of `FORMANYTHING_PYTHON`, the clone's `.venv` or `venv`, the engine's own and `python3` on the path that imports it; with none, the refusal names the requirements file to install. It runs isolated (`-I`), with a fixed argument list, no shell, no `GH_TOKEN`, from the clone's folder. With no clone, FormAnything runs its own Shape (the kit's submission schema through a small validator of the keywords that schema uses, and the registry's README, changelog and provenance rules), Repository (the licence at the commit), the contract at the commit, the entry and Dependencies, and reports Refusals, Names and the Block list as NOT RUN with the reason. Running a program means agents are asked first. Checked in-process on FormBlocks against a scratch copy of the registry: Shape failed on the missing screenshot, 4 and 7 not run, the rest passed, in under a second.
+
+---
+
+## Prepare writes four files and a screenshot, and leaves out what has no source · 0.4.0 (app/services/submit_prepare.py, app/features/submit.py)
+
+`submit_prepare` writes `submissions/<id>/` in the chosen registry clone, or `dist/submission/<id>/` in the project when none is chosen. `submission.json` keeps the schema's key order and leaves out a field with no source, so the registry's Shape check names the gap instead of FormAnything guessing it; `alt_of` alone is written empty when there is no instead-of line, since empty is its rule. The README is the name, the catalogue summary, the screenshot, one line with the repository, commit, version and licence, then the README's own sections as found. `PROVENANCE.md` is `spec/PROVENANCE.md` whole with `NOTICE.md`'s third-party section under "Third-party code", which is what the registry asks for in that file. `CHANGELOG.md` is the version's own section. Each file is written through a temporary file and a rename, never through a link, and no folder on the way may be a link. Nothing is deleted: a file in the folder that Prepare did not write is reported as `extra`, because the registry refuses anything beyond the four files and screenshots. Agents are asked first, since the folder is outside the data folder. Checked in-process on FormBlocks into a scratch copy of the registry under /tmp: four files, the screenshot reported missing.
+
+---
+
+## Submit status: twenty items, each with what fixes it · 0.4.0 (app/services/submit.py, app/services/submit_status.py, app/features/submit.py, app/routers/submit.py)
+
+`submit_status` answers one fixed list of twenty items in a fixed order (repository, commit, clean, pushed, tag, version, contract, entry, products_row, notice, instead_of, clean_room, provenance, licence, names, readme, screenshot, changelog, credit, registry), so the window can draw every row before the engine answers and patch it in place. Each item has a state: `missing` blocks the submission, `warn` is allowed but worth seeing (no tag, no instead-of line, no registry clone), `unknown` is what cannot be told here (whether a name is taken when there is no formcompiler checkout and no kept family list). Each has a sentence and a fix: the pane (`check`, `spec`, `project`) and the file and line to open. The contract is checked on the commit read out of git, not on the working tree, and kept per commit in the data folder's `submit/<id>.json`, so asking again costs nothing until HEAD moves. The licence is matched with `registry/licences.json` from the chosen clone, or with the registry's eight when there is none. The credit (author, contact, login) is what the person gave in `submit_choose`; otherwise the author is the copyright holder of `NOTICE.md` or `LICENSE`, the login the repository's owner and the contact that login's GitHub page, each shown with where it came from. `submit_choose` writes only the data folder, but it decides where Prepare writes, so it asks the person like every other Submit write. Checked with `./formanything cli submit status formblocks --local` on a scratch data folder.
+
+---
+
+## Chat has the same skill packs as a Claude Code tab · 0.4.0 (app/services/chat.py)
+
+Chat runs Claude Code as `claude -p` in the project's folder, so it had the same gap as the tabs: FormAnything's packs were not there. It now gets the same `--plugin-dir` on the data folder's `agent-skills`. Checked on 8291 with a stand-in for `claude`: `POST /api/chat/start` for the project started it in the project with the plugin folder in its arguments, its MCP entry from the 0600 file answered `formanything_projects_list`, and the token was not in its arguments. No real Chat turn was run (that would be a paid turn).
+
+---
+
+## A lent MCP entry is given back whatever order its users end in · 0.4.0 (app/services/agent_programs.py, app/main.py)
+
+The first lending kept a "clean" flag and gave back only the closing tab's own entry, which failed two ways: two Antigravity tabs in one folder closed newest first left the older tab's revoked token in the file, and lending a name the file already held (the `formanything` entry the launcher's arms lend, in a folder whose file has its own `formanything`) took that entry away for good. Now the engine keeps the file's bytes and its parsed servers from before the first lending and counts the users; nothing is written until the last one ends, and then, when the file is what was there plus the lent name, the original bytes go back (or the file and the folder made for it are removed); when something else changed meanwhile, only the lent name is put back to what it was, or removed. `close_all` now also runs from the engine's lifespan after shutdown, because uvicorn re-raises the SIGTERM it caught and `atexit` never ran, which left entries behind when the engine stopped with tabs open. Checked on 8291 in a scratch project under git: two Antigravity tabs closed newest first, a Cursor arm over an existing `formanything` entry, and SIGTERM with two tabs open each left `git status` clean.
+
+---
+
+## Codex says whether it is signed in · 0.4.0 (app/services/agent_programs.py)
+
+Clause 10's `signedIn` was read only for Claude Code. Codex answers `codex login status` without a network call: "Not logged in" with exit code 1 here, so that is `false`, a zero exit saying it is logged in is `true`, and anything else is `null`. Cursor and Antigravity stay `null`: Antigravity has no status command (the module's 2.2.0 section), and Cursor's could not be run on this machine, so nothing is read from text that was never seen. Checked on 8291 with the real programs: Claude Code 2.1.332 and Codex 0.172.0 (from npm, a scratch home) both `installed: true, signedIn: false`.
+
+---
+
+## Codex, Cursor and Antigravity tabs start in the project with the tab's own MCP entry · 0.4.0 (app/services/agent_programs.py)
+
+Clause 11: a tab's program learns the MCP address and its token from its environment or a 0600 file, never its command line. Before this, a Codex or Cursor tab got the variables but no MCP server that would read them, and an Antigravity tab ran in a folder of the data directory instead of the project. Now every tab runs in the open project's folder (the home folder without one) with `FORMANYTHING_TAB_TOKEN`, `FORMANYTHING_MCP_URL` and `FORMANYTHING_URL` in its environment, and the server named `formanything_tab` is the launcher's `mcp` on stdio, which forwards each call to that address with that token:
+
+- Codex reads servers only from its config, and passes a server just the variables it names, so the tab is started with `-c` overrides that hold the launcher's path, `["mcp"]`, `env_vars` naming the three variables, the time limits and `developer_instructions` (the tab note). The address and the token are named, never written, on the command line. Codex 0.172.0 from npm listed the server so made with `codex mcp list --json`.
+- Cursor reads `.cursor/mcp.json` in the folder and expands `${env:NAME}`, so the entry is lent into that file with references to the three variables: the file holds no secret.
+- Antigravity reads `.agents/mcp_config.json` in the folder (the module's 2.2.0 section), so the entry with the token itself is lent into that file, mode 0600.
+
+A lent file keeps every other entry. The engine remembers the file's bytes and mode before the first tab and counts the tabs using it; when the last one closes it writes the original bytes back when nothing else changed, removes the file and the folder it made when there was none, and otherwise writes the file without the entry. Two Antigravity tabs in one folder share the name: the second's entry replaces the first's, and only the entry that is still the closing tab's own is taken out. Checked on 8291 with stand-ins for all three (and for `claude`) in a project made by the engine and committed with git: each started in the project, found its entry, called `formanything_projects_list` through the launcher's server and got the list; none had the token or the address in its arguments; the Cursor file held no token and both files were 0600. After the tabs closed, each token was refused 401 at `/mcp`, `git status` in the project was clean and `.agents/mcp_config.json` was gone.
+
+---
+
+## A Claude Code tab has FormAnything's skill packs at hand · 0.4.0 (app/services/claude_code.py)
+
+A tab opened in a project starts in the app's folder, where the skills are the app's own, so FormAnything's packs for driving it and for making a Form app were out of reach. `skills_plugin()` keeps a copy of the packs an agent uses (every pack but the harness) in the data folder's `agent-skills/skills/`, with a `.claude-plugin/plugin.json`, and refreshes a pack only when its bytes differ; a Claude Code tab gets `--plugin-dir` on that folder, Claude Code's documented way to load skills for one session. The system note now names the program it is for, so the other programs' tabs can share it, and says where the packs are and which to read first. The folder is a path, not a secret; the token stays in the 0600 file. `TAB_VARS` lists the three variables a tab's MCP entry needs (token, MCP address, engine address), for the entries the other programs read. Checked on 8291 with a stand-in for `claude`: its arguments carried `--plugin-dir /tmp/a1/home/agent-skills`, which held the two packs and the plugin file.
+
+---
+
+## Every agent's call shows in a read-only Agent calls tab · 0.4.0 (app/services/terminal.py, app/services/agent_feed.py)
+
+Clause 3's `agent` kind is a read-only tab showing what agents do. The feed already published each `tools/call` that reaches `/mcp` (from a dock tab, an outside agent or the command line); it now also writes a line for the call and one for its end into one terminal session of kind `agent`, made on the first call and kept like any tab's scrollback, so a window opened later replays it. The session has no program: input is ignored, restart is refused with a sentence, and closing it only ends the tab until the next call makes it again. Lines are the time, then the agent's name and the operation's title with the project, then `done` or `refused or failed (code)` with the call it ends, in the terminal's dim, green and yellow. Checked on 8291: a call to `formanything_contract` with the agent token made the tab, and the window's dock showed both lines.
+
+---
+
+## A page that has gone gives the window key back · 0.4.0 (app/services/window_key.py, app/routers/window.py, app/services/consent.py)
+
+The engine handed its key to the first page and refused every later claim until it restarted, so after that page closed a reload in another tab, or a desktop window opened again, was read only and its dock said the engine was not reachable. The key now has a holder that is present while one of its live streams is admitted or it used the key within `HOLD` (15 s: any keyed request, or `POST /api/window/beat`, which the window sends every 4 s). When the last live stream closes the hold ends `GRACE` (2.5 s) later, so a reload of the same tab, which keeps its key in session storage, never loses it. A claim while the holder is present is still refused with 409; a claim after it has gone gets a fresh key, so a page that comes back from the back-forward cache with the old one is refused and shows the note rather than writing beside the new holder. Consent counts a window as open when a stream is admitted or the holder is present, and closes waiting questions only once the grace has passed with no window, so a reload no longer drops a question the person was about to answer. Checked on 8291: a second claim answered 409 while the first holder was fresh, and 200 with a new key 16 s after the first went quiet; the old key was then refused 403.
+
+---
+
+## A submission is drawn from the app's own files, never made up · 0.4.0 (app/services/submit_sources.py)
+
+Every word of `submissions/<id>/` must be the author's, so `submit_sources` only finds things: the proposed entry `apps/<id>.json` (or the one file in `apps/` whose `catalog.id` is the id, as the registry finds it), `src-tauri/tauri.conf.json`, `apps/products-row.json`, the "instead of" line (searched in `spec/SPEC.md`, `spec/README.md`, then the README, tags removed, the words between "instead of" and the next colon or full stop), the README's first `##` section with text and every `##` section whose heading names the network, the first run or a download (HTML lines and images dropped, since the registry refuses a picture fetched from elsewhere), the changelog section headed with the version (the registry's own heading rule), `spec/PROVENANCE.md` with its `[Sn]` entries and a clean-room sentence (a negation, then source, code or binary, then opened, copied, used, decompiled or read, within one sentence), the third-party section of `NOTICE.md`, a file named `*screenshot*` in `docs/`, `assets/`, `spec/` or the root, the licence text and the copyright holder. What is not found is reported by the caller with the file that would hold it. Checked on FormBlocks: the product it stands in for, from README line 8, "What it is" and the network section, the 0.3.0 entry, 61 sources and the statement, Apache-2.0, NodeAgentc, Inc., and no screenshot.
+
+---
+
+## Submit reads git without changing it · 0.4.0 (app/services/submit_git.py)
+
+The Submit step needs the address of the public repository, the exact commit and whether that commit can be fetched by the registry's checks. `submit_git` asks git with a fixed argument list, no shell, hooks and fsmonitor off and `GIT_OPTIONAL_LOCKS=0`, so `git status` never writes the index of an app another program is working in. The repository is the branch's remote (else `origin`) turned into `https://github.com/<owner>/<repo>` from its https, scp or ssh form. "Pushed" is only what can be told without the network: the commit is in a remote-tracking branch as of the last fetch, so the pane says "as far as this computer knows". A clean tree ignores `dist/submission/`, because that is where Prepare writes when there is no registry clone, and the template's `.gitignore` does not list `dist/`. The commit is read out with `git archive` into a temporary folder (links skipped, the `data` filter on), so the contract check runs on exactly the commit and not on the working tree. Checked on FormBlocks: 9622abe, three files changed by another lane, pushed on origin/main, no tag; 532 files exported in half a second.
+
+---
+
+## The spec answers its own checklist of what the registry asks · 0.4.0 (app/services/spec.py)
+
+`spec_read` answers `checklist`, one item per question with a state (`done`, `todo`, `warn`, `fail`), a sentence and the section to open, so the window and an agent see the same list and neither decides on its own. The registry's four come first and are marked `registry`: the instead-of line (missing key: todo; saved, even empty: done; no products row: fail), the clean-room statement (warn when it does not say clean room and name code, binaries and data, the words the registry's policy uses), every borrowed part (fail when one lacks its repository, commit or licence or is code the rule says this app may only read; warn when it is for review or `NOTICE.md` does not name its repository, since Form code keeps its attribution) and every cited source listed (fail on a source cited but not listed, warn on one listed but never cited). Then the goal, the non-goals, who it is for and the features, which are todo while they hold the template's bracketed hints, and warn on feature rules with no source tag. The source check now ignores the prose sections (goal, non-goals, who it is for, open questions), whose lines are not rules and need no tag; their lines are blanked rather than cut so line numbers still point into the file. Checked on 8292 on the template project after the borrow checks: instead-of todo, statement done, borrowed fail with the GPL part and the missing credit named, sources warn on S2, the rest todo with the hint count.
+
+---
+
+## A borrowed part is recorded from what the engine knows of the pull · 0.4.0 (app/services/spec.py, app/features/spec.py)
+
+The registry asks for the provenance of every part taken from family code, and the engine already knows where each pulled source came from, so `spec_borrow` takes only the app, the path inside its pulled source and what the part is used for, and writes the rest itself: the app's name and repository, the path, the tag and the first twelve hex digits of the commit, the licence (a folder's own licence file wins over the repository's, so form.ext's `sdk` records Apache-2.0) and the day. The entry is the next `[Bn]` line under Borrowed parts, a list item so `spec_cite`'s numbered `[Sn]` entries and these never mix. A path must exist in the pulled source and stay inside it, through `project_files.inside`. A part the family rule says to read only is still recorded, because the provenance file should say what happened; the answer carries the verdict and the spec's checklist fails on it. `spec_read` answers the parts as data (`borrowed`). Checked on 8292: a FormCAD file (take), form.ext's `sdk` (take, by its own licence), a form.ext engine file (read) and a path with `..` refused on `path`.
+
+---
+
+## A spec section is written whole, against the text it was read as, and undone by the engine · 0.4.0 (app/services/spec.py, app/features/spec.py)
+
+`spec_read` now answers `sections`: for each of goal, non_goals, audience, instead_of, features, open_questions, statement, sources and borrowed, its title, file, text, whether it is there, whether it still holds only the template's bracketed hints, and `base`, a short hash of the text. `spec_write` replaces one section's body between its `## ` heading and the next (outside code fences); a section not there is added before the first later one, so a paper keeps its order, and the clean-room statement of a 0.3.0 paper (which had no heading) is taken from the text above Sources. A write with `base` is refused on `base` when the section changed since it was read, so the window and an agent cannot overwrite each other unseen; a write that changes nothing is not recorded. Text holding a level one or two heading is refused, since it would cut the paper into other sections; long dashes and emoji are refused as `spec_cite` refuses them. `instead_of` is the registry's `alt_of` in `apps/products-row.json`, one line of at most 60 characters, placed after `name` as the registry's own row order has it; an empty text writes `""`, which says the app stands in for nothing, and undoing back past the first write removes the key again. Every write keeps the text before and after in the engine's memory for that project (100 at most), and `spec_undo` puts back the last one, refusing when the section has since changed some other way; the journal lasts while the engine runs, which is the window's session. `spec_write` declares `checks=False` and checks its own arguments, because the table's text limit (8192 characters) is too small for a Features section; the route's 64 KB body limit and the section limit of 60000 characters hold instead. Both writes change the project's files, so an agent's call waits for the person. Checked on 8292 with curl on the template project: the nine sections, a goal write, the same base refused, an instead-of line, a long dash, a `##` heading and an unknown section refused by field, three undos back to the template's text and the key gone, the fourth refused.
+
+---
+
+## The spec papers carry the sections the registry reads · 0.4.0 (app/templates/spec/SPEC.md, app/templates/spec/PROVENANCE.md, app/services/spec.py)
+
+The Spec pane edits the specification section by section, so the papers `spec_init` writes now have one `## ` heading per section: `SPEC.md` has Goal, Non-goals, Who it is for, Features (the ground rules, first use and the first area of work as `### ` parts) and Open questions; `PROVENANCE.md` has the Clean-room statement, Sources and Borrowed parts, the last for code taken from a Form family repository. The app's "instead of" line is not in either paper: `SPEC.md` never names another product, and the registry reads it from `alt_of`. With Sources no longer last in the file, `spec_cite` inserts its entry at the end of the Sources section (after the explaining paragraph, with a blank line between) and writes the whole file through a temporary file and one rename, refusing a symbolic link, instead of appending to the end. A paper made by 0.3.0 has its sources last and keeps working the same way. Checked on 8292: `spec_init` on the template project, then two `spec_cite` calls landing as S1 and S2 inside Sources with Borrowed parts still after them, and no temporary file left.
+
+---
+
+## A pulled source's folders can carry their own licence · 0.4.0 (app/services/licences.py, app/services/sources.py, app/features/family.py)
+
+form.ext is GPL-3.0-only, but its `sdk/` and `templates/` carry Apache-2.0 licence files and may go into an Apache-2.0 app, which the family file's one licence per repository cannot say. At pull time the copy is walked four folders deep (no hidden, installed or built folders) for the first `LICENSE`, `LICENCE` or `COPYING` in each folder, and its first 6000 characters are named by marker phrases (`licences.identify`: the GNU licences by their titles and version line, Apache by its title and version, MPL, the two BSD forms, ISC and MIT by their grant sentences). A text no marker matches is kept with `licence: null`. The GPL title does not say "only" or "or later", so the name found is `GPL-3.0`, which the rule treats like either. `family_rights` then gives each pulled app's differing folders a verdict of their own; a folder that says the same as the repository is not listed. form.ext's `contract/` has no licence file of its own and so is not found: the folder's README is not read, because prose is not a licence. Checked on 8292: form.ext pulled again lists `sdk` and `templates` as Apache-2.0 and take for the Apache-2.0 template project while the repository stays read; FormCAD lists none.
+
+---
+
+## Search reads every pulled source at once, with context · 0.4.0 (app/services/source_read.py, app/features/source.py)
+
+The Family pane searches for a symbol across everything pulled, and a hit is only useful with the lines around it, so `source_search` takes `context` (0 to 5 lines before and after; the match line itself is then also given with its indentation kept, as `shown`) and answers `files`, the matches grouped by file, beside the flat `matches` it already gave. `source_search_all` (`GET /api/source-search`, `cli source search-all`) runs the same scan over every pulled source, or over those named in `apps`, grouped by app and file, each group with the tag and commit it was read at, and one cap over all of them; `truncated` is set only when a match was left out or a source was not reached. It reads only what is already in the data folder, so it never asks. Checked on 8292 over FormCAD, form.ext and FormVis: `window_key` with two lines of context in about two seconds over 1952 files, an unknown app refused on `app`, an unbalanced regular expression refused on `query`.
+
+---
+
+## A source can come from a local clone, and every pull keeps its provenance · 0.4.0 (app/services/sources.py, app/features/source.py)
+
+People who already keep the family's repositories on disk, and machines whose network reaches GitHub only partly, can point `FORMANYTHING_SOURCES_FROM` at a folder of clones named as the repositories are (`formCAD`, `form.ext`). A pull then copies that clone with `git clone --no-checkout --no-hardlinks` and checks out the released tag when the clone has it, or the clone's checked-out commit when it does not; `.git` is removed and the copy is made read only, as with a network pull. A link or a folder without `.git` is not used. Only committed content is taken, so a dirty working tree changes nothing. When the tag was not there, the entry's `tag` is `HEAD` and its folder is named by the commit, so nobody reads a local commit as the released tag, and the next pull asks again. Each entry now keeps `by` (`git`, `archive` or `local`), `origin` (the URL or the clone's folder), `release_tag`, the file count and the size, so the Family pane can show what was pulled, from where, at which commit and when. Checked on 8292 against `/home/claude/nodemode-dev`: FormCAD at `v0.31.0` (2312 files), form.ext and FormVis at their checked-out commits because those clones carry no tags.
+
+---
+
+## family_rights answers the licence question for one project · 0.4.0 (app/features/family.py)
+
+The question a person brings to the Family pane is "which of these may I take code from", and the answer depends on the open project's licence, so it is an operation of its own (`GET /api/projects/{id}/family`, `cli family-rights`, the MCP tool `formanything_family_rights`), not a filter in the window. It reads the kept family list only (`cached`), so asking never reaches the network; the answer carries where the list came from and when, the rule in one sentence, the count per verdict and one row per app. It is a read, so it never asks. The command line word is `family-rights`, because `family` is already a one-word command and argparse cannot make it a group as well. Checked on 8292: the template project (Apache-2.0) gets 25 take and 7 read; an unknown id is `not_found` on `id`.
+
+---
+
+## A spec from the 0.3.0 template is read, and its older sections named · 0.4.0 (app/services/spec.py)
+
+Projects whose spec was started with 0.3.0 have numbered sections (`0. Ground rules`, `1. First use`, `2. ...`) and no Goal, Features or statement heading. Nothing in them is rewritten: `spec_read` now answers `others`, every `## ` section of either paper that is not one of the nine, with its file, title and line, and the features item of the checklist warns that SPEC.md keeps sections from an older template and asks for their rules to be moved under Features, instead of saying the features are unwritten. Their bullet lines are still checked for source tags as before. The clean-room statement of such a paper is read from the text above Sources, as written in the sections entry. Checked on 8292 with the two 0.3.0 templates copied into a project made with New: three older sections named, features warn, the statement read.
+
+---
+
+## The source check reads the spec, not the template's hints · 0.4.0 (app/services/spec.py)
+
+On a project whose spec had just been started, the checklist failed with "S1 cited but not listed": the `[S1]` came from the template's own example rule `(One outcome per line...) [S1]` and from the preamble's "such as `[S1]`". A line that is still a bracketed hint is now skipped by `cross`, and tags inside inline code are not read as citations. The prose sections (goal, non-goals, who it is for, open questions) are no longer blanked before the check: their citations count, and only their bullet lines are spared the "no source tag" warning, by line number. Seen in the Spec pane on a project made with New and then started, and checked with curl on 8292: the new project's sources item is todo with nothing cited, and the template project's `[S1]` in its goal counts.
+
+---
+
+## A licence outside the registry's list is marked, not refused · 0.4.0 (app/services/licences.py, app/features/family.py)
+
+The owners' answer (item 6) is a list of accepted licences, and the lead settled how it is used: a licence outside it is not refused by the machine but marked for the owners' decision. `licences.accepted` says whether a licence is on the list; `note` now has three answers: none for Apache-2.0, the review sentence for the other seven, and for anything else a sentence that it is outside the list, not refused, and marked for the owners, adding that the family's rule for dependencies (no AGPL dependency in any app) is unchanged. `rights` gives a project under such a licence `review` with that reason, and `family_rights` answers `accepted` and `note` so the Family pane can say it. `LICENCES` stays the eight: `projects.validate_new` and `settings.update` still refuse anything outside it (`invalid_licence`), which those files' lane must turn into a mark if New is to accept such a licence. Checked in-process: Apache-2.0, MIT, AGPL-3.0-only and none.
+
+---
+
+## The family list can be read without the network, and says what each app offers · 0.4.0 (app/services/family.py, app/features/family.py)
+
+The Family pane opens on the kept copy and fetches only when the person presses Fetch and agrees, so `family` takes `cached`: with it the network is never reached, and with nothing kept the answer is the plain "not fetched yet" state (`from: none`, `reachable: null`), apart from the "could not be reached" state (`reachable: false`). Each row now carries `offers`, read from the app's agent manifest in `family.json`: MCP and its tool count, skill packs and their count, the agent dock and its tab count, and an extension host (`extensions` is an object in the manifest). Where an app publishes no manifest the dock and the extension host are `null`, not false, because the file does not say. Checked on 8292: the cached call on a fresh data folder, the fetch (32 public apps through this machine's proxy), the cached call after it, FormCAD with no manifest, FormCut with an extension host.
+
+---
+
+## The licence list is the registry's eight · 0.4.0 (app/services/licences.py)
+
+The owner settled the accepted licences on 26 November 2026: Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, GPL-3.0-only and GPL-3.0-or-later. The engine's list still held the two AGPL licences, so New and the settings would have made an app the registry refuses at its first check. They are gone from `LICENCES`; an app already made under AGPL still opens, since `identity` reads whatever its files say. Checked in-process: `settings.update({"licence": "AGPL-3.0-only"})` is refused, `GPL-3.0-or-later` is kept.
+
+---
+
+## One rule says where a project may take family code from · 0.4.0 (app/services/licences.py)
+
+`licences.rights(project, repository)` is the one place the family's rule is written, so the Family pane, the `family_rights` operation and the spec's check of borrowed parts all answer the same way. An Apache-2.0 project takes code only from Apache-2.0 family repositories and only reads the rest; a GPL-3.0-only project may take from any family repository, keeping each part's attribution and notice. Everything else is `review`: a project under any other licence, and a repository whose licence the family file does not state, because guessing there would put the decision in code instead of with the owners. Checked in-process over the seven combinations that matter (both Apache, Apache and GPL, GPL and either, MIT, a missing licence on each side).
+
+---
+
+## Run and the freeze say what they wait for · 0.4.0 (app/services/build_steps.py)
+
+`unready` also covers Run before Install (no `backend/venv` or no `frontend/node_modules`: the template's boot scripts stop on either with an error a person reads only in the log) and the freeze before the desktop toolchain (no PyInstaller in `backend/venv`, found as a `PyInstaller` folder under its site-packages without running the venv's Python). Both read the family's layout, which the template, FormAnything and the released apps share: an app that keeps its engine's environment elsewhere would be held back from Run by this, and would need the rule widened here. Checked on 8293: a FormStarter app's freeze read "PyInstaller is not in the engine's environment" and, with `frontend/node_modules` moved aside, Run read that the window's packages are not installed.
+
+## A desktop build with no icons is not started · 0.4.0 (app/services/build_steps.py, app/services/build.py)
+
+The template ships `src-tauri/icons/` empty, since an app's icon is its owner's art, and the bundler stops on it only after the window's build, the freeze and the Rust compile. `unready` names that before the start: `build_steps` gives it as `unready` beside `blocked` (what this computer lacks), and a start of `desktop-build` is refused as `cannot_run_here` with the reason. It is kept apart from the machine's needs because it is the project's to fix, not the computer's. Checked on 8293: the FormStarter app shows both reasons on its desktop build.
+
+## A project row carries its identifier and ports · 0.4.0 (app/services/projects.py, app/features/projects.py)
+
+The Project pane and the Build step need the facts a build depends on: the bundle identifier from `tauri.conf.json` (or the catalogue entry) and the window, preview and engine ports. `identity` now reads the identifier, and every row's view reads the ports fresh from the app's files through `build_steps.ports`, so a port changed in the Vite config shows at once and the row never holds a stale copy. Checked on 8293: `GET /api/projects` gave `ai.nodemode.formtrial` and 16293, 16294, 18293 for an app made with those ports.
+
+## One step at a time, each with its own kept log, and Run · 0.4.0 (app/services/build.py, app/features/build.py)
+
+The build job ran a fixed three-step sequence into one log file that the next job overwrote, so the window could not show when each step last ran, and a reload lost everything but the last job's text. A job now runs one step (or `all`: every offered step up to the desktop build that this computer can run, stopping at the first failure); each step writes `builds/<id>/<step>.log` and its record (state, start, end, duration, exit code, one sentence on failure, line count, Run's address) into `builds/<id>/steps.json`, so `build_steps` and `build_status --step` answer for any step after a reload or an engine restart. A record left `running` by an engine that stopped reads as cancelled. Lines lose ANSI escapes and carriage-return redraws in the engine, so the log file, the live channel and the tools all carry plain text. A failure's sentence is taken from the last eighty lines: the doctor's FAIL lines, else a launcher's `[app] error:` line, the first `npm error` line that says something, a TypeScript error, a Python exception, a pip `ERROR:`, any `error:` line, else the last line, then the exit code. Run is the launcher's `boot` on the ports the app's files set: refused as `port_busy` when something already listens there, then watched until the window and the engine's health answer, when its address is sent as a `build.step` event; Stop is the same cancel, and a Run that had answered and was then stopped counts as passed. After every step the step's process group is signalled once more, so a child that closed its output and stayed behind does not outlive its step. Doctor ends with FormAnything's own reading of this computer, which is kept and decides "cannot run here" (`cannot_run_here`) for later starts; with no doctor run yet, a start probes first. Checked on 8293 with `/tmp/a3/home` and a FormStarter app made by New on 16293 and 18293: doctor passed and listed the web view as missing; desktop-build was refused as `cannot_run_here`; install cancelled after 8 s ended `cancelled` with npm's SIGTERM in the log, then ran to `passed`; the window's build passed; Run answered at http://localhost:16293/ (HTTP 200) and after cancel was `passed` with nothing left on the port; with a server on 18293, Run was refused as `port_busy` naming the engine's port.
+
+## A project's build steps come from its launcher, read against the contract · 0.4.0 (app/services/build_steps.py)
+
+The Build step lists what the project's own launcher offers, not a fixed table. `catalogue` loads the kit's `formapp.py` in-process (the same file `kit_tool` runs, read as a module so the engine uses the checker's own `launcher_arms`, `arm_line`, `bat_commands`, `top_level_block` and `port_number` and the contract's `LAUNCHER_MUST` and `LAUNCHER_SHOULD` lists) and, for each step a Form app has (doctor, install, build, install-desktop, freeze, desktop build, run as `boot`), says whether the launcher has that arm, the clause and level that ask for it, and the launcher's own words for it from its usage text. A missing arm is a sentence naming the clause, never a guess. `ports` reads the window and preview ports from the Vite config's `server` and `preview` blocks as clause 4.4 reads them, and the engine's from the config's `Number(process.env.X) || N` or else from `setup/lib.sh`; `clashes` tries 127.0.0.1 and ::1, since Vite with `host: false` may bind either. `probe` asks this computer for Node 22.12, Python 3.12, Rust and the platform's web view (WebKitGTK 4.1 through pkg-config on Linux) with fixed argument lists, and `blocked` turns a lack into a plain reason per step, so a desktop build is "cannot run here" before it starts rather than a failure ten minutes in. `child_env` is the environment every step gets: FormAnything's and formMCP's own names removed, the Python variables that would point a child at FormAnything's interpreter removed, FormAnything's own venv taken off PATH (the template's `app_python` would otherwise find it), Rust's `~/.cargo/bin` added as the template's `app_rust_env` does, and `NO_COLOR` set. `BuildError` carries the codes `not_offered`, `cannot_run_here` and `port_busy`, which `errors.STATUS` does not list yet. Checked in-process on the template and on FormAnything itself: all seven steps offered with the launcher's words, ports 6280, 6281, 8280 and 6269, 6270, 8269 read; the probe here found Node 22.23.5, Python 3.13.18, cargo 1.97.0 and no webkit2gtk-4.1.
 
 ---
 

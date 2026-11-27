@@ -13,7 +13,9 @@ HUB = "formmcp"
 TOKEN_VAR = "FORMANYTHING_TAB_TOKEN"
 URL_VAR = "FORMANYTHING_URL"
 MCP_URL_VAR = "FORMANYTHING_MCP_URL"
+TAB_VARS = (TOKEN_VAR, MCP_URL_VAR, URL_VAR)
 TOKEN_FOLDER = "AgentTokens"
+SKILLS_FOLDER = "agent-skills"
 HUB_FOLDERS = (".local/bin", ".formmcp/bin", "bin")
 _open_lock = threading.Lock()
 _swept = {"done": False}
@@ -78,15 +80,48 @@ def drop_file(path: str | None) -> None:
         return
 
 
-def note(folder: str, project: str | None) -> str:
+def note(folder: str, project: str | None, program: str = "Claude Code") -> str:
     where = f"the Form app project {project}" if project else "no project yet"
+    skills = skills_plugin()
+    packs = f" FormAnything's skill packs are in {skills / 'skills'}: read formanything-driving/SKILL.md before using the tools and form-app-author/SKILL.md before changing the app." if skills else ""
     return (
-        "You are Claude Code inside FormAnything, the Form family's app studio, in its dock under the window. "
+        f"You are {program} inside FormAnything, the Form family's app studio, in a tab of its agent dock. "
         f"Your working directory is {folder} ({where}). "
         f"FormAnything's own tools are connected for this tab as the {TAB_SERVER} MCP server: use them to list and open projects, "
         "check an app against the Form App Contract, build it and prepare its submission, and read the contract before changing an app. "
-        f"When the {HUB} server is connected, use it to reach the other Form apps. Ask the person before submitting anything."
+        f"When the {HUB} server is connected, use it to reach the other Form apps. Ask the person before submitting anything.{packs}"
     )
+
+
+def skills_plugin() -> Path | None:
+    source = paths.resource_dir() / "skills"
+    if not source.is_dir():
+        return None
+    root = paths.home() / SKILLS_FOLDER
+    try:
+        for pack in sorted(p for p in source.iterdir() if (p / "SKILL.md").is_file() and not p.name.endswith("-harness")):
+            target = root / "skills" / pack.name
+            if _same(pack, target):
+                continue
+            shutil.rmtree(target, ignore_errors=True)
+            shutil.copytree(pack, target, ignore=shutil.ignore_patterns("__pycache__"))
+        manifest = root / ".claude-plugin" / "plugin.json"
+        text = json.dumps({"name": "formanything", "description": "FormAnything's skill packs for making a Form app through its tools."}, indent=2) + "\n"
+        if not manifest.is_file() or manifest.read_text(encoding="utf-8") != text:
+            manifest.parent.mkdir(parents=True, exist_ok=True)
+            manifest.write_text(text, encoding="utf-8")
+    except OSError:
+        return None
+    return root
+
+
+def _same(a: Path, b: Path) -> bool:
+    if not b.is_dir():
+        return False
+    def listing(root: Path) -> dict:
+        return {p.relative_to(root).as_posix(): p.stat().st_size for p in root.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
+    left, right = listing(a), listing(b)
+    return left == right and all((a / n).read_bytes() == (b / n).read_bytes() for n in left)
 
 
 def read_only_tools() -> list[str]:
@@ -100,7 +135,9 @@ def read_only_tools() -> list[str]:
 
 def argv(path: str, mcp_file: str, folder: str, project: str | None, prompt: str | None, resume: str | None) -> list[str]:
     allowed = read_only_tools()
-    cmd = [path, "--mcp-config", mcp_file, *(["--allowedTools", *allowed] if allowed else []), "--append-system-prompt", note(folder, project)]
+    skills = skills_plugin()
+    cmd = [path, "--mcp-config", mcp_file, *(["--allowedTools", *allowed] if allowed else []), *(["--plugin-dir", str(skills)] if skills else []),
+           "--append-system-prompt", note(folder, project)]
     if resume:
         cmd += ["--resume", resume]
     if prompt:

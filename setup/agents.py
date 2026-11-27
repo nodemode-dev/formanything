@@ -11,6 +11,11 @@
                    before they change, and a second run changes nothing
   status           what is set up on this computer, client by client
   allowed          the read-only tools, as Claude Code names them, that ./formanything claude lets run without asking
+  launch claude|codex|cursor|antigravity [--in <folder or project id>] [args ...]
+                   start the program in that folder (default: the folder you are in) with the formanything server
+                   registered for that run only: Claude Code by an inline --mcp-config with the packs as a session
+                   plugin, Codex by its -c overrides, Cursor and Antigravity by an entry lent
+                   into the folder's .cursor/mcp.json or .agents/mcp_config.json and taken out when the program ends
 """
 
 import ast
@@ -20,6 +25,7 @@ import os
 import queue
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -214,6 +220,8 @@ def dock() -> dict:
                 held = re.search(r"const " + token[1] + r"\b[^=]*=\s*\[([^\]]*)\]", adapter)
                 names = re.findall(r"'([A-Za-z0-9._-]+)'", held.group(1)) if held else []
             tabs += [n for n in names if n not in tabs]
+    if re.search(r"=== 'agent'", adapter) and "agent" not in tabs:
+        tabs.append("agent")
     return {"present": True, "positions": positions, "tabs": tabs}
 
 
@@ -433,6 +441,34 @@ def config_problems() -> list[str]:
     block = re.search(r"(?ms)^\[mcp_servers\." + APP + r"\]\n(.*?)(?=^\[|\Z)", text)
     if not block or f"/{APP}\\\" mcp" not in block.group(1):
         out.append(f".codex/config.toml: the {APP} server does not run the launcher with mcp")
+    elif not re.search(r'(?m)^env_vars\s*=\s*\[[^\]]*"FORMANYTHING_HOME"', block.group(1)):
+        out.append(f".codex/config.toml: the {APP} server does not pass FORMANYTHING_HOME (env_vars), so Codex would hide the data folder from it")
+    for name, needs in (("AGENTS.md", (f"skills/{DRIVING}", ".codex/config.toml")), ("CLAUDE.md", (".mcp.json",)),
+                        (".cursor/rules/formanything.mdc", ("alwaysApply: true", "AGENTS.md", f"skills/{DRIVING}", ".cursor/mcp.json"))):
+        path = ROOT / name
+        body = path.read_text(encoding="utf-8") if path.is_file() else None
+        if body is None:
+            out.append(f"{name}: missing (the instructions an agent program reads when it starts here)")
+            continue
+        out += [f"{name}: does not name {n}" for n in needs if n not in body]
+    lent = ROOT / ".agents" / "mcp_config.json"
+    if lent.is_file() and "_tab" in json.dumps(json_names(lent)):
+        out.append(".agents/mcp_config.json: a dock tab's entry was left behind; close the tab in FormAnything or remove the entry")
+    launcher = (ROOT / APP).read_text(encoding="utf-8") if (ROOT / APP).is_file() else ""
+    twin = (ROOT / f"{APP}.bat").read_text(encoding="utf-8") if (ROOT / f"{APP}.bat").is_file() else ""
+    for arm in CLIENTS:
+        script = ROOT / "setup" / arm
+        if not script.is_file() or not os.access(script, os.X_OK) or not (ROOT / "setup" / f"{arm}.bat").is_file():
+            out.append(f"setup/{arm}: missing, not executable or without its .bat twin")
+        if not re.search(r"(?m)^\s*([a-z|]*\|)?" + arm + r"(\|[a-z|]*)?\)", launcher):
+            out.append(f"{APP}: the launcher does not dispatch {arm}")
+        if f'"%CMD%"=="{arm}"' not in twin:
+            out.append(f"{APP}.bat: the launcher does not dispatch {arm}")
+    adapter = ADAPTER.read_text(encoding="utf-8") if ADAPTER.is_file() else ""
+    offered = re.search(r"const PROGRAMS[^=]*=\s*\[([^\]]*)\]", adapter)
+    for arm in CLIENTS:
+        if not offered or f"'{arm}'" not in offered.group(1):
+            out.append(f"frontend/src/dock-adapter.ts: the dock does not offer {arm}")
     return out
 
 
@@ -665,9 +701,32 @@ def status() -> int:
     print(f"MCP server: {LAUNCH} mcp")
     print(f"formMCP: {' '.join(hub) if hub else 'not installed (the family hub that reaches every installed Form app)'}")
     print(f"skill packs in skills/: {len(packs())}, of which {count} are copied to an agent program ({', '.join(user_packs()) or 'none'})")
+    try:
+        programs = engine_module("agent_programs")
+        found = {kind: programs.located(kind) for kind in CLIENTS}
+    except Exception as err:
+        programs, found = None, {}
+        print(f"programs: not looked for ({err})")
+
+    def program(kind: str, arm: str) -> None:
+        f = found.get(kind)
+        if f is None:
+            return
+        if f.state == "runs":
+            signed = programs.signed_in(kind, f.path)
+            said = "signed in" if signed else "not signed in" if signed is False else "sign-in state not known here"
+            print(f"  program: {f.path}, version {f.version or 'unknown'}, {said}")
+        elif f.state == "broken":
+            print(f"  program: {f.path}, does not start: {f.error}")
+        else:
+            print(f"  program: not installed; {programs.install(kind)}")
+        print(f"  here: {arm}; in the window, the dock's {f.title} button opens a tab in the open project with its own token")
+
     claude = claude_program(home)
     print("Claude Code:")
-    print(f"  program: {claude or 'not installed'}")
+    program("claude", "./formanything claude (this repository)")
+    if not found:
+        print(f"  program: {claude or 'not installed'}")
     for name in want:
         if claude:
             print(f"  MCP {name}: {'set (user scope)' if run([claude, 'mcp', 'get', name], home).returncode == 0 else 'not set'}")
@@ -677,21 +736,24 @@ def status() -> int:
     cfg = Path(os.environ.get("CODEX_HOME") or home / ".codex") / "config.toml"
     text = cfg.read_text(encoding="utf-8") if cfg.is_file() else ""
     print("Codex:")
+    program("codex", "./formanything codex [--in <folder or project id>]")
     for name in want:
         print(f"  MCP {name}: {'set' if f'[mcp_servers.{name}]' in text else 'not set'} in {cfg}")
     print(f"  skills in {home / '.agents' / 'skills'}: {installed_packs(home / '.agents' / 'skills')} of {count} current")
     cur = home / ".cursor" / "mcp.json"
     held = json_names(cur)
     print("Cursor:")
+    program("cursor", "./formanything cursor [--in <folder or project id>]")
     for name in want:
         print(f"  MCP {name}: {'set' if name in held else 'not set'} in {cur}")
     print(f"  skills: Cursor reads {home / '.agents' / 'skills'}, counted above")
     gem = home / ".gemini" / "config" / "mcp_config.json"
     held = json_names(gem)
     print("Antigravity:")
+    program("antigravity", "./formanything antigravity [--in <folder or project id>]")
     for name in want:
         print(f"  MCP {name}: {'set' if name in held else 'not set'} in {gem}")
-    print("This repository's own .mcp.json, .codex/config.toml and .cursor/mcp.json are read when an agent program starts in this folder.")
+    print("This repository's own .mcp.json, .codex/config.toml, .cursor/mcp.json and .cursor/rules are read when an agent program starts in this folder.")
     return 0
 
 
@@ -731,6 +793,90 @@ def install(rest: list[str]) -> int:
     return 0
 
 
+ARMS = ("claude", "codex", "cursor", "antigravity")
+PASSED = ("FORMANYTHING_HOME", "FORMANYTHING_PORT")
+
+
+def engine_module(name: str):
+    backend = str(ROOT / "backend")
+    if backend not in sys.path:
+        sys.path.insert(0, backend)
+    __import__(f"app.services.{name}")
+    return sys.modules[f"app.services.{name}"]
+
+
+def arm_folder(given: str | None) -> Path:
+    if not given:
+        return Path(os.environ.get("FORMANYTHING_CALLER_DIR") or os.getcwd()).resolve()
+    place = Path(given).expanduser()
+    if not place.is_absolute():
+        place = Path(os.environ.get("FORMANYTHING_CALLER_DIR") or os.getcwd()) / place
+    if place.is_dir():
+        return place.resolve()
+    try:
+        return Path(engine_module("projects").folder(given)).resolve()
+    except Exception:
+        raise SystemExit(f"agents: {given} is neither a folder nor a project FormAnything lists")
+
+
+def launch(rest: list[str]) -> int:
+    if not rest or rest[0] not in ARMS:
+        print(f"agents: launch takes one of {', '.join(ARMS)}", file=sys.stderr)
+        return 2
+    kind, args = rest[0], rest[1:]
+    given = None
+    if args[:1] == ["--in"]:
+        if len(args) < 2:
+            print("agents: --in needs a folder or a project id", file=sys.stderr)
+            return 2
+        given, args = args[1], args[2:]
+    folder = arm_folder(given)
+    programs = engine_module("agent_programs")
+    found = programs.usable(kind)
+    if found.state != "runs" or not found.path:
+        print(f"agents: {programs.sentence(found)}", file=sys.stderr)
+        return 1
+    passed = [n for n in PASSED if os.environ.get(n)]
+    extra: list[str] = []
+    lent = None
+    entry = {"command": LAUNCH, "args": ["mcp"]}
+    if kind == "claude":
+        if passed:
+            entry["env"] = {n: os.environ[n] for n in passed}
+        reads = [f"mcp__{APP}__{n}" for n in json.loads(MANIFEST.read_text(encoding="utf-8"))["mcp"]["read_only"]] if MANIFEST.is_file() else []
+        skills = engine_module("claude_code").skills_plugin()
+        note = (f"FormAnything, the Form family's app studio, started you in {folder}. Its tools are connected as the {APP} MCP server: "
+                "read the Form App Contract with them before changing an app, and check the app with them before saying it is done."
+                + (f" Its skill packs are in {skills / 'skills'}: read formanything-driving/SKILL.md before using the tools." if skills else ""))
+        extra = ["--mcp-config", json.dumps({"mcpServers": {APP: {"type": "stdio", **entry}}}), *(["--allowedTools", *reads] if reads else []),
+                 *(["--plugin-dir", str(skills)] if skills else []), "--append-system-prompt", note]
+    elif kind == "codex":
+        key = f"mcp_servers.{APP}"
+        extra = ["-c", f"{key}.command={json.dumps(LAUNCH)}", "-c", f'{key}.args=["mcp"]', "-c", f"{key}.env_vars={json.dumps(passed)}",
+                 "-c", f"{key}.startup_timeout_sec=90", "-c", f"{key}.tool_timeout_sec=600"]
+    else:
+        if passed:
+            entry["env"] = {n: os.environ[n] for n in passed}
+        lent = programs.servers_file(kind, folder)
+        try:
+            programs.lend(lent, APP, entry)
+        except (OSError, ValueError) as err:
+            print(f"agents: {err}", file=sys.stderr)
+            return 1
+    print(f"[formanything] {found.title} in {folder}, with the {APP} server" + (f" lent into {lent} until it ends" if lent else " given for this run"), file=sys.stderr)
+    before = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    try:
+        code = subprocess.call([found.path, *extra, *args], cwd=str(folder), env=programs.child_env(found.path))
+    except OSError as err:
+        print(f"agents: {found.title} did not start: {err}", file=sys.stderr)
+        code = 1
+    finally:
+        signal.signal(signal.SIGINT, before)
+        if lent:
+            programs.give_back(lent, APP, entry)
+    return code
+
+
 def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else "help"
     rest = argv[1:]
@@ -748,6 +894,8 @@ def main(argv: list[str]) -> int:
         return allowed()
     if cmd == "install":
         return install(rest)
+    if cmd == "launch":
+        return launch(rest)
     print(__doc__.strip())
     return 0 if cmd in ("help", "-h", "--help") else 2
 

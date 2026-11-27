@@ -70,6 +70,8 @@ After each group of fixes, run the check again and compare the counts. A fix tha
 
 Then report to the person in this order: the final counts, each MUST fixed and the file changed, each SHOULD still not held with why it stands, and the review clauses their work touches.
 
+The last check is what the Build step's band reads: with no MUST failed, the Check and Build panes say the contract passes and lead to Build (`build-step`); while one fails, they name the blocking clauses and lead back to Check. The Submit step checks the contract again on the committed HEAD, not on the working folder, so a clean check on uncommitted work is not yet a clean submission (`submit-step`).
+
 ## Common issues
 
 - **6.8, the skills folder is not the one the entry names.** `apps/[id].json` names `agents.skills`; the packs must be in that folder.

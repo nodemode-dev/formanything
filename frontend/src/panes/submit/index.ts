@@ -1,0 +1,432 @@
+import '../../styles/submit.css';
+import { ago, errorText, esc, icon, qs, S, setAttr, setText } from '../../shell';
+import type { PaneDef, Project, ShellContext } from '../../shell';
+import { fixLabel, itemsHtml, paintItem } from './items';
+import { checksHtml, outcome, paintCheck, sentences } from './checks';
+import type { Sentence } from './checks';
+import { commandsHtml, copyText, paintCommand } from './commands';
+import { CHECK_NUMBERS, FILE_NAMES, ITEM_KEYS } from './types';
+import type { CheckResult, StatusItem, SubmitCommands, SubmitFiles, SubmitStatus } from './types';
+
+const T = () => S.submit;
+const READ_WAIT_MS = 120000;
+const CHECK_WAIT_MS = 960000;
+const COPIED_MS = 1600;
+const CREDIT = ['author', 'contact', 'login'] as const;
+
+function render(el: HTMLElement): void {
+  const t = T();
+  el.innerHTML = `
+    <div class="pane-page wide submit">
+      <header class="pane-head">
+        <span class="pane-head-icon">${icon('send')}</span>
+        <div class="pane-head-text"><h1>${esc(t.title)}</h1><p class="muted sub-lead">${esc(t.noProject)}</p></div>
+        <div class="btn-row sub-actions">
+          <button class="btn ghost sub-reread" type="button" disabled>${icon('review')}<span>${esc(t.reread)}</span></button>
+          <button class="btn sub-prepare" type="button" disabled>${icon('file')}<span class="sub-prepare-label">${esc(t.prepare)}</span></button>
+          <button class="btn primary sub-check-run" type="button" disabled>${icon('shield')}<span class="sub-check-label">${esc(t.check)}</span></button>
+        </div>
+      </header>
+      <p class="note sub-note" data-tone="wait"><span class="note-glyph">${icon('wait')}</span><span class="note-text">${esc(t.idleNote)}</span></p>
+      <section class="card sub-needs" aria-labelledby="sub-needs">
+        <div class="card-head">${icon('contract')}<h2 id="sub-needs">${esc(t.needs)}</h2><span class="chip sub-ready">${esc(t.states.wait)}</span></div>
+        <ol class="sub-items">${itemsHtml()}</ol>
+        <div class="sub-focus">
+          <p class="sub-focus-text">${esc(t.focusIdle)}</p>
+          <button class="btn sub-fix" type="button" disabled>${icon('arrow')}<span class="sub-fix-label">${esc(t.fixNone)}</span></button>
+        </div>
+      </section>
+      <section class="card sub-where" aria-labelledby="sub-where">
+        <div class="card-head">${icon('folder')}<h2 id="sub-where">${esc(t.registryTitle)}</h2><span class="chip sub-where-chip">${esc(t.noClone)}</span></div>
+        <p class="sub-where-text">${esc(t.registryText)}</p>
+        <div class="field">
+          <label for="sub-registry">${esc(t.registryLabel)}</label>
+          <div class="field-line">
+            <input id="sub-registry" class="input mono sub-registry" type="text" spellcheck="false" autocomplete="off" placeholder="${esc(t.registryPlaceholder)}">
+            <button class="btn sub-use" type="button" disabled>${esc(t.use)}</button>
+            <button class="btn ghost sub-clear" type="button" disabled>${esc(t.clear)}</button>
+          </div>
+          <div class="field-error sub-registry-error" aria-live="polite"></div>
+        </div>
+        <div class="sub-credit">
+          ${CREDIT.map((k) => `<div class="field"><label for="sub-${k}">${esc(t.credit[k])}</label><input id="sub-${k}" class="input sub-credit-input" data-credit="${k}" type="text" spellcheck="false" autocomplete="off"><div class="field-hint sub-credit-source" data-source="${k}"></div></div>`).join('')}
+        </div>
+        <div class="btn-row"><button class="btn sub-save" type="button" disabled>${esc(t.saveCredit)}</button></div>
+        <dl class="kv sub-kv">
+          <dt>${esc(t.rows.target)}</dt><dd data-row="target" data-empty>${esc(S.common.none)}</dd>
+          <dt>${esc(t.rows.prepared)}</dt><dd data-row="prepared" data-empty>${esc(S.common.none)}</dd>
+          <dt>${esc(t.rows.missing)}</dt><dd data-row="missing" data-empty>${esc(S.common.none)}</dd>
+          <dt>${esc(t.rows.checker)}</dt><dd data-row="checker" data-empty>${esc(S.common.none)}</dd>
+        </dl>
+      </section>
+      <section class="card sub-checks" aria-labelledby="sub-checks">
+        <div class="card-head">${icon('shield')}<h2 id="sub-checks">${esc(t.checksTitle)}</h2><span class="chip sub-checks-chip">${esc(t.checkStatus.idle)}</span></div>
+        <ol class="sub-check-rows">${checksHtml()}</ol>
+        <ul class="sub-sentences" aria-label="${esc(t.sentencesLabel)}"></ul>
+      </section>
+      <section class="card sub-files" aria-labelledby="sub-files">
+        <div class="card-head">${icon('file')}<h2 id="sub-files">${esc(t.filesTitle)}</h2><span class="sub-files-where"></span></div>
+        <div class="sub-tabs" role="tablist">${FILE_NAMES.map((n, i) => `<button class="sub-tab" type="button" role="tab" data-file="${n}" aria-selected="${i === 0}">${esc(n)}</button>`).join('')}</div>
+        <pre class="sub-preview" tabindex="0"><code class="sub-preview-code">${esc(t.notPrepared)}</code></pre>
+      </section>
+      <section class="card sub-pr" aria-labelledby="sub-pr">
+        <div class="card-head">${icon('branch')}<h2 id="sub-pr">${esc(t.prTitle)}</h2><span class="chip sub-gh">${esc(t.ghAbsent)}</span></div>
+        <p class="note sub-never" data-tone="wait"><span class="note-glyph">${icon('warn')}</span><span class="note-text">${esc(t.never)}</span></p>
+        <ol class="sub-cmds">${commandsHtml()}</ol>
+      </section>
+    </div>`;
+}
+
+function mount(el: HTMLElement, ctx: ShellContext): () => void {
+  render(el);
+  const t = T();
+  const $ = <E extends HTMLElement = HTMLElement>(sel: string) => qs<E>(el, sel);
+  const prepareBtn = $<HTMLButtonElement>('.sub-prepare');
+  const checkBtn = $<HTMLButtonElement>('.sub-check-run');
+  const rereadBtn = $<HTMLButtonElement>('.sub-reread');
+  const useBtn = $<HTMLButtonElement>('.sub-use');
+  const clearBtn = $<HTMLButtonElement>('.sub-clear');
+  const saveBtn = $<HTMLButtonElement>('.sub-save');
+  const fixBtn = $<HTMLButtonElement>('.sub-fix');
+  const registryInput = $<HTMLInputElement>('.sub-registry');
+  const creditInputs = new Map(CREDIT.map((k) => [k, $<HTMLInputElement>(`[data-credit="${k}"]`)]));
+  const itemRows = new Map(ITEM_KEYS.map((k) => [k as string, $(`.sub-item[data-key="${k}"]`)]));
+  const checkRows = new Map(CHECK_NUMBERS.map((n) => [n as number, $(`.sub-check[data-number="${n}"]`)]));
+  const cmdRows = Array.from(el.querySelectorAll<HTMLElement>('.sub-cmd'));
+  const sentencesBox = $('.sub-sentences');
+  const previewCode = $('.sub-preview-code');
+
+  let shown: Project | null = null;
+  let status: SubmitStatus | null = null;
+  let files: SubmitFiles | null = null;
+  let busy: '' | 'reading' | 'preparing' | 'checking' | 'saving' = '';
+  let focusKey = '';
+  let focusCheck = 0;
+  let fileTab: string = FILE_NAMES[0];
+  let generation = 0;
+  let typedRegistry = false;
+  let typedCredit = false;
+  let first = true;
+
+  function note(tone: string, glyph: string, text: string): void {
+    const box = $('.sub-note');
+    setAttr(box, 'data-tone', tone);
+    const g = qs(box, '.note-glyph');
+    if (g.dataset.glyph !== glyph) {
+      g.dataset.glyph = glyph;
+      g.innerHTML = icon(glyph);
+    }
+    setText(qs(box, '.note-text'), text);
+  }
+
+  function row(key: string, value: string): void {
+    const dd = $(`[data-row="${key}"]`);
+    setText(dd, value || S.common.none);
+    setAttr(dd, 'title', value || null);
+    setAttr(dd, 'data-empty', value ? null : '');
+  }
+
+  function buttons(): void {
+    const has = !!shown && shown.exists;
+    rereadBtn.disabled = !has || busy !== '';
+    prepareBtn.disabled = !has || busy !== '' || !status;
+    checkBtn.disabled = !has || busy !== '' || !status?.prepared;
+    useBtn.disabled = !has || busy !== '' || !registryInput.value.trim();
+    clearBtn.disabled = !has || busy !== '' || !status?.registry;
+    saveBtn.disabled = !has || busy !== '' || !status;
+    setText($('.sub-prepare-label'), busy === 'preparing' ? t.preparing : t.prepare);
+    setText($('.sub-check-label'), busy === 'checking' ? t.checking : t.check);
+  }
+
+  function itemOf(key: string): StatusItem | null {
+    return status?.items.find((i) => i.key === key) ?? null;
+  }
+
+  function paintFocus(): void {
+    for (const [key, li] of itemRows) setAttr(qs(li, '.sub-item-main'), 'aria-pressed', key === focusKey ? 'true' : 'false');
+    const it = focusKey ? itemOf(focusKey) : null;
+    setText($('.sub-focus-text'), it ? `${t.items[focusKey as keyof typeof t.items]}: ${it.detail}` : status ? t.focusPick : t.focusIdle);
+    setText($('.sub-fix-label'), fixLabel(it));
+    fixBtn.disabled = !it || (!it.fix.pane && !it.fix.file);
+  }
+
+  function paintStatus(): void {
+    for (const key of ITEM_KEYS) paintItem(itemRows.get(key)!, itemOf(key), !!shown);
+    const chip = $('.sub-ready');
+    if (!status) {
+      setText(chip, t.states.wait);
+      setAttr(chip, 'data-tone', null);
+    } else {
+      setText(chip, status.ready ? t.allReady : t.notReady(status.blocking.length));
+      setAttr(chip, 'data-tone', status.ready ? 'up' : 'down');
+    }
+    if (status && (!focusKey || !itemOf(focusKey))) focusKey = status.items.find((i) => i.state === 'missing')?.key ?? status.items.find((i) => i.state !== 'ready')?.key ?? '';
+    paintFocus();
+    const reg = status?.registry ?? null;
+    const whereChip = $('.sub-where-chip');
+    setText(whereChip, reg ? (reg.ok ? t.cloneChosen : t.cloneBroken) : t.noClone);
+    setAttr(whereChip, 'data-tone', reg ? (reg.ok ? 'up' : 'down') : 'wait');
+    if (!typedRegistry) registryInput.value = reg?.path ?? '';
+    for (const k of CREDIT) {
+      const c = status?.credit[k];
+      if (!typedCredit) creditInputs.get(k)!.value = c?.value ?? '';
+      setText($(`[data-source="${k}"]`), c?.value ? t.from(c.source ?? '') : t.creditNone);
+    }
+    row('target', status?.target ?? '');
+    const p = status?.prepared ?? null;
+    const stale = status?.stale?.prepared ?` · ${t.stalePrepared}` : '';
+    row('prepared', p ? t.preparedAt(p.written.length, ago(p.at), (p.commit ?? '').slice(0, 7)) + stale : '');
+    row('missing', p ? (p.missing.length ? p.missing.map((m) => m.what).join('; ') : p.extra.length ? t.extra(p.extra.join(', ')) : t.nothingMissing) : '');
+    const family = reg?.ok ? Object.entries(reg.family).filter(([, v]) => v).map(([k]) => k) : [];
+    row('checker', status ? (reg?.ok ? t.checkerRegistry(family.join(', ')) : t.checkerOwn) : '');
+    paintChecks(status?.check ?? null);
+    buttons();
+  }
+
+  function paintChecks(result: CheckResult | null): void {
+    for (const n of CHECK_NUMBERS) paintCheck(checkRows.get(n)!, outcome(result, n));
+    const chip = $('.sub-checks-chip');
+    if (!result) {
+      setText(chip, busy === 'checking' ? t.checking : t.checkStatus.idle);
+      setAttr(chip, 'data-tone', null);
+    } else {
+      setText(chip, result.passed ? t.checksPassed : t.checksFailed(result.counts.FAIL, result.counts['NOT RUN']));
+      setAttr(chip, 'data-tone', result.passed ? 'up' : 'down');
+    }
+    if (result && (!focusCheck || !outcome(result, focusCheck))) focusCheck = (result.checks.find((c) => c.status === 'FAIL') ?? result.checks.find((c) => c.status === 'NOT RUN') ?? result.checks[0])?.number ?? 0;
+    paintSentences(result);
+  }
+
+  function paintSentences(result: CheckResult | null): void {
+    for (const [n, li] of checkRows) setAttr(qs(li, '.sub-check-main'), 'aria-pressed', n === focusCheck && result ? 'true' : 'false');
+    const lines = result ? sentences(outcome(result, focusCheck)) : [];
+    const when = result ? `${t.checkedBy(result.by === 'registry' ? result.checker : t.ownChecks)} · ${ago(result.checked_at)} · ${(result.commit ?? '').slice(0, 7)}` : '';
+    const head = result ? [status?.stale?.check ?`${when} · ${t.staleCheck}` : when, ...result.notes] : [t.checkIdle];
+    const all: Sentence[] = [...head.map((text): Sentence => ({ text, kind: 'head', file: '', line: 0 })), ...lines];
+    const have = Array.from(sentencesBox.children) as HTMLElement[];
+    for (let i = 0; i < Math.max(all.length, have.length); i++) {
+      const item = all[i];
+      let li = have[i];
+      if (!item) {
+        li?.remove();
+        continue;
+      }
+      if (!li) {
+        li = document.createElement('li');
+        li.className = 'sub-sentence';
+        li.innerHTML = '<button class="sub-sentence-open" type="button" tabindex="-1"></button>';
+        sentencesBox.append(li);
+      }
+      if (li.dataset.kind !== item.kind) li.dataset.kind = item.kind;
+      const btn = qs<HTMLButtonElement>(li, '.sub-sentence-open');
+      setText(btn, item.text);
+      setAttr(btn, 'data-file', item.file || null);
+      setAttr(btn, 'data-line', item.file ? String(item.line) : null);
+      setAttr(btn, 'title', item.file ? t.openAt(item.file, item.line) : null);
+      btn.tabIndex = item.file ? 0 : -1;
+    }
+  }
+
+  function paintFiles(): void {
+    for (const tab of Array.from(el.querySelectorAll<HTMLElement>('.sub-tab'))) {
+      setAttr(tab, 'aria-selected', tab.dataset.file === fileTab ? 'true' : 'false');
+      tab.tabIndex = tab.dataset.file === fileTab ? 0 : -1;
+    }
+    const text = files?.files[fileTab];
+    setText(previewCode, text ?? (files?.prepared ? t.fileMissing(fileTab) : t.notPrepared));
+    setText($('.sub-files-where'), files?.prepared?.folder ?? '');
+    setAttr($('.sub-files-where'), 'title', files?.prepared?.folder ?? null);
+  }
+
+  function paintCommands(cmds: SubmitCommands | null): void {
+    cmdRows.forEach((li, i) => paintCommand(li, cmds?.commands[i]));
+    const chip = $('.sub-gh');
+    setText(chip, cmds ? (cmds.gh ? t.ghPresent : t.ghAbsent) : t.ghAbsent);
+    setAttr(chip, 'data-tone', cmds?.gh ? 'accent' : null);
+  }
+
+  const base = () => `/api/projects/${encodeURIComponent(shown!.id)}/submit`;
+
+  async function readAll(): Promise<void> {
+    if (!shown || !shown.exists) return;
+    const mine = ++generation;
+    busy = busy || 'reading';
+    buttons();
+    note('wait', 'wait', t.reading);
+    try {
+      const [s, f, c] = await Promise.all([
+        ctx.engine.get<SubmitStatus>(base(), READ_WAIT_MS),
+        ctx.engine.get<SubmitFiles>(`${base()}/files`, READ_WAIT_MS),
+        ctx.engine.get<SubmitCommands>(`${base()}/commands`, READ_WAIT_MS),
+      ]);
+      if (mine !== generation) return;
+      status = s;
+      files = f;
+      paintStatus();
+      paintFiles();
+      paintCommands(c);
+      note(s.ready ? 'up' : 'down', s.ready ? 'check' : 'error', s.ready ? t.readyNote : t.blockedNote(s.blocking.map((k) => t.items[k as keyof typeof t.items] ?? k)));
+    } catch (err) {
+      if (mine === generation) note('down', 'error', errorText(err));
+    } finally {
+      if (mine === generation && busy === 'reading') busy = '';
+      buttons();
+    }
+  }
+
+  async function act(kind: 'preparing' | 'checking' | 'saving', run: () => Promise<unknown>, done: (out: unknown) => [string, boolean]): Promise<string> {
+    if (!shown || busy) return '';
+    busy = kind;
+    buttons();
+    if (kind === 'checking') paintChecks(null);
+    note('wait', 'wait', kind === 'preparing' ? t.preparingNote : kind === 'checking' ? t.checkingNote : t.saving);
+    let said = '';
+    let good = true;
+    let failed = false;
+    try {
+      [said, good] = done(await run());
+    } catch (err) {
+      failed = true;
+      good = false;
+      said = errorText(err);
+    }
+    busy = '';
+    await readAll();
+    note(good ? 'up' : 'down', good ? 'check' : 'error', said);
+    return failed ? said : '';
+  }
+
+  function show(p: Project | null): void {
+    const changed = first || (p?.id ?? '') !== (shown?.id ?? '');
+    first = false;
+    shown = p;
+    setText($('.sub-lead'), p ? t.lead(p.name) : t.noProject);
+    if (!changed) return buttons();
+    status = null;
+    files = null;
+    focusKey = '';
+    focusCheck = 0;
+    typedRegistry = false;
+    typedCredit = false;
+    generation++;
+    busy = '';
+    paintStatus();
+    paintFiles();
+    paintCommands(null);
+    note('wait', 'wait', p ? t.reading : t.idleNote);
+    if (p) void readAll();
+  }
+
+  prepareBtn.addEventListener('click', () =>
+    void act('preparing', () => ctx.engine.post(`${base()}/prepare`, {}, READ_WAIT_MS), (out) => {
+      const r = out as { written: string[]; missing: unknown[]; folder: string };
+      return r.missing.length ? [t.preparedGaps(r.written.length, r.missing.length, r.folder), false] : [t.preparedAll(r.written.length, r.folder), true];
+    }),
+  );
+  checkBtn.addEventListener('click', () =>
+    void act('checking', () => ctx.engine.post(`${base()}/check`, {}, CHECK_WAIT_MS), (out) => {
+      const r = out as CheckResult;
+      return r.passed ? [t.checksPassedNote, true] : [t.checksFailedNote(r.counts.FAIL, r.counts['NOT RUN']), false];
+    }),
+  );
+  rereadBtn.addEventListener('click', () => void readAll());
+  const choose = (body: Record<string, string>) =>
+    act('saving', () => ctx.engine.post(`${base()}/choose`, body, READ_WAIT_MS), () => [t.saved, true]);
+  useBtn.addEventListener('click', () => {
+    typedRegistry = false;
+    setText($('.sub-registry-error'), '');
+    void choose({ registry: registryInput.value.trim() }).then((problem) => setText($('.sub-registry-error'), problem));
+  });
+  clearBtn.addEventListener('click', () => {
+    typedRegistry = false;
+    void choose({ registry: '' });
+  });
+  saveBtn.addEventListener('click', () => {
+    typedCredit = false;
+    const body: Record<string, string> = {};
+    for (const [k, input] of creditInputs) body[k] = input.value.trim();
+    void choose(body);
+  });
+  registryInput.addEventListener('input', () => {
+    typedRegistry = true;
+    buttons();
+  });
+  registryInput.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && !useBtn.disabled) useBtn.click();
+  });
+  for (const input of creditInputs.values()) input.addEventListener('input', () => (typedCredit = true));
+
+  $('.sub-items').addEventListener('click', (ev) => {
+    const li = (ev.target as HTMLElement).closest<HTMLElement>('.sub-item');
+    if (!li?.dataset.key) return;
+    focusKey = li.dataset.key;
+    paintFocus();
+  });
+  fixBtn.addEventListener('click', () => {
+    const it = itemOf(focusKey);
+    if (!it) return;
+    const { pane, file, line } = it.fix;
+    if (file && (pane === 'project' || !pane)) ctx.openPane('project', { path: file, line: line ?? 0 });
+    else if (pane) ctx.openPane(pane, file ? { path: file, line: line ?? 0 } : undefined);
+  });
+  $('.sub-check-rows').addEventListener('click', (ev) => {
+    const li = (ev.target as HTMLElement).closest<HTMLElement>('.sub-check');
+    if (!li) return;
+    focusCheck = Number(li.dataset.number) || 0;
+    paintSentences(status?.check ?? null);
+  });
+  $('.sub-tabs').addEventListener('keydown', (ev) => {
+    const step = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    ev.preventDefault();
+    const at = FILE_NAMES.indexOf(fileTab as (typeof FILE_NAMES)[number]);
+    fileTab = FILE_NAMES[(at + step + FILE_NAMES.length) % FILE_NAMES.length];
+    paintFiles();
+    el.querySelector<HTMLElement>(`.sub-tab[data-file="${fileTab}"]`)?.focus();
+  });
+  sentencesBox.addEventListener('click', (ev) => {
+    const btn = (ev.target as HTMLElement).closest<HTMLElement>('.sub-sentence-open');
+    const file = btn?.dataset.file;
+    if (file) ctx.openPane('project', { path: file, line: Number(btn.dataset.line) || 0 });
+  });
+  $('.sub-tabs').addEventListener('click', (ev) => {
+    const tab = (ev.target as HTMLElement).closest<HTMLElement>('.sub-tab');
+    if (!tab?.dataset.file) return;
+    fileTab = tab.dataset.file;
+    paintFiles();
+  });
+  $('.sub-cmds').addEventListener('click', (ev) => {
+    const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>('.sub-copy');
+    const li = btn?.closest<HTMLElement>('.sub-cmd');
+    if (!btn || !li || btn.disabled) return;
+    const text = btn.dataset.what === 'gh' ? li.dataset.gh : li.dataset.command;
+    if (!text) return;
+    const label = qs(btn, '.sub-copy-label');
+    void copyText(text).then((ok) => {
+      setText(label, ok ? t.copied : t.copyFailed);
+      window.setTimeout(() => setText(label, btn.dataset.what === 'gh' ? t.copyGh : t.copy), COPIED_MS);
+    });
+  });
+
+  const offProjects = ctx.projects.watch((s) => show(s.list.find((p) => p.id === s.currentId) ?? null));
+  const offLive = ctx.live.on('submit', (event) => {
+    const data = event.data as { id?: string } | null;
+    if (shown && data?.id === shown.id && !busy) void readAll();
+  });
+  const offChecked = ctx.live.on('project.checked', (event) => {
+    const data = event.data as { id?: string } | null;
+    if (shown && data?.id === shown.id && !busy) void readAll();
+  });
+  const offOpen = ctx.onOpen('submit', () => {
+    if (shown && !busy) void readAll();
+  });
+
+  return () => {
+    offProjects();
+    offLive();
+    offChecked();
+    offOpen();
+  };
+}
+
+export const pane: PaneDef = { id: 'submit', title: 'Submit', icon: 'send', order: 60, group: 'steps', mount };

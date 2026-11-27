@@ -1,0 +1,84 @@
+.spec-undo { min-width: 18ch; justify-content: flex-start; }
+.spec-init { min-width: 18ch; }
+.spec-check-count { min-width: 14ch; }
+
+.spec-items { margin: 0; padding: 0; list-style: none; }
+.spec-item {
+  display: grid;
+  grid-template-columns: var(--icon-s) var(--spec-label-w) minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: var(--sp-3);
+  height: var(--spec-item-h);
+  padding: 0 var(--sp-2);
+  border-bottom: 1px solid var(--edge);
+}
+.spec-item-glyph { display: inline-grid; width: var(--icon-s); height: var(--icon-s); color: var(--ink-faint); }
+.spec-item-glyph svg { width: var(--icon-s); height: var(--icon-s); }
+.spec-item[data-state="done"] .spec-item-glyph { color: var(--success); }
+.spec-item[data-state="todo"] .spec-item-glyph { color: var(--ink-soft); }
+.spec-item[data-state="warn"] .spec-item-glyph { color: var(--warning); }
+.spec-item[data-state="fail"] .spec-item-glyph { color: var(--error); }
+.spec-item-label { overflow: hidden; font-weight: var(--weight-mid); text-overflow: ellipsis; white-space: nowrap; }
+.spec-item-detail { overflow: hidden; color: var(--ink-soft); font-size: var(--fs-12); text-overflow: ellipsis; white-space: nowrap; }
+.spec-item[data-state="fail"] .spec-item-detail { color: var(--error); }
+.spec-item-tag { min-width: 9ch; }
+.spec-item-tag[data-off] { visibility: hidden; }
+.spec-item-go { min-width: 8ch; }
+
+.spec-section .card-head h2 { flex: 0 1 auto; }
+.spec-path { flex: 1 1 auto; justify-content: flex-start; min-width: 0; max-width: max-content; overflow: hidden; color: var(--ink-faint); text-overflow: ellipsis; }
+.spec-state { min-width: 17ch; margin-left: auto; }
+.spec-save { min-width: 10ch; }
+.spec-revert { min-width: 9ch; }
+.spec-hint { height: calc(var(--fs-13) * var(--line)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.spec-edit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-3); height: var(--spec-edit-h); }
+.spec-edit[data-size="tall"] { height: var(--spec-edit-tall-h); }
+.spec-edit textarea {
+  height: 100%;
+  min-height: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius);
+  background: var(--main);
+  color: var(--ink);
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  line-height: var(--code-line-h);
+  resize: none;
+  outline: none;
+}
+.spec-edit textarea:focus { border-color: var(--focus); }
+.spec-edit textarea:disabled, .spec-line .input:disabled { opacity: 0.55; }
+.spec-section[data-dirty] .spec-field { border-color: color-mix(in srgb, var(--warning) 55%, var(--edge-strong)); }
+
+.spec-preview {
+  height: 100%;
+  overflow: auto;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--raise);
+  color: var(--ink);
+  scrollbar-gutter: stable;
+}
+.spec-preview > * + * { margin-top: var(--sp-2); }
+.spec-preview h4 { margin: var(--sp-2) 0 0; font-size: var(--fs-13); }
+.spec-preview ul, .spec-preview ol { margin: 0; padding-left: var(--sp-5); }
+.spec-preview li + li { margin-top: var(--sp-1); }
+.spec-preview code { padding: 0 var(--sp-1); border-radius: var(--radius-sm); background: var(--control); }
+.spec-preview pre { margin: 0; padding: var(--sp-2); overflow-x: auto; border-radius: var(--radius); background: var(--main); }
+.spec-tag { color: var(--accent); font-family: var(--font-code); font-size: var(--fs-11); }
+
+.spec-line { display: grid; grid-template-columns: minmax(0, 1fr) 9ch; align-items: center; gap: var(--sp-3); }
+.spec-count { color: var(--ink-faint); font-size: var(--fs-12); text-align: right; }
+.spec-preview-line { height: var(--ctl); overflow: hidden; line-height: calc(var(--ctl) - 2 * var(--sp-2)); text-overflow: ellipsis; white-space: nowrap; }
+
+.spec-error[data-tone="up"], .spec-add-error[data-tone="up"] { color: var(--success); }
+.spec-add { display: flex; flex-direction: column; gap: var(--sp-2); padding-top: var(--sp-2); border-top: 1px solid var(--edge); }
+.spec-add-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr) auto; gap: var(--sp-2); }
+.spec-borrow .spec-add-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.6fr) auto; }
+@container main (max-width: 900px) {
+  .spec-item { grid-template-columns: var(--icon-s) minmax(0, 1fr) minmax(0, 1fr) auto auto; }
+  .spec-add-grid, .spec-borrow .spec-add-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}

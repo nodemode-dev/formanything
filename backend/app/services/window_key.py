@@ -3,6 +3,8 @@ import hmac
 import json
 import os
 import secrets
+import threading
+import time
 
 from fastapi import HTTPException, Request
 
@@ -15,8 +17,11 @@ REFUSED = "Only the FormAnything window can do this"
 HELLO_WAIT = 10.0
 READS = ("GET", "HEAD", "OPTIONS")
 OPEN = ("/mcp", "/api/window/key")
+HOLD = 15.0
+GRACE = 2.5
 KEY = secrets.token_urlsafe(32)
-STATE = {"claimed": False, "secondClaim": False}
+STATE = {"claimed": False, "secondClaim": False, "live": 0, "seen": 0.0, "holders": 0}
+_lock = threading.Lock()
 
 
 def stdout_mode() -> bool:
@@ -29,7 +34,36 @@ def announce() -> None:
 
 
 def valid(value) -> bool:
-    return isinstance(value, str) and bool(value) and hmac.compare_digest(value.encode("utf-8"), KEY.encode("utf-8"))
+    if not (isinstance(value, str) and value and hmac.compare_digest(value.encode("utf-8"), KEY.encode("utf-8"))):
+        return False
+    touch()
+    return True
+
+
+def touch() -> None:
+    STATE["seen"] = time.monotonic()
+
+
+def _present(now: float) -> bool:
+    return STATE["live"] > 0 or now - STATE["seen"] < HOLD
+
+
+def present() -> bool:
+    with _lock:
+        return _present(time.monotonic())
+
+
+def opened() -> None:
+    with _lock:
+        STATE["live"] += 1
+        STATE["seen"] = time.monotonic()
+
+
+def closed() -> None:
+    with _lock:
+        STATE["live"] = max(0, STATE["live"] - 1)
+        if STATE["live"] == 0:
+            STATE["seen"] = min(STATE["seen"], time.monotonic() - HOLD + GRACE)
 
 
 def require(request: Request) -> None:
@@ -38,11 +72,18 @@ def require(request: Request) -> None:
 
 
 def claim() -> str | None:
-    if STATE["claimed"]:
-        STATE["secondClaim"] = True
-        return None
-    STATE["claimed"] = True
-    return KEY
+    global KEY
+    with _lock:
+        now = time.monotonic()
+        if STATE["claimed"] and _present(now):
+            STATE["secondClaim"] = True
+            return None
+        if STATE["claimed"]:
+            KEY = secrets.token_urlsafe(32)
+        STATE["claimed"] = True
+        STATE["holders"] += 1
+        STATE["seen"] = now
+        return KEY
 
 
 async def admit(ws) -> bool:

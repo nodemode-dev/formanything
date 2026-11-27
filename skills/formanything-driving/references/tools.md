@@ -2,7 +2,7 @@
 
 Written by `./formanything agents sync` from the answer of FormAnything's own MCP server (`./formanything mcp`, `tools/list`). Never edit it by hand: change the engine, then run the sync; `./formanything agents check` fails while this file and the server differ.
 
-27 tools: 17 only read, 10 can change something, 6 of which wait for the person's approval in the window.
+40 tools: 24 only read, 16 can change something, 12 of which wait for the person's approval in the window.
 
 ## What the server tells an agent first
 
@@ -14,31 +14,44 @@ FormAnything is the Form family's app studio: it makes a new Form app from the k
 | --- | --- | --- |
 | `formanything_projects_list` | yes | The projects FormAnything remembers, newest opened first, each with its folder, version, licence and kind, and whether the folder is still there. limit gives only the newest few (the recent projects). |
 | `formanything_projects_new` | no | Make a new Form app from the kit's template in [folder]/[id] and add it to the projects. The app starts Apache-2.0 unless another licence from the registry's list is chosen; any other licence is weighed by the owners at review. Needs the person's approval in the FormAnything window. |
+| `formanything_projects_ports` | yes | The window, preview and engine ports New gives an app when none are named: the first block from 6300 and 8300, in steps of ten, that no family app or known project uses and nothing on this computer listens on, so two made apps never share ports. |
 | `formanything_projects_open` | no | Add an existing Form app folder to the projects. A symbolic link is refused; open the folder it points to. A folder FormAnything does not list yet needs the person's approval in the FormAnything window, because its files become readable through these tools; a listed one is opened again at once. |
-| `formanything_projects_show` | yes | One project's row: id, name, folder, version, licence, kind, when it was opened and whether its folder is still there. |
+| `formanything_projects_show` | yes | One project's row: id, name, folder, version, licence, kind, bundle identifier, the window, preview and engine ports its files set, when it was opened and whether its folder is still there. |
 | `formanything_projects_forget` | no | Remove a project from the list. No file is deleted or moved. |
-| `formanything_build_start` | no | Run the project's own launcher steps as one job, in its folder, with a fixed argument list and no shell: install --lite, install-desktop, then desktop build (the commands the family's build pipeline calls), or one of them with steps. They install the app's dependencies and build its desktop bundle on this computer, so the person approves it first. Answers at once; build_status follows the log. Needs the person's approval in the FormAnything window. |
-| `formanything_build_status` | yes | The project's last build job: its state, each step with its exit code, and the log lines from since on (at most 5000 at a time; next is where to continue). |
-| `formanything_build_cancel` | no | Stop the project's running build job: the running step's process group is asked to stop, then ended after five seconds, and the steps after it are skipped. |
+| `formanything_build_steps` | yes | The build steps the project's own launcher offers, in order (doctor, install, build, install-desktop, freeze, desktop-build, run), read from the launcher against the contract's command list: each with its command, the launcher's own words for it, whether it is offered (and why not), whether this computer cannot run it (as the last doctor found: Rust, the platform's web view, Node, Python), and its last run: state (none, waiting, running, passed, failed, cancelled), when, how long, the exit code and, for a failure, one sentence from the end of its log. Also the app's ports as its files set them, and Run's address while it serves. |
+| `formanything_build_start` | no | Run one of the project's own launcher steps in its folder, with a fixed argument list, no shell and FormAnything's own settings and secrets removed from the environment: doctor, install (--lite), build (the window), install-desktop, freeze (the engine), desktop-build, or run (boot the app's engine and window on the ports its files set, after checking nothing already listens there; it serves until build_cancel stops it). all runs every offered step up to the desktop build that this computer can run, stopping at the first failure. One step runs at a time for a project. They install packages and build on this computer, so the person approves it first. Answers at once; build_status follows the log. Needs the person's approval in the FormAnything window. |
+| `formanything_build_status` | yes | One step's log and its last run: the running step, or the step named, or the one that ran last. The engine keeps each step's last log, so this also reads a step that ended before the engine restarted. Lines from since on (at most 5000 at a time; next is where to continue; total is how many there are). |
+| `formanything_build_cancel` | no | Stop the project's running step, or stop the app that run is serving: the step's whole process group is asked to stop, then ended after five seconds, and any steps after it are skipped. |
 | `formanything_check` | no | Check a project against the Form App Contract with the kit's checker and keep the report as the project's last check. The report lists every clause the tool reads with its state, and each finding with its rule, file and line; ok is false when a MUST clause fails. On the command line the target may also be a folder. |
 | `formanything_check_last` | yes | A project's last check as the engine kept it: {id, checked_at, report}, with report null when it was never checked. |
 | `formanything_check_folder` | yes | Check any app folder against the Form App Contract without adding it to the projects. Nothing is kept. |
 | `formanything_contract` | yes | The kit's Form App Contract as data: its title and version, each section with its clauses, and per clause its number, MUST or SHOULD, whether the kit's tool or an owner's review checks it, and its text. clause gives one clause, such as 6.4; section, level and checked_by narrow the list. |
-| `formanything_family` | yes | Every public Form app as formadaptor publishes it in family.json: its id, name, repository, kind, launcher, licence, whether it has an MCP server and where its skills live, and its newest release with tag and date. Read from the network at most every ten minutes and kept in the data folder; when the file cannot be reached the answer says so plainly and gives the kept copy, or no app when there is none. |
+| `formanything_family` | yes | Every public Form app as formadaptor publishes it in family.json: its id, name, repository, kind, launcher, licence, what it offers (MCP tools, skill packs, the agent dock, an extension host; null where its manifest does not say), and its newest release with tag and date. Read from the network at most every ten minutes and kept in the data folder; with cached the network is never reached. When the file cannot be reached the answer says so plainly and gives the kept copy, or no app when there is none. |
 | `formanything_family_app` | yes | One public Form app from family.json, found by its id, registry name, repository name or launcher, such as formcad or formCAD. |
+| `formanything_family_rights` | yes | For one project, every family app from the kept family list with its licence and a verdict by the family's licence rule: take (its code may be copied and adapted, keeping attribution), read (read it and describe it in your own words; copy nothing) or review (the owners decide). The rule: an Apache-2.0 project takes code only from Apache-2.0 repositories; a GPL-3.0-only project may take from any; anything else is for review. Where an app's source has been pulled, folders whose own licence file names another licence (such as form.ext's Apache-2.0 sdk/ and templates/) get a verdict of their own in folders. Never reaches the network; fetch the list with family first. |
 | `formanything_projects_tree` | yes | A project's files and folders, sorted by path, without installs and build output; a symbolic link is shown as a link and never entered. |
 | `formanything_projects_file` | yes | One text file inside a project, read only, at most 1 MB. A path outside the project, a symbolic link and a file that is not text are refused. |
-| `formanything_source_get` | no | Bring a public Form app's source onto this computer at its newest released tag: a shallow clone of its public repository into the data folder's sources/, made read only, never into a project. When that tag is already here nothing is fetched. Answers where it is, the tag, the commit and the licence; source_files, source_read and source_search then read it. A pull that fetches needs the person's approval in the FormAnything window, because it brings code from the network onto this computer. |
+| `formanything_source_get` | no | Bring a public Form app's source onto this computer at its newest released tag: a shallow clone of its public repository into the data folder's sources/, made read only, never into a project. When FORMANYTHING_SOURCES_FROM names a folder holding a git clone of the repository under its own name, the copy is taken from that clone instead, at the released tag when the clone has it and at its checked-out commit when it does not, and the answer says so. When that tag is already here nothing is fetched. Answers where it is, the tag, the commit, how and from where it was pulled, when, its file count and size, and the licence; source_files, source_read and source_search then read it. A pull that fetches needs the person's approval in the FormAnything window, because it brings code from the network onto this computer. |
 | `formanything_source_list` | yes | The family apps whose source is on this computer, with tag, commit, licence and folder. |
 | `formanything_source_remove` | no | Delete the copy of a family app's source from the data folder. Nothing outside the data folder's sources/ is touched. |
 | `formanything_source_files` | yes | The files of a pulled source with their sizes: all of them, one folder (under) or those matching a glob such as *.py or backend/app/*. |
 | `formanything_source_read` | yes | Read one text file of a pulled source by lines, 400 at a time unless lines says otherwise. Symbolic links and paths outside the source are refused. |
 | `formanything_source_search` | yes | Search a pulled source for words, or a regular expression with regex: each match with its file, line and text. Binary files and files over 1 MB are skipped. |
+| `formanything_source_search_all` | yes | Search every pulled family source at once (or those named in apps) for a symbol or phrase: results grouped by app and file, each match with its line, a few lines of context around it, and the tag and commit it was read at. Reads only what source_get already brought onto this computer; never reaches the network. |
 | `formanything_skills_list` | yes | The skill packs in a pulled family app's source: each pack's name, description, file count and sub-skills, and the skill names its release lists. Pull the source first with source_get. |
 | `formanything_skills_read` | yes | Read one file of a skill pack in a pulled family app's source: its SKILL.md by default, or a sub-skill or reference such as sub-skills/agent-dock/SUB-SKILL.md. |
 | `formanything_spec_init` | no | Make the project's clean-room papers from FormAnything's templates: spec/SPEC.md (the app's behaviour as outcomes, each with its source) and spec/PROVENANCE.md (each public source, when it was read and what it established). A file that is already there is kept as it is. Needs the person's approval in the FormAnything window. |
 | `formanything_spec_read` | yes | The project's spec/SPEC.md and spec/PROVENANCE.md, and the provenance entries as data: source id, date read and what each established. |
 | `formanything_spec_cite` | no | Append one public source to the project's spec/PROVENANCE.md as the next [Sn] entry: its address, kind, title, the date it was read and what it established. Cite only public pages, documents, standards, videos or the author's own use; never another product's source, binary, help text or data. Needs the person's approval in the FormAnything window. |
+| `formanything_spec_write` | no | Replace one section of the project's specification with new plain text (Markdown, no heading of level one or two). Sections: goal, non_goals, audience and features, open_questions in spec/SPEC.md; statement (the clean-room statement), sources and borrowed in spec/PROVENANCE.md; instead_of, the one line saying what the app stands in for, kept as alt_of in apps/products-row.json (at most 60 characters; empty means nothing). A missing section is added in its place. Give base, the section's base from spec_read, so a change made since is not overwritten. Each write can be undone with spec_undo while the engine runs. Long dashes and emoji are refused. Needs the person's approval in the FormAnything window. |
+| `formanything_spec_undo` | no | Undo the last section write made through spec_write since the engine started, one step each call, putting the section back as it was. Refused when the section has been changed in another way since. Needs the person's approval in the FormAnything window. |
+| `formanything_spec_borrow` | no | Record in the project's spec/PROVENANCE.md, under Borrowed parts, one piece of code taken from a pulled Form family source: the next [Bn] entry with the app, its repository, the path, the tag and commit it was pulled at, its licence (a folder's own licence file wins over the repository's) and what it is used for. The answer gives the family rule's verdict for this project (take, read or review); a part the rule says to read only is recorded all the same and the spec's checklist fails until it is gone. Pull the source first with source_get. Needs the person's approval in the FormAnything window. |
+| `formanything_submit_status` | yes | Everything a submission to formanything-registry needs for the project, each item with its state (ready, missing, warn or unknown), a sentence and the pane or file that fixes it: the public repository and the commit to review (clean tree, pushed as far as this computer knows, a version tag), the Form App Contract at that commit, the proposed registry entry and products row, a NOTICE row for every direct dependency, the instead-of line, the clean-room statement and provenance, the licence against the accepted list, the names, the README, screenshot and changelog, the credit and the chosen registry clone. Also the submission.json it would write and the fields it has no source for, and dock_entries: the files in the project holding an open dock tab's own temporary MCP entry, which the clean-tree item does not count as a change. Reads only; nothing leaves the computer. |
+| `formanything_submit_choose` | no | Remember, for this project, the local clone of formanything-registry that Prepare writes into and Check runs, and the credit the submission gives: author, contact (an email address or a URL) and GitHub login. An empty registry forgets the clone, so Prepare writes into the project's own dist/submission/[id]/. Values left out stay as they are. Answers the new status. Needs the person's approval in the FormAnything window. |
+| `formanything_submit_prepare` | no | Write the submission folder: submission.json, README.md, PROVENANCE.md and CHANGELOG.md and the app's screenshot, into submissions/[id]/ of the chosen registry clone, or into the project's own dist/submission/[id]/ when none is chosen. Every word comes from the project's own files (its registry entry, tauri.conf.json, README, spec/PROVENANCE.md, NOTICE.md and CHANGELOG.md); a part with no source is left out and listed in missing with the file that would hold it, never made up. Nothing else in the folder is touched; files already there that this did not write are listed in extra, since the registry refuses them. Nothing leaves the computer. Needs the person's approval in the FormAnything window. |
+| `formanything_submit_check` | no | Run the registry's eight checks (Shape, Repository, The Form App Contract, The proposed registry entry, Dependencies, Refusals, Names, Block list) on the prepared folder: with a registry clone chosen, its own tools/check.py from that clone, which only reads files, with --source pointing at the project so the commit is read locally and nothing is fetched, and with formcompiler, formadaptor and formportal when their checkouts sit beside the clone; with no clone, FormAnything's own checks for what it can (Shape, Repository, the contract at the commit, the entry, Dependencies) and NOT RUN for the rest. Answers each check's status (PASS, FAIL, NOT RUN) with its errors (rule, file, line, message) and notes. It runs a program, so the person approves it first. Needs the person's approval in the FormAnything window. |
+| `formanything_submit_commands` | yes | The exact commands that branch, commit and push the prepared submission and open the pull request to formanything-registry, in order, for the person to run themselves: FormAnything never pushes, never signs and never opens the pull request. Each step has its command, a sentence and, when the gh program is on the path, its gh one-line form as text; nothing is run. |
+| `formanything_submit_files` | yes | The submission files as Prepare last wrote them, read back from their folder, with where and when they were written, what was missing and what else is in the folder. |
 
 ## formanything_projects_list
 
@@ -69,8 +82,18 @@ This tool can change something, waits for the person's approval in the window.
 | `kind` | string | no | The catalogue kind, 2 to 24 lower-case letters and hyphens. |
 | `summary` | string | no | One sentence on what the app does. |
 | `licence` | string | no | The SPDX licence (default Apache-2.0). |
-| `window_port` | integer | no | The window's development port, 1024 to 65535. |
+| `window_port` | integer | no | The window's development port, 1024 to 65535 (default, with engine_port: the block projects_ports proposes). |
 | `engine_port` | integer | no | The engine's port, 1024 to 65535. |
+
+## formanything_projects_ports
+
+**Ports for a new app**
+
+The window, preview and engine ports New gives an app when none are named: the first block from 6300 and 8300, in steps of ten, that no family app or known project uses and nothing on this computer listens on, so two made apps never share ports.
+
+This tool reads only, the same call twice has the effect of one.
+
+No arguments.
 
 ## formanything_projects_open
 
@@ -88,7 +111,7 @@ This tool can change something, waits for the person's approval in the window.
 
 **Project**
 
-One project's row: id, name, folder, version, licence, kind, when it was opened and whether its folder is still there.
+One project's row: id, name, folder, version, licence, kind, bundle identifier, the window, preview and engine ports its files set, when it was opened and whether its folder is still there.
 
 This tool reads only, the same call twice has the effect of one.
 
@@ -108,30 +131,43 @@ This tool can change something.
 | --- | --- | --- | --- |
 | `id` | string | yes | The project's id (projects_list lists them). |
 
-## formanything_build_start
+## formanything_build_steps
 
-**Build**
+**Build steps**
 
-Run the project's own launcher steps as one job, in its folder, with a fixed argument list and no shell: install --lite, install-desktop, then desktop build (the commands the family's build pipeline calls), or one of them with steps. They install the app's dependencies and build its desktop bundle on this computer, so the person approves it first. Answers at once; build_status follows the log. Needs the person's approval in the FormAnything window.
-
-This tool can change something, may remove or replace something, waits for the person's approval in the window.
-
-| Argument | Type | Required | What it is |
-| --- | --- | --- | --- |
-| `id` | string | yes | The project's id (projects_list lists them). |
-| `steps` | one of `all`, `install`, `install-desktop`, `desktop-build` | no | all (the default), or one step: install, install-desktop or desktop-build. Default `"all"`. |
-
-## formanything_build_status
-
-**Build status**
-
-The project's last build job: its state, each step with its exit code, and the log lines from since on (at most 5000 at a time; next is where to continue).
+The build steps the project's own launcher offers, in order (doctor, install, build, install-desktop, freeze, desktop-build, run), read from the launcher against the contract's command list: each with its command, the launcher's own words for it, whether it is offered (and why not), whether this computer cannot run it (as the last doctor found: Rust, the platform's web view, Node, Python), and its last run: state (none, waiting, running, passed, failed, cancelled), when, how long, the exit code and, for a failure, one sentence from the end of its log. Also the app's ports as its files set them, and Run's address while it serves.
 
 This tool reads only, the same call twice has the effect of one.
 
 | Argument | Type | Required | What it is |
 | --- | --- | --- | --- |
 | `id` | string | yes | The project's id (projects_list lists them). |
+
+## formanything_build_start
+
+**Build**
+
+Run one of the project's own launcher steps in its folder, with a fixed argument list, no shell and FormAnything's own settings and secrets removed from the environment: doctor, install (--lite), build (the window), install-desktop, freeze (the engine), desktop-build, or run (boot the app's engine and window on the ports its files set, after checking nothing already listens there; it serves until build_cancel stops it). all runs every offered step up to the desktop build that this computer can run, stopping at the first failure. One step runs at a time for a project. They install packages and build on this computer, so the person approves it first. Answers at once; build_status follows the log. Needs the person's approval in the FormAnything window.
+
+This tool can change something, may remove or replace something, waits for the person's approval in the window.
+
+| Argument | Type | Required | What it is |
+| --- | --- | --- | --- |
+| `id` | string | yes | The project's id (projects_list lists them). |
+| `steps` | one of `all`, `doctor`, `install`, `build`, `install-desktop`, `freeze`, `desktop-build`, `run` | no | all (the default), or one step: doctor, install, build, install-desktop, freeze, desktop-build or run. Default `"all"`. |
+
+## formanything_build_status
+
+**Build status**
+
+One step's log and its last run: the running step, or the step named, or the one that ran last. The engine keeps each step's last log, so this also reads a step that ended before the engine restarted. Lines from since on (at most 5000 at a time; next is where to continue; total is how many there are).
+
+This tool reads only, the same call twice has the effect of one.
+
+| Argument | Type | Required | What it is |
+| --- | --- | --- | --- |
+| `id` | string | yes | The project's id (projects_list lists them). |
+| `step` | one of `doctor`, `install`, `build`, `install-desktop`, `freeze`, `desktop-build`, `run` | no | The step to read (default: the running one, else the last one run). |
 | `since` | integer | no | The first log line to give (default 0). |
 | `lines` | integer | no | At most this many lines (default and most 5000). |
 
@@ -139,7 +175,7 @@ This tool reads only, the same call twice has the effect of one.
 
 **Cancel build**
 
-Stop the project's running build job: the running step's process group is asked to stop, then ended after five seconds, and the steps after it are skipped.
+Stop the project's running step, or stop the app that run is serving: the step's whole process group is asked to stop, then ended after five seconds, and any steps after it are skipped.
 
 This tool can change something.
 
@@ -202,7 +238,7 @@ This tool reads only, the same call twice has the effect of one.
 
 **Form family**
 
-Every public Form app as formadaptor publishes it in family.json: its id, name, repository, kind, launcher, licence, whether it has an MCP server and where its skills live, and its newest release with tag and date. Read from the network at most every ten minutes and kept in the data folder; when the file cannot be reached the answer says so plainly and gives the kept copy, or no app when there is none.
+Every public Form app as formadaptor publishes it in family.json: its id, name, repository, kind, launcher, licence, what it offers (MCP tools, skill packs, the agent dock, an extension host; null where its manifest does not say), and its newest release with tag and date. Read from the network at most every ten minutes and kept in the data folder; with cached the network is never reached. When the file cannot be reached the answer says so plainly and gives the kept copy, or no app when there is none.
 
 This tool reads only, the same call twice has the effect of one.
 
@@ -212,6 +248,7 @@ This tool reads only, the same call twice has the effect of one.
 | `query` | string | no | Only apps whose id, name, kind or summary holds every one of these words, such as "3d model". |
 | `kind` | string | no | Only apps of this catalogue kind, such as cad. |
 | `mcp` | boolean | no | true: only apps with an MCP server; false: only those without. |
+| `cached` | boolean | no | Never reach the network: answer from the kept copy, or with no app when nothing has been fetched yet. |
 
 ## formanything_family_app
 
@@ -224,6 +261,18 @@ This tool reads only, the same call twice has the effect of one.
 | Argument | Type | Required | What it is |
 | --- | --- | --- | --- |
 | `app` | string | yes | The app's id, registry name or repository name. |
+
+## formanything_family_rights
+
+**Where code may come from**
+
+For one project, every family app from the kept family list with its licence and a verdict by the family's licence rule: take (its code may be copied and adapted, keeping attribution), read (read it and describe it in your own words; copy nothing) or review (the owners decide). The rule: an Apache-2.0 project takes code only from Apache-2.0 repositories; a GPL-3.0-only project may take from any; anything else is for review. Where an app's source has been pulled, folders whose own licence file names another licence (such as form.ext's Apache-2.0 sdk/ and templates/) get a verdict of their own in folders. Never reaches the network; fetch the list with family first.
+
+This tool reads only, the same call twice has the effect of one.
+
+| Argument | Type | Required | What it is |
+| --- | --- | --- | --- |
+| `id` | string | yes | The project's id (projects_list lists them). |
 
 ## formanything_projects_tree
 
@@ -254,7 +303,7 @@ This tool reads only, the same call twice has the effect of one.
 
 **Get source**
 
-Bring a public Form app's source onto this computer at its newest released tag: a shallow clone of its public repository into the data folder's sources/, made read only, never into a project. When that tag is already here nothing is fetched. Answers where it is, the tag, the commit and the licence; source_files, source_read and source_search then read it. A pull that fetches needs the person's approval in the FormAnything window, because it brings code from the network onto this computer.
+Bring a public Form app's source onto this computer at its newest released tag: a shallow clone of its public repository into the data folder's sources/, made read only, never into a project. When FORMANYTHING_SOURCES_FROM names a folder holding a git clone of the repository under its own name, the copy is taken from that clone instead, at the released tag when the clone has it and at its checked-out commit when it does not, and the answer says so. When that tag is already here nothing is fetched. Answers where it is, the tag, the commit, how and from where it was pulled, when, its file count and size, and the licence; source_files, source_read and source_search then read it. A pull that fetches needs the person's approval in the FormAnything window, because it brings code from the network onto this computer.
 
 This tool can change something, waits for the person's approval in the window.
 
@@ -331,6 +380,25 @@ This tool reads only, the same call twice has the effect of one.
 | `regex` | boolean | no | Treat query as a regular expression. |
 | `case` | boolean | no | Match upper and lower case exactly. |
 | `limit` | integer | no | At most this many matches (default 60, at most 500). |
+| `context` | integer | no | Lines of context before and after each match (default 0, at most 5). |
+
+## formanything_source_search_all
+
+**Search all pulled source**
+
+Search every pulled family source at once (or those named in apps) for a symbol or phrase: results grouped by app and file, each match with its line, a few lines of context around it, and the tag and commit it was read at. Reads only what source_get already brought onto this computer; never reaches the network.
+
+This tool reads only, the same call twice has the effect of one.
+
+| Argument | Type | Required | What it is |
+| --- | --- | --- | --- |
+| `query` | string | yes | The symbol or phrase to find, or a regular expression with regex. |
+| `apps` | string | no | Only these pulled apps, comma separated, such as formcad,formvis. |
+| `glob` | string | no | Only files whose path or name matches this pattern, such as *.ts. |
+| `regex` | boolean | no | Treat query as a regular expression. |
+| `case` | boolean | no | Match upper and lower case exactly. |
+| `limit` | integer | no | At most this many matches in all (default 60, at most 500). |
+| `context` | integer | no | Lines of context before and after each match (default 0, at most 5). |
 
 ## formanything_skills_list
 
@@ -398,3 +466,121 @@ This tool can change something, waits for the person's approval in the window.
 | `established` | string | yes | What the source established, in your own words. |
 | `title` | string | no | The source's title. |
 | `read` | string | no | The date it was read, YYYY-MM-DD (default today). |
+
+## formanything_spec_write
+
+**Write a spec section**
+
+Replace one section of the project's specification with new plain text (Markdown, no heading of level one or two). Sections: goal, non_goals, audience and features, open_questions in spec/SPEC.md; statement (the clean-room statement), sources and borrowed in spec/PROVENANCE.md; instead_of, the one line saying what the app stands in for, kept as alt_of in apps/products-row.json (at most 60 characters; empty means nothing). A missing section is added in its place. Give base, the section's base from spec_read, so a change made since is not overwritten. Each write can be undone with spec_undo while the engine runs. Long dashes and emoji are refused. Needs the person's approval in the FormAnything window.
+
+This tool can change something, waits for the person's approval in the window.
+
+| Argument | Type | Required | What it is |
+| --- | --- | --- | --- |
+| `id` | string | yes | The project's id (projects_list lists them). |
+| `section` | one of `goal`, `non_goals`, `audience`, `instead_of`, `features`, `open_questions`, `statement`, `sources`, `borrowed` | yes | Which section. |
+| `text` | string | yes | The section's new text; empty empties it. |
+| `base` | string | no | The section's base from spec_read; a section changed since is refused. |
+
+## formanything_spec_undo
+
+**Undo the last spec edit**
+
+Undo the last section write made through spec_write since the engine started, one step each call, putting the section back as it was. Refused when the section has been changed in another way since. Needs the person's approval in the FormAnything window.
+
+This tool can change something, waits for the person's approval in the window.
+
+| Argument | Type | Required | What it is |
+| --- | --- | --- | --- |
+| `id` | string | yes | The project's id (projects_list lists them). |
+
+## formanything_spec_borrow
+
+**Record a borrowed part**
+
+Record in the project's spec/PROVENANCE.md, under Borrowed parts, one piece of code taken from a pulled Form family source: the next [Bn] entry with the app, its repository, the path, the tag and commit it was pulled at, its licence (a folder's own licence file wins over the repository's) and what it is used for. The answer gives the family rule's verdict for this project (take, read or review); a part the rule says to read only is recorded all the same and the spec's checklist fails until it is gone. Pull the source first with source_get. Needs the person's approval in the FormAnything window.
+
+This tool can change something, waits for the person's approval in the window.
+
+| Argument | Type | Required | What it is |
+| --- | --- | --- | --- |
+| `id` | string | yes | The project's id (projects_list lists them). |
+| `app` | string | yes | The pulled family app the code came from, such as formcad. |
+| `path` | string | yes | The file or folder inside that source, such as backend/app/core/guard.py. |
+| `used_for` | string | yes | What it is used for in this app, in a few words. |
+
+## formanything_submit_status
+
+**Submission status**
+
+Everything a submission to formanything-registry needs for the project, each item with its state (ready, missing, warn or unknown), a sentence and the pane or file that fixes it: the public repository and the commit to review (clean tree, pushed as far as this computer knows, a version tag), the Form App Contract at that commit, the proposed registry entry and products row, a NOTICE row for every direct dependency, the instead-of line, the clean-room statement and provenance, the licence against the accepted list, the names, the README, screenshot and changelog, the credit and the chosen registry clone. Also the submission.json it would write and the fields it has no source for, and dock_entries: the files in the project holding an open dock tab's own temporary MCP entry, which the clean-tree item does not count as a change. Reads only; nothing leaves the computer.
+
+This tool reads only, the same call twice has the effect of one.
+
+| Argument | Type | Required | What it is |
+| --- | --- | --- | --- |
+| `id` | string | yes | The project's id (projects_list lists them). |
+
+## formanything_submit_choose
+
+**Choose registry clone**
+
+Remember, for this project, the local clone of formanything-registry that Prepare writes into and Check runs, and the credit the submission gives: author, contact (an email address or a URL) and GitHub login. An empty registry forgets the clone, so Prepare writes into the project's own dist/submission/[id]/. Values left out stay as they are. Answers the new status. Needs the person's approval in the FormAnything window.
+
+This tool can change something, waits for the person's approval in the window.
+
+| Argument | Type | Required | What it is |
+| --- | --- | --- | --- |
+| `id` | string | yes | The project's id (projects_list lists them). |
+| `registry` | string | no | An absolute path of a local clone of formanything-registry, or empty to use the project's dist/submission/[id]/. |
+| `author` | string | no | The person or organisation to credit, as they want to be named. |
+| `contact` | string | no | An email address or a URL where the owners reach the author during the review. |
+| `login` | string | no | The author's GitHub login, made a maintainer of the fork after approval. |
+
+## formanything_submit_prepare
+
+**Prepare submission**
+
+Write the submission folder: submission.json, README.md, PROVENANCE.md and CHANGELOG.md and the app's screenshot, into submissions/[id]/ of the chosen registry clone, or into the project's own dist/submission/[id]/ when none is chosen. Every word comes from the project's own files (its registry entry, tauri.conf.json, README, spec/PROVENANCE.md, NOTICE.md and CHANGELOG.md); a part with no source is left out and listed in missing with the file that would hold it, never made up. Nothing else in the folder is touched; files already there that this did not write are listed in extra, since the registry refuses them. Nothing leaves the computer. Needs the person's approval in the FormAnything window.
+
+This tool can change something, may remove or replace something, waits for the person's approval in the window.
+
+| Argument | Type | Required | What it is |
+| --- | --- | --- | --- |
+| `id` | string | yes | The project's id (projects_list lists them). |
+
+## formanything_submit_check
+
+**Check submission**
+
+Run the registry's eight checks (Shape, Repository, The Form App Contract, The proposed registry entry, Dependencies, Refusals, Names, Block list) on the prepared folder: with a registry clone chosen, its own tools/check.py from that clone, which only reads files, with --source pointing at the project so the commit is read locally and nothing is fetched, and with formcompiler, formadaptor and formportal when their checkouts sit beside the clone; with no clone, FormAnything's own checks for what it can (Shape, Repository, the contract at the commit, the entry, Dependencies) and NOT RUN for the rest. Answers each check's status (PASS, FAIL, NOT RUN) with its errors (rule, file, line, message) and notes. It runs a program, so the person approves it first. Needs the person's approval in the FormAnything window.
+
+This tool can change something, waits for the person's approval in the window.
+
+| Argument | Type | Required | What it is |
+| --- | --- | --- | --- |
+| `id` | string | yes | The project's id (projects_list lists them). |
+
+## formanything_submit_commands
+
+**Pull request commands**
+
+The exact commands that branch, commit and push the prepared submission and open the pull request to formanything-registry, in order, for the person to run themselves: FormAnything never pushes, never signs and never opens the pull request. Each step has its command, a sentence and, when the gh program is on the path, its gh one-line form as text; nothing is run.
+
+This tool reads only, the same call twice has the effect of one.
+
+| Argument | Type | Required | What it is |
+| --- | --- | --- | --- |
+| `id` | string | yes | The project's id (projects_list lists them). |
+
+## formanything_submit_files
+
+**Prepared files**
+
+The submission files as Prepare last wrote them, read back from their folder, with where and when they were written, what was missing and what else is in the folder.
+
+This tool reads only, the same call twice has the effect of one.
+
+| Argument | Type | Required | What it is |
+| --- | --- | --- | --- |
+| `id` | string | yes | The project's id (projects_list lists them). |

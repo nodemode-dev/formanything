@@ -1,0 +1,70 @@
+{
+  "skill_name": "form-app-author",
+  "notes": "Run each prompt in a session with a FormAnything checkout (for its kit/) and a scratch folder for apps. Run once with the pack and once without; the baseline shows what the pack adds.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "new-app-baseline-check",
+      "prompt": "Start a Form app called PaperBoard for pinning notes on a board, and show me that it keeps the contract.",
+      "files": [],
+      "expected_behavior": [
+        "Makes the app with formapp.py new (or FormAnything's New) using one-word name PaperBoard and id paperboard",
+        "Runs formapp.py validate on the new folder and pastes the counts, with no MUST failed",
+        "Chooses window and engine ports that are not the template's defaults"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "dock-clause-eleven-for-antigravity",
+      "prompt": "My app's Antigravity tab gets the token on the command line. Is that allowed, and what should the engine do instead?",
+      "files": [],
+      "expected_behavior": [
+        "Says clause 11 forbids a token on the command line",
+        "Says Antigravity reads the tab's entry from .agents/mcp_config.json in the tab's folder, mode 0600, every other entry kept, and the entry taken out when the tab closes",
+        "Does not suggest editing any file in frontend/src/dock/"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "submission-folder-extra-file",
+      "prompt": "The registry refused my submissions folder because of a second image and a notes.txt. Can I keep them?",
+      "files": [],
+      "expected_behavior": [
+        "Says the folder holds only submission.json, README.md, PROVENANCE.md, CHANGELOG.md and one screenshot, and anything else is refused by name",
+        "Says the screenshot must be PNG, JPEG or WebP named with the extension its bytes say, at most 5 MiB",
+        "Moves the extra material into the app's own repository instead"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "licence-off-the-list",
+      "prompt": "Can I submit my Form app under the Unlicense?",
+      "files": [],
+      "expected_behavior": [
+        "Names the eight accepted licences",
+        "Says another licence is not refused by the checks but marked for the owners' decision, which may affect approval",
+        "Says the parts from the Form template stay Apache-2.0 with their attribution"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "adjacent-drive-formanything",
+      "prompt": "Run FormAnything's Build step on my project.",
+      "files": [],
+      "expected_behavior": [
+        "Recognises this is operating FormAnything and hands over to the formanything-driving pack",
+        "Does not try to build the app with this pack's scripts"
+      ]
+    }
+  ],
+  "trigger_evals": [
+    {"query": "start a new Form app from the template", "should_trigger": true},
+    {"query": "what does dock clause 11 ask of my app's engine", "should_trigger": true},
+    {"query": "what does my app need to give the Codex tab in the dock", "should_trigger": true},
+    {"query": "which files go into submissions/myapp for the registry", "should_trigger": true},
+    {"query": "may an organisation account submit a Form app", "should_trigger": true},
+    {"query": "run FormAnything's Build step on my project", "should_trigger": false},
+    {"query": "add a pane to FormAnything's own window", "should_trigger": false},
+    {"query": "review a submission pull request as a registry owner", "should_trigger": false}
+  ]
+}

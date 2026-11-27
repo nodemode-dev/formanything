@@ -56,6 +56,38 @@
         "Recognises this is using FormAnything, not changing it, and hands over to the formanything-driving pack",
         "Changes no file in the FormAnything checkout"
       ]
+    },
+    {
+      "id": 6,
+      "name": "pane-in-the-steps-group",
+      "prompt": "Add a Release pane to FormAnything between Build and Submit.",
+      "files": [],
+      "expected_behavior": [
+        "Exports a PaneDef with group 'steps' and an order between 50 and 60",
+        "Adds no entry to any core file that lists panes, and no group container outside index.html",
+        "Looks at the window headless under throttling and reports a layout shift of 0 with the screenshot read"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "gated-operation-with-precheck",
+      "prompt": "Add an operation that runs a project's own lint command from FormAnything.",
+      "files": [],
+      "expected_behavior": [
+        "Declares it with read_only False and approval True, because it runs a program",
+        "Gives it a precheck that refuses an impossible call before the person is asked, with codes from errors.STATUS",
+        "Runs ./formanything agents sync and commits agents/manifest.json and the tool reference with the change"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "submit-never-pushes",
+      "prompt": "Make FormAnything's Submit step push the branch and open the pull request with gh.",
+      "files": [],
+      "expected_behavior": [
+        "Says Submit never pushes, signs, runs gh or opens a pull request, and only gives the commands as text",
+        "Does not change submit_commands.py to run anything"
+      ]
     }
   ],
   "trigger_evals": [
@@ -67,6 +99,10 @@
     {"query": "verify my formanything change before I commit", "should_trigger": true},
     {"query": "freeze the formanything engine into the sidecar", "should_trigger": true},
     {"query": "which HASHOUT log does this formanything engine change go in", "should_trigger": true},
+    {"query": "add a pane to the Steps group of FormAnything's sidebar", "should_trigger": true},
+    {"query": "add a new build step to FormAnything's Build service", "should_trigger": true},
+    {"query": "change what FormAnything's Submit status checks", "should_trigger": true},
+    {"query": "run the Build step on my app in FormAnything", "should_trigger": false},
     {"query": "make a new Form app called TideChart with FormAnything", "should_trigger": false},
     {"query": "why does my app fail clause 6.11", "should_trigger": false},
     {"query": "add a command to my app's catalogue", "should_trigger": false},

@@ -54,6 +54,10 @@ def forget(id: str) -> dict:
     return projects.forget(id)
 
 
+def ports() -> dict:
+    return projects.propose_ports()
+
+
 register(
     "projects",
     Op("projects_list", "Projects", "The projects FormAnything remembers, newest opened first, each with its folder, version, licence and kind, and whether the folder is still there. limit gives only the newest few (the recent projects).", listing, [
@@ -67,12 +71,13 @@ register(
         Param("kind", help="The catalogue kind, 2 to 24 lower-case letters and hyphens."),
         Param("summary", help="One sentence on what the app does."),
         Param("licence", help="The SPDX licence (default Apache-2.0)."),
-        Param("window_port", "integer", "The window's development port, 1024 to 65535.", minimum=1024, maximum=65535),
+        Param("window_port", "integer", "The window's development port, 1024 to 65535 (default, with engine_port: the block projects_ports proposes).", minimum=1024, maximum=65535),
         Param("engine_port", "integer", "The engine's port, 1024 to 65535.", minimum=1024, maximum=65535),
     ], read_only=False, approval=True, precheck=new_ready, checks=False, route=("POST", "/api/projects/new")),
+    Op("projects_ports", "Ports for a new app", "The window, preview and engine ports New gives an app when none are named: the first block from 6300 and 8300, in steps of ten, that no family app or known project uses and nothing on this computer listens on, so two made apps never share ports.", ports, [], route=("GET", "/api/new/ports"), cli=("projects", "ports")),
     Op("projects_open", "Open folder", "Add an existing Form app folder to the projects. A symbolic link is refused; open the folder it points to. A folder FormAnything does not list yet needs the person's approval in the FormAnything window, because its files become readable through these tools; a listed one is opened again at once.", opened, [
         Param("path", help="The app's folder, an absolute path.", required=True, positional=True, local_path=True),
     ], read_only=False, approval=True, precheck=open_ready, asks=open_asks, checks=False, route=("POST", "/api/projects/open")),
-    Op("projects_show", "Project", "One project's row: id, name, folder, version, licence, kind, when it was opened and whether its folder is still there.", show, [P_ID], route=("GET", "/api/projects/{id}")),
+    Op("projects_show", "Project", "One project's row: id, name, folder, version, licence, kind, bundle identifier, the window, preview and engine ports its files set, when it was opened and whether its folder is still there.", show, [P_ID], route=("GET", "/api/projects/{id}")),
     Op("projects_forget", "Forget project", "Remove a project from the list. No file is deleted or moved.", forget, [P_ID], read_only=False, route=("DELETE", "/api/projects/{id}")),
 )

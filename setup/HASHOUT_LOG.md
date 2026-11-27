@@ -2,7 +2,73 @@
 
 Living record of decisions for the install, boot, build and check scripts, newest entry first. The scripts carry no comments; what they would have said is here. Read before editing.
 
-Current build version: v0.3.0
+Current build version: v0.4.0
+
+---
+
+## Antigravity finds the formanything server in the repository · 0.4.0 (.agents/mcp_config.json)
+
+Claude Code, Codex and Cursor each had the server named in a file they read when they open this folder; Antigravity had none, which the kit's new clause 6.17 asks for. `.agents/mcp_config.json` starts the launcher through `sh -c` from the repository's top, as `.codex/config.toml` does, since Antigravity gives no folder variable. `agents check` still flags only a lent `_tab` entry left behind, so this entry never reads as one. Checked: `./formanything agents check` in step, `formapp.py validate .` 0 MUST and 0 SHOULD.
+
+---
+
+## ./formanything claude --in works on an app being made · 0.4.0 (setup/claude, setup/claude.bat)
+
+With `--in <folder or project id>` first, the Claude Code arm hands over to `agents launch claude`; without it, it opens Claude Code in this repository as before. Python is found before the check for `claude`, since the launch finds Claude Code itself (override, PATH, install folders, the login shell) and says where it looked. The twin keeps the caller's folder in `FORMANYTHING_CALLER_DIR` before moving to the repository, as the other arms do. Checked here: `./formanything claude --in formdemo` with a stand-in listed the projects through the server it was given, and `./formanything claude --version` still reached the real Claude Code 2.1.332 through the old path. The twin was not run.
+
+---
+
+## agents launch also starts Claude Code in another folder · 0.4.0 (setup/agents.py)
+
+`./formanything claude` opens Claude Code in this repository only, where `.mcp.json` names the server. To work on an app being made, `agents launch claude --in <folder or project id>` starts it there with the `formanything` server given inline to `--mcp-config` (the launcher's path and `["mcp"]`, with `FORMANYTHING_HOME` and `FORMANYTHING_PORT` when set: no secret, the server reads the agent token itself), the read-only tools from the manifest allowed, the packs through `--plugin-dir` on the data folder's `agent-skills`, and a short note that says where it was started and which pack to read first. The note comes last because `--mcp-config` and `--allowedTools` take several values and would swallow a prompt given after them. Checked with a stand-in for `claude` in a scratch project: started there, found the inline entry, listed the projects through it, the plugin folder and the note in its arguments. The real Claude Code was not started this way (not signed in here).
+
+---
+
+## agents check covers what each of the four programs reads here, and the manifest's dock is the dock as it is · 0.4.0 (setup/agents.py, agents/manifest.json)
+
+`agents check` read `.mcp.json`, `.cursor/mcp.json` and the Codex server's command only. It now also fails when the Codex entry stops naming `FORMANYTHING_HOME` in `env_vars`; when `AGENTS.md`, `CLAUDE.md` or `.cursor/rules/formanything.mdc` is missing or stops naming what an agent needs from it (the driving pack, the config files, `alwaysApply`); when a dock tab's `_tab` entry was left in this repository's `.agents/mcp_config.json`; when an arm (`setup/claude`, `codex`, `cursor`, `antigravity`) is missing, not executable or without its `.bat` twin, or either launcher does not dispatch it; and when the adapter's `PROGRAMS` stops offering one of the four. The manifest's `dock` now says `bottom` and `right` (the adapter no longer forbids the right) and lists the read-only `agent` tab, found by the adapter's handling of that kind. The manifest was rewritten from the server's answer with this file's own `manifest()`; the tool reference in `skills/` also drifted with other lanes' new tools and was left to the lane that owns `skills/`. Checked: the check on this tree reported no problem beyond that drift; on a scratch copy with the Codex names, the rule and two arms removed and a tab's entry left behind it named each of the five.
+
+---
+
+## Codex passes the data folder and the port to the formanything server · 0.4.0 (.codex/config.toml)
+
+Codex starts an MCP server with a short list of variables (the path, the home folder, the locale and a few more) plus the ones its entry names in `env_vars`. Without `FORMANYTHING_HOME` the server looked for the agent token and the running engine in the default data folder, so a person who runs FormAnything on another data folder or port got a server that could not reach their engine. The entry now names `FORMANYTHING_HOME` and `FORMANYTHING_PORT`; a name that is not set is skipped. Checked with Codex 0.172.0 from npm: the file copied into a scratch Codex home was read by `codex mcp get formanything --json` with both names in `env_vars`.
+
+---
+
+## agents status says, program by program, whether it is here and how to start it · 0.4.0 (setup/agents.py)
+
+`agents status` told where FormAnything was registered but not whether the program itself was on the computer. It now asks the engine's own `agent_programs` (the same finding and the same `--version` the dock's status uses, so the two never disagree) and prints, for each of the four, the program's path and version and whether it is signed in (Claude Code and Codex answer; Cursor and Antigravity print that it is not known here), or that it does not start and why, or the install line; then the arm that starts it from the command line and that the dock's button opens it in the open project. Checked here: real Claude Code 2.1.332 and Codex 0.172.0 shown with their versions and "not signed in", a stand-in `agy` through its override, and Cursor "not installed" with its install line.
+
+---
+
+## Cursor opened here gets a rule that points it at the laws and the packs · 0.4.0 (.cursor/rules/formanything.mdc)
+
+Claude Code reads `CLAUDE.md` and the mirrored packs in `.claude/skills`, Codex reads `AGENTS.md` and `.agents/skills`; Cursor's own instructions file is a rule under `.cursor/rules`, and the repository had none, so a Cursor session here started without the laws. `formanything.mdc` is always applied and is short on purpose: read `AGENTS.md` and `CLAUDE.md`, the server and where its tools are listed, the three packs and when each is read, what is generated, which tools wait for the person, and the Cursor arm for working in another folder. It repeats no law, so it cannot drift from them.
+
+---
+
+## setup/antigravity is the Antigravity arm · 0.4.0 (setup/antigravity, setup/antigravity.bat)
+
+`./formanything antigravity [--in <folder or project id>] [args]` is `agents launch antigravity`: `agy` in the folder with `formanything` lent into its `.agents/mcp_config.json` (mode 0600) until it ends, every other entry kept, the file removed again when the arm made it. Checked here with a stand-in in a scratch project: entry found, projects listed through it, no file left; a folder that is neither a folder nor a listed project is refused with exit 1. Antigravity itself and the twin were not run.
+
+---
+
+## setup/cursor is the Cursor arm · 0.4.0 (setup/cursor, setup/cursor.bat)
+
+`./formanything cursor [--in <folder or project id>] [args]` is `agents launch cursor`: `cursor-agent` in the folder with `formanything` lent into its `.cursor/mcp.json` until it ends. Checked here with a stand-in: it found the entry (mode 0600) and listed the projects through it, and the project's file was its committed bytes afterwards; with no Cursor on the PATH the arm said where it looked and the install line, exit 1. Cursor itself and the twin were not run.
+
+---
+
+## setup/codex is the Codex arm · 0.4.0 (setup/codex, setup/codex.bat)
+
+`./formanything codex [--in <folder or project id>] [args]` is `agents launch codex`. The twin keeps the folder it was called from in `FORMANYTHING_CALLER_DIR` before it moves to the repository, as the root launcher does, so the default folder is the caller's on Windows too. Checked here: `setup/codex --in formdemo` with a stand-in through `FORMANYTHING_CODEX_BIN`, and the real Codex 0.172.0 from npm, run as `setup/codex --in formdemo mcp list --json`, listed the `formanything` server the arm gave it with its `env_vars` and time limits. The twin was not run (no Windows here).
+
+---
+
+## agents launch starts Codex, Cursor or Antigravity in a folder with FormAnything registered for the run · 0.4.0 (setup/agents.py)
+
+`./formanything claude` opened Claude Code in this repository; the other three programs had no such arm. `agents launch codex|cursor|antigravity [--in <folder or project id>] [args]` finds the program the way the engine does (its `FORMANYTHING_<PROGRAM>_BIN` override, the PATH, the usual install folders, the login shell's PATH), starts it in the folder (default: where the launcher was called from, `FORMANYTHING_CALLER_DIR`; a project id is looked up in FormAnything's list) and registers the launcher's `mcp` as `formanything` for that run only. Codex gets it as `-c` overrides, with `env_vars` naming `FORMANYTHING_HOME` and `FORMANYTHING_PORT` when they are set, because Codex passes a server only the variables it names and the server finds the agent token and the engine by them. Cursor and Antigravity read their servers from the folder, so the entry is lent into `.cursor/mcp.json` or `.agents/mcp_config.json` with the engine's own `lend` and given back with `give_back` when the program ends, whatever was in the file before kept byte for byte. The launcher ignores Ctrl+C while the program runs, so the program gets it and the entry is still given back. Checked here with stand-ins for all three in a scratch project: each started in the project, found the entry and listed the projects through it, and `git status` was clean afterwards, also when the folder's `.cursor/mcp.json` already held a `formanything` entry.
 
 ---
 

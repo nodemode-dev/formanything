@@ -151,20 +151,32 @@ def identity(folder: Path) -> dict:
         "version": _text(conf.get("version")),
         "licence": _text(bundle.get("license")) or _text(package.get("license")) or _text(catalog.get("licence")) or _text(row.get("licence")),
         "kind": _text(catalog.get("kind")) or _text(row.get("kind")),
+        "identifier": _text(conf.get("identifier")) or _text(catalog.get("identifier")),
     }
+
+
+def _ports(folder: Path) -> dict | None:
+    from app.services import build_steps
+
+    try:
+        found = build_steps.ports(folder)
+    except OpError:
+        return None
+    return {k: found[k] for k in ("window", "preview", "engine")}
 
 
 def _view(row: dict) -> dict:
     folder = Path(row["path"])
     exists = folder.is_dir() and (folder / CONF).is_file()
-    out = {"id": row["id"], "name": row.get("name"), "path": row["path"], "version": row.get("version"), "licence": row.get("licence"), "kind": row.get("kind"), "opened_at": row.get("opened_at"), "exists": exists}
+    out = {"id": row["id"], "name": row.get("name"), "path": row["path"], "version": row.get("version"), "licence": row.get("licence"), "kind": row.get("kind"), "identifier": row.get("identifier"), "ports": None, "opened_at": row.get("opened_at"), "exists": exists}
     if exists:
         try:
             fresh = identity(folder)
         except OpError:
             return out
-        for key in ("name", "version", "licence", "kind"):
+        for key in ("name", "version", "licence", "kind", "identifier"):
             out[key] = fresh[key] or out[key]
+        out["ports"] = _ports(folder)
     return out
 
 
@@ -260,6 +272,31 @@ def _plain(body: dict, key: str, code: str, limit: int, required: bool) -> str |
     return value.strip()
 
 
+FAMILY_PORTS = frozenset({
+    6269, 6270, 8269, 5330, 5331, 8330, 6280, 6281, 8280, 5640, 5641, 8640, 5290, 5291, 8290, 5620, 5197, 5297, 8197,
+    3250, 5260, 5261, 8260, 5630, 5650, 5655, 5190, 5191, 8190,
+})
+FIRST_WINDOW, FIRST_ENGINE, PORT_STEP, PORT_TRIES = 6300, 8300, 10, 160
+
+
+def propose_ports() -> dict:
+    from app.services import build_steps
+
+    taken = set(FAMILY_PORTS)
+    for row in listing():
+        for value in (row.get("ports") or {}).values():
+            if isinstance(value, int):
+                taken.add(value)
+    for n in range(PORT_TRIES):
+        window, engine = FIRST_WINDOW + n * PORT_STEP, FIRST_ENGINE + n * PORT_STEP
+        block = (window, window + 1, engine)
+        if any(p in taken for p in block) or any(build_steps.listening(p) for p in block):
+            continue
+        return {"window": window, "preview": window + 1, "engine": engine,
+                "reason": "the first block from 6300 and 8300, in steps of ten, that no family app or known project uses and nothing on this computer listens on"}
+    raise OpError("invalid_port", "no free block of ports was found from 6300 to 7900; give window_port and engine_port", "window_port")
+
+
 def _port(body: dict, key: str) -> int | None:
     value = body.get(key)
     if value is None or value == "":
@@ -291,10 +328,13 @@ def validate_new(body) -> dict:
         raise OpError("invalid_kind", "kind must be 2 to 24 lower-case letters and hyphens", "kind")
     summary = _plain(body, "summary", "invalid_summary", SUMMARY_MAX, False)
     licence = body.get("licence") or settings.get().get("licence") or licences.DEFAULT
-    if licence not in licences.LICENCES:
-        raise OpError("invalid_licence", f"licence is one of {', '.join(licences.LICENCES)}", "licence")
+    if not licences.well_formed(licence):
+        raise OpError("invalid_licence", licences.SHAPE, "licence")
     window_port = _port(body, "window_port")
     engine_port = _port(body, "engine_port")
+    if window_port is None and engine_port is None:
+        block = propose_ports()
+        window_port, engine_port = block["window"], block["engine"]
     if window_port is not None and window_port == engine_port:
         raise OpError("invalid_port", "the window and the engine need different ports", "engine_port")
     return {"name": name, "id": pid, "parent": parent.resolve(), "identifier": identifier or None, "kind": kind or None, "summary": summary, "licence": licence, "window_port": window_port, "engine_port": engine_port}

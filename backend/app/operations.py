@@ -47,6 +47,7 @@ class Op:
     precheck: Callable[..., Any] | None = None
     asks: Callable[..., bool] | None = None
     destructive: bool = False
+    target: Callable[..., str] | None = None
     feature: str = ""
 
     def words(self) -> tuple[str, ...]:

@@ -24,6 +24,9 @@ async def lifespan(app: FastAPI):
     bus.attach(asyncio.get_running_loop())
     bus.emit("engine.started", {"version": __version__})
     yield
+    from app.services import terminal
+
+    terminal.close_all()
 
 
 app = FastAPI(title="FormAnything engine", version=__version__, lifespan=lifespan)
