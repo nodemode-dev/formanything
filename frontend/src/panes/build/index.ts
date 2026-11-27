@@ -140,6 +140,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   function noteFor(step: string): void {
     const r = rows.get(step);
     if (!r) note = { text: '', tone: 'wait', glyph: 'review' };
+    else if (r.state === 'running' && r.serves && r.address) note = { text: B.answers(r.address), tone: 'up', glyph: 'check' };
+    else if (r.state === 'running') note = { text: r.described, tone: 'wait', glyph: 'wait' };
     else if (r.state === 'failed') note = { text: r.summary ?? '', tone: 'down', glyph: 'error' };
     else if (r.state === 'cancelled') note = { text: r.summary ?? '', tone: 'wait', glyph: 'stopped' };
     else if (r.state === 'passed' && r.summary) note = { text: r.summary, tone: 'up', glyph: 'check' };
