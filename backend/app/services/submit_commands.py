@@ -51,7 +51,7 @@ def commands(pid: str) -> dict:
         folder = str(submit.target(found))
         add("fork", f"git clone https://github.com/{fork_owner}/{UPSTREAM_REPO}.git", f"Your fork of {rules.REGISTRY}, made on GitHub first.", f"gh repo fork {rules.REGISTRY} --clone")
         add("enter", f"cd {UPSTREAM_REPO}")
-        add("copy", f"mkdir -p submissions && cp -R {_q(folder)} submissions/{_q(app_id)}", "The prepared folder, into the clone.")
+        add("copy", f"mkdir -p submissions && cp -R {_q(folder)} submissions/{_q(app_id)}", "The prepared folder, into the clone. These are bash commands; on Windows run them in Git Bash, which the family's launchers use too.")
         add("branch", f"git switch -c {_q(branch)}", "A branch for this one submission.")
         fork = "origin"
     add("add", f"git add -- submissions/{_q(app_id)}", "Only the submission's folder.")
