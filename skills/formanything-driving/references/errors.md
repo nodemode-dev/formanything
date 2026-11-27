@@ -43,8 +43,29 @@ Branch on `code`. `message` is for the person and may change wording; `field` na
 | --- | --- | --- | --- |
 | `window_key` | 403 | a write reached the engine without the window's key | use the MCP server or the command line, never a raw HTTP write |
 | `origin` | 403 | the request came from another site or host name | call from this computer through the MCP server or the command line |
+| `agent_token` | 401 | a call reached the engine's `/mcp` without the agent token | use `./formanything mcp`, which sends it; never read or copy the token yourself |
 
-Refusals of a gated tool by the person, or because no window is open to ask, arrive in 0.3.0 with the consent step; their codes come from the engine lane and are read from the message until this table names them.
+## Approval
+
+| Code | Status | Meaning | Next step |
+| --- | --- | --- | --- |
+| `no_window` | 409 | the tool needs the person's approval and no FormAnything window is open to ask (always so from the command line) | ask the person to open FormAnything, then call again through the MCP server |
+| `declined` | 403 | the person chose deny | stop; do not call again unless they ask |
+| `unanswered` | 408 | nobody answered in the window within two minutes | ask the person to look at the window, then call again |
+
+## Family, source, spec and build
+
+| Code | Status | Meaning | Next step |
+| --- | --- | --- | --- |
+| `family_unreachable` | 503 | the family list could not be fetched and none is kept | report it; try later |
+| `no_release` | 404 | the app has no published release, so no tag to read | pick another app; never fetch its working branch another way |
+| `no_source` | 404 | that app's source is not on this computer yet | `formanything_source_get` first |
+| `source_busy` | 409 | the same source is being pulled already | call again in a moment |
+| `source_failed` | 502 | git could not pull the tag, or ran too long | report the message; do not loop |
+| `git_missing` | 503 | no git on this computer | the person installs git |
+| `no_spec` | 409 | the project has no `spec/PROVENANCE.md` yet | `formanything_spec_init` first |
+| `build_busy` | 409 | a build of that project is already running | follow it with `formanything_build_status`, or cancel it |
+| `no_launcher` | 422 | the project has no runnable launcher at its root | fix the launcher in the project (`check-and-fix`, section 2) |
 
 ## The kit and the engine
 
