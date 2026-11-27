@@ -48,6 +48,12 @@ Eleven operation summaries were single source lines of 429 to 948 characters. Th
 
 ---
 
+## The data folder's size · 0.5.0 (app/services/data_folder.py, app/routers/prefs.py)
+
+Preferences shows where FormAnything keeps its data and how much it holds, so pulled sources and kept logs can be seen growing. `GET /api/prefs/data` walks `FORMANYTHING_HOME` (or the system's app data folder) once per call: the total, the file count and each top-level folder's share, largest first. Links are never followed, so a pulled source that links outside is not counted twice or counted at all; an entry that cannot be read is counted in `skipped`. A walk stops after 400 000 entries or 8 seconds and says `partial`, so a huge folder cannot hold a request thread. It is computed on demand, never kept, since nothing else needs it. Checked on a made-up folder with a file, a settings file and a link to `/etc`: 5003 bytes in 2 files, the link left out.
+
+---
+
 ## The manual is read through the engine · 0.5.0 (app/services/manual.py, app/routers/manual.py)
 
 The window's Docs pane shows `docs/MANUAL.md`, and the engine owns files, so the window asks `GET /api/manual` instead of bundling a copy: a manual edited while FormAnything runs is read again by the pane's Read again, and a window and engine from different commits cannot show different manuals. The route answers `found`, the text with line ends made `\n`, its size, its time and the first 16 hex digits of its SHA-256 (the pane redraws only when that digest changes), or `problem` with the reason (missing, a symbolic link, over 2 MB, not UTF-8). The frozen engine looks for `docs/MANUAL.md` beside its resources first, then in the repository; `setup/freeze_backend` does not yet carry the file, so a frozen engine answers `found: false` until it does. A read route needs no window key.
