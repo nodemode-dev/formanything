@@ -14,6 +14,10 @@ if exist frontend\node_modules ( echo   ok     window packages ) else ( echo   w
 if exist backend\venv\Scripts\python.exe ( backend\venv\Scripts\python.exe setup\agents.py check >nul 2>nul && ( echo   ok     agents in step ) || ( echo   warn   agents, run formanything.bat agents check to see what drifted ) )
 where claude >nul 2>nul && ( echo   ok     claude ) || ( echo   warn   claude, Claude Code is not installed; the MCP server works without it )
 where cargo >nul 2>nul && ( echo   ok     rust for desktop builds ) || ( echo   warn   rust, desktop builds need https://rustup.rs )
+set "VCTOOLS="
+if exist "%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VCTOOLS=%%i"
+if defined VCTOOLS ( echo   ok     C++ build tools for desktop builds ) else ( echo   warn   C++ build tools, desktop builds need them with Desktop development with C++: https://visualstudio.microsoft.com/visual-cpp-build-tools/ )
+where bash >nul 2>nul && ( echo   ok     bash from Git for Windows, for the engine freeze ) || ( echo   warn   bash, the engine freeze and the desktop build need Git for Windows: https://git-scm.com/download/win )
 set "ICONS="
 for %%i in (32x32.png 128x128.png 128x128@2x.png icon.icns icon.ico) do if not exist src-tauri\icons\%%i call set "ICONS=%%ICONS%% icons/%%i"
 if defined ICONS ( echo   warn   desktop icons, missing from src-tauri:%ICONS%; desktop builds stop until the owner supplies them, see README, Desktop icons ) else ( echo   ok     desktop icons )

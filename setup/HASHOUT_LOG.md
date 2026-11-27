@@ -6,6 +6,12 @@ Current build version: v0.5.0
 
 ---
 
+## The doctor names the native build tools of macOS and Windows · 0.6.0 (setup/doctor, setup/doctor.bat)
+
+The doctor said what a Linux desktop build links and nothing of the other two systems, where Rust needs the platform's own compiler and linker before the first crate builds. On macOS that is the Xcode command line tools, which `build_app` already asks for in the family's words (`xcode-select --install`); on Windows it is the C++ build tools with the "Desktop development with C++" workload, without which cargo stops at the first link with `link.exe` not found. The doctor (also under Git Bash, which is how formcompiler builds this app on Windows) and `doctor.bat` now check them: `xcode-select -p`, and on Windows `vswhere.exe` from its fixed folder under `ProgramFiles(x86)` asked for an installation with the x64 C++ tools, in the form the tool's own documentation gives for a batch file. `doctor.bat` also checks for bash, which the freeze and the desktop build need on Windows (`freeze_backend.bat` hands over to it). Checked: the doctor on Linux prints what it printed before. The macOS and Windows lines were not run; no `.bat` was run.
+
+---
+
 ## The freeze names the terminal's module for each system · 0.6.0 (setup/freeze_backend)
 
 The dock's terminal tabs import `winpty` on Windows and `ptyprocess` elsewhere inside a `try` (`app/services/terminal.py`), and a failed import quietly leaves the engine without terminals, so a freeze that loses the module ships a dock with Chat only and no error. pywinpty is a compiled module that starts helper programs and libraries kept in its own folder, which PyInstaller's import analysis does not follow and for which PyInstaller's contributed hooks (2026.10 here) have no hook. The freeze now names the module on each system and on Windows collects every binary in the `winpty` package, as FormCAD's freeze does for the same dependency. Checked on Linux: `./formanything freeze` passed (175 s on the shared machine) and the frozen engine's self-check reported `"terminal": true`, which the self-check now requires of a frozen engine (`../backend/HASHOUT_LOG.md`). The Windows freeze was not run here; whether the collected binaries are all that ConPTY needs is for the first Windows build (`../src-tauri/HASHOUT_LOG.md`, the list for the owner's runs).

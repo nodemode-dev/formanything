@@ -21,6 +21,17 @@ fi
 if [ -d "$FORMANYTHING_ROOT/frontend/node_modules" ]; then ok "window packages"; else warn "window packages" "run ./formanything install"; fi
 fa_rust_env
 if command -v cargo >/dev/null 2>&1; then ok "rust $(rustc --version | awk '{print $2}') for desktop builds"; else warn "rust" "desktop builds need https://rustup.rs"; fi
+if [ "$(fa_os)" = macos ]; then
+  if xcode-select -p >/dev/null 2>&1; then ok "Xcode command line tools for desktop builds"; else warn "Xcode command line tools" "desktop builds need them: xcode-select --install"; fi
+fi
+if [ "$(fa_os)" = windows ]; then
+  vswhere="$(cygpath -u "$(printenv 'ProgramFiles(x86)' || echo 'C:\Program Files (x86)')")/Microsoft Visual Studio/Installer/vswhere.exe"
+  if [ -f "$vswhere" ] && [ -n "$("$vswhere" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>/dev/null | tr -d '\r')" ]; then
+    ok "C++ build tools for desktop builds"
+  else
+    warn "C++ build tools" "desktop builds need the C++ build tools with Desktop development with C++: https://visualstudio.microsoft.com/visual-cpp-build-tools/"
+  fi
+fi
 if [ "$(fa_os)" = linux ]; then
   if command -v cc >/dev/null 2>&1; then ok "cc (C compiler and linker) for desktop builds"; else warn "cc" "desktop builds need a C compiler and linker: sudo apt install build-essential"; fi
   if command -v pkg-config >/dev/null 2>&1; then
