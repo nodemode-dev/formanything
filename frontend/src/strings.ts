@@ -488,6 +488,7 @@ export const S = {
     noProjectNote: 'Open a project to see its specification and what the registry will ask for.',
     notStarted: 'This project has no spec yet. Start the spec writes spec/SPEC.md and spec/PROVENANCE.md from the templates.',
     readyNote: 'Each section is saved into the project\'s own files. Ctrl+S saves the section you are in.',
+    unsaved: (n: number) => `${n} ${n === 1 ? 'section is' : 'sections are'} not saved yet. Save each with its Save button or Ctrl+S.`,
     checkTitle: 'What the registry will ask for',
     checkLead: 'Each item is read from the project\'s files by the engine, the same list an agent sees.',
     checkNone: 'Not read',
