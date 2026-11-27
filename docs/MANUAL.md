@@ -32,3 +32,22 @@ Home is where FormAnything opens. Under the large mark and the version are three
 - **Start** has **New app**, which takes you to New with the cursor in the Name field, and **Open folder**, with a **Folder path** field: type the full path of a folder on this computer that already holds a Form app, then **Open**. FormAnything adds it to your projects; nothing in the folder is changed.
 - **Recent projects** lists the projects FormAnything remembers, newest opened first, with each one's version, kind and when it was opened. **Open** makes it the open project and goes to Project. The cross forgets it: the project leaves the list and no file is deleted or moved. With no projects the card says how to make one.
 - **Engine** says whether the engine answers, its address and version, and what it answers as, and whether the window and the engine are the same version.
+
+## New
+
+New writes a working Form app from the template: it boots, and it keeps the Form App Contract from its first minute. Fill the form and press **Create app**.
+
+| Field | What to put |
+| --- | --- |
+| Name | The app's display name, one word of letters and digits, such as TideChart. |
+| Id | The registry name and catalogue id. It is made from the name as you type; change it if you like. Lower-case letters and digits, no hyphen. |
+| Folder | The full path of a folder that already exists. The app is made in a new folder inside it, named by the id. In the desktop app you can also choose the folder. |
+| Identifier | The desktop bundle identifier, in reverse domain form. It is made from the id; use your own domain if you have one. |
+| Kind | One word or two for the kind of work, such as charts. |
+| Summary | One line that says what the app does. |
+| Licence | Apache-2.0. The template writes this licence; the owners weigh the licence at review. |
+| Window port, Engine port | Left empty, the template's own ports are used (window 6280, engine 8280). Choose your own pair, such as 6300 and 8300, so two apps you make do not collide. |
+
+Each field says under it what it wants, and a value the template would refuse is named there before anything is written. While the app is written the button says "Writing the app"; then FormAnything opens the new app in Project.
+
+The new folder has no git repository. Make one, commit and push to a public GitHub repository before the Submit step.
