@@ -6,6 +6,12 @@ Current build version: v0.5.0
 
 ---
 
+## The frozen engine carries the kit as kit.sha256 lists it · 0.6.0 (setup/freeze_backend)
+
+formcompiler's build (`scripts/run_build.py`) writes its Tauri settings into a `tauri.<system>.conf.json` beside every `tauri.conf.json` it finds in the checkout, and on Windows with Artifact Signing `windows_signing.py prepare` writes a `signCommand` naming the runner's signing tools the same way. The kit's template has a `tauri.conf.json`, so both land in `kit/template/src-tauri/`, and the freeze copied the whole `kit/` folder into the engine: the 27 November 2026 run of formcompiler's Linux sequence printed `formcompiler: tauri config merged into .../kit/template/src-tauri/tauri.linux.conf.json` and that file went into the frozen engine, so every app made from the installed FormAnything would carry formcompiler's settings, on Windows a signing command for a machine that no longer exists. The freeze now copies exactly the files `kit/kit.sha256` names, and the list itself, and stops with a sentence when a listed file is missing. Checked: the staged kit from a checkout holding formcompiler's file is the kit's tracked files and nothing else, and `kit_hashes.py --check --kit` on it says 268 files match.
+
+---
+
 ## A first message file is checked on the file that is read · 0.5.0 (setup/agents.py)
 
 The arm checked `FORMANYTHING_MESSAGE_FILE` by its path (owner, and no write for group or others) and then opened the path again to read it, so the file read need not be the file checked: another account able to rename in that folder could swap it between the two. The arm now opens the file once, checks the open file (`fstat`: owned by the person, writable by no one else, a regular file) and reads from the same handle. Checked with a recording stand-in for Codex through `./formanything codex --in`: a 0600 file and a link to it gave the message byte for byte; a 0622 file was refused with the sentence; a folder was refused as unreadable.
