@@ -57,9 +57,9 @@ The Form family is a set of desktop apps that run on your own machine, each for 
 3. **Project** shows the app's row (version, identifier, its window, preview and engine ports, licence, kind), its files as a tree with a read-only viewer, and the contract clause by clause with its state from the last check. It leads to Build once the app has been checked.
 4. **Family** shows the Form family's public apps and says, for the open project, which ones its code may come from (take), which may only be read (read only) and which the owners decide (review). It pulls an app's source at its released tag into FormAnything's data folder, read only, searches every pulled source at once, and offers a hit to the Spec step to record as a borrowed part.
 5. **Spec** edits the app's clean-room papers section by section, with a preview: goal, non-goals, who it is for, features, open questions, the clean-room statement, sources and borrowed parts, and the instead-of line, which goes into the registry entry's `alt_of`. A checklist says what the registry will ask for and how much is done. Every save can be undone.
-6. **Check** runs the Form App Contract checker and keeps the report; a finding opens its file at its line, and the result leads to Build or names the MUST clauses that block it.
-7. **Build** reads the steps the app's own launcher offers (Doctor, Install, Window build, Desktop toolchain, Engine freeze, Desktop build, Run), says which ones this computer cannot run and why, and runs them one at a time, Doctor first, with each step's log kept. Run boots the app on its own ports and says where it answers.
-8. **Submit** lists everything a submission to [formanything-registry](https://github.com/nodemode-dev/formanything-registry) needs, each with what fixes it; writes the submission folder from the app's own files; runs the registry's eight checks on this computer; and gives the git commands that open the pull request. You run them: FormAnything never pushes, signs or opens a pull request.
+6. **Check** runs the Form App Contract checker and keeps the report; a finding opens its file at its line, and the result leads to Build or names the MUST clauses that block it. In a terminal the checker also says what to change for each finding, and `--explain` says what a clause wants (`python3 -I kit/tools/formapp.py validate path/to/app --explain 7.2`).
+7. **Build** reads the steps the app's own launcher offers, in the order formcompiler takes them (Doctor, Install, Desktop toolchain, Window build, Engine freeze, Cargo check, Desktop build, Run), says which ones this computer cannot run and why, and runs them one at a time, Doctor first, with each step's log streamed as it comes and kept. A step can be stopped, with every process it started, and a reloaded window shows a running step again. A passed freeze means the frozen engine answered its own self-check; the desktop build's bundles are listed, unsigned, and where Rust builds is a setting. Run boots the app on its own ports and says where it answers.
+8. **Submit** lists everything a submission to [formanything-registry](https://github.com/nodemode-dev/formanything-registry) needs, each with what fixes it; writes the submission folder from the app's own files; runs the registry's eight checks on this computer (all eight when you choose a clone of the registry); fills in the pull request's text from the prepared files; and gives the git commands that open the pull request. You run them: FormAnything never pushes, signs or opens a pull request.
 
 Beside the steps:
 
@@ -74,7 +74,7 @@ Beside the steps:
 
 ### The engine's operations
 
-One engine answers the window, the command line and agents alike, from one table of 42 operations, 41 of them also MCP tools (the table itself, `operations`, is read from the command line and the engine's routes). The projects list lives in the data folder and only remembers folders you chose; forgetting a project never deletes a file.
+One engine answers the window, the command line and agents alike, from one table of 43 operations, 42 of them also MCP tools (the table itself, `operations`, is read from the command line and the engine's routes). The projects list lives in the data folder and only remembers folders you chose; forgetting a project never deletes a file.
 
 | Step | Command line (`./formanything cli ...`) | What the operations do |
 |---|---|---|
@@ -82,7 +82,7 @@ One engine answers the window, the command line and agents alike, from one table
 | Family | `family`, `family-app`, `family-rights`, `source get`, `list`, `files`, `read`, `search`, `search-all`, `remove`, `skills list`, `read` | the family's public apps, the take, read and review verdicts for a project, pulled source and its skills |
 | Spec | `spec init`, `read`, `write`, `undo`, `cite`, `borrow` | the clean-room papers, one section at a time, sources and borrowed parts |
 | Check | `check`, `last-check`, `contract` | the contract report, kept per project, and the contract as data |
-| Build | `build steps`, `start`, `status`, `cancel` | the launcher's steps, one at a time, each with its log |
+| Build | `build steps`, `start`, `options`, `status`, `cancel` | the launcher's steps, one at a time, each with its log |
 | Submit | `submit status`, `choose`, `prepare`, `check`, `files`, `commands` | what the submission needs, the folder, the registry's checks, the commands you run |
 
 Reads need no key. Every write route is refused with 403 unless it carries the window key. A refusal is `{"error": {"code", "message", "field"}}`. New apps are Apache-2.0 unless you choose another licence; one outside the registry's eight is not refused but marked for the owners, who weigh it at review.
@@ -101,7 +101,7 @@ The command line prints JSON. With an engine running on the same data folder it 
 
 An agent reaches FormAnything three ways: its MCP server, its skill packs and the agent dock in its window. All three use the same engine as the window and the command line, so a project made by an agent is on the Home pane at once.
 
-**What an agent can do.** `./formanything mcp` is the MCP server on stdio; the running engine also answers MCP at `POST /mcp`. Its 41 tools, named `formanything_<operation>`, are made from the engine's one operations table and do what the panes do: make or open an app; read the family's apps, the verdicts for a project, and pulled source and skills; write the spec section by section; check against the contract; run the build steps; prepare and check a submission and give its commands.
+**What an agent can do.** `./formanything mcp` is the MCP server on stdio; the running engine also answers MCP at `POST /mcp`. Its 42 tools, named `formanything_<operation>`, are made from the engine's one operations table and do what the panes do: make or open an app; read the family's apps, the verdicts for a project, and pulled source and skills; write the spec section by section; check against the contract; run the build steps; prepare and check a submission and give its commands.
 
 Tools that only read say so (`readOnlyHint`) and run at once. The twelve that run a program, bring code from the network or write outside FormAnything's data folder wait for the person to choose Deny or Allow once in the window. An agent in one of the dock's tabs reaches the tools with that tab's own token, which ends when the tab closes; every agent's call shows in the dock's Agent calls tab. [`skills/formanything-driving/references/tools.md`](skills/formanything-driving/references/tools.md) lists every tool with its arguments.
 
