@@ -296,24 +296,51 @@ def kind(spec: dict) -> str:
     return str(value or "value")
 
 
+WRAP = 100
+BLOCK_START = re.compile(r"(?:[-+*>|=#~]|\d{1,9}[.)]|```)")
+
+
+def wrapped(text: str, lead: str = "", more: str = "") -> list[str]:
+    lines: list[str] = []
+    line = lead
+    fresh = True
+    for word in str(text).split():
+        if fresh:
+            line += word
+            fresh = False
+        elif len(line) + 1 + len(word) > WRAP and not BLOCK_START.match(word):
+            lines.append(line)
+            line = more + word
+        else:
+            line += " " + word
+    lines.append(line)
+    return lines
+
+
+def paragraphs(text: str) -> list[str]:
+    out: list[str] = []
+    for part in re.split(r"\n\s*\n", str(text)):
+        if part.strip():
+            out += [*wrapped(part), ""]
+    return out
+
+
 def reference(hello: dict, tools: list[dict]) -> str:
     ro = sum(1 for t in tools if read_only(t))
     gated = sum(1 for t in tools if approval_gated(t))
     out = [
         "# FormAnything MCP tools",
         "",
-        "Written by `./formanything agents sync` from the answer of FormAnything's own MCP server (`./formanything mcp`, `tools/list`). Never edit it by hand: change the engine, then run the sync; `./formanything agents check` fails while this file and the server differ.",
-        "",
-        f"{len(tools)} tools: {ro} only read, {len(tools) - ro} can change something" + (f", {gated} of which {'waits' if gated == 1 else 'wait'} for the person's approval in the window." if gated else "."),
-        "",
+        *paragraphs("Written by `./formanything agents sync` from the answer of FormAnything's own MCP server (`./formanything mcp`, `tools/list`). Never edit it by hand: change the engine, then run the sync; `./formanything agents check` fails while this file and the server differ."),
+        *paragraphs(f"{len(tools)} tools: {ro} only read, {len(tools) - ro} can change something" + (f", {gated} of which {'waits' if gated == 1 else 'wait'} for the person's approval in the window." if gated else ".")),
     ]
     said = plain(hello.get("instructions"))
     if said:
-        out += ["## What the server tells an agent first", "", said, ""]
-    out += ["## Contents", "", "| Tool | Reads only | What it does |", "| --- | --- | --- |"]
+        out += ["## What the server tells an agent first", "", *paragraphs(said)]
+    out += ["## Contents", ""]
     for t in tools:
         first = plain(t.get("description")).split("\n")[0]
-        out.append(f"| `{t['name']}` | {'yes' if read_only(t) else 'no'} | {cell(first)} |")
+        out += wrapped(f"`{t['name']}` ({'reads only' if read_only(t) else 'can change something'}): {first}", "- ", "  ")
     out.append("")
     for t in tools:
         notes = (t.get("annotations") or {})
@@ -321,7 +348,7 @@ def reference(hello: dict, tools: list[dict]) -> str:
         title = t.get("title") or notes.get("title")
         if title:
             out += [f"**{cell(plain(title))}**", ""]
-        out += [plain(t.get("description")) or "No description.", ""]
+        out += paragraphs(plain(t.get("description")) or "No description.")
         flags = ["reads only" if read_only(t) else "can change something"]
         if notes.get("destructiveHint") is True and not read_only(t):
             flags.append("may remove or replace something")
@@ -329,18 +356,18 @@ def reference(hello: dict, tools: list[dict]) -> str:
             flags.append("the same call twice has the effect of one")
         if approval_gated(t):
             flags.append("waits for the person's approval in the window")
-        out += ["This tool " + ", ".join(flags) + ".", ""]
+        out += [*wrapped("This tool " + ", ".join(flags) + "."), ""]
         schema = t.get("inputSchema") or {}
         props = schema.get("properties") or {}
         needed = set(schema.get("required") or [])
         if props:
-            out += ["| Argument | Type | Required | What it is |", "| --- | --- | --- | --- |"]
+            out += ["Arguments:", ""]
             for name, spec in props.items():
                 spec = spec if isinstance(spec, dict) else {}
                 what = plain(spec.get("description"))
                 if "default" in spec:
                     what = (what + " " if what else "") + f"Default `{json.dumps(spec['default'])}`."
-                out.append(f"| `{name}` | {cell(kind(spec))} | {'yes' if name in needed else 'no'} | {cell(what)} |")
+                out += wrapped(f"`{name}` ({kind(spec)}, {'required' if name in needed else 'optional'}): {what or 'no description.'}", "- ", "  ")
         else:
             out.append("No arguments.")
         out.append("")

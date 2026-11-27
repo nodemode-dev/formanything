@@ -6,6 +6,12 @@ Current build version: v0.4.0
 
 ---
 
+## The tool reference is written in lines of at most 100 characters · 0.5.0 (setup/agents.py)
+
+`agents sync` wrote `references/tools.md` with the server's instructions as one line of 1556 characters and every tool and argument as a table row, up to 918 characters; a reader that refuses long lines as generated would refuse it, and the 400 rule is broken by the file the repository writes itself. The contents and the arguments are now lists, one item per tool and per argument (name, type, required or optional, then what it is), and every paragraph and item is wrapped at 100 characters on spaces. A line is never broken before a word that would start a list, a heading, a quote, a table or a fence, so wrapping cannot change what the markdown means. Checked: `agents sync`, then no line of the file over 101 characters and `agents check` in step.
+
+---
+
 ## The freeze's self-check leaves no folder behind · 0.5.0 (setup/freeze_backend)
 
 The frozen engine's self-check runs on a fresh data folder made with `mktemp -d`, which was never removed, so every freeze left one empty folder in the system's temporary folder (six after this turn's builds). The freeze now names it, removes it after the check and before stopping on a failed check. Checked: `./formanything freeze` exit 0, and the count of `tmp.*` folders in `/tmp` was the same before and after.
