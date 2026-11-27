@@ -25,6 +25,11 @@ STATUS = {
     "kit_missing": 503,
     "python_missing": 503,
     "family_unreachable": 503,
+    "git_missing": 503,
+    "no_source": 404,
+    "no_release": 404,
+    "source_busy": 409,
+    "source_failed": 502,
     "tool_failed": 502,
     "tool_timeout": 504,
 }
