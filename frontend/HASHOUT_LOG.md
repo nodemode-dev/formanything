@@ -27,6 +27,12 @@ frontend/
 
 ---
 
+## The live channel · 0.3.0 (src/shell/live.ts, src/shell/shell.ts, src/shell/types.ts)
+
+The engine announces what changed on `WS /api/live` as `{name, data, at}`; until now the window did not listen. `live` opens the socket when the shell boots, sends the window key hello (so the engine can tell this window from any other local page), and hands each event to the listeners registered with `ctx.live.on(prefix, cb)`, where a prefix matches the name itself and every name under it (`consent` hears `consent.waiting` and `consent.answered`). A lost socket is opened again after 1 s, doubling to 15 s while the engine stays away, and back to 1 s once it answers. Each time the engine says hello the listeners of `live.open` are told, so a module that keeps a copy of engine state (the consent requests) reads it again after a reload or an engine restart instead of trusting events it may have missed.
+
+---
+
 ## Keyed reads and the socket hello in the engine client · 0.3.0 (src/engine.ts)
 
 The engine's dock routes take the window key on every request, reads included (the terminal list, the programs' status, Chat's status, the waiting consent requests are the person's). `engine.read(path)` is a GET that carries the key; `request` gained a `keyed` flag for it, and a refused keyed read reclaims the key once, as a write does. The dock's three sockets (a terminal's stream, Chat's stream, the live channel) prove themselves with a first message instead of a header, so `windowHello()` gives that message (`{"type":"window","key"}`) once the key is loaded, and `socketUrl(path)` gives the `ws:` address of an engine path, through the page's own host in the browser (the Vite proxy forwards sockets) and to the engine's address in the desktop shell.

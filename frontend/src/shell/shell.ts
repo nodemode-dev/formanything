@@ -10,6 +10,7 @@ import { emitOpen, onOpen } from './bus';
 import type { PaneArgs } from './bus';
 import { projects } from './projects';
 import { checks } from './checks';
+import { live } from './live';
 
 const REVEAL_WAIT_MS = 600;
 
@@ -32,6 +33,7 @@ const ctx: ShellContext = {
   onOpen,
   projects,
   checks,
+  live,
   version: VERSION,
 };
 
@@ -63,6 +65,7 @@ export function boot(): void {
   void loadWindowKey();
   startEngineWatch();
   projects.start();
+  live.start();
   const settled = Promise.all([document.fonts.ready, checkEngine()]);
   const cap = new Promise((done) => window.setTimeout(done, REVEAL_WAIT_MS));
   void Promise.race([settled, cap]).then(() => requestAnimationFrame(reveal));
