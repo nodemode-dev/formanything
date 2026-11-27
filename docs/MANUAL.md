@@ -51,3 +51,13 @@ New writes a working Form app from the template: it boots, and it keeps the Form
 Each field says under it what it wants, and a value the template would refuse is named there before anything is written. While the app is written the button says "Writing the app"; then FormAnything opens the new app in Project.
 
 The new folder has no git repository. Make one, commit and push to a public GitHub repository before the Submit step.
+
+## Project
+
+Project is the open app. The step panes all work on the project open here; with none open, Project says so and points to Home and New.
+
+- **The head** gives the app's name and folder, and its version on the right.
+- **The details** list Name, Id, Folder, Version, Identifier, Ports (window, preview and engine, as the app's own files set them), Licence, Kind and when it was opened. If the folder has been moved or deleted, a line says the folder is not there any more.
+- **The band under the details** leads on from the last check: before the app has been checked it asks you to check it first, since the build is for an app that keeps the contract; once it passes it says so. **Open Build** goes to Build.
+- **Files** shows the app's folder as a tree on the left (installs and build output are left out; a link is shown as a link and never followed) and a read-only viewer on the right: choose a file to read it, with line numbers. A file that is not text, or the start of a very large one, is said so. **Refresh** reads the folder again. **Claude Code here** opens Claude Code in the dock, in the app's folder, with FormAnything's tools connected.
+- **The Form App Contract** lists every clause, section by section, each with MUST or SHOULD, whether the checker or an owner's review checks it, and its state from the last check (Not checked, Holds, Fails, Does not hold, At review). **Run the check** checks the app here; **Open Check** goes to the full report.
