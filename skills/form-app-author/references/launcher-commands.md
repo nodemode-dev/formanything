@@ -42,7 +42,7 @@ Every Form app is driven from its root by one launcher, `./[id]` (`[id].bat` on 
 | `./[id] cli doc` | The document and its revision. |
 | `./[id] cli undo [N]`, `./[id] cli redo [N]` | Takes back or puts back N changes. |
 
-Shared options of `cli`: `--settings-dir DIR` (an empty value means a throwaway folder: `--settings-dir ''`), `--compact`, `--version`. Every `cli` command prints one JSON object and exits 0, 1 when the command failed, 2 on a usage error. With an engine running the command goes through it; otherwise it runs in-process on the same data folder.
+Shared options of `cli`: `--settings-dir DIR` (an empty value means a throwaway folder: `--settings-dir ''`), `--compact`, `--version`. Every `cli` command prints one JSON object and exits 0, 1 when the command failed, 2 on a usage error. With an engine running the command goes through it; otherwise it runs in-process on the same data folder. The running engine is found from the data folder's `engine.port`, else the app's engine port, and its window key from the same folder: a shell whose `[ID]_DATA_DIR` differs from the running engine's is refused with "A valid X-[Name]-Token is required". `cli`, `mcp` and `agents sync` share this, so export the engine's `[ID]_DATA_DIR` in every shell that works on a running app.
 
 ## What formcompiler calls
 
