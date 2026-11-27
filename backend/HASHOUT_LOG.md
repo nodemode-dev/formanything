@@ -76,6 +76,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## Calls from a dock tab say so · 0.3.0 (app/mcp.py, app/routers/mcp.py)
+
+The dock starts `./formanything mcp` inside each agent tab with `FORMANYTHING_TAB_TOKEN` in its environment (`services/claude_code.py`, the dock lane's). The stdio server now sends that token on every forwarded call as `X-Formanything-Tab`, and `/mcp` checks it with the dock's own `terminal.tab_of`; when it names a live tab the agent's name gains "in a FormAnything dock tab", so the consent question and the agent feed say the call came from inside the window and not from an agent outside. A tab is not let past consent: unlike form.ext, which lets its own tabs skip the question, an approval-gated tool asks the person wherever the agent runs, which keeps one rule. A forged or expired tab token is ignored, not refused, since the agent token already admitted the call. If the dock's module is ever missing, the mark is simply not given. Checked in a script under `/tmp` that issues a tab token in-process and posts three calls to the app: the live token was marked, a forged one and none were not.
+
+---
+
 ## A boolean can be false on the command line · 0.3.0 (app/cli.py)
 
 Every boolean parameter was a `--flag` switch, so the command line could ask for true or leave it out but never send false, which `family`'s `mcp` needs. Each is now a pair, `--mcp` and `--no-mcp` (Python's `BooleanOptionalAction`); left out, nothing is sent and the operation's default holds, as before. Checked against the engine on 8271: `family --no-mcp` gives 4 apps and `--mcp` 28, and `source search --case` and `--no-case` answer `case` true and false.

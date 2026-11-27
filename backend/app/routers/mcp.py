@@ -42,6 +42,17 @@ def _caller(request: Request, message) -> tuple[str, str | None]:
         return _sessions.get(request.headers.get("mcp-session-id") or "", ""), None
 
 
+def _in_tab(request: Request) -> bool:
+    given = request.headers.get("x-formanything-tab")
+    if not given:
+        return False
+    try:
+        from app.services import terminal
+    except ImportError:
+        return False
+    return terminal.tab_of(given) is not None
+
+
 def _one(message, agent: str):
     watched = isinstance(message, dict) and message.get("method") == "tools/call" and message.get("id") is not None
     call = agent_feed.began(agent, message.get("params")) if watched else None
@@ -71,7 +82,10 @@ async def mcp(request: Request) -> Response:
     except ValueError:
         return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}})
     agent, session = _caller(request, message)
-    answer = await run_in_threadpool(_answer, message, agent or "An agent")
+    agent = agent or "An agent"
+    if _in_tab(request):
+        agent = f"{agent} in a FormAnything dock tab"
+    answer = await run_in_threadpool(_answer, message, agent)
     if not answer:
         return Response(status_code=202)
     return JSONResponse(answer, headers={"Mcp-Session-Id": session} if session else None)
