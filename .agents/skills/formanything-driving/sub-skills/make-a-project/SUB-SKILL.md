@@ -32,7 +32,7 @@ Names that are refused whatever the spelling: the template's own id, name and id
 
 ### Ports
 
-Choose them; do not take the defaults. Left out, the window and engine ports are the template's (6280 and 8280), so a second app made the same way collides with the first. The family keeps its port blocks by tens. Ports already used on this computer by the family include 5620 to 5659, 5330 to 5331 and 8330 (FormBlocks), 6269, 6270 and 8269 (FormAnything itself), and 6280, 6281 and 8280 (the template). Pick a free ten, such as window 6300 with engine 8300, and check neither is listening before the person boots the app.
+Take the pair `formanything_projects_ports` proposes, or choose your own. Left out, the window and engine ports are that proposal: the first block from 6300 and 8300 that no family app, no other project and nothing running here uses (the template's own 6280 and 8280 are never the default). The family keeps its port blocks by tens. Ports already used on this computer by the family include 5620 to 5659, 5330 to 5331 and 8330 (FormBlocks), 6269, 6270 and 8269 (FormAnything itself), and 6280, 6281 and 8280 (the template). Pick a free ten, such as window 6300 with engine 8300, and check neither is listening before the person boots the app.
 
 ### The folder
 

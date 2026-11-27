@@ -20,7 +20,7 @@ None; this sub-skill can be loaded on its own for a narrow question. To run the 
 - **tool**: `formapp.py validate` checks it and names the file and line. **review**: an owner checks it at review. Some clauses are both.
 - A clause keeps its number for the life of a contract version. Version 1 can only gain SHOULD clauses; a new or stricter MUST is version 2, and `formapp.py --version` prints the version the checker judges by (`Form App Contract 1`).
 
-`references/clause-map.md` holds all 104 clauses, one row each, with what an author does to keep it. Open it when a report or a reviewer names a clause number, or before changing the part of the app a section covers.
+`references/clause-map.md` holds all 108 clauses (80 MUST, 28 SHOULD), one row each, with what an author does to keep it. Open it when a report or a reviewer names a clause number, or before changing the part of the app a section covers.
 
 ## The sections, in one line each
 
