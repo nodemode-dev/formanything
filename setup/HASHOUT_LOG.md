@@ -6,6 +6,12 @@ Current build version: v0.4.0
 
 ---
 
+## The desktop build honours FORMANYTHING_CARGO_TARGET as build_app does · 0.5.0 (setup/desktop_build, setup/desktop_build.bat)
+
+`fa_rust_env` unsets `CARGO_TARGET_DIR` (a stale value in a person's shell must not send the build elsewhere), and `build_app` gives the folder back through `FORMANYTHING_CARGO_TARGET`. `desktop_build` did not, so `./formanything desktop build` always built into `src-tauri/target` and a machine that keeps one Rust folder for several apps compiled Tauri's 490 crates again. It now sets `CARGO_TARGET_DIR` from `FORMANYTHING_CARGO_TARGET` after `fa_rust_env`, and its closing line names that folder; formcompiler sets neither, so its builds are unchanged. The twin does the same with `if defined`; it was not run (no Windows here). Checked: with `FORMANYTHING_CARGO_TARGET=/home/claude/w/scratch/cargo-target`, `./formanything desktop build --config <file>` compiled only this crate (1 min 36 s) and wrote the bundles there.
+
+---
+
 ## A Rust folder shared with another build is never cleaned for want of this app's mark · 0.5.0 (setup/lib.sh)
 
 `fa_rust_fresh` cleaned the Rust folder whenever it held a `release` folder and no `.formanything-rustc` mark naming the current compiler. A folder that another app's build had filled (a shared `CARGO_TARGET_DIR`, as on the build machine of 27 November 2026, where FormBlocks builds into the same folder) has no FormAnything mark, so the first FormAnything build would have run `cargo clean` on the other app's work. It now cleans only when the mark exists and names another compiler; a folder without the mark gets one and is used as it is, since cargo itself rebuilds what an older compiler made. Checked: the first desktop build into the shared folder kept it and wrote the mark.
