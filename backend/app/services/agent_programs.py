@@ -8,6 +8,7 @@ import subprocess
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -24,6 +25,7 @@ PROGRAMS: dict = {
                     "install_windows": "irm https://antigravity.google/cli/install.ps1 | iex"},
 }
 KINDS = tuple(PROGRAMS)
+STATUS_SIGNED = ("claude", "codex")
 KEEP_CLAUDE = frozenset({"CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CONFIG_DIR"})
 ENDINGS = (".exe", ".cmd", ".bat") if WINDOWS else ("",)
 MARK = "__FORMANYTHING_PATH__"
@@ -377,11 +379,13 @@ def status(fresh: bool = False) -> dict:
     with _lock:
         if not fresh and _status["value"] is not None and time.time() - _status["at"] < STATUS_KEEP:
             return _status["value"]
-    out: dict = {}
-    for kind in KINDS:
+    def one(kind: str) -> tuple[str, dict]:
         found = located(kind, fresh)
-        signed = signed_in(kind, found.path) if found.state == "runs" and found.path else None
-        out[kind] = describe(found, signed)
+        signed = signed_in(kind, found.path) if kind in STATUS_SIGNED and found.state == "runs" and found.path else None
+        return kind, describe(found, signed)
+
+    with ThreadPoolExecutor(max_workers=len(KINDS), thread_name_prefix="agent-status") as pool:
+        out = dict(pool.map(one, KINDS))
     with _lock:
         _status["value"], _status["at"] = out, time.time()
     return out
