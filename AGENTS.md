@@ -43,7 +43,7 @@ Where each program finds the skill packs:
 | Claude Code | `.claude/skills` | the data folder's `agent-skills/`, passed as a plugin folder | `~/.claude/skills` |
 | Codex | `.agents/skills`, with this file | the open project's own `AGENTS.md` and `.agents/skills`; the tab's note names FormAnything's packs | `~/.agents/skills` |
 | Cursor | `.cursor/rules/formanything.mdc`, which points here | the project's rules and `AGENTS.md` | `~/.agents/skills` |
-| Antigravity | `.agents/skills` and `.agents/mcp_config.json` | the project's files | the server only, in `~/.gemini/config/mcp_config.json`; no packs are copied |
+| Antigravity | `.agents/skills` and `.agents/mcp_config.json` (whether Antigravity reads a project's servers file is unproven: before sign-in, 1.5.18 started only its user file's servers) | the project's files | the server in `~/.gemini/config/mcp_config.json` and the packs in `~/.gemini/config/skills` |
 
 `skills/` is the one place packs are written; the other folders are copies made by `./formanything agents sync`, `agents install` or the engine.
 
