@@ -88,12 +88,13 @@ backend/venv/bin/python backend/formdemo_engine.py --selfcheck   # one JSON line
 python3 -I /path/to/formanything/kit/tools/formapp.py validate .  # ends "passes every MUST clause the tool checks: 0 MUST failed, 0 SHOULD not held", exit 0
 ```
 
-Then boot it on a throwaway data folder, so a trial never touches real data:
+Then boot it on a throwaway data folder, so a trial never touches real data. Export the folder in every shell that works on the running app: `./formdemo cli`, `./formdemo mcp` and `./formdemo agents sync` find the running engine through it, and from a shell without it they read another folder's window key and are refused with HTTP 401.
 
 ```sh
-FORMDEMO_DATA_DIR=/tmp/formdemo-data ./formdemo
-python3 skills/formdemo-harness/scripts/health_probe.py --wait 30   # in a second shell
-python3 skills/formdemo-harness/scripts/mcp_smoke.py --root .      # adds a note through MCP, undoes it
+export FORMDEMO_DATA_DIR=/tmp/formdemo-data
+./formdemo                                                           # first shell: engine and window
+python3 skills/formdemo-harness/scripts/health_probe.py --wait 30   # second shell, same export: PASS engine, PASS window
+python3 skills/formdemo-harness/scripts/mcp_smoke.py --root .      # its own throwaway folder: adds a note, undoes it
 ```
 
 Open http://localhost:6300: the top bar says FormDemo, the side panel lists Add Note, Clear Notes and Remove Note, the main area is the empty notes list. `scripts/make_and_check.py` at the pack root runs the make and the checker part of this in a temporary folder when you only want to see the report.
