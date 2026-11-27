@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## What a build writes into the template is neither hashed nor copied · 0.6.0 (tools/kit_hashes.py, template/TEMPLATE.json)
+
+formcompiler writes `tauri.<system>.conf.json` beside every `tauri.conf.json` of a checkout, the kit's template included, as FormAnything's desktop lane saw in its own run this version. In a git checkout `kit_hashes.py` lists only tracked files, so the stray file was not hashed there, but a copy of the kit without git (the registry's vendored copy, a zip) is walked, and `new` walks the template whatever the source: such a file would have been hashed as part of the kit and copied into every app made after a build. The three platform configs and `.DS_Store` are now names the walk passes over, `src-tauri/binaries` joins the folders it leaves out, and `TEMPLATE.json` never copies the three configs. The template holds none of them, so the list and every made app are unchanged. Checked: a copy of the kit outside git with a `tauri.linux.conf.json` and a `binaries` file planted in its template passes `--check` against the kit's list, and an app made from that copy has neither.
+
 ## The skill packs' paragraph and clause 6.18 agree with their checks · 0.6.0 (CONTRACT.md)
 
 Two sentences of section 6 read differently from the clauses under them. The paragraph on skill packs said "every app has" a harness pack and a driving pack, as if it were a MUST, while 6.12, the clause that checks it, is a SHOULD; it now says an app keeps them and points to 6.12. And 6.18 asked that the batch twin "dispatches" the four arms, while the checker looks for one `"%CMD%"=="<arm>"` test per arm, so FormBlocks once failed it with arms joined in a loop and had to learn the form from the checker's source; the clause now names the form. Neither check changes. Checked: FormAnything, FormBlocks and a made app still hold 6.12 and 6.18.
