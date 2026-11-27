@@ -161,3 +161,7 @@
 .sub-copy { width: var(--sub-copy-w); justify-content: flex-start; }
 .sub-copy[data-off] { visibility: hidden; }
 .sub-copy-scratch { position: fixed; top: 0; left: 0; width: var(--sp-hair); height: var(--sp-hair); opacity: 0; pointer-events: none; }
+@container main (max-width: 900px) {
+  .sub-item-main { grid-template-columns: var(--icon-s) minmax(0, 1fr) minmax(0, var(--sub-value-narrow-w)) var(--sub-state-w); }
+  .sub-credit { grid-template-columns: minmax(0, 1fr); }
+}

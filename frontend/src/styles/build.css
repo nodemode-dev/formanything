@@ -23,6 +23,9 @@
   align-items: start;
 }
 .build-split > .card { min-width: 0; }
+@container main (max-width: 1040px) {
+  .build-split { grid-template-columns: minmax(0, 1fr); }
+}
 .build-steps-lead { height: calc(2 * var(--fs-13) * var(--line)); overflow: hidden; }
 
 .steps { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--edge); }

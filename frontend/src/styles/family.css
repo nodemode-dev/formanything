@@ -72,6 +72,12 @@
 .fam-offer[data-on="unknown"] { border-style: dashed; }
 
 .fam-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-5); }
+@container main (max-width: 900px) {
+  .fam-cols, .fam-row-main { grid-template-columns: minmax(0, 1fr) var(--fam-licence-w) var(--fam-verdict-w); }
+  .fam-cols > :nth-child(2), .fam-cols > :nth-child(5), .fam-cols > :nth-child(6),
+  .fam-row-main > :nth-child(2), .fam-row-main > :nth-child(5), .fam-row-main > :nth-child(6) { display: none; }
+  .fam-split { grid-template-columns: minmax(0, 1fr); }
+}
 .fam-detail .fam-offers { width: var(--fam-offers-detail-w); }
 .fam-detail-summary { height: calc(var(--fs-13) * var(--line)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fam-detail-kv { grid-template-columns: 12ch minmax(0, 1fr); }

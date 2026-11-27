@@ -31,6 +31,12 @@ frontend/
 
 ---
 
+## The main area fits beside a right-side dock · 0.4.0 (src/styles/layout.css, build.css, family.css, spec.css, submit.css, dock-tokens.css)
+
+With the dock at the right the grid did shrink the main column, but the panes kept their wide grids, so Build's log card ran under the dock and, at 1100 px, the main area was 324 px wide. The dock's column is now at most what leaves the main area `--main-min-w` (560 px), and never under `--dock-side-min-w` (320 px). `.fa-main` is a size container named `main`, and each pane narrows its own grids with `@container main (max-width: ...)`: Build stacks its steps above the log below 1040 px, and Family, Spec and Submit, below 900 px, drop the Family table's kind, offers and source columns, shrink the Spec checklist's label column and Submit's value column, and stack the two-column forms. The query's width cannot be a token (custom properties do not work in a container condition), so the two numbers are written there; each query sits at the end of its file, because a rule inside a query has no more specificity than the base rule. Chat's bar wraps its buttons when a narrow dock cannot hold them, and its status line gives way first. Checked headless at 1440 and 1100 wide with the dock at the right, 4x CPU and a slow network: Build, Submit, Family and Spec have nothing past the main area's edge (Build's log scrolls inside its own box), and moving the dock right, to the bottom and back recorded layout shift 0.
+
+---
+
 ## The dock's More agents menu stays inside the dock, and a tab behind keeps its size · 0.4.0 (src/styles/dock-tokens.css)
 
 Seen in the review walk at 1440 by 900 with the dock at the bottom: the menu with three programs' notes and install lines ran past the dock's lower edge into the status bar, so its last rows could not be reached. FormBlocks met the same in 0.4.0 and fixed it outside the module, which is never edited; the same four rules go here: the menu is at most the dock's height below its head and scrolls inside, its rows and command lines wrap within it, and a terminal tab that is not in front is hidden by visibility at full size instead of `display: none`, so xterm keeps laying it out and the tab shows its newest output when it comes forward. Checked headless on the engine-served window: the menu's box inside the dock at the bottom (scrolling) and at the right, every tab behind at the stage's height, layout shift 0.

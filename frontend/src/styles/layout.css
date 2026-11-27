@@ -10,7 +10,7 @@
 
 :root { --fa-dock-row: var(--dock-h-closed); --fa-dock-col: var(--dock-h-closed); }
 :root[data-ft-dock="open"]:not([data-ft-dock-side="right"]) { --fa-dock-row: var(--ft-dock-size); }
-:root[data-ft-dock="open"][data-ft-dock-side="right"] { --fa-dock-col: var(--ft-dock-wsize); }
+:root[data-ft-dock="open"][data-ft-dock-side="right"] { --fa-dock-col: max(var(--dock-side-min-w), min(var(--ft-dock-wsize), 100vw - var(--sidebar-w) - var(--main-min-w))); }
 :root[data-ft-dock-side="right"] #app { grid-template-areas: "top top top" "side main dock" "side main dock" "status status status"; }
 
 .fa-dock-host {
@@ -25,6 +25,7 @@
 
 .fa-main {
   grid-area: main;
+  container: main / inline-size;
   position: relative;
   min-width: 0;
   min-height: 0;
