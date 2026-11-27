@@ -48,7 +48,7 @@
   resize: none;
   outline: none;
 }
-.spec-edit textarea:focus { border-color: var(--focus); }
+.spec-edit textarea:focus { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
 .spec-edit textarea:disabled, .spec-line .input:disabled { opacity: 0.55; }
 .spec-section[data-dirty] .spec-field { border-color: color-mix(in srgb, var(--warning) 55%, var(--edge-strong)); }
 

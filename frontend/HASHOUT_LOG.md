@@ -35,6 +35,12 @@ frontend/
 
 ---
 
+## A text field shows a ring when it has the focus · 0.6.0 (src/styles/controls.css, src/styles/spec.css)
+
+Fields, selects and Spec's text areas drew their focus only as a 1 px border turning to `--focus`, which is easy to miss beside the other borders and is not the ring every button gets from `:focus-visible`. They keep `outline: none` (a 2 px outline outside a field's own border would sit 1 px off the button rings and clip inside the narrow field rows) and add `box-shadow: 0 0 0 1px var(--focus)` to the border, a 2 px ring that takes no room, so focusing moves nothing. Seen on New in the built window (Tab from Name to Id), layout shift 0.
+
+---
+
 ## Text and focus colours pass their contrast in both themes · 0.6.0 (src/styles/tokens.css)
 
 Worked out from the tokens with the WCAG relative luminance, every text colour against every surface it sits on (`--ground`, `--main`, `--bar`, `--pane`, `--raise`, `--control`), 4.5 to 1 for text and 3 to 1 for the focus ring (`--focus`, the accent). Dark: only `--ink-faint` failed (#717072, 3.24 on a control to 4.14 on the main area), and it is the colour of every hint, label and empty value; it is now #8e8d90 (4.84 on a control, 4.7 on a row's hover, still a step below `--ink-soft`). Light: `--ink-faint` (#8b887a, 2.69 to 3.35), the accent (#4d9310, 2.89 on the main area as link text and ring, and white on it 3.82 for a primary button's label), `--success` (3.79), `--warning` (3.72) and `--error` (4.13) failed on the main area and controls. They are now #666357 (4.56 at worst), #38700a (4.55 at worst, white on it 6.02, on its hover mix 4.92), #116b32 (5.01), #8a5306 (4.78) and #b3202f (5.02). The dark accent `#8fe147` is the owner's and passes everywhere (9.91 at worst); the light one was already a darker green derived from it, now darker still. `--info` passed in both. Seen in the built window in both themes on Home, New, Check and Preferences.
