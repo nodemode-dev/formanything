@@ -149,6 +149,7 @@ def read(pid: str) -> dict:
     out["checks"] = cross(spec_text, out["sources"], others, _prose_lines(spec_text))
     out["borrowed"] = borrowed(text)
     out["sections"] = sections(root)
+    out["others"] = _others(out)
     out["undo"] = journal(pid)
     out["checklist"] = checklist(root, projects.find(pid).get("licence"), out)
     return out
@@ -230,7 +231,10 @@ def checklist(root: Path, licence: str | None, data: dict) -> list[dict]:
     feats = by.get("features") or {}
     hints = sum(1 for line in (feats.get("text") or "").splitlines() if PLACEHOLDER.match(line.strip()))
     unsourced = checks.get("unsourced_count") or 0
-    if not feats.get("present") or feats.get("placeholder"):
+    older = [o["title"] for o in data.get("others") or [] if o["file"] == "SPEC.md"]
+    if not feats.get("present") and older:
+        items.append(_item("features", "The features", "warn", f"SPEC.md keeps {len(older)} sections from an older template ({', '.join(older[:3])}{', ...' if len(older) > 3 else ''}); move their rules under Features.", "features", False))
+    elif not feats.get("present") or feats.get("placeholder"):
         items.append(_item("features", "The features", "todo", "Write each feature as outcomes, one per line, each with its source.", "features", False))
     elif hints:
         items.append(_item("features", "The features", "todo", f"{hints} {'line still holds' if hints == 1 else 'lines still hold'} the template's hint.", "features", False))
@@ -239,6 +243,18 @@ def checklist(root: Path, licence: str | None, data: dict) -> list[dict]:
     else:
         items.append(_item("features", "The features", "done", "Every rule has its source.", "features", False))
     return items
+
+
+def _others(data: dict) -> list[dict]:
+    out = []
+    for name, key in (("SPEC.md", "spec"), ("PROVENANCE.md", "provenance")):
+        text = data[key]["text"]
+        if not text:
+            continue
+        known = {m["title"].lower() for m in SECTIONS if m["file"] == name}
+        _lines, parts = _split(text)
+        out.extend({"file": name, "title": p["title"], "line": p["start"] + 1} for p in parts if _norm(p["title"]) not in known)
+    return out
 
 
 def _prose_lines(text: str) -> set[int]:

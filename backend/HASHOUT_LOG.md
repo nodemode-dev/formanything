@@ -166,6 +166,12 @@ The question a person brings to the Family pane is "which of these may I take co
 
 ---
 
+## A spec from the 0.3.0 template is read, and its older sections named · 0.4.0 (app/services/spec.py)
+
+Projects whose spec was started with 0.3.0 have numbered sections (`0. Ground rules`, `1. First use`, `2. ...`) and no Goal, Features or statement heading. Nothing in them is rewritten: `spec_read` now answers `others`, every `## ` section of either paper that is not one of the nine, with its file, title and line, and the features item of the checklist warns that SPEC.md keeps sections from an older template and asks for their rules to be moved under Features, instead of saying the features are unwritten. Their bullet lines are still checked for source tags as before. The clean-room statement of such a paper is read from the text above Sources, as written in the sections entry. Checked on 8292 with the two 0.3.0 templates copied into a project made with New: three older sections named, features warn, the statement read.
+
+---
+
 ## The source check reads the spec, not the template's hints · 0.4.0 (app/services/spec.py)
 
 On a project whose spec had just been started, the checklist failed with "S1 cited but not listed": the `[S1]` came from the template's own example rule `(One outcome per line...) [S1]` and from the preamble's "such as `[S1]`". A line that is still a bracketed hint is now skipped by `cross`, and tags inside inline code are not read as citations. The prose sections (goal, non-goals, who it is for, open questions) are no longer blanked before the check: their citations count, and only their bullet lines are spared the "no source tag" warning, by line number. Seen in the Spec pane on a project made with New and then started, and checked with curl on 8292: the new project's sources item is todo with nothing cited, and the template project's `[S1]` in its goal counts.
