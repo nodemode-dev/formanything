@@ -13,6 +13,7 @@ FormAnything prepares and checks the submission and prints the commands. It neve
 - [The three family pull requests](#the-three-family-pull-requests)
 - [9 to 11 December: the first builds](#9-to-11-december-the-first-builds)
 - [When a check fails](#when-a-check-fails)
+- [The rehearsal of 27 November 2026](#the-rehearsal-of-27-november-2026)
 
 ## Who does what
 
@@ -199,3 +200,27 @@ The rule is the registry's: a check is never weakened to let an app in, and the 
 | **What approval writes** "Not shown" | Shape failed, or the clone's hand-off has no `--preview` | fix Shape; bring the clone to the registry's `main` |
 
 When `verify` fails at its first step, the kit copy's own check, that is the registry's to fix, not the submission's.
+
+## The rehearsal of 27 November 2026
+
+The whole day was rehearsed on 27 November 2026 on a Linux computer, with FormBlocks' `main` of that day (version 0.5.0) standing in for the release commit, and run again from a clean data folder after the fixes it led to. Everything ran on copies: a fresh clone of FormBlocks whose `origin` was set to `https://github.com/nodemode-dev/formblocks.git` (its remote branches as last fetched), a copy of the registry at the head of its 0.6.0 work, standing in for its `main`, and shallow clones of formcompiler, formadaptor and formportal beside it.
+
+What ran, in the order of this page, on the second run:
+
+1. FormAnything served by its engine with a new, empty data folder, driven in headless Chrome with real clicks, once at 1280 by 800 and once at 1000 by 700, each with the processor slowed four times and the network at 400 ms and 50 kB/s: Home, Open folder; Family, Fetch the list, which read the 32 public apps from the network and said "Fetched now"; Spec; Check, Run the check (83 clauses, 0 MUST failed); Build; Submit. Layout shift over the whole walk: 0, counted with and without recent input, at both sizes.
+2. In Submit: before anything was chosen, every item was ready but two notes, Credit (`nodemode-ai` offered from the newest commit that is not a merge) and Registry clone (the clone beside FormBlocks already in the field). **Use** and **Save credit** made both ready. **Prepare** wrote five files with nothing left out. **Check** passed all eight checks with the registry's own checker, and the hand-off's preview showed the three family files, formcompiler's check accepting the entry. The pull request's text and the registry's report held no folder of this computer.
+3. In a terminal, in the registry clone: the branch, `git add` and `git commit` as Submit printed them (the commit held the five files and nothing else). After the commit, Submit's commands left out the fetch and branch steps, since the clone was on that branch.
+4. As the reviewing owner, in the same clone: `tools/check.py --source` on a fresh clone of FormBlocks at the commit, with the three family checkouts and `--markdown`, passed all eight; `tools/handoff.py --source --formcompiler` wrote the hand-off, formcompiler's check accepting `apps/formblocks.json`; the approved row was pasted with `approved_by` `gbarnai` and committed on the branch; the hand-off then said `registry/approved.json` already holds its row, and `tools/registry.py check` found 0 problems. The three family files the hand-off wrote were byte for byte the ones Submit had shown.
+5. The three family changes on scratch clones: formcompiler's `scripts/registry.py check` with `apps/formblocks.json` in place (38 entries, 38 valid); formadaptor's row, whose `ids --check` said `formblocks: in spec/ids.json, not in the registry` against formcompiler's `main` without the entry and "in step" with it; FormPortal's row, with `catalog/products.json` valid against its schema and the row equal to the hand-off's; and formadaptor's `manifest.py check` on FormBlocks' `agents/manifest.json`.
+6. `tools/check.py` without `--source`, as `verify` runs it: the fetch of the private FormBlocks failed, check 2 failed and checks 3 to 6 did not run, which is what the pull request will show until 13 December.
+
+What could not be run here, because it happens on GitHub or on another computer:
+
+- any push, the submission's pull request, `verify` and `self-check` on GitHub, the compare page filling in the title and text from its address, `gh pr create` and `gh pr comment`, approving and merging;
+- `git fetch` of the registry, which is private;
+- the `candidate` environment and workflow;
+- `fpush`, `formpr` and the three family pull requests on GitHub;
+- `formai-build`, the drafts and their installers on macOS, Windows and Linux;
+- FormAnything on macOS or Windows, and any `.bat` script.
+
+What the rehearsal changed in FormAnything is listed in the 0.6.0 changelog.
