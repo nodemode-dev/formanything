@@ -474,6 +474,13 @@ def config_problems() -> list[str]:
             out.append(f"{APP}: the launcher does not dispatch {arm}")
         if f'"%CMD%"=="{arm}"' not in twin:
             out.append(f"{APP}.bat: the launcher does not dispatch {arm}")
+    for batch in [ROOT / f"{APP}.bat", *[ROOT / "setup" / f"{a}.bat" for a in (*CLIENTS, "cli", "mcp", "agents")]]:
+        text = batch.read_text(encoding="utf-8", errors="replace") if batch.is_file() else ""
+        if text and "DisableDelayedExpansion" not in text:
+            out.append(f"{rel(batch)}: delayed expansion is not turned off, so a ! in a message could be expanded")
+        for row in text.splitlines():
+            if "%REST%" in row or ("%*" in row and re.match(r"(?i)\s*@?(call|set|for|if|shift|echo)\b", row)):
+                out.append(f"{rel(batch)}: '{row.strip()[:70]}' reads the person's words again instead of handing %* to Python once (setup/HASHOUT_LOG.md)")
     adapter = ADAPTER.read_text(encoding="utf-8") if ADAPTER.is_file() else ""
     offered = re.search(r"const PROGRAMS[^=]*=\s*\[([^\]]*)\]", adapter)
     for arm in CLIENTS:
