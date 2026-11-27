@@ -28,6 +28,7 @@ BORROWED_REPO = re.compile(r"\(`([^`]+)`\)")
 BORROWED_PATH = re.compile(r" · `([^`]+)` · ")
 BORROWED_COMMIT = re.compile(r" at ([0-9a-f]{7,40})\b")
 BORROWED_LICENCE = re.compile(r" · ([A-Za-z0-9.+-]+)\. Taken ")
+CODE_SPAN = re.compile(r"`[^`]*`")
 PLACEHOLDER = re.compile(r"^(?:[-*] )?\(.*\)(?:\s*\[[^\]]*\])?$")
 ROW = "apps/products-row.json"
 SECTIONS = (
@@ -144,7 +145,8 @@ def read(pid: str) -> dict:
                 others.append(project_files.read_text(root, f"{FOLDER}/{page.name}")["text"])
             except OpError:
                 continue
-    out["checks"] = cross(_featured(out["spec"]["text"] or ""), out["sources"], others)
+    spec_text = out["spec"]["text"] or ""
+    out["checks"] = cross(spec_text, out["sources"], others, _prose_lines(spec_text))
     out["borrowed"] = borrowed(text)
     out["sections"] = sections(root)
     out["undo"] = journal(pid)
@@ -239,37 +241,38 @@ def checklist(root: Path, licence: str | None, data: dict) -> list[dict]:
     return items
 
 
-def _featured(text: str) -> str:
-    lines, parts = _split(text)
+def _prose_lines(text: str) -> set[int]:
+    _lines, parts = _split(text)
     prose = {t.lower() for t in PROSE}
+    found: set[int] = set()
     for part in parts:
         if _norm(part["title"]) in prose:
-            for number in range(part["start"] + 1, part["end"]):
-                lines[number] = ""
-    return "\n".join(lines)
+            found.update(range(part["start"] + 2, part["end"] + 1))
+    return found
 
 
 def _ordered(ids: set[str]) -> list[str]:
     return sorted(ids, key=lambda s: int(s[1:]))
 
 
-def cross(spec_text: str, sources: list[dict], others: list[str] | None = None) -> dict:
+def cross(spec_text: str, sources: list[dict], others: list[str] | None = None, prose: set[int] | None = None) -> dict:
     cited: set[str] = set()
     for text in others or []:
         for mark in TAG.findall(text):
             cited.update(SOURCE.findall(mark))
     unsourced = []
     fenced = False
+    skip = prose or set()
     for number, line in enumerate(spec_text.splitlines(), 1):
         if line.strip().startswith("```"):
             fenced = not fenced
             continue
-        if fenced:
+        if fenced or PLACEHOLDER.match(line.strip()):
             continue
-        marks = TAG.findall(line)
+        marks = TAG.findall(CODE_SPAN.sub("", line))
         for mark in marks:
             cited.update(SOURCE.findall(mark))
-        if line.startswith("- ") and not marks:
+        if line.startswith("- ") and not marks and number not in skip:
             unsourced.append({"line": number, "text": line[2:].strip()[:200]})
     listed = {s["source"] for s in sources}
     return {

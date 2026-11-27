@@ -166,6 +166,12 @@ The question a person brings to the Family pane is "which of these may I take co
 
 ---
 
+## The source check reads the spec, not the template's hints · 0.4.0 (app/services/spec.py)
+
+On a project whose spec had just been started, the checklist failed with "S1 cited but not listed": the `[S1]` came from the template's own example rule `(One outcome per line...) [S1]` and from the preamble's "such as `[S1]`". A line that is still a bracketed hint is now skipped by `cross`, and tags inside inline code are not read as citations. The prose sections (goal, non-goals, who it is for, open questions) are no longer blanked before the check: their citations count, and only their bullet lines are spared the "no source tag" warning, by line number. Seen in the Spec pane on a project made with New and then started, and checked with curl on 8292: the new project's sources item is todo with nothing cited, and the template project's `[S1]` in its goal counts.
+
+---
+
 ## A licence outside the registry's list is marked, not refused · 0.4.0 (app/services/licences.py, app/features/family.py)
 
 The owners' answer (item 6) is a list of accepted licences, and the lead settled how it is used: a licence outside it is not refused by the machine but marked for the owners' decision. `licences.accepted` says whether a licence is on the list; `note` now has three answers: none for Apache-2.0, the review sentence for the other seven, and for anything else a sentence that it is outside the list, not refused, and marked for the owners, adding that the family's rule for dependencies (no AGPL dependency in any app) is unchanged. `rights` gives a project under such a licence `review` with that reason, and `family_rights` answers `accepted` and `note` so the Family pane can say it. `LICENCES` stays the eight: `projects.validate_new` and `settings.update` still refuse anything outside it (`invalid_licence`), which those files' lane must turn into a mark if New is to accept such a licence. Checked in-process: Apache-2.0, MIT, AGPL-3.0-only and none.
