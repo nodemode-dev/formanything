@@ -10,8 +10,24 @@ import { emitOpen, onOpen } from './bus';
 import type { PaneArgs } from './bus';
 import { projects } from './projects';
 import { checks } from './checks';
+import { live } from './live';
+import { dockChord, windowDock } from '../dock-adapter';
+import type { WindowDock } from '../dock-adapter';
+import type { DockApi } from './types';
+import { mountDockItem } from './dockbar';
+import { qs } from './dom';
+import { loadContract } from './contract';
 
 const REVEAL_WAIT_MS = 600;
+
+let theDock: WindowDock['dock'] | null = null;
+
+const dockApi: DockApi = {
+  open: () => theDock?.toggle(true),
+  toggle: () => theDock?.toggle(),
+  isOpen: () => theDock?.isOpen() ?? false,
+  claude: (prompt) => (theDock ? theDock.claude(prompt) : Promise.resolve(false)),
+};
 
 export function openPane(id: string, args?: PaneArgs): void {
   const from = document.activeElement;
@@ -32,6 +48,8 @@ const ctx: ShellContext = {
   onOpen,
   projects,
   checks,
+  live,
+  dock: dockApi,
   version: VERSION,
 };
 
@@ -52,7 +70,14 @@ export function boot(): void {
   mountThemeSwitch();
   mountStatusBar();
   onPaneChange(markCurrent);
+  const made = windowDock(ctx);
+  theDock = made.dock;
+  const paintDock = mountDockItem(dockApi, made.terminals, dockChord());
+  made.dock.onChange = paintDock;
+  made.dock.onTab = paintDock;
   mountAll(ctx);
+  made.dock.mount(qs(document, '.fa-dock-host'));
+  paintDock();
   const first = initialPane(defs);
   if (first) openPane(first);
   window.addEventListener('hashchange', () => {
@@ -63,6 +88,10 @@ export function boot(): void {
   void loadWindowKey();
   startEngineWatch();
   projects.start();
+  live.start();
+  watchEngine((s) => {
+    if (s.state === 'up') void loadContract((path) => engine.get<unknown>(path));
+  });
   const settled = Promise.all([document.fonts.ready, checkEngine()]);
   const cap = new Promise((done) => window.setTimeout(done, REVEAL_WAIT_MS));
   void Promise.race([settled, cap]).then(() => requestAnimationFrame(reveal));

@@ -14,7 +14,8 @@ APP = "formanything"
 DEFAULT_PORT = "8269"
 PORT_ENV = "FORMANYTHING_PORT"
 CALLER_ENV = "FORMANYTHING_CALLER_DIR"
-INPROCESS = "formanything.inprocess"
+AGENT = "the formanything command line"
+ASKS = "The command line counts as an agent: when this command needs the person's approval it waits for them in the FormAnything window, and with no engine running or no window open it is refused."
 PROBE_WAIT = 1.5
 CALL_WAIT = 600
 
@@ -35,63 +36,22 @@ def absolute(raw: str) -> str:
     return str(path if path.is_absolute() else (caller_dir() / path).absolute())
 
 
-async def _asgi_call(app, method: str, path: str, query: str, body: bytes):
-    import anyio
-
-    done = anyio.Event()
-    state = {"sent": False, "status": 0, "chunks": []}
-
-    async def receive():
-        if not state["sent"]:
-            state["sent"] = True
-            return {"type": "http.request", "body": body, "more_body": False}
-        await done.wait()
-        return {"type": "http.disconnect"}
-
-    async def send(message):
-        if message["type"] == "http.response.start":
-            state["status"] = message["status"]
-        elif message["type"] == "http.response.body":
-            state["chunks"].append(message.get("body", b""))
-            if not message.get("more_body"):
-                done.set()
-
-    headers = [(b"host", f"127.0.0.1:{DEFAULT_PORT}".encode()), (b"user-agent", f"{APP}-cli/{__version__}".encode())]
-    if body:
-        headers += [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]
-    scope = {
-        "type": "http",
-        "asgi": {"version": "3.0", "spec_version": "2.3"},
-        "http_version": "1.1",
-        "method": method,
-        "scheme": "http",
-        "path": urllib.parse.unquote(path),
-        "raw_path": path.encode(),
-        "query_string": query.encode(),
-        "root_path": "",
-        "headers": headers,
-        "client": ("127.0.0.1", 0),
-        "server": ("127.0.0.1", int(DEFAULT_PORT)),
-        "state": {},
-        INPROCESS: True,
-    }
-    try:
-        await app(scope, receive, send)
-    finally:
-        done.set()
-    return state["status"], b"".join(state["chunks"])
+def _quoted(text) -> str:
+    return urllib.parse.quote(str(text), safe="")
 
 
 class Engine:
     def __init__(self, local: bool = False) -> None:
         self.local = local
         self.url = ""
-        self.app = None
         self.probed = False
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
-    def _http(self, method: str, url: str, timeout: float) -> tuple[int, bytes]:
-        req = urllib.request.Request(url, method=method, headers={"Accept": "application/json", "User-Agent": f"{APP}-cli/{__version__}"})
+    def _http(self, method: str, url: str, timeout: float, data: bytes | None = None, headers: dict | None = None) -> tuple[int, bytes]:
+        sent = {"Accept": "application/json", "User-Agent": f"{APP}-cli/{__version__}", **(headers or {})}
+        if data is not None:
+            sent["Content-Type"] = "application/json"
+        req = urllib.request.Request(url, data=data, method=method, headers=sent)
         try:
             with self.opener.open(req, timeout=timeout) as res:
                 return res.status, res.read()
@@ -137,27 +97,7 @@ class Engine:
         except OSError:
             pass
 
-    def _inside(self, method: str, path: str, query: str, body: bytes) -> tuple[int, bytes]:
-        import anyio
-
-        if self.app is None:
-            from app.main import app as engine_app
-
-            self.app = engine_app
-        return anyio.run(_asgi_call, self.app, method, path, query, body)
-
-    def call(self, method: str, path: str, body: dict | None = None, query: dict | None = None) -> dict:
-        qs = urllib.parse.urlencode({k: v for k, v in (query or {}).items() if v is not None})
-        data = json.dumps(body).encode("utf-8") if body is not None else b""
-        if method == "GET" and self.running():
-            try:
-                status, payload = self._http(method, f"{self.url}{path}{'?' + qs if qs else ''}", CALL_WAIT)
-            except OSError as exc:
-                raise CliError("engine_gone", f"the engine at {self.url} stopped answering ({exc})", exit_code=3) from exc
-        else:
-            status, payload = self._inside(method, path, qs, data)
-            if method != "GET" and status < 400 and self.running():
-                self.nudge()
+    def answer(self, status: int, payload: bytes) -> dict:
         try:
             answer = json.loads(payload) if payload else {}
         except ValueError as exc:
@@ -170,102 +110,121 @@ class Engine:
             raise CliError("engine_refused", str(detail or f"the engine answered {status}"), exit_code=3 if status >= 500 else 1)
         return answer
 
+    def route(self, op, args: dict) -> dict:
+        path = op.route[1]
+        query = {}
+        for p in op.params:
+            if p.name not in args:
+                continue
+            if op.where(p) == "path":
+                path = path.replace("{" + p.name + "}", _quoted(args[p.name]))
+            else:
+                value = args[p.name]
+                query[p.name] = str(value).lower() if isinstance(value, bool) else value
+        qs = urllib.parse.urlencode(query)
+        try:
+            status, payload = self._http("GET", f"{self.url}{path}{'?' + qs if qs else ''}", CALL_WAIT)
+        except OSError as exc:
+            raise CliError("engine_gone", f"the engine at {self.url} stopped answering ({exc})", exit_code=3) from exc
+        return self.answer(status, payload)
 
-def q(text: str) -> str:
-    return urllib.parse.quote(str(text), safe="")
+    def inside(self, name: str, args: dict) -> dict:
+        from app import operations
+        from app.services.errors import OpError
+
+        try:
+            return operations.call(name, args, agent=AGENT)
+        except OpError as err:
+            raise CliError(err.code, err.message, err.field) from err
+
+    def tool(self, name: str, args: dict) -> dict:
+        from app.services import agent_token
+
+        rpc = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": f"{APP}_{name}", "arguments": args}}
+        headers = {"X-Formanything-Agent": urllib.parse.quote(AGENT)}
+        token = agent_token.for_client()
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        try:
+            status, payload = self._http("POST", f"{self.url}/mcp", CALL_WAIT, json.dumps(rpc).encode("utf-8"), headers)
+        except OSError as exc:
+            raise CliError("engine_gone", f"the engine at {self.url} stopped answering ({exc})", exit_code=3) from exc
+        if status >= 400:
+            return self.answer(status, payload)
+        try:
+            answer = json.loads(payload)
+        except ValueError as exc:
+            raise CliError("engine_failed", f"the engine's /mcp answered {status} with something that is not JSON", exit_code=3) from exc
+        if not isinstance(answer, dict) or "error" in answer:
+            message = (answer.get("error") or {}).get("message") if isinstance(answer, dict) else None
+            raise CliError("engine_refused", str(message or "the engine refused the call"))
+        result = answer.get("result") or {}
+        data = result.get("structuredContent")
+        if data is None:
+            text = "".join(c.get("text", "") for c in result.get("content") or [] if isinstance(c, dict))
+            try:
+                data = json.loads(text)
+            except ValueError:
+                data = {"text": text}
+        if result.get("isError"):
+            err = data.get("error") if isinstance(data, dict) and isinstance(data.get("error"), dict) else {}
+            raise CliError(str(err.get("code") or "engine_refused"), str(err.get("message") or "the engine refused the call"), err.get("field"))
+        return data
+
+    def run(self, op, args: dict) -> dict:
+        if self.running():
+            if op.read_only and op.route and op.route[0] == "GET":
+                return self.route(op, args)
+            if op.mcp:
+                return self.tool(op.name, args)
+        data = self.inside(op.name, args)
+        if not op.read_only and self.running():
+            self.nudge()
+        return data
 
 
-def projects_list(eng: Engine, args) -> dict:
-    return eng.call("GET", "/api/projects", query={"limit": args.limit})
-
-
-def projects_new(eng: Engine, args) -> dict:
-    body = {"name": args.name, "id": args.id, "folder": absolute(args.folder) if args.folder else str(caller_dir())}
-    for key in ("identifier", "kind", "summary", "licence", "window_port", "engine_port"):
-        value = getattr(args, key)
-        if value is not None:
-            body[key] = value
-    return eng.call("POST", "/api/projects/new", body)
-
-
-def projects_open(eng: Engine, args) -> dict:
-    return eng.call("POST", "/api/projects/open", {"path": absolute(args.path)})
-
-
-def projects_forget(eng: Engine, args) -> dict:
-    return eng.call("DELETE", f"/api/projects/{q(args.id)}")
-
-
-def projects_show(eng: Engine, args) -> dict:
-    return eng.call("GET", f"/api/projects/{q(args.id)}")
-
-
-def projects_tree(eng: Engine, args) -> dict:
-    return eng.call("GET", f"/api/projects/{q(args.id)}/tree")
-
-
-def projects_file(eng: Engine, args) -> dict:
-    return eng.call("GET", f"/api/projects/{q(args.id)}/file", query={"path": args.path})
-
-
-def check(eng: Engine, args) -> dict:
-    target = args.target
-    listed = {p.get("id"): p for p in eng.call("GET", "/api/projects").get("projects") or []}
-    if target in listed:
-        return eng.call("POST", f"/api/projects/{q(target)}/check")
-    folder = Path(absolute(target))
-    if not folder.is_dir():
-        raise CliError("not_found", f"{target} is neither a listed project's id nor a folder", "target")
-    from app.services import projects
-    from app.services.errors import OpError
-
-    try:
-        return projects.check_folder(folder.resolve())
-    except OpError as err:
-        raise CliError(err.code, err.message, err.field) from err
+def _argument(sp: argparse.ArgumentParser, p) -> None:
+    default = p.cli_default if p.cli_default is not None else p.default
+    if p.type == "boolean":
+        sp.add_argument(p.flag or f"--{p.name.replace('_', '-')}", dest=p.name, action=argparse.BooleanOptionalAction, default=None, help=p.help)
+        return
+    kind = int if p.type == "integer" else json.loads if p.type == "object" else str
+    needed = p.required and p.cli_default is None
+    if p.positional:
+        sp.add_argument(p.name, nargs=None if needed else "?", default=default, type=kind, choices=p.enum, help=p.help)
+    else:
+        sp.add_argument(p.flag or f"--{p.name.replace('_', '-')}", dest=p.name, default=default, type=kind, choices=p.enum, required=needed, help=p.help)
 
 
 def _parser() -> argparse.ArgumentParser:
+    from app import operations
+
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--local", action="store_true", default=argparse.SUPPRESS, help="run every call in this process, even when an engine is running")
-    parser = argparse.ArgumentParser(prog=f"{APP} cli", description="The FormAnything command line. Every answer is JSON on standard output.", parents=[common])
+    parser = argparse.ArgumentParser(prog=f"{APP} cli", description="The FormAnything command line, made from the engine's operations table. Every answer is JSON on standard output.", parents=[common])
     parser.add_argument("--version", action="version", version=f"{APP} {__version__}")
     subs = parser.add_subparsers(dest="command", metavar="command")
-    proj = subs.add_parser("projects", help="list, make, open and forget projects; read their files", parents=[common])
-    psubs = proj.add_subparsers(dest="action", metavar="action")
-    listed = psubs.add_parser("list", help="the projects, newest opened first", parents=[common])
-    listed.add_argument("--limit", type=int, help="only the newest N (the recent projects)")
-    listed.set_defaults(fn=projects_list)
-    new = psubs.add_parser("new", help="make a new app from the kit's template", parents=[common])
-    new.add_argument("name", help="the app's display name, such as \"Demo App\"")
-    new.add_argument("--id", required=True, help="the app's id, lower case, such as formdemo")
-    new.add_argument("--folder", help="the folder to make <folder>/<id> in (default: the current folder)")
-    new.add_argument("--identifier", help="reverse-domain identifier (default: the kit's)")
-    new.add_argument("--kind", help="the catalogue kind")
-    new.add_argument("--summary", help="one sentence on what the app does")
-    new.add_argument("--licence", help="SPDX licence (default Apache-2.0)")
-    new.add_argument("--window-port", dest="window_port", type=int, help="the window's development port")
-    new.add_argument("--engine-port", dest="engine_port", type=int, help="the engine's port")
-    new.set_defaults(fn=projects_new)
-    opened = psubs.add_parser("open", help="add an existing app folder to the list", parents=[common])
-    opened.add_argument("path", help="the app's folder")
-    opened.set_defaults(fn=projects_open)
-    forget = psubs.add_parser("forget", help="remove a project from the list; no file is deleted", parents=[common])
-    forget.add_argument("id", help="the project's id")
-    forget.set_defaults(fn=projects_forget)
-    show = psubs.add_parser("show", help="one project's row", parents=[common])
-    show.add_argument("id", help="the project's id")
-    show.set_defaults(fn=projects_show)
-    tree = psubs.add_parser("tree", help="a project's files, without installs and build output", parents=[common])
-    tree.add_argument("id", help="the project's id")
-    tree.set_defaults(fn=projects_tree)
-    read = psubs.add_parser("file", help="one text file inside a project, read only", parents=[common])
-    read.add_argument("id", help="the project's id")
-    read.add_argument("path", help="the file's path inside the project, such as README.md")
-    read.set_defaults(fn=projects_file)
-    checked = subs.add_parser("check", help="check a project against the Form App Contract", parents=[common])
-    checked.add_argument("target", help="a listed project's id, or an app folder")
-    checked.set_defaults(fn=check)
+    groups: dict[str, argparse._SubParsersAction] = {}
+    actions: dict[str, list[str]] = {}
+    for op in operations.table():
+        if len(op.words()) == 2:
+            actions.setdefault(op.words()[0], []).append(op.words()[1])
+    for op in operations.table():
+        words = op.words()
+        if not words:
+            continue
+        about = op.summary + (f" {ASKS}" if op.approval else "")
+        if len(words) == 1:
+            sp = subs.add_parser(words[0], help=op.title, description=about, parents=[common])
+        else:
+            if words[0] not in groups:
+                listed = ", ".join(actions[words[0]])
+                group = subs.add_parser(words[0], help=listed, description=f"{APP} cli {words[0]} <action>: {listed}", parents=[common])
+                groups[words[0]] = group.add_subparsers(dest="action", metavar="action")
+            sp = groups[words[0]].add_parser(words[1], help=op.title, description=about, parents=[common])
+        sp.set_defaults(op=op.name)
+        for p in op.params:
+            _argument(sp, p)
     return parser
 
 
@@ -277,21 +236,31 @@ def _print(data) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from app import operations
+
     parser = _parser()
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
-    if not getattr(args, "fn", None):
+    name = getattr(args, "op", None)
+    if not name:
         parser.print_help(sys.stderr)
         return 2
     eng = Engine(local=getattr(args, "local", False))
+    op = operations.find(name)
+    values = {p.name: getattr(args, p.name) for p in op.params if getattr(args, p.name, None) is not None}
     try:
-        data = args.fn(eng, args)
+        if op.resolve is not None:
+            rows = eng.run(operations.find("projects_list"), {}).get("projects") or []
+            name, values = op.resolve({str(r.get("id")) for r in rows}, values)
+            op = operations.find(name)
+        for p in op.params:
+            if p.local_path and isinstance(values.get(p.name), str):
+                values[p.name] = absolute(values[p.name])
+        data = eng.run(op, values)
     except CliError as err:
         _print(err.body)
         return err.exit_code
     _print(data)
-    if args.fn is check and data.get("ok") is False:
-        return 1
-    return 0
+    return 1 if isinstance(data, dict) and data.get("ok") is False else 0
 
 
 if __name__ == "__main__":

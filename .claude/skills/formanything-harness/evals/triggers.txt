@@ -1,0 +1,10 @@
+add a new operation to FormAnything's engine with a route, a cli command and an mcp tool
+boot formanything on a different engine port, 8269 is taken
+the formanything window shifts when the check finishes, fix it
+add a Family pane to the FormAnything window
+change clause 6.11 of the Form App Contract and the checker
+kit_hashes.py --check fails after I edited the template
+can I copy form.ext's terminal service into formanything's kit template
+verify my change to formanything before I commit
+freeze the formanything engine into the desktop sidecar
+where do I write the reason for this engine change, which HASHOUT log

@@ -3,7 +3,7 @@ export type { PaneArgs } from './bus';
 export type { Project, NewProject, ProjectsState, ProjectsApi } from './projects';
 export { S } from '../strings';
 export type { ContractReport, Finding, ReviewItem, CheckRun, CheckState, ChecksApi } from './checks';
-export { CONTRACT, sectionOf } from './contract';
+export { CONTRACT, sectionOf, watchContract } from './contract';
 export { chooseFolder, inDesktop } from './folder';
 export { ago, errorText, errorField } from './format';
 export type { FolderChoice } from './folder';

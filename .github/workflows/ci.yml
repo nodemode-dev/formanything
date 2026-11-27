@@ -51,7 +51,7 @@ jobs:
       - name: Install
         run: python -m pip install -r backend/requirements.txt
       - name: Compile every module
-        run: python -m compileall -q backend/app backend/formanything_engine.py
+        run: python -m compileall -q backend/app backend/formanything_engine.py setup/agents.py
       - name: Self check (every router imports)
         run: python backend/formanything_engine.py --selfcheck
 
@@ -74,6 +74,23 @@ jobs:
           done
           exit $status
 
+  agents:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install the engine's packages
+        run: python -m pip install -r backend/requirements.txt
+      - name: Manifest, tool reference and skill mirrors match the MCP server
+        run: ./formanything agents check
+
   kit:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -88,3 +105,5 @@ jobs:
         run: python3 -I kit/tools/kit_hashes.py --check
       - name: The checker starts
         run: python3 -I kit/tools/formapp.py --version
+      - name: FormAnything keeps every MUST clause of its own contract
+        run: python3 -I kit/tools/formapp.py validate .

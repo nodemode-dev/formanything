@@ -1,0 +1,25 @@
+{
+  "format": "formanything-submission",
+  "format_version": 1,
+  "id": "[id]",
+  "name": "[Name]",
+  "kind": "[kind]",
+  "summary": "[One sentence of what the app does, at most 160 characters.]",
+  "licence": "Apache-2.0",
+  "repository": "https://github.com/[owner]/[repo]",
+  "commit": "[the full 40-character commit the submission is reviewed at]",
+  "version": "[x.yy.z, equal to src-tauri/tauri.conf.json]",
+  "identifier": "[identifier, equal to src-tauri/tauri.conf.json]",
+  "alt_of": "",
+  "platforms": ["macos-arm64", "macos-x64", "linux-x64", "windows-x64"],
+  "project_extensions": [],
+  "minimum_os": { "macos": "macOS 14", "windows": "", "linux": "glibc 2.35" },
+  "author": "[Author name as they want to be credited]",
+  "contact": "[an email address or a URL]",
+  "origin": {
+    "repository": "https://github.com/[owner]/[repo]",
+    "author": "[Author name]",
+    "login": "[the author's login on the code host]",
+    "fork": "nodemode-dev/[repo]"
+  }
+}

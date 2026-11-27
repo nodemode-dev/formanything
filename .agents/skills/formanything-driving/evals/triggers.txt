@@ -1,0 +1,10 @@
+start a new Form app called TideChart with FormAnything
+make me a form app for tide tables
+why is the Form App Contract check red on my app
+run the contract check on formdemo and fix what fails
+open my app folder in FormAnything
+how does a released Form app like formvis do its export pane, read its source
+write the clean-room spec and provenance for my app
+build my Form app with its own launcher
+what will formanything-registry check when I submit my app
+the formanything tools are not showing up in Claude Code

@@ -2,28 +2,192 @@
 
 Living log for the window: the shell, the shared styles, the engine client, the build files and the panes. Source files stay comment-free; what they would have said lives here. Newest entry first.
 
-Current build version: v0.2.0
+Current build version: v0.3.0
 
 ## Org-navi-map
 
 ```
 frontend/
-├── index.html            every shell region in its final element, the theme set before first paint
-├── vite.config.ts        port 6269 (preview 6270), host false, /api proxied to 127.0.0.1:8269
+├── index.html            every shell region in its final element, the theme and the dock's row set before first paint
+├── vite.config.ts        port 6269 (preview 6270), host false, /api proxied to 127.0.0.1:8269 (sockets too)
 ├── tsconfig.json         strict
 ├── public/fonts/         Inter and JetBrains Mono woff2
 ├── public/splash.html    the desktop shell's splash page, formanythingSplashDone
 └── src/
     ├── main.ts           the style sheets in cascade order, then boot()
     ├── version.ts        VERSION
-    ├── strings.ts        S: every sentence and label the window shows, by pane
-    ├── engine.ts         the one engine client: address, window key, requests, errors, health watch
+    ├── strings.ts        S: every sentence and label the window shows, by pane, the dock's included
+    ├── engine.ts         the one engine client: address, window key, requests, keyed reads, socket hello, health watch
     ├── icons.ts          inline currentColor SVG icons and the app mark
-    ├── styles/           tokens, base, scrollbars, layout, topbar, sidebar, statusbar, components, controls, lists
+    ├── dock/             the family's dock module 2.2.1, copied unchanged, checked against its MANIFEST.json
+    ├── dock-adapter.ts   the module's adapter: terminals, agent programs, Chat and consent over the engine
+    ├── styles/           tokens, base, scrollbars, layout, topbar, sidebar, statusbar, components, controls, lists,
+    │                     dock-tokens (every --dock-* name from tokens.css)
     ├── shell/            boot, pane discovery and host, top bar, sidebar, status bar, theme, DOM helpers,
-    │                     keyed lists, pane arguments, projects, checks, contract clauses, folder choice, formats
+    │                     keyed lists, pane arguments, projects, checks, contract clauses (bundled, then the engine's),
+    │                     folder choice, formats, live channel, the dock's status item
     └── panes/<name>/     one folder per pane, found by the shell (home, new, project, check)
 ```
+
+---
+
+## Create keeps its icon still · 0.3.0 (src/panes/new/new.css)
+
+The release run measured one shift on the New pane (0.00002, flagged as after input): Create's label becomes "Writing the app" inside the button's fixed minimum width, and since the content was centred, the plus icon moved. As with Run the check, the content now starts at the button's left. Checked headless on 8275 under 4x CPU and the network at 400 ms and 50 kB/s: making ShiftDemo through the pane recorded no layout shift.
+
+---
+
+## A second window says it is the second · 0.3.0 (index.html, src/engine.ts, src/shell/topbar.ts, src/styles/topbar.css, src/strings.ts)
+
+The engine hands its window key to the first page that asks and answers 409 to every later one, so a second tab on the same engine could read but every write and the dock failed with refusals it never explained. `claim` now notes a 409 (`watchHeld`), and the top bar's middle, which was an empty drag region, holds a note in the markup from the first paint: empty for the window that holds the key, "FormAnything is already open in another window" for any other. It sits in a box that is already there, centred in the bar's free column, so its text appearing moves nothing. A packaged window is handed its key and never asks.
+
+Checked headless on 8275 under 4x CPU and the network at 400 ms and 50 kB/s: the first page's note empty; a second page in another browser context showed the sentence after its 409, with no layout shift on load and none on a hard reload (screenshot read).
+
+---
+
+## Check keeps its findings in a reserved box · 0.3.0 (src/panes/check/index.ts, src/panes/check/findings.ts, src/panes/check/check.css, src/strings.ts, src/styles/tokens.css)
+
+Each contract section used to hold its own findings, so a report that arrived late filled the first sections and pushed every later one down (a shift of 0.077 measured by the dock's lane), and once the clause list came from the engine the same happened on a reload. The pane is now the summary, then one Findings card whose list has a fixed height (`--findings-h`, six findings) and scrolls inside, then the sections as an index of one fixed-height row each (number, title, what was found there). Rows are sorted by section, so a clause number says where a finding belongs; the card's chip says "Not run" or how many were found and how many are left to review. The list fills inside its reserved box and the index, the last thing on the page, grows downward only.
+
+Checked headless on 8275 under 4x CPU and the network at 400 ms and 50 kB/s, with a project whose LICENSE was removed: Run the check reported Fails with 1 found and 26 to review in 27 rows, no layout shift after the click; a hard reload of the pane with that report kept, no layout shift (before the reserved box, the same reload measured 0.051 from the findings card).
+
+---
+
+## The clause list comes from the engine alone · 0.3.0 (src/shell/contract.ts, src/panes/check/index.ts, vite.config.ts)
+
+The window no longer bundles `kit/CONTRACT.md`: `CONTRACT` starts empty and is filled from `GET /api/contract` when the engine first answers, and both panes that show clauses (Project and, new here, Check) rewrite their lists once from it through `watchContract`, then paint the last report over them. One parse of the contract (the engine's) means a window and an engine from different commits can no longer show different clauses, and the Vite server no longer needs to read outside `frontend/`. Both lists are the last thing in their pane, so their arrival grows the page downward and moves nothing above it. The entry "The Project pane reads the contract from the engine" below describes the bundled copy this replaces.
+
+Checked headless on 8275, built window, 4x CPU and the network at 400 ms and 50 kB/s, a hard reload of `#/project` and of `#/check`: 104 clause rows and 12 sections each, no layout shift.
+
+---
+
+## Checks run for the dock · 0.3.0 (the whole folder)
+
+Ran here, at the end of the dock's work: the dock folder against its `MANIFEST.json` (version 2.2.1, fifteen files, every hash equal, nothing extra), `npm run typecheck` (no errors) and `npm run build` (the terminal screen in its own chunk, loaded when the first tab opens). The window was looked at headless in Chrome through Playwright, served built by an engine of this tree on 8273 with its own data folder (the lead's ports for this lane; the Vite server was not used, because the engine's origin guard admits only the window ports it lists, and 6273 is not one of them): closed and open, the first-run guide, Chat with the local Claude Code's state, a shell tab in which `echo hello` was typed and `hello` read back from the screen's rows, the agents menu (Codex and Antigravity as stand-ins under `/tmp`, Cursor with its install line), the status item, Claude Code opened from the Project pane and from a failing check in the made app's folder, the consent dialog from a routed request, the light theme, a program's exit and Restart. Layout shift with 4x CPU and the network at 400 ms and 50 kB/s on a hard reload: 0 with the dock stored closed, 0 stored open, 0 on opening it with the chord, 0 on opening it from the status item.
+
+Not done here: no Tauri build (the desktop shell's own window was not seen); Windows was not run, so pywinpty is untested; Cursor is not installed and Codex and Antigravity were stand-in scripts; Claude Code here is not signed in, so no real Chat answer or tool call was seen; a real consent request was not raised, because the engine's `/mcp` route had not landed.
+
+---
+
+## An ended tab says how it ended in the dock's head · 0.3.0 (src/dock-adapter.ts, src/strings.ts)
+
+The engine's exit frame and terminal list now carry the program's exit code and signal. The adapter gives each channel `onStatus` (module 2.2.0) and, on an exit frame, sets the tab's status to "Ended", "Ended with code 3" or "Stopped by signal 9" (`S.dock.ended`), which the module shows in the head between the tabs and the buttons for the tab in front; a tab listed as not alive gets the same status on a reload. The first output after an exit (a restart's reset) clears it. Checked headless on 8273: `exit 3` in a shell showed "Ended with code 3", a reload kept it, Restart cleared it.
+
+---
+
+## Run the check keeps its icon still · 0.3.0 (src/panes/check/check.css)
+
+The Run button holds a 22 character minimum width so "Checking" does not narrow it, but its content was centred, so the shorter word moved the play icon 15 px right (a layout shift of 0.00002 after the click). The content now starts at the left of the button; measured again headless on 8273, the label change recorded no shift. Still recorded on that run, and left for the lead: when a failing report arrives more than half a second after the click, the findings that fill the first sections push the later ones down, a shift of 0.077 that counts. That is how the 0.2.0 pane lays out its findings, not something the dock changed.
+
+---
+
+## Check hands its findings to Claude Code · 0.3.0 (src/panes/check/index.ts, src/strings.ts)
+
+When a check fails, the next step is usually an agent fixing the app. The summary card's head now has Ask Claude Code, in the markup from the first render and disabled until the shown project's last run is a finished report that fails; it calls `ctx.dock.claude(prompt)` with a message made from the report: how many problems, the first twenty as `LEVEL clause (file:line): message`, and one sentence asking Claude to read each clause with the formanything contract tool, fix the app in its folder and check again. The engine passes that message as Claude Code's first prompt (an argument, which clause 4 allows; never a token), or types it into the live Claude Code tab in that folder.
+
+Checked headless on 8273 with the `dockdemo` project and its LICENSE removed: the button was disabled before the run, enabled once the check said Fails (one MUST), and opened a Claude Code tab in the project's folder whose command line carried the findings. Enabling it moved nothing. The same run recorded two shifts after the click that started it, both from 0.2.0 parts of the pane and both flagged as following input (so outside the shift score): the Run button's label narrowing to "Checking" inside its fixed width, and the findings filling their sections below the summary. The first is fixed in the next entry; the second is content the person asked for, arriving below what they are looking at.
+
+---
+
+## New follows the kit's name and id rules · 0.3.0 (src/panes/new/rules.ts, src/strings.ts)
+
+Making a project for the dock's checks, the engine refused "Dock Demo" and `dock-demo`: the kit's `new` now takes a display name of one word of letters and digits (`^[A-Za-z][A-Za-z0-9]{1,39}$`) and an id of lower case letters and digits with no hyphen (`^[a-z][a-z0-9]{1,31}$`), since the template writes the id into Python, Rust and tool names. The New pane still derived `form-demo` and let a spaced name through, so a person met the refusal only after Create, in the status line. The window now checks the name against the kit's pattern, derives the id by dropping every character that is not a letter or digit (`Form Demo` becomes `formdemo`), and checks the id without hyphens; both sentences say why. Checked headless on 8273: typing "Form Demo" filled the id `formdemo`, Create put the name rule under Name, and with "FormDemo" and a folder the app was written and the Project pane opened on it.
+
+---
+
+## Claude Code from the Project pane · 0.3.0 (src/panes/project/index.ts, src/strings.ts)
+
+The plan's exit step is "open Claude Code in the dock in that app's folder". The Project pane's files card now has Claude Code here (terminal glyph, ghost button, before Refresh), disabled until a project whose folder exists is shown, which calls `ctx.dock.claude()`: the dock opens if it was closed, and the engine starts Claude Code in the current project's folder with the formanything and formMCP servers, or brings forward the live Claude Code tab already in that folder. The button is in the markup from the first render, disabled, so enabling it changes nothing in the layout.
+
+Checked headless on 8273 with a project made through the engine (`dockdemo` under `/tmp/fa-work-dock`): the button opened the dock with a Claude Code tab in front whose tooltip is the project's folder, the engine's list showed the tab with that folder, the program's own first screen was on the dock's terminal, and no layout shift was recorded. With older shell tabs still open in the engine, the module brought the last of them forward instead, because it adopts every listed tab when it opens; the Claude Code tab was still made in the right folder.
+
+---
+
+## The dock in the status bar and on the pane context · 0.3.0 (index.html, src/shell/dockbar.ts, src/shell/shell.ts, src/shell/types.ts, src/styles/statusbar.css, src/icons.ts, src/strings.ts, src/dock-adapter.ts)
+
+A dock you can only open with a chord is hidden from anyone who does not know the chord. The status bar's last item is now Agents, with a terminal glyph (a new hand-drawn `terminal` icon): a button whose label carries the number of tabs open ("Agents · 2"), pressed (accent colour, `aria-pressed`) while the dock is open, and whose tooltip says what the dock holds and gives the chord. It is in `index.html` from the start, so it paints with the bar; `mountDockItem` fills the glyph and returns the painter, which the shell hands to the dock's `onChange` and `onTab` hooks. The label sits in a box 11 characters wide, enough for "Agents · 16", the most tabs the engine keeps: measured headless, the first version moved the glyph 5 px left when the count appeared (a shift of 0.0000009, after input); with the fixed box opening, adding tabs and closing measured none.
+
+Panes reach the dock through `ctx.dock` (`open`, `toggle`, `isOpen`, `claude(prompt)`), not the module, so a pane never imports from `src/dock/`. The shell builds the dock before the panes mount, so the context is whole when they run, and mounts its root after them.
+
+---
+
+## Outside agents are asked in the window · 0.3.0 (src/dock-adapter.ts, src/strings.ts)
+
+The engine asks the person before an outside agent runs an operation that needs approval: it keeps the request, announces `consent.asked` on the live channel and waits; `GET /api/consent/pending` lists `{windows, pending: [{id, tool, operation, title, summary, agent, project, arguments, at, expires}]}` and `POST /api/consent/answer` takes `{id, answer}` with `allow` or `deny`; `consent.answered` says a request is gone (answered here or in another window, or timed out). The adapter gives the module `consent` (clause 15, the in-window kind): on every live hello (the first connect, a reconnect, an engine restart, a reload) and on each `consent.asked` it reads the waiting list, adds each request it has not shown and withdraws each it showed that is no longer listed; `consent.answered` withdraws by id at once. A request becomes the module's question with the program's name, "run <title> in the project <id>", the operation's own summary and one sentence on what Allow once means as its notes, the engine's expiry, and Escape as a refusal. The engine knows only allow and deny, so the dialog offers Deny and Allow once and no Always; `storedChoice` is not given, so the dock's menu has no Outside agents entry. Allow once is sent as `allow`.
+
+Checked headless on 8273 with the engine's real consent routes (pending answered `{"windows":0,"pending":[]}` before the window opened): with the pending list answered by a routed stand-in request, the dialog opened over the window on load with the agent's name, the operation, its project and the two notes; Allow once sent `{"id":"req-1","answer":"allow"}` to the engine (which answered 404, since it never had that request) and closed the dialog. Not exercised: a real request from an outside agent, since the engine's `/mcp` route that raises one has not landed yet.
+
+---
+
+## The Project pane reads the contract from the engine · 0.3.0 (src/shell/contract.ts, src/shell/shell.ts, src/shell/index.ts, src/panes/project/index.ts)
+
+The engine now serves the contract as data at `GET /api/contract` (`{title, version, sections: [{number, title, clauses: [{number, section, level, tool, review, text}]}]}`), the same parse of `kit/CONTRACT.md` the window does. The window still parses its bundled copy at build time, so every clause row is drawn in its final box at mount; when the engine first answers, `loadContract` asks the route, checks the shape, and only when the engine's list differs from the bundled one (an engine and a window from different commits) replaces `CONTRACT`'s contents in place and tells `watchContract` listeners. The Project pane then writes its clause list once from the new list and paints the last check over it. A route that is missing or answers something else leaves the bundled list, and it is asked again the next time the engine comes back. The Check pane's sections still come from the bundled list.
+
+Checked headless on 8273: one request to `/api/contract`, 104 rows, nothing redrawn since both lists were the same; with the route answered by a changed contract (section 1 renamed and cut to one clause) the pane showed 100 rows under the new title; with the route answering 404 it kept the bundled 104.
+
+---
+
+## The shell mounts the dock at the bottom · 0.3.0 (src/shell/shell.ts)
+
+`boot` builds the dock with `windowDock(ctx)` after the panes have mounted and puts its root into `.fa-dock-host`, all before the window is revealed, so the head, the tabs, the stage and the ask line exist in their final boxes at the first paint whether the dock is open or closed. The module restores its own open state and focuses itself once when the shell's reveal class lands on `body`, as module 2.1.0 says. Ctrl+J (Cmd+J) opens and closes it.
+
+Looked at headless on the engine's own address (8273, the built window): closed, the window is as before and the dock takes no space; Ctrl+J opened it under the main area with Chat in front, the first-run guide's first step over it, Claude Code's version and sign-in state in the Chat bar and the lead naming the folder. With 4x CPU and the network at 400 ms and 50 kB/s, a hard reload measured a layout shift of 0 with the dock stored closed and stored open, and 0 again when Ctrl+J opened it.
+
+---
+
+## A list's state sentence keeps its box when its words change · 0.3.0 (src/styles/lists.css)
+
+Measured with 4x CPU and a slow network on a hard reload: Home's recent list moved its state sentence when "Loading" became "No projects yet", a layout shift of 0.00038 whose source was `.list-state-text`. The sentence was a centred inline box, so a longer text started further left. It now fills the state's row (`flex: 1 1 auto`) and the text is centred inside a box that never moves. The same reload then measured 0.
+
+---
+
+## The dock's adapter · 0.3.0 (src/dock-adapter.ts, src/strings.ts)
+
+`windowDock(ctx)` builds the module's `DockAdapter<'antigravity'>` over the engine client and returns the `Dock`. It is the one file that knows both the module's types and the engine's routes, as the contract asks; nothing else in the window imports from `src/dock/`.
+
+Placement is the module's own (`mode: 'own'`), stored under `formanything.dock` with the sizes `DOCK_SIZES` exports, which `index.html` repeats for the first paint; the right-hand side is turned off (`canDockRight: () => false`), so the side button never shows. Tabs are Chat, the shell, Claude Code, Codex, Cursor and Antigravity; when the engine says it has no pseudo-terminals (`pty: false` in the terminal list) only Chat is offered and the module is told to refresh (clause 14). A program's head button appears only when the engine also reports it found (clause 10, module 2.2.0). The chord is Ctrl+J, or Cmd+J on a Mac, with the label in `S.dock`.
+
+Terminals: `GET /api/terminal` (keyed read) for the list, whose `contract` must be a 2.x version or every call fails as `oldEngine` (clause 16); `POST /api/terminal` for a shell, `POST /api/claude/tab` for Claude Code with `prompt` and `resume`, `POST /api/agents/tab` with `kind` for the other three, each with the open project's id so the engine opens the tab in that folder; restart and close by id. A tab's channel is a socket to `/api/terminal/{id}/stream` that sends the window key hello first, writes text frames to the screen, reads a binary `exit` frame as the program's end (printing one dim line, from `S.dock.exited`) and sends input and every resize as JSON (clauses 7 to 9). Status is `GET /api/agents/status`, mapped to the module's shape with the engine's `label` and `note`; any failure there is `null`, "not reachable". Chat is the module's own view over `/api/chat/*` and the `/api/chat/stream` socket, with the lead sentence saying which folder Claude works in and whether formMCP is there.
+
+Refusals become the module's kinds by the engine's fixed codes, never by reading English (clause 13): `not_installed` is `notInstalled`, `busy` or 429 is `busy`, `window_key`, `origin` or 403 is `refused`, a 404 or 405 with no code (a route this engine does not have) or `old_engine` is `oldEngine`, no answer is `unreachable`. Every sentence the adapter hands the module is in `S.dock`.
+
+---
+
+## The live channel · 0.3.0 (src/shell/live.ts, src/shell/shell.ts, src/shell/types.ts)
+
+The engine announces what changed on `WS /api/live` as `{name, data, at}`; until now the window did not listen. `live` opens the socket when the shell boots, sends the window key hello (so the engine can tell this window from any other local page), and hands each event to the listeners registered with `ctx.live.on(prefix, cb)`, where a prefix matches the name itself and every name under it (`consent` hears `consent.waiting` and `consent.answered`). A lost socket is opened again after 1 s, doubling to 15 s while the engine stays away, and back to 1 s once it answers. Each time the engine says hello the listeners of `live.open` are told, so a module that keeps a copy of engine state (the consent requests) reads it again after a reload or an engine restart instead of trusting events it may have missed.
+
+---
+
+## Keyed reads and the socket hello in the engine client · 0.3.0 (src/engine.ts)
+
+The engine's dock routes take the window key on every request, reads included (the terminal list, the programs' status, Chat's status, the waiting consent requests are the person's). `engine.read(path)` is a GET that carries the key; `request` gained a `keyed` flag for it, and a refused keyed read reclaims the key once, as a write does. The dock's three sockets (a terminal's stream, Chat's stream, the live channel) prove themselves with a first message instead of a header, so `windowHello()` gives that message (`{"type":"window","key"}`) once the key is loaded, and `socketUrl(path)` gives the `ws:` address of an engine path, through the page's own host in the browser (the Vite proxy forwards sockets) and to the engine's address in the desktop shell.
+
+---
+
+## The dock's row is reserved before the first paint · 0.3.0 (index.html, src/styles/layout.css)
+
+The window's grid has a fourth row between the main area and the status bar, `dock`, under the main area only, so the sidebar keeps its full height. The row's height is `--fa-dock-row`: `--dock-h-closed` (0) unless the root says `data-ft-dock="open"`, and then `--ft-dock-size`. The inline script in `index.html`, which already sets the theme before anything paints, now also reads `localStorage['formanything.dock']` (the dock module's own record: `open`, `h`, `w`) and writes the four `data-ft-dock*` attributes and the two size properties on the root, clamped with the same numbers the adapter gives the module (height 140 to 70% of the window, default 300; width 320 to 60%, default 440), so when the module mounts and writes them again nothing changes. A dock that was open at the last close is therefore in its final box at the first paint, and one that was closed takes no space. `.fa-dock-host` is in the page from the start; the module's root goes into it when the shell boots, before the window is revealed. The dock stays at the bottom: this window offers no right-hand side, since the grid has no column for it.
+
+---
+
+## The dock's tokens come from the window's tokens · 0.3.0 (src/styles/dock-tokens.css, src/styles/tokens.css)
+
+The module styles itself only from the `--dock-*` names its `DOCK_PUBLIC.tokens` lists. `dock-tokens.css` gives each of them a value from `tokens.css` and from nowhere else, so the dock follows the theme switch and the accent with no rule of its own: the bar colour for its ground and its terminals, the accent for the cursor, the tab marks and the ask line's mark, the veil for the consent dialog's backdrop. Sizes the window had no token for were added to `tokens.css` rather than written as numbers here: `--ctl-sm` (24px, the dock's buttons and tabs), `--ctl-lg` (34px, its head), `--ctl-xl` (40px, the ask line), `--radius-xs`, the five dock icon sizes, the terminal's line height and minimum contrast, and `--dock-h-closed` (the dock's row when closed, 0). The module layers itself on `--z-raised` and `--z-overlay`; the window's scale had no `--z-overlay`, so it is now 650, above dialogs (the guide's spotlight must cover a pane's dialog) and below the palette and toasts.
+
+The adapter's classes are the window's own where they exist (`btn`, `btn primary`, `input`) and three small ones here: `fa-dock-ibtn` for the head's icon buttons, `fa-dock-select` for the Chat mode list (the window has no select yet) and `fa-dock-note` for the module's quiet notes.
+
+---
+
+## The family's dock module, unchanged · 0.3.0 (src/dock/)
+
+`src/dock/` is the shared dock module 2.2.1, its sixteen files copied byte for byte from FormVis, the app that writes it. Nothing in the folder is edited here, ever: the window reaches it only through `src/dock-adapter.ts`, and every one of its fifteen other files matches the SHA-256 in its `MANIFEST.json` (checked with a small hash script outside the repository when it was copied). A newer module version is taken by copying the folder again whole. `CONTRACT.md` in the folder is what the engine has to provide; the engine's side of each clause is noted in `backend/HASHOUT_LOG.md`. The folder type-checks under this window's strict settings with nothing added.
+
+---
+
+## The terminal screen's two packages · 0.3.0 (package.json, package-lock.json)
+
+The dock's terminal tabs draw with `@xterm/xterm` 6.0.0 and size with `@xterm/addon-fit` 0.11.0, both MIT, the versions form.ext and FormVis pin for the same module. Only `src/dock/terminal.ts` imports them, and the dock loads that file when the first terminal tab opens, so the window's first paint carries neither.
 
 ---
 

@@ -14,7 +14,7 @@ INPROCESS = "formanything.inprocess"
 REFUSED = "Only the FormAnything window can do this"
 HELLO_WAIT = 10.0
 READS = ("GET", "HEAD", "OPTIONS")
-OPEN = ("/api/window/key",)
+OPEN = ("/mcp", "/api/window/key")
 KEY = secrets.token_urlsafe(32)
 STATE = {"claimed": False, "secondClaim": False}
 

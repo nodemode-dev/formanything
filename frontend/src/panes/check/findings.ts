@@ -33,10 +33,9 @@ export function rowsOf(report: ContractReport): Row[] {
 
 export function sectionsHtml(): string {
   return CONTRACT.map(
-    (s) => `<section class="check-sec" data-section="${s.number}" aria-labelledby="check-sec-${s.number}">
-      <div class="check-sec-head"><h3 id="check-sec-${s.number}"><span class="check-sec-num">${s.number}.</span> ${esc(s.title)}</h3><span class="check-sec-state">${esc(C.sectionNone)}</span></div>
-      <ul class="check-rows"></ul>
-    </section>`,
+    (s) => `<li class="check-sec" data-section="${s.number}">
+      <span class="check-sec-num">${s.number}.</span><span class="check-sec-title" title="${esc(s.title)}">${esc(s.title)}</span><span class="check-sec-state">${esc(C.sectionNone)}</span>
+    </li>`,
   ).join('');
 }
 
@@ -78,12 +77,16 @@ const spec: KeyedSpec<Row> = {
   },
 };
 
-export function paintSections(box: HTMLElement, report: ContractReport | null): void {
-  const rows = report ? rowsOf(report) : [];
+export function paintSections(box: HTMLElement, list: HTMLElement, report: ContractReport | null): void {
+  const rows = report ? rowsOf(report).sort((a, b) => a.section - b.section) : [];
+  patchList(qs(list, '.check-rows'), rows, spec);
+  const count = rows.filter((r) => r.level !== 'REVIEW').length;
+  const chip = qs(list, '.check-findings-count');
+  setText(chip, !report ? C.findingsNone : C.findingsCount(count, rows.length - count));
+  setAttr(chip, 'data-tone', !report ? null : rows.some((r) => r.level === 'MUST') ? 'down' : count ? 'wait' : 'up');
   for (const sec of Array.from(box.querySelectorAll<HTMLElement>('.check-sec'))) {
     const n = Number(sec.dataset.section);
     const mine = rows.filter((r) => r.section === n);
-    patchList(qs(sec, '.check-rows'), mine, spec);
     const findings = mine.filter((r) => r.level !== 'REVIEW');
     const review = mine.length - findings.length;
     const text = !report ? C.sectionNone : mine.length ? C.sectionCount(findings.length, review) : C.sectionClear;

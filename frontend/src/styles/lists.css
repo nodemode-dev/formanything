@@ -20,6 +20,7 @@
   text-align: center;
 }
 .list-state svg { width: var(--icon-s); height: var(--icon-s); }
+.list-state-text { flex: 1 1 auto; min-width: 0; }
 .list[data-state="loading"] .list-state,
 .list[data-state="empty"] .list-state,
 .list[data-state="error"] .list-state { display: flex; }

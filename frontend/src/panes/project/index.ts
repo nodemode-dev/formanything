@@ -1,5 +1,5 @@
 import './project.css';
-import { ago, errorText, esc, icon, listState, qs, setAttr, setText, S } from '../../shell';
+import { ago, errorText, esc, icon, listState, qs, setAttr, setHtml, setText, S, watchContract } from '../../shell';
 import type { CheckRun, PaneDef, Project, ShellContext } from '../../shell';
 import { FileTree } from './tree';
 import type { Entry } from './tree';
@@ -26,6 +26,7 @@ function render(el: HTMLElement): void {
       </section>
       <section class="card project-browser" aria-labelledby="project-files">
         <div class="card-head">${icon('folder')}<h2 id="project-files">${esc(P.files)}</h2>
+          <button class="btn ghost" type="button" data-act="agent" title="${esc(P.agentTitle)}" disabled>${icon('terminal')}<span>${esc(P.agent)}</span></button>
           <button class="btn ghost" type="button" data-act="refresh">${esc(P.refresh)}</button>
         </div>
         <div class="project-split">
@@ -57,6 +58,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const summary = qs(el, '.project-summary');
   const checkBtn = qs<HTMLButtonElement>(el, '[data-act="check"]');
   const refreshBtn = qs<HTMLButtonElement>(el, '[data-act="refresh"]');
+  const agentBtn = qs<HTMLButtonElement>(el, '[data-act="agent"]');
   let shown: Project | null = null;
   let treeToken = 0;
   let fileToken = 0;
@@ -84,6 +86,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setAttr(missing, 'data-show', p && !p.exists ? '' : null);
     checkBtn.disabled = !p || !p.exists || ctx.checks.last(p.id).state === 'running';
     refreshBtn.disabled = !p || !p.exists;
+    agentBtn.disabled = !p || !p.exists;
   }
 
   async function loadTree(p: Project): Promise<void> {
@@ -166,6 +169,9 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   refreshBtn.addEventListener('click', () => {
     if (shown) void loadTree(shown);
   });
+  agentBtn.addEventListener('click', () => {
+    if (shown) void ctx.dock.claude();
+  });
   checkBtn.addEventListener('click', () => {
     if (shown) void ctx.checks.run(shown.id);
   });
@@ -174,6 +180,10 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const offProjects = ctx.projects.watch((s) => show(s.list.find((p) => p.id === s.currentId) ?? null));
   const offChecks = ctx.checks.watch((run) => {
     if (shown && run.id === shown.id) paintCheck(run);
+  });
+  const offContract = watchContract(() => {
+    setHtml(clauses, clausesHtml());
+    paintCheck(shown ? ctx.checks.last(shown.id) : null);
   });
   const offOpen = ctx.onOpen('project', (args) => {
     const path = typeof args.path === 'string' ? args.path : '';
@@ -184,6 +194,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   return () => {
     offProjects();
     offChecks();
+    offContract();
     offOpen();
   };
 }

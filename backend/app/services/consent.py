@@ -1,0 +1,112 @@
+import secrets
+import threading
+import time
+
+from app.services.bus import bus
+from app.services.errors import OpError
+
+WAIT = 120.0
+ANSWERS = ("allow", "deny")
+SHOWN = ("id", "tool", "operation", "title", "summary", "agent", "project", "arguments", "at", "expires")
+VALUE_MAX = 200
+NO_WINDOW = "FormAnything asks the person before an agent runs {title}, and no FormAnything window is open to ask. Ask them to open FormAnything, then try again."
+DENIED = "The person did not allow {title} in the FormAnything window, so it was not run. Do not try again unless they ask you to."
+CLOSED = "The FormAnything window closed before the person answered, so {title} was not run. Ask them to open FormAnything, then try again."
+UNANSWERED ="Nobody answered in the FormAnything window within two minutes, so {title} was not run. Ask the person to look at the window, then try again."
+
+_lock = threading.Lock()
+_pending: dict[str, dict] = {}
+_windows = {"count": 0}
+
+
+def window_opened() -> None:
+    with _lock:
+        _windows["count"] += 1
+    bus.emit("consent.windows", {"windows": windows()})
+
+
+def window_closed() -> None:
+    with _lock:
+        _windows["count"] = max(0, _windows["count"] - 1)
+        left = [] if _windows["count"] else [r for r in _pending.values() if r["answer"] is None]
+        for item in left:
+            item["answer"] = "closed"
+    for item in left:
+        item["done"].set()
+        bus.emit("consent.answered", {"id": item["id"], "answer": None, "reason": "closed"})
+    bus.emit("consent.windows", {"windows": windows()})
+
+
+def windows() -> int:
+    with _lock:
+        return _windows["count"]
+
+
+def clean_name(value) -> str:
+    text = " ".join(value.split()) if isinstance(value, str) else ""
+    return "".join(c for c in text if c.isprintable())[:80]
+
+
+def _shown(value):
+    if isinstance(value, str):
+        return value if len(value) <= VALUE_MAX else value[:VALUE_MAX] + "..."
+    if isinstance(value, (int, float, bool)) or value is None:
+        return value
+    return "(an object)"
+
+
+def pending() -> dict:
+    with _lock:
+        items = sorted((r for r in _pending.values() if r["answer"] is None), key=lambda r: r["at"])
+        return {"windows": _windows["count"], "pending": [{k: r[k] for k in SHOWN} for r in items]}
+
+
+def answer(request_id, choice) -> dict:
+    if choice not in ANSWERS:
+        raise OpError("bad_request", "answer is allow or deny", "answer")
+    with _lock:
+        item = _pending.get(request_id) if isinstance(request_id, str) else None
+        if item is None or item["answer"] is not None:
+            raise OpError("not_found", "no question with that id is waiting; it was answered or it expired", "id")
+        item["answer"] = choice
+    item["done"].set()
+    bus.emit("consent.answered", {"id": request_id, "answer": choice, "reason": "answered"})
+    return {"id": request_id, "answer": choice}
+
+
+def ask(op, args: dict, agent: str) -> None:
+    title = op.title
+    if windows() < 1:
+        raise OpError("no_window", NO_WINDOW.format(title=title))
+    now = time.time()
+    item = {
+        "id": secrets.token_urlsafe(12),
+        "tool": f"formanything_{op.name}",
+        "operation": op.name,
+        "title": title,
+        "summary": op.summary,
+        "agent": clean_name(agent) or "An agent",
+        "project": str(args.get("id") or ""),
+        "arguments": {k: _shown(v) for k, v in args.items()},
+        "at": now,
+        "expires": now + WAIT,
+        "answer": None,
+        "done": threading.Event(),
+    }
+    with _lock:
+        _pending[item["id"]] = item
+    bus.emit("consent.asked", {k: item[k] for k in SHOWN})
+    try:
+        item["done"].wait(WAIT)
+    finally:
+        with _lock:
+            _pending.pop(item["id"], None)
+        if item["answer"] is None:
+            bus.emit("consent.answered", {"id": item["id"], "answer": None, "reason": "expired"})
+    if item["answer"] == "allow":
+        return
+    if item["answer"] == "deny":
+        raise OpError("declined", DENIED.format(title=title))
+    if item["answer"] == "closed":
+        raise OpError("no_window", CLOSED.format(title=title))
+    raise OpError("unanswered", UNANSWERED.format(title=title))

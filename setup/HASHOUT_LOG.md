@@ -2,7 +2,113 @@
 
 Living record of decisions for the install, boot, build and check scripts, newest entry first. The scripts carry no comments; what they would have said is here. Read before editing.
 
-Current build version: v0.2.0
+Current build version: v0.3.0
+
+---
+
+## The frozen engine carries the spec templates · 0.3.0 (setup/freeze_backend)
+
+`--collect-submodules app` takes the engine's Python modules only, and `spec_init` reads `app/templates/spec/SPEC.md` and `PROVENANCE.md` beside its module, so a frozen engine would have had no papers to write. The freeze now adds `--collect-data app`, which takes every file of the package that is not code (today those two). To find what the engine reads at run time, an engine from source was started under an audit hook that wrote down each file it opened inside the repository (outside the venv), then made a project, started its spec, ran a check, and read the contract, the family, a family app's skills, the spec, the tree, a file, the MCP state and the contract resource: it opened the two templates, `kit/CONTRACT.md` and `frontend/dist/index.html`, and the kit and the window are already bundled whole. Then `./formanything freeze` ran here (PyInstaller 6.22.3, self-check passed); the archive lists both templates, and the frozen engine, started on its own with a scratch data folder, made a project and wrote `spec/SPEC.md` and `spec/PROVENANCE.md` into it.
+
+---
+
+## The tool reference's table of contents is named Contents · 0.3.0 (setup/agents.py)
+
+The skill validator of god-tier-skill-creator asks a reference file over 100 lines to carry a table of contents and recognises it by its heading; `## Index` was not recognised, so the driving pack carried a warning (D4) on its 400-line `references/tools.md`. The generator now writes `## Contents`; `agents sync` rewrote the reference and its two mirrors, and the validator passes the pack with no warning.
+
+---
+
+## agents sync and check never reach a running engine · 0.3.0 (setup/agents.py)
+
+`sync` and `check` ask the MCP server for `initialize` and `tools/list` only, which are the same in every process, yet they started it as an agent would, so it looked for a running engine and could forward to one. The review of the joined lanes reported 401 from that path while the app ran from another data folder. The server is now started with `--local`: the answers come from this checkout's table alone, whatever runs on the ports, and no token is read. The 401 itself was not reproduced here (the server forwards only to an engine of its own data folder, and `tools/list` is never forwarded); with an engine on 8275 and the data folder `/tmp/fa-data-join`, `agents sync` and `agents check` were run from the default data folder, with `FORMANYTHING_PORT=8275`, and with both set: in step, exit 0 each time.
+
+---
+
+## agents check compares the registry entry's agents block · 0.3.0 (setup/agents.py)
+
+`apps/formanything.json` says `agents: {"skills": "skills", "mcp": true}`, and formcompiler and the family's spec trust it. Clause 11.5 asks that it name the skills folder and say `mcp` true exactly when the manifest has a server; the contract's checker reads that from the manifest, which may be stale between syncs. `sync` and `check` now compare the entry with what they just read: the packs' folder, and whether the server listed any tool. The entry itself stays hand-written, as the owners copy it. Checked by calling `entry_problems` with no tools (reported) and with one (clean), and `agents check` against the real server.
+
+---
+
+## The manifest reads the dock FormAnything ships · 0.3.0 (setup/agents.py)
+
+The dock lane's adapter gives its tabs as `builtin: pty ? ALL_TABS : ['chat']` and turns right docking off with `canDockRight: () => false`, which the first reader missed: it looked for a list written inline and for the placement mode only, so the manifest said `tabs: []` and `positions: ["bottom", "right"]`. The reader now resolves an upper-case constant named in the `builtin` expression to its array and joins every name the expression can give, in order, and keeps only `bottom` when the adapter says the dock cannot go right. Against the adapter as it stands it reads `positions: ["bottom"]` and `tabs: ["chat", "shell", "claude", "codex", "cursor", "antigravity"]`. The reference's count line also says "1 of which waits" with one approval-gated tool. Checked by calling `dock()` and `reference()` against the real server over stdio.
+
+---
+
+## The launcher's serve arm · 0.3.0 (setup/serve, setup/serve.bat, ../formanything, ../formanything.bat)
+
+`serve` is the one command of clause 2.3 the launcher still lacked. As form.ext's does, it runs the engine alone without reload (`FORMANYTHING_RELOAD=0` through `backend/boot_backend`), and the engine serves `frontend/dist` from its own address, which its Origin check already accepts; the window is built first when `frontend/dist/index.html` is missing. It prints the address it opens on, which follows `FORMANYTHING_PORT`. Checked with `bash -n`, and `./formanything serve` on port 8272 with a data folder under `/tmp`: the window was built, `/` answered the built page and `/api/health` answered 200; the process was stopped by its id. The batch file was not run (no Windows here).
+
+---
+
+## ci.yml checks FormAnything against its own contract · 0.3.0 (../.github/workflows/ci.yml)
+
+The kit job now ends with `python3 -I kit/tools/formapp.py validate .`, the checker on this repository. It exits 1 on any MUST failure and 0 when only SHOULD clauses do not hold, so once the eight clauses FormAnything failed at 0.2.0 are closed, a change that breaks one fails the job, and the SHOULD findings (the template's own names inside `kit/`, for one) are printed without stopping it. Checked by parsing the workflow and running the command here; the workflow itself was not run on GitHub.
+
+---
+
+## ci.yml runs agents check · 0.3.0 (../.github/workflows/ci.yml)
+
+A job of its own installs the engine's pinned packages into the runner's Python 3.12 and runs `./formanything agents check`, which starts the real MCP server, so a pull request that changes a tool without running `agents sync`, edits a mirror instead of `skills/`, breaks a pack's format gate or touches the dock module fails (clause 5.4). No venv is made: `setup/agents` falls back to the runner's Python, which has the packages. Actions are pinned to the same commits as the other jobs. Checked by reading the file back and running `./formanything agents check` here; the workflow itself was not run on GitHub.
+
+---
+
+## install says the formMCP sentence once · 0.3.0 (setup/agents.py)
+
+`agents install` said that formMCP was not installed under each of the four programs, four identical lines in a run with nothing else wrong. It now says it once, after the last program. Checked with `agents install --dry-run` and a real `agents install` into a scratch home under `/tmp` (Claude Code at user scope, Codex's file appended after a section it already had and backed up first, Cursor's and Antigravity's files written, the driving pack copied); a second run printed `already` for every line; `agents status` read it all back; an unknown program name exits 2. A dry run writes no file of ours, but `claude mcp get` itself may create Claude Code's own state file in a home that had none.
+
+---
+
+## The doctor checks the agent kit · 0.3.0 (setup/doctor, setup/doctor.bat)
+
+With the venv present the doctor runs `setup/agents.py check` quietly and prints `ok agents` when the server answers and the manifest, the tool reference and the mirrors match it, or a warning that names `./formanything agents check`, which says what drifted. It is a warning, not a failure: the window and the engine run without an agent. It also says whether the `claude` command is on the path, which `./formanything claude` and the dock's Claude Code tab need. `doctor.bat` does both the same way. Checked with `bash -n setup/doctor` and `./formanything doctor` (exit 0). `doctor.bat` was not run (no Windows here).
+
+---
+
+## ./formanything claude · 0.3.0 (setup/claude, setup/claude.bat, setup/agents.py, ../formanything, ../formanything.bat)
+
+form.ext's `claude` command, with one change of source. It starts Claude Code in the repository with `--mcp-config .mcp.json` and `CLAUDE_PROJECT_DIR` set, so the `formanything` server (and `formmcp`) are there without an install, and passes `--allowedTools` with the tools that only read, so an agent reads without a question while every tool that can change something still asks. form.ext asks its engine for that list; here `agents.py allowed` reads it from `agents/manifest.json` (`mcp.read_only`, as `mcp__formanything__<tool>`), the file the sync wrote from the server's own annotations, and adds formMCP's read tools only when formMCP is found. With no manifest it stops and says to run the sync. Every further argument goes to `claude`. Checked with `bash -n`, `agents allowed` and `./formanything claude --version`. The batch file was not run (no Windows here).
+
+---
+
+## The launcher's agents arm · 0.3.0 (../formanything, ../formanything.bat)
+
+`./formanything agents ...` hands every argument to `setup/agents`, and `formanything.bat` sends `agents` to the same argument-gathering label as `cli` and `mcp`, so `agents install --dry-run codex` arrives whole. The help lists `sync [--check]`, `check`, `install [--dry-run]` with the four program names, and `status`, the commands clause 2.2 and 6.5 ask for. Checked with `bash -n`, `./formanything help` and `./formanything agents check`. The batch file was not run (no Windows here).
+
+---
+
+## The agents script · 0.3.0 (setup/agents.py, setup/agents, setup/agents.bat)
+
+Adapted from form.ext's `setup/agents.py`, with one change of source: form.ext imports its engine's catalogue to write the manifest, while this script asks the server itself. `sync` starts `backend/formanything_engine.py mcp` with the Python running the script (the engine venv's, through `setup/agents`), speaks the protocol over stdio (`initialize`, `notifications/initialized`, `tools/list` with every page of `nextCursor`), and writes what that answer says, so the manifest and the reference can only name tools an agent really gets. A tool is read-only when its `annotations.readOnlyHint` is true. It is approval-gated only when the tool says so in its `_meta` (`formanything/approval`, `approval_gated` or `approval` true); the protocol has no standard field, and form.ext's habit of calling every writing tool gated would claim a wait the engine may not make (clause 6.4). `http` joins `transports` only when a router under `backend/app/routers/` declares `POST /mcp`.
+
+`dock` is read from the window's source, not written here: `present` when `frontend/src/dock/MANIFEST.json` exists, `positions` from the module's `DockSide` type (cut to `bottom` when the adapter's placement mode is not `own`, the one mode that moves the dock), `tabs` from the adapter's `builtin` list. `skills` lists the packs in `skills/` in sorted order with their sub-skills. The tool reference goes to `skills/formanything-driving/references/tools.md`: an index, then one section per tool with its read flag and an argument table from its input schema; angle brackets in the server's text become square ones so the pack passes its own gate.
+
+`sync` also mirrors every pack into `.claude/skills` and `.agents/skills` (and removes a mirror whose pack is gone), and reports, without fixing: the format gates of god-tier-skill-creator (front matter name equal to the folder and at most 64 characters, description at most 1024, no tag, emoji, em or en dash, no archive, at most 200 files and under 30 MB), the dock module against its hash list, and the three project files against the launcher. `sync --check` and `check` change nothing and exit 1 on drift or on any of those; when the server does not start both exit 1 and leave the files alone. `install` and `status` are form.ext's, with these names: the `formanything` server at the launcher's absolute path, `formmcp` when found (`FORMMCP_BIN`, the path, the usual install folders, a checkout beside this one), Claude Code at user scope through its own `mcp add`, Codex's `config.toml` (under `CODEX_HOME` when set), Cursor's `~/.cursor/mcp.json`, Antigravity's `~/.gemini/config/mcp_config.json` (a server of the same name that this script did not write is left alone). Every pack except the harness is copied to `~/.claude/skills` and `~/.agents/skills`; the harness is for changing FormAnything's own code and stays in the repository. Files are backed up before a change and a second run changes nothing. The help text is the module's docstring, printed by `help`. Checked with `bash -n setup/agents`, `agents check` before the engine's server existed (exit 1 with the server's own message), and the stdio client run against the template's server under `/tmp` (nine tools, three read-only, reference written).
+
+---
+
+## Cursor's project file · 0.3.0 (../.cursor/mcp.json)
+
+Cursor reads `.cursor/mcp.json` in the opened folder and expands `${workspaceFolder}`, so the `formanything` server is the launcher at that folder with `mcp`, and `formmcp` comes from the path. With this file clause 6.2 holds whole: both project files register the server and `.claude/settings.json` already turns attribution off. Checked with `json.load` and `formapp.py validate .`.
+
+---
+
+## Codex's project file · 0.3.0 (../.codex/config.toml)
+
+Codex reads `.codex/config.toml` in a trusted project. Its `command` gets no project variable, so the `formanything` server runs `sh -c` and finds the launcher at the git top level, or the current folder outside git, as form.ext's does; `formmcp` comes from the path. Timeouts are form.ext's: 90 seconds to start (a first run may import the engine's packages cold) and 600 per tool (a check of a large app). The file carries no comments, by the laws. Checked with Python's `tomllib` (it parses, two servers) and `formapp.py validate .` (6.2 holds for Codex).
+
+---
+
+## .mcp.json starts the launcher's server · 0.3.0 (../.mcp.json)
+
+An agent program started in this folder reads `.mcp.json` and gets two stdio servers: `formanything`, which runs `${CLAUDE_PROJECT_DIR:-.}/formanything mcp` (the project variable so it works from any subfolder, `.` when the variable is unset), and `formmcp`, the family hub, as `formmcp mcp` from the path, the same pair form.ext registers. The hub entry simply fails to start where formMCP is not installed, which the client shows as one server down and does not stop the other. Clause 6.1 asks for the server named `formanything`; it holds now. Checked with `formapp.py validate .` (6.1 no longer reported).
+
+---
+
+## The launcher's mcp arm · 0.3.0 (setup/mcp, setup/mcp.bat, ../formanything, ../formanything.bat)
+
+`./formanything mcp` runs `setup/mcp`, which runs `backend/formanything_engine.py mcp` with every argument, the entry the frozen sidecar answers too, so `.mcp.json`, Codex, Cursor and an installed client all start one server. stdout belongs to the protocol: the script prints nothing of its own there, and its refusals go to stderr through `fa_die`. It prefers the engine venv's Python and falls back to any Python 3.12 or newer, so an agent can at least hear why the server does not start before the install has run. The batch twin does the same, and `formanything.bat` now sends `cli` and `mcp` to one label that gathers every argument after the command word (the reason is the `cli` entry below) and runs `setup\<command>.bat`. Checked with `bash -n`, `./formanything help`, and `./formanything mcp` before the engine's server existed (it said so on stderr and exited 2). The batch files were not run (no Windows here).
 
 ---
 

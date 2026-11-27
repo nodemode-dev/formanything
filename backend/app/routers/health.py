@@ -4,8 +4,8 @@ import time
 
 from fastapi import APIRouter, Request
 
-from app import __version__
-from app.services import paths
+from app import __version__, operations
+from app.services import consent, paths
 from app.services.bus import bus
 
 router = APIRouter(tags=["health"])
@@ -29,5 +29,8 @@ def health(request: Request):
         "live_clients": bus.clients(),
         "routers": getattr(state, "routers", []),
         "router_errors": getattr(state, "router_errors", {}),
+        "operations": len(operations.table()),
+        "feature_errors": operations.load(),
+        "windows": consent.windows(),
         "frontend": str(paths.frontend_dist() or ""),
     }

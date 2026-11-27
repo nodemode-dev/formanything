@@ -83,6 +83,7 @@
   --prose-max: 64ch;
   --row-h: 44px;
   --finding-h: 56px;
+  --findings-h: calc(var(--finding-h) * 6);
   --clause-h: 32px;
   --tree-row-h: 26px;
   --tree-indent: 14px;
@@ -93,6 +94,18 @@
   --error-h: 18px;
   --list-min-rows: 4;
   --line-mark: color-mix(in srgb, var(--accent) 16%, transparent);
+  --radius-xs: 3px;
+  --ctl-sm: 24px;
+  --ctl-lg: 34px;
+  --ctl-xl: 40px;
+  --icon-dock: 15px;
+  --icon-dock-sm: 13px;
+  --icon-dock-xs: 11px;
+  --icon-dock-note: 12px;
+  --icon-dock-send: 14px;
+  --term-line: 1.25;
+  --term-contrast: 4.5;
+  --dock-h-closed: 0px;
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --dur-fast: 140ms;
@@ -104,6 +117,7 @@
   --z-menu: 400;
   --z-scrim: 500;
   --z-dialog: 600;
+  --z-overlay: 650;
   --z-palette: 700;
   --z-toast: 800;
   --z-tooltip: 900;

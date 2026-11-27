@@ -17,6 +17,8 @@ LOCK_WAIT = 5.0
 LOCK_STALE = 30.0
 CONF = Path("src-tauri") / "tauri.conf.json"
 ID_RE = re.compile(r"^[a-z][a-z0-9-]{1,31}\Z")
+NEW_ID_RE = re.compile(r"^[a-z][a-z0-9]{1,31}\Z")
+NEW_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{1,39}\Z")
 IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*){2,}\Z")
 KIND_RE = re.compile(r"^[a-z][a-z-]{1,23}\Z")
 CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
@@ -273,9 +275,11 @@ def validate_new(body) -> dict:
     if not isinstance(body, dict):
         raise OpError("bad_request", "the body must be one JSON object")
     name = _plain(body, "name", "invalid_name", NAME_MAX, True)
+    if not NEW_NAME_RE.match(name):
+        raise OpError("invalid_name", "name must be one word of 2 to 40 letters and digits, starting with a letter, such as FormDemo (not \"Form Demo\")", "name")
     pid = body.get("id")
-    if not isinstance(pid, str) or not ID_RE.match(pid):
-        raise OpError("invalid_id", "id must be 2 to 32 lower-case letters, digits and hyphens, starting with a letter", "id")
+    if not isinstance(pid, str) or not NEW_ID_RE.match(pid):
+        raise OpError("invalid_id", "id must be 2 to 32 lower-case letters and digits, starting with a letter, such as formdemo; no hyphen, since the template writes the id into Python, Rust and tool names", "id")
     parent = _absolute(body.get("folder"), "folder")
     if not parent.is_dir():
         raise OpError("invalid_folder", f"there is no folder at {parent}", "folder")

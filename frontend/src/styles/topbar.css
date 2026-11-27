@@ -32,7 +32,8 @@
 .fa-brand-mark { display: inline-grid; width: var(--icon-m); height: var(--icon-m); color: var(--accent); }
 .fa-brand-mark svg { width: var(--icon-m); height: var(--icon-m); }
 
-.fa-top-drag { height: 100%; }
+.fa-top-drag { display: flex; align-items: center; justify-content: center; min-width: 0; height: 100%; }
+.fa-top-note { overflow: hidden; color: var(--warning); font-size: var(--fs-12); text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
 
 .fa-top-r { display: flex; align-items: center; gap: var(--sp-2); }
 

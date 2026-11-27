@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+fa_venv_python >/dev/null || fa_die "engine venv missing, run ./formanything install"
+[ -f "$FORMANYTHING_ROOT/frontend/dist/index.html" ] || bash "$FORMANYTHING_ROOT/setup/build_frontend"
+fa_say "open http://127.0.0.1:$FORMANYTHING_PORT"
+FORMANYTHING_RELOAD=0 exec bash "$FORMANYTHING_ROOT/backend/boot_backend" "$@"

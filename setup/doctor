@@ -25,6 +25,8 @@ if [ "$(fa_os)" = linux ]; then
   if pkg-config --exists webkit2gtk-4.1 2>/dev/null; then ok "webkit2gtk-4.1"; else warn "webkit2gtk-4.1" "desktop builds need libwebkit2gtk-4.1-dev"; fi
 fi
 if [ -n "$py" ] && "$py" -I "$FORMANYTHING_ROOT/kit/tools/formapp.py" new --help >/dev/null 2>&1; then ok "kit tool: new and validate"; else warn "kit tool" "kit/tools/formapp.py has no new command yet, so projects new cannot run"; fi
+if [ -n "$vpy" ] && "$vpy" "$FORMANYTHING_ROOT/setup/agents.py" check >/dev/null 2>&1; then ok "agents (MCP server, manifest, tool reference, skill mirrors in step)"; else warn "agents" "run ./formanything agents check to see what drifted"; fi
+if command -v claude >/dev/null 2>&1; then ok "claude for ./formanything claude and the dock"; else warn "claude" "Claude Code is not installed (https://claude.com/claude-code); the MCP server works without it"; fi
 missing=""
 if [ -n "$py" ]; then
   for icon in $("$py" -I -c 'import json, sys; print("\n".join(json.load(open(sys.argv[1], encoding="utf-8"))["bundle"]["icon"]))' "$FORMANYTHING_ROOT/src-tauri/tauri.conf.json" 2>/dev/null); do

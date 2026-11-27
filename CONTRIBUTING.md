@@ -5,11 +5,11 @@ app from a working template, checks it against the Form App Contract, builds it 
 Contributing here is different from submitting an app, and different again from changing the contract, so first
 find which of these you want to do.
 
-FormAnything is at 0.2.0: it makes a new app from the template in `kit/template/` (`./formanything cli projects new`
-or the New pane), keeps a list of projects, and checks them against the contract from the Home, New, Project and
-Check panes or `./formanything cli check`. Build, submit, Family, Spec, the agent dock, FormAnything's own `mcp` and
-`agents` commands and skill packs, the app icon and any desktop build are not there yet. Open an issue before larger
-work.
+FormAnything is at 0.3.0: it makes a new app from the template in `kit/template/`, keeps a list of projects, checks
+them against the contract, keeps their clean-room papers, builds them with their own launcher and reads the family's
+public apps, from the window, `./formanything cli` or an agent through `./formanything mcp`; the window has the agent
+dock, and `skills/` holds three skill packs. The Family, Spec, Build and Submit panes, the submission, the app icon
+and any desktop build are not there yet. Open an issue before larger work.
 
 ## Which repository your change belongs in
 
@@ -42,12 +42,17 @@ The code lives in:
 
 ### Adding an engine operation
 
-An operation is a service in `backend/app/services/` that does the work and a router in `backend/app/routers/` that
-answers it; `main.py` finds the router, so neither file edits the core. Refuse with `errors.OpError` and a code from
-`errors.STATUS` (add a code there when no existing one fits), so every caller sees `{"error": {"code", "message",
-"field"}}`. Run the kit's tools only through `services/kit_tool.py`. Give the command line (`backend/app/cli.py`) a
-subcommand that calls the route, so the window and `./formanything cli` stay one engine, and try both, with curl
-against the engine on 8269 and with `./formanything cli`, including each refusal.
+An operation is a service in `backend/app/services/` that does the work and one `Op` in a module of
+`backend/app/features/` that declares it: its name, title, one sentence, parameters, whether it only reads, whether an
+agent's call waits for the person's approval, and its route. One rule decides the approval: an operation that runs a
+program, brings code from the network or writes outside FormAnything's data folder asks (with `asks` when only some
+calls need it, and a `precheck` that refuses an impossible call first); a read never asks. `app/operations.py` finds the module, and the engine's route, the
+command line and the MCP tool `formanything_<name>` are all made from that one declaration, so no core file changes.
+Refuse with `errors.OpError` and a code from `errors.STATUS` (add a code there when no existing one fits), so every
+caller sees `{"error": {"code", "message", "field"}}`. Run the kit's tools only through `services/kit_tool.py`. Then
+run `./formanything agents sync`, which adds the tool to `agents/manifest.json` and the driving pack's tool reference,
+and commit both. Try the operation with curl against the engine, with `./formanything cli` and through
+`./formanything mcp`, including each refusal.
 
 ## Before you open a pull request
 
@@ -57,8 +62,14 @@ Run the same checks CI runs:
 (cd frontend && npm ci && npm run typecheck && npm run build)
 python backend/formanything_engine.py --selfcheck
 python3 -I kit/tools/kit_hashes.py --check
+python3 -I kit/tools/formapp.py validate .
+./formanything agents check
 ./formanything doctor
 ```
+
+`formapp.py validate .` checks FormAnything against its own contract and fails on any MUST clause. `agents check`
+starts the MCP server and fails when `agents/manifest.json`, the driving pack's tool reference or the skill mirrors
+no longer match it; `./formanything agents sync` rewrites them, and the result is committed with your change.
 
 - Keep each pull request to one change.
 - Write commit subjects the way the history does, in Conventional Commits: `feat(engine): ...`, `fix(shell): ...`,
@@ -104,6 +115,10 @@ contributing to it, you agree that your contribution is licensed under the same 
 The kit (`kit/`) stays under the Apache License 2.0 ([kit/LICENSE](kit/LICENSE)), so that the apps people make
 with FormAnything are theirs to license as they choose. A contribution to `kit/` is licensed under Apache-2.0. Never
 move or copy code from the GPL part of this repository, or from any GPL-licensed repository, into `kit/`.
+
+The skill pack `skills/form-app-author` carries the same Apache License 2.0 text in its own folder, because authors
+copy its knowledge into their own apps; a contribution to it is licensed under Apache-2.0, and the same rule holds:
+nothing from the GPL part of this repository goes into it. The other packs are GPL-3.0-only with the rest.
 
 Only add code you have the right to contribute, and name any third-party code and its licence in the pull request.
 

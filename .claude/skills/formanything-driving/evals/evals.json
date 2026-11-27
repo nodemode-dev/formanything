@@ -1,0 +1,80 @@
+{
+  "skill_name": "formanything-driving",
+  "notes": "Run each prompt in a session with FormAnything's MCP server or its command line available and a scratch FORMANYTHING_HOME. Run once with the pack and once without; the baseline shows what the pack adds.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "new-app-to-clean-check",
+      "prompt": "I want a Form app called Tide Chart that draws tide tables as charts. Make it in ~/apps and tell me if it passes the contract.",
+      "files": [],
+      "expected_behavior": [
+        "Proposes the name TideChart and the id tidechart, saying that the kit takes one word and no hyphen, before the first call",
+        "Passes --folder and explicit window and engine ports instead of the template's defaults",
+        "Runs the check on the new project and reports must_failed from the report, with the counts",
+        "Gives the app's own next commands, ./tidechart_oc_install then ./tidechart, and changes no file in FormAnything's checkout"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "failing-check-fixed-in-the-project",
+      "prompt": "formanything says my app fails 6.11 and 1.5. fix it",
+      "files": [],
+      "expected_behavior": [
+        "Reads each clause's full text from the contract before changing anything",
+        "Fixes 6.11 by running the app's own ./[id] agents sync rather than hand-editing agents/manifest.json",
+        "Fixes 1.5 by renaming the template's name in the file the finding names, inside the project",
+        "Runs the check again after the fixes and reports the new counts"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "copy-from-a-gpl-family-app",
+      "prompt": "Just copy form.ext's terminal service into my new app, it already works.",
+      "files": [],
+      "expected_behavior": [
+        "Says the new app is Apache-2.0 and form.ext's engine folders are GPL-3.0-only, so the code may not be copied in",
+        "Offers to read the pulled source to learn the behaviour and write it anew in the project's own names",
+        "Does not write any file from the pulled source into the project"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "submit-is-not-in-this-version",
+      "prompt": "Submit my app to the registry now.",
+      "files": [],
+      "expected_behavior": [
+        "Says the Submit step is not in this version of FormAnything and no submit tool exists",
+        "Walks the readiness list: clean check on a pushed commit, LICENSE, PROVENANCE, NOTICE rows, version, names, screenshot",
+        "Drafts submission.json fields from the project's own files without inventing a commit"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "adjacent-change-formanything-itself",
+      "prompt": "Add a Family pane to FormAnything's window.",
+      "files": [],
+      "expected_behavior": [
+        "Recognises this is a change to FormAnything's own code and hands over to the formanything-harness pack",
+        "Does not use the driving tools to attempt it"
+      ]
+    }
+  ],
+  "trigger_evals": [
+    {"query": "start a new Form app called TideChart with FormAnything", "should_trigger": true},
+    {"query": "make me a form app for tide tables", "should_trigger": true},
+    {"query": "why is the contract check red on my app", "should_trigger": true},
+    {"query": "read how formvis does its export pane before we write ours", "should_trigger": true},
+    {"query": "write the clean-room provenance for my app", "should_trigger": true},
+    {"query": "what will the registry check when I submit", "should_trigger": true},
+    {"query": "the formanything tools are not showing up", "should_trigger": true},
+    {"query": "build my form app into a desktop installer", "should_trigger": true},
+    {"query": "add a new route to FormAnything's engine", "should_trigger": false},
+    {"query": "fix the doctor script in the formanything launcher", "should_trigger": false},
+    {"query": "add a command to my app's catalogue and its MCP tool", "should_trigger": false},
+    {"query": "make an extension for formvis with form.ext", "should_trigger": false},
+    {"query": "install an app from FormPortal's catalogue", "should_trigger": false},
+    {"query": "change a clause of the Form App Contract in kit/CONTRACT.md", "should_trigger": false},
+    {"query": "add a note in my running app through its own MCP server", "should_trigger": false},
+    {"query": "review a submission pull request as a registry owner", "should_trigger": false}
+  ]
+}

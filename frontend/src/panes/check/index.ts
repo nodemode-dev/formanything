@@ -1,10 +1,11 @@
 import './check.css';
-import { esc, icon, qs, S, setAttr, setHtml, setText } from '../../shell';
+import { esc, icon, qs, S, setAttr, setHtml, setText, watchContract } from '../../shell';
 import type { CheckRun, PaneDef, Project, ShellContext } from '../../shell';
 import { paintSections, sectionsHtml } from './findings';
 
 const C = S.check;
 const ROWS = ['contract', 'app', 'version', 'checked', 'must', 'should', 'review', 'when'] as const;
+const FIX_MAX = 20;
 
 function render(el: HTMLElement): void {
   el.innerHTML = `
@@ -15,18 +16,29 @@ function render(el: HTMLElement): void {
         <button class="btn primary lg check-run" type="button" disabled>${icon('play')}<span class="check-run-label">${esc(C.run)}</span></button>
       </header>
       <section class="card check-summary" aria-labelledby="check-summary">
-        <div class="card-head">${icon('shield')}<h2 id="check-summary">${esc(C.title)}</h2><span class="chip check-status">${esc(C.status.idle)}</span></div>
+        <div class="card-head">${icon('shield')}<h2 id="check-summary">${esc(C.title)}</h2>
+          <button class="btn ghost check-fix" type="button" title="${esc(C.fixTitle)}" disabled>${icon('terminal')}<span>${esc(C.fix)}</span></button>
+          <span class="chip check-status">${esc(C.status.idle)}</span></div>
         <dl class="kv check-kv">${ROWS.map((k) => `<dt>${esc(C.rows[k])}</dt><dd data-row="${k}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
         <p class="note check-note" data-tone="wait"><span class="note-glyph">${icon('wait')}</span><span class="note-text">${esc(C.idleNote)}</span></p>
       </section>
-      <div class="check-sections">${sectionsHtml()}</div>
+      <section class="card check-findings" aria-labelledby="check-findings">
+        <div class="card-head">${icon('review')}<h2 id="check-findings">${esc(C.findings)}</h2><span class="chip check-findings-count">${esc(C.findingsNone)}</span></div>
+        <ul class="check-rows"></ul>
+      </section>
+      <section class="card check-index" aria-labelledby="check-index">
+        <div class="card-head">${icon('contract')}<h2 id="check-index">${esc(C.sections)}</h2></div>
+        <ol class="check-sections">${sectionsHtml()}</ol>
+      </section>
     </div>`;
 }
 
 function mount(el: HTMLElement, ctx: ShellContext): () => void {
   render(el);
   const runBtn = qs<HTMLButtonElement>(el, '.check-run');
+  const fixBtn = qs<HTMLButtonElement>(el, '.check-fix');
   const sections = qs(el, '.check-sections');
+  const findings = qs(el, '.check-findings');
   let shown: Project | null = null;
 
   function row(key: (typeof ROWS)[number], value: string): void {
@@ -64,7 +76,17 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     else if (!report) note('wait', 'wait', C.idleNote);
     else if (report.ok) note('up', 'check', C.passNote);
     else note('down', 'error', C.failNote);
-    paintSections(sections, report);
+    paintSections(sections, findings, report);
+    fixBtn.disabled = running || !report || report.ok || !shown || !shown.exists;
+  }
+
+  function fixPrompt(): string {
+    const report = shown ? ctx.checks.last(shown.id).report : null;
+    if (!report) return '';
+    const lines = report.problems
+      .slice(0, FIX_MAX)
+      .map((p) => `${p.level} ${p.clause}${p.file ? ` (${p.file}${p.line ? `:${p.line}` : ''})` : ''}: ${p.message}`);
+    return C.fixPrompt(report.app ?? shown?.name ?? '', lines, report.problems.length);
   }
 
   function show(p: Project | null): void {
@@ -78,8 +100,12 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   runBtn.addEventListener('click', () => {
     if (shown) void ctx.checks.run(shown.id);
   });
+  fixBtn.addEventListener('click', () => {
+    const prompt = fixPrompt();
+    if (prompt) void ctx.dock.claude(prompt);
+  });
 
-  sections.addEventListener('click', (ev) => {
+  findings.addEventListener('click', (ev) => {
     const btn = (ev.target as HTMLElement).closest('button.check-row-main');
     const li = btn?.closest<HTMLElement>('.check-row');
     const path = li?.dataset.file;
@@ -95,11 +121,16 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const offOpen = ctx.onOpen('check', (args) => {
     if (args.run === true && shown) void ctx.checks.run(shown.id);
   });
+  const offContract = watchContract(() => {
+    setHtml(sections, sectionsHtml());
+    paintSections(sections, findings, shown ? (ctx.checks.last(shown.id).report ?? null) : null);
+  });
 
   return () => {
     offProjects();
     offChecks();
     offOpen();
+    offContract();
   };
 }
 

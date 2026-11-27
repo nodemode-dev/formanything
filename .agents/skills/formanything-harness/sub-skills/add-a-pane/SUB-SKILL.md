@@ -1,0 +1,87 @@
+---
+name: add-a-pane
+description: "Adding or changing a pane of FormAnything's window without a flash: a folder under frontend/src/panes/[name]/ that exports its PaneDef and registers itself, markup in its final layout before the first paint, filling nodes in place from engine state, strings in strings.ts, icons as inline currentColor SVG in icons.ts, colours, spacing and layers from tokens.css, and the throttled headless look that proves it. Use for a new pane (Spec, Family, Build), a change to Home, New, Project or Check, or any window change that shifts, flickers or keeps its own state."
+---
+
+# add-a-pane
+
+## Purpose
+
+Add a view of the engine's state that paints complete in its first frame and never moves. Hands back the pane folder, the engine routes it reads and writes, and the look that shows a layout shift of 0.
+
+## Preconditions
+
+`laws-and-logs` is loaded and `frontend/HASHOUT_LOG.md` read. The engine already has the operations the pane needs (`add-an-operation`): a pane never computes or keeps what the engine owns.
+
+## How panes are found
+
+`frontend/src/shell/panes.ts` finds every `frontend/src/panes/[name]/index.ts` with `import.meta.glob`, takes its exported `pane`, sorts by `order`, gives each one a `section.fa-pane` in the pane host, and mounts every pane once at boot. The sidebar is built from the same list. Adding a pane is adding a folder; no core file lists panes.
+
+```ts
+import './tides.css';
+import { qs, S, setText } from '../../shell';
+import type { PaneDef, ShellContext } from '../../shell';
+
+function node(tag: string, cls: string, text = ''): HTMLElement {
+  const el = document.createElement(tag);
+  el.className = cls;
+  el.textContent = text;
+  return el;
+}
+
+function render(el: HTMLElement): void {
+  const page = node('div', 'pane-page tides');
+  const head = node('header', 'pane-head');
+  head.append(node('h1', 'tides-title', S.tides.title), node('p', 'muted tides-lead', S.tides.noProject));
+  page.append(head, node('dl', 'kv tides-rows'));
+  el.append(page);
+}
+
+function mount(el: HTMLElement, ctx: ShellContext): () => void {
+  render(el);
+  const lead = qs(el, '.tides-lead');
+  return ctx.projects.watch(() => {
+    const open = ctx.projects.current();
+    setText(lead, open ? open.name : S.tides.noProject);
+  });
+}
+
+export const pane: PaneDef = { id: 'tides', title: 'Tides', icon: 'tides', order: 50, mount };
+```
+
+The existing panes write their markup as one template string with `esc()` around every value and `icon()` for each glyph (read `render` in `frontend/src/panes/check/index.ts`); either way, the whole layout exists before `mount` returns.
+
+`ShellContext` gives the pane `engine` (`get`, `post`, `del`; the window key goes on writes by itself), `projects`, `checks`, `live` (the engine's live channel), `openPane` and `onOpen`. Read `frontend/src/shell/types.ts` for the current shape rather than this example.
+
+## Zero flash, in practice
+
+- **Render once, fill in place.** `render` writes the whole pane in its final layout, with every container, label and empty state already there and sized. After that, change nodes with `setText`, `setAttr`, `setHtml` on the one node that changed. Never assign `innerHTML` to a live container to change one value, never remove and re-add a list to change one row (`patchList` from `shell/keyed.ts` patches a list by each row's `data-key`).
+- **Reserve space.** A value that arrives later goes into a box that already has its final size (a fixed row in a `dl`, a list with its empty-state height). Text that changes length sits in a fixed-width slot.
+- **No pane-owned truth.** The pane shows what the engine said last and dispatches; it re-reads after a `live` event or the answer to its own write. A pane that keeps its own copy breaks `cli` and the MCP server, which must see the same state.
+- **Strings** go in `frontend/src/strings.ts` under the pane's key; no sentence is written inline.
+- **Icons** are hand-written inline `currentColor` SVG paths added to `frontend/src/icons.ts`, drawn on the same 24 by 24 grid and stroke as their neighbours. No icon library, and never a three-star sparkle.
+- **Styles** go in the pane's own CSS file, imported from its `index.ts`. Every colour, space, size, radius, font size and `z-index` is a token from `frontend/src/styles/tokens.css` (layers are `--z-base` to `--z-tooltip`; a new layer is a new token there). Dark is the default; check the light theme too.
+- **Controls** are real `button`, `input` and `select` elements with labels, reachable by keyboard; a pane opened from another moves focus to its first useful control.
+
+## Procedure
+
+1. Write `frontend/src/panes/[name]/index.ts` and its CSS whole, and add the strings and icons in single-region edits.
+2. `cd frontend && npm run typecheck && npm run build`.
+3. Start an engine of your own and look (`verify`, Looking at the window): `scripts/look_window.py --url http://127.0.0.1:$FORMANYTHING_PORT/ --click '[data-nav="[name]"]'` for the sidebar entry, then each control you built with another `--click`. Read the screenshot; check the light theme with `--light`.
+4. Every shift above 0, on load or after an interaction you built, is fixed before the commit; so is every console error.
+5. A `frontend/HASHOUT_LOG.md` entry in the same commit: what the pane shows, which operations it calls, and what the look measured.
+
+## Common issues
+
+- **A shift when data arrives.** A container was empty with no height before the answer; give its empty state the filled state's size.
+- **A shift on the first paint of the whole window.** A font or icon loaded late, or a pane was built after first paint; every container must be in `index.html` or the pane's `render`, before the window is revealed.
+- **The pane shows stale data after the command line changed something.** It is not listening to `live`; the engine emits `projects.changed` and `project.checked`.
+- **A shift only when a second window is open.** That is the second-window refusal, not the pane (`verify`).
+
+## Gate
+
+The type check and build pass; the look on a freshly started engine shows a shift of 0 on load and after each interaction built, no console error, both themes read; the HASHOUT entry is in the commit.
+
+## Hands back
+
+The pane's folder, the operations it uses, and the look's numbers and screenshot paths.

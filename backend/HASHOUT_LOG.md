@@ -2,7 +2,7 @@
 
 Living log for the engine (Python, FastAPI). Source files stay comment-free; what they would have said lives here, newest entry first.
 
-Current build version: v0.2.0
+Current build version: v0.3.0
 
 ## Map
 
@@ -14,11 +14,449 @@ backend/
 └── app/
     ├── __init__.py           __version__
     ├── main.py               the app, CORS, the two guards, every router found, the built window
-    ├── cli.py                the command line: projects list|new|open|forget, check
-    ├── routers/              health, window, settings, live, projects, project_files, check (one file per feature)
-    └── services/             paths, bus, origin, window_key, settings, startup, runtime,
-                              errors, kit_tool, projects, project_files
+    ├── operations.py         the one operations table: Op, Param, register, load, arguments, call (#operations)
+    ├── op_routes.py          a feature's routes made from the table
+    ├── features/             one module per feature declaring its operations: projects, project_files, check,
+    │                         contract, family, source, skills, spec, build, catalogue
+    ├── templates/spec/       SPEC.md and PROVENANCE.md, filled by spec_init
+    ├── cli.py                the command line made from the table; writes go through a running engine's /mcp
+    ├── mcp.py                the MCP server made from the table, on stdio (#mcp)
+    ├── routers/              health, window, settings, live, consent, mcp (POST /mcp and /api/mcp), and one
+    │                         two-line router per feature made by op_routes
+    └── services/             paths, bus, origin, window_key, settings, startup, runtime, errors, kit_tool,
+                              projects, project_files, contract, family, sources, source_read, skills, spec,
+                              build, consent (#consent), agent_token, agent_feed
+
+the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
+    routers/terminal.py       /api/terminal: list, open, resize, restart, close, the stream socket; the window-key-only guard
+    routers/claude.py         /api/claude/tab: Claude Code in a tab
+    routers/agents.py         /api/agents/status and /api/agents/tab: the four programs, Codex, Cursor, Antigravity tabs
+    routers/chat.py           /api/chat/*: Chat on claude -p, its stream socket
+    services/terminal.py      sessions on pseudo-terminals, scrollback, tab tokens (tab_of), refusal codes
+    services/agent_programs.py  finding and checking the four programs, the child environment, the other tabs
+    services/claude_code.py   the 0600 MCP config file with formanything_tab and formmcp, the Claude Code tab
+    services/chat.py          the stream-JSON conversation, permission answers, replay
 ```
+
+---
+
+## Cancel ends the whole step, even after its first process has gone · 0.3.0 (app/services/build.py)
+
+Reviewing `build` for the join: the launcher is the project's own root script (not a link, executable), run with a fixed argument list, no shell and an environment without FormAnything's own names, in a process group of its own. But `_stop` returned as soon as the step's first process had ended, so after the polite signal killed the launcher, the hard signal five seconds later was never sent to the rest of its group, and a child that ignores the polite one (as package managers and build tools may) kept running with nobody to read it. On Linux and macOS the group is now signalled whether or not its first process is still there (a group's id is not given to anyone else while any member lives); on Windows `taskkill /T` still needs the first process to find the tree. Checked on 8275 with a project whose launcher starts a child that ignores SIGTERM and then sleeps: before, cancel left that child running; after, cancel left no process of the step, and the kept log ended `build cancelled`.
+
+---
+
+## A family app's id must be a plain name before it names a folder · 0.3.0 (app/services/family.py)
+
+Reviewing `source_get` for the join: git runs with a fixed argument list and no shell, the URL comes after `--`, the repository must match `nodemode-dev/<name>` and the tag `[A-Za-z0-9._+-]{1,64}` (no slash, no space, no `=`), the archive path unpacks with the `data` filter, and the copy lands in the data folder's `sources/` and is never written into a project. One hole: the app's id from `family.json` was taken as any string, and it names the folders `sources/<id>@<tag>` and `.incoming-<id>-*` (also a glob pattern), so an id such as `../../x` in a hostile or broken family file would have put a clone outside the data folder. A row is now kept only when its id is lower-case letters, digits and hyphens, 2 to 64 characters, starting with a letter; all 37 ids of today's family file pass. Checked in-process: `formcad` kept, `../../evil`, `a/b`, `Form CAD` and `x;rm -rf /` dropped; tags `../x`, `--upload-pack=x`, `a b` and `$(id)` dropped as before.
+
+---
+
+## New refuses what the kit refuses, by field · 0.3.0 (app/services/projects.py, app/features/projects.py, ../frontend/src/strings.ts, ../skills/formanything-driving/references/errors.md)
+
+The kit's `new` takes a display name of one word of letters and digits and an id of lower-case letters and digits with no hyphen, since the template writes the id into Python, Rust and tool names. The engine's own check still allowed hyphens and any one-line name, so "Demo App" or `demo-app` reached the kit and came back as `tool_failed` with no field, while the command line's help and the driving pack's example said hyphens were fine. `validate_new` now refuses both first, as `invalid_name` and `invalid_id` with their fields; opening an existing app keeps the older id rule, since apps made before 0.2.0 may hold a hyphen. The command line's help for the name and the id, the window's hints for the name and the folder (the app is made in a new folder inside the one given, which the hint did not say) and the pack's error example follow. Checked with `cli projects new --local`: "Demo App" refused as `invalid_name`, `demo-app` as `invalid_id`, `DemoApp` with `demoapp` passed both and reached the approval step.
+
+---
+
+## One rule for what asks the person · 0.3.0 (app/operations.py, app/features/projects.py, app/features/spec.py, app/features/source.py, app/features/build.py, app/mcp.py, app/cli.py)
+
+The driving pack told agents that their writes wait for the person while only `build_start` did. One rule now decides, on both sides: an operation that runs a program (other than FormAnything's own checker, which reads the project and keeps its report in the data folder), brings code from the network or writes outside FormAnything's data folder asks the person; a pure read never asks. Gated now: `projects_new` (writes a new folder), `projects_open` of a folder not on the list (its files become readable through the tools), `spec_init` and `spec_cite` (write into the project), `source_get` when it would fetch, and `build_start`. Not gated: `check`, `projects_forget`, `source_remove` and `build_cancel`, which change only the data folder or stop a job, and `family`, which reads one public index file and keeps a copy in the data folder. `Op.asks` (a function of the call's arguments) narrows a gated operation to the calls that need it; the tool's description then states its own condition instead of the plain sentence. Each gated operation has a `precheck`, so an unknown project, a missing folder or an app with no release is refused before anyone is asked. `destructiveHint` is no longer "writes and gated" but its own flag, `Op.destructive`, set on `build_start` (it replaces the last build's output) and `source_remove`: making a folder or appending a source removes nothing.
+
+The command line counts as an agent, as before: through a running engine a gated command asks in the window; with no engine or `--local` it is refused as `no_window`, which now also covers `cli projects new` and `spec init`. Each gated command's help says so. The window's own routes are the person and never ask.
+
+Checked on 8275: from the command line with no window, `projects new`, `spec init` and `source get formvis` were refused `no_window` (locally and through the engine), `projects open` of a listed folder ran, a bad folder was refused by the precheck; with a window client greeting on `/api/live`, `spec init` asked and ran after allow, `spec cite` asked and came back `declined` after deny, `projects open` of a listed folder did not ask; over stdio, `formanything_projects_new` with a missing folder was refused before asking and with a real one `no_window`. `agents sync` rewrote the manifest (6 approval-gated tools) and the driving pack's reference; `agents check` in step.
+
+---
+
+## A dock tab's token opens /mcp · 0.3.0 (app/mcp.py, app/routers/mcp.py)
+
+The dock lane gave each agent tab a token (`FORMANYTHING_TAB_TOKEN`, with `FORMANYTHING_MCP_URL`) and the MCP lane's `/mcp` accepted only the data folder's agent token, so a tab's server reached the engine only when it happened to share the engine's data folder, and then as an outside agent with a mark. Joined: the stdio server, when it runs with a tab token and an address, sends its calls to that address with the tab token as its bearer (and in `X-Formanything-Tab`) and never reads `agent.token`; `/mcp` admits a call whose token `terminal.tab_of` knows, as it admits the agent token. Nothing else changed: no window route takes either token (every one still asks for the window key), an approval-gated tool still asks the person, and a tab token is forgotten when its tab closes and with the engine. The entry "Calls from a dock tab say so" below describes the mark before this join.
+
+Checked on 8275 with the data folder `/tmp/fa-data-join` and a stand-in for Claude Code (a script under `/tmp` that reads the tab's MCP config and starts the server it names): from the Project pane's Claude Code here, the stand-in's `formanything_build_start` came to the window as "stand-in in a FormAnything dock tab", Allow once ran the project's `install --lite`. With curl: the tab token answered `tools/list` 200, a changed one 401; neither the tab token nor the agent token, as the window key or as a bearer, opened `/api/consent/answer`, `/api/terminal` or `/api/projects/new` (403).
+
+---
+
+## Chat may read without asking too · 0.3.0 (app/services/chat.py)
+
+Chat runs the same program in print mode, where every permission question becomes a `permission` event the person answers in the dock. Asking before each read-only FormAnything tool would bury the questions that matter, so Chat is started with the same `--allowedTools` list as a tab. Checked on 8273: Chat started for `dockdemo` in plan mode carried 17 names, took a message, came back to `ready` with a session id, and worked in the project's folder.
+
+---
+
+## A Claude Code tab may read without asking · 0.3.0 (app/services/claude_code.py)
+
+form.ext starts its Claude Code tab with `--allowedTools` naming its own tools, so the person is not asked by Claude Code before every look at a project. The MCP server now marks which of FormAnything's tools only read (its `readOnlyHint`, the same flag `formanything mcp --allowed-tools` prints), so the tab is started with `--allowedTools` and each read-only tool as the tab's server names it, `mcp__formanything_tab__<tool>`. Tools that change something still go through Claude Code's own question, and through the window's consent where that lane asks. The list is read from the engine's own tool table in the same process; when the MCP module cannot be loaded the flag is left out. Tool names are not secrets, so the command line is the right place for them. Checked on 8273: a tab opened for `dockdemo` with a prompt carried 17 `mcp__formanything_tab__` names and the prompt on its command line.
+
+---
+
+## What the dock's tabs hand to /mcp, and what was checked · 0.3.0 (app/services/terminal.py, app/services/claude_code.py, app/services/agent_programs.py)
+
+An agent started by the dock (a Claude Code, Codex, Cursor or Antigravity tab, or Chat) gets three names in the environment of the `formanything mcp` server it starts: `FORMANYTHING_URL` (this engine), `FORMANYTHING_MCP_URL` (its `/mcp`) and `FORMANYTHING_TAB_TOKEN`, a token made for that tab. For Claude Code and Chat they are in the 0600 config file's `formanything_tab` entry; for Antigravity in its 0600 `.agents/mcp_config.json`; for Codex and Cursor in the program's own environment. `terminal.tab_of(value)` answers which tab a token belongs to while that tab is open, and `None` after it closes. For the tab's calls to count as the tab's, the stdio server has to forward that token to `/mcp` (today it sends the engine-wide agent token from `agent_token`) and `/mcp` has to accept a value for which `tab_of` answers; whether a tab's call still asks the person in the window is that lane's decision. No dock route accepts a tab token: every one takes the window key only.
+
+Checked on 8273 at the end: each of `GET /api/terminal`, `GET /api/agents/status`, `GET /api/chat/status`, `POST /api/terminal`, `POST /api/claude/tab`, `POST /api/agents/tab` and `POST /api/chat/start` answered 403 without the key; a live tab's token sent as the window key, and as a bearer token, answered 403; a terminal stream with a wrong key closed with 4403. A Claude Code tab resumed a Chat session by id (`--resume` on its command line), and a resume id with other characters was refused before anything ran.
+
+---
+
+## The programs' status is warmed when the dock first lists its tabs · 0.3.0 (app/services/agent_programs.py, app/routers/terminal.py)
+
+The first status answer asks the person's login shell for its PATH and each found program for its version, which takes a quarter of a second here and up to ten seconds on a machine with a slow shell profile, and the dock asks for it each time it opens (clause 10 wants that cheap). The window lists the tabs when the dock mounts, at boot, so the terminal list now starts `agent_programs.warm()`, a one-time background run of `status()` that fills the cache. Measured on 8273: a cold status call took 0.24 s; with the list asked first, the status call two seconds later took 0.002 s.
+
+---
+
+## A tab's program says how it ended · 0.3.0 (app/services/terminal.py, app/routers/terminal.py)
+
+Module 2.2.0 lets a tab carry a status line. When a tab's program ends, the reader thread now waits for it and keeps its exit code and the signal that stopped it, if any; the stream's binary `exit` frame carries them (`{"type":"exit","code","signal"}`), on the live end and again on every later attach, and the terminal list gives `code` and `signal` for a tab that is no longer alive. A restart clears both. The engine sends numbers only; the window words them. Checked on 8273: `exit 3` in a shell gave the frame with code 3, the list showed `alive: false, code: 3`, and after a restart the tab was alive with neither.
+
+---
+
+## Token files left by an engine that did not close cleanly · 0.3.0 (app/services/claude_code.py, app/services/chat.py)
+
+A tab's or Chat's MCP config file is deleted when the tab closes or Chat stops, but an engine stopped by a signal never gets there: uvicorn shuts the app down and then raises the signal again, so Python's exit handlers do not run (seen here: the process ended "Terminated" with Chat's file still in `AgentTokens/`). Such a file names a token that died with the engine, so it opens nothing, but it should not stay. The first config file an engine writes now sweeps `AgentTokens/mcp-*.json` first, removing whatever an earlier run left. Chat also stops its program from an exit handler, which covers an engine that ends without a signal (checked by starting Chat in a Python process and letting it end: the program and its file were gone). The programs themselves do not outlive the engine: Chat's reads a pipe the engine held and the tabs' pseudo-terminals close with it; on 8273, `pgrep` found no Chat program after the engine was stopped.
+
+---
+
+## At most sixteen terminal tabs · 0.3.0 (app/services/terminal.py)
+
+Each tab is a program, a reader thread and up to 256 K of kept output, and nothing else bounds how many a window (or a stuck script holding the key) may open. `open_session` now refuses the seventeenth with `busy` (429), which the dock shows as "busy", not as an outage (clause 13). Closing a tab makes room again. Checked on 8273: sixteen opens answered 200, the seventeenth 429 with the sentence, and all closed cleanly.
+
+---
+
+## Calls from a dock tab say so · 0.3.0 (app/mcp.py, app/routers/mcp.py)
+
+The dock starts `./formanything mcp` inside each agent tab with `FORMANYTHING_TAB_TOKEN` in its environment (`services/claude_code.py`, the dock lane's). The stdio server now sends that token on every forwarded call as `X-Formanything-Tab`, and `/mcp` checks it with the dock's own `terminal.tab_of`; when it names a live tab the agent's name gains "in a FormAnything dock tab", so the consent question and the agent feed say the call came from inside the window and not from an agent outside. A tab is not let past consent: unlike form.ext, which lets its own tabs skip the question, an approval-gated tool asks the person wherever the agent runs, which keeps one rule. A forged or expired tab token is ignored, not refused, since the agent token already admitted the call. If the dock's module is ever missing, the mark is simply not given. Checked in a script under `/tmp` that issues a tab token in-process and posts three calls to the app: the live token was marked, a forged one and none were not.
+
+---
+
+## A boolean can be false on the command line · 0.3.0 (app/cli.py)
+
+Every boolean parameter was a `--flag` switch, so the command line could ask for true or leave it out but never send false, which `family`'s `mcp` needs. Each is now a pair, `--mcp` and `--no-mcp` (Python's `BooleanOptionalAction`); left out, nothing is sent and the operation's default holds, as before. Checked against the engine on 8271: `family --no-mcp` gives 4 apps and `--mcp` 28, and `source search --case` and `--no-case` answer `case` true and false.
+
+---
+
+## Finding an app in the family · 0.3.0 (app/features/family.py)
+
+An agent looking for "the app that does audio" read all 32 rows. `family` takes `query` (every word must appear in the app's id, registry name, name, kind or summary, case ignored), `kind` (the catalogue kind, exact) and `mcp` (whether the app has an MCP server); `count` is then the rows shown. The command line's `--mcp` can only ask for true, as every boolean switch there; false goes through the route or the tool. Checked on 8271: `audio` gives formWAV, `kind=cad` formCAD, `mcp=false` the four without a server, a query that matches nothing an empty list, and `mcp=maybe` is refused.
+
+---
+
+## The contract narrowed by section, level and checker · 0.3.0 (app/features/contract.py)
+
+An agent that wants the review clauses of the agents section had to read all 104. `contract` takes `section`, `level` (`MUST` or `SHOULD`) and `checked_by` (`tool` or `review`), together or alone; the answer keeps the whole contract's `counts`, adds `filtered` and `shown`, and leaves out sections with no clause left. With none of them it is the 0.3.0 shape the window reads. Checked on 8271 and through the command line: section 6, MUST, review gives 6.4 and 6.16; section 2's SHOULD clauses are five; an unknown level is refused.
+
+---
+
+## Skills of an app whose source is not here · 0.3.0 (app/services/skills.py)
+
+`skills_list` refused an app whose source was not pulled (`no_source`), although `family.json` already names the skills its release ships. It now answers those names with `pulled: false`, the skills folder the family names, no packs, and a note that `source_get` pulls the source to read them; a pulled source answers `pulled: true` as before. `skills_read` still needs the source and says so with that note. Checked on 8271: formVis (not pulled) lists its four released skills, its `formvis-driving` read is `no_source`, formCAD reads as before, an unknown app is `not_found`.
+
+---
+
+## Source search within one folder · 0.3.0 (app/services/source_read.py, app/features/source.py)
+
+A search over a whole app reaches its 60 matches in the skill mirrors and docs before the code an agent wanted (formCAD's `.agents/skills` came first for `readOnlyHint`). `source_search` takes `under`, the same folder rule as `source_files`, and walks only that folder; the answer says which. Checked on 8271 on formCAD: `under=backend` found the engine's own annotations first, an unknown folder is `not_found`, and `../..` is refused.
+
+---
+
+## The read-only tools as an allow list · 0.3.0 (app/mcp.py)
+
+`./formanything mcp --allowed-tools` prints the tools that only read, one per line, in the form an agent's allow list names an MCP tool (`mcp__formanything__formanything_projects_list`), as form.ext's `--allowed-tools` does, so the setup lane's `agents` script or a person can let an agent read without asking while every write still asks the agent's own question and `build_start` still asks the person in the window. It is the same flag the annotations carry, so the two cannot disagree. Checked: 17 lines, the same count as `readOnlyHint` in `tools/list`.
+
+---
+
+## The command line's help lists each group's actions · 0.3.0 (app/cli.py)
+
+A group such as `source` showed "source: see its actions" in `cli --help`, so a person had to ask again to learn its words. The help line of a group is now its actions in table order (`source  get, list, remove, files, read, search`), and the group's own help says `formanything cli source <action>: ...`. Checked with `cli --help` and `cli source --help`.
+
+---
+
+## Health names the operations and the open windows · 0.3.0 (app/routers/health.py)
+
+`GET /api/health` adds `operations` (how many the table holds), `feature_errors` (each feature module that failed to import, beside `router_errors`) and `windows` (how many keyed windows are open, the number consent asks). The doctor and an agent read one route to see that the engine's operations all loaded and whether a gated tool can be approved now. Checked on 8271: 28, none, 0.
+
+---
+
+## Text arguments have one ceiling · 0.3.0 (app/operations.py)
+
+Every text value the table checks is now refused past 8192 characters or with a NUL character, before any service sees it, so a path, a query or a cited sentence cannot carry a megabyte into a regular expression, a file name or a log line through a route, the command line or a tool. Each service keeps its own, tighter limits (a search query 200, a cited address 600). The two operations whose services check their own values (`projects_new`, `projects_open`) are unchanged. Checked on 8271: a search with a NUL and one of 9000 characters were refused with `field: "query"`, an ordinary one answered.
+
+---
+
+## The papers are read against each other · 0.3.0 (app/services/spec.py)
+
+`spec_read` now adds `checks`, the cross-reading a reviewer does by hand: `cited` (every `Sn` in a bracketed mark such as `[S1; our own design]` in `SPEC.md` and in any other Markdown file of `spec/`, FormBlocks keeping some of its facts in `LDRAW.md` and `CONNECTIONS.md`), `missing` (cited but not in `PROVENANCE.md`, which the registry's review would stop on), `unused` (listed but cited nowhere outside `PROVENANCE.md`, a hint only, since a provenance table may be the one place a source is used) and `unsourced` (a `- ` rule of `SPEC.md` with no mark at all, the first 50 with their line numbers, and the count). Code blocks are skipped. The read date of an entry is now found when something follows the year, as in FormBlocks' "Read 26 November 2026 (the extract ...)". Nothing here refuses or changes a file. Checked on the project made under `/tmp` (S1 cited, S2 and S3 unused, the template's open question unsourced) and, read in-process, on FormBlocks' own `spec/`: 61 entries all with dates, 51 cited, none missing, ten used only in its provenance tables, every rule sourced.
+
+---
+
+## The MCP server's state for the window · 0.3.0 (app/routers/mcp.py)
+
+`GET /api/mcp` answers what the window's agents view needs and what the agent manifest's `mcp` block counts: the server's name, its address and the stdio command, the protocol revisions it serves, how many tools there are, how many only read and how many need approval, where the agent token is (the path, never the token), how many MCP sessions are remembered and how many windows are open to approve. formadaptor's family file counts each app's tools, read-only tools and approval-gated tools the same way, from the manifest. Checked on 8271: 27 tools, 17 read only, 1 approval-gated.
+
+---
+
+## The window can replace the agent token · 0.3.0 (app/services/agent_token.py, app/routers/mcp.py)
+
+The agent token is kept across starts, so a token that was shown or copied somewhere stays good until someone replaces it. `POST /api/mcp/token/rotate` writes a new one (a temporary file at 0600, then one rename, so a reader never sees half a token), makes the engine use it at once, forgets the remembered MCP sessions and announces `mcp.token_rotated`; it answers the file, never the token. It is a write, so only the window can do it. The stdio server and the command line read the file on every call to the engine rather than keeping it, so they follow a new token without a restart; only the engine keeps it in memory, and it is the one that changes it. Checked on 8271: refused without the window key; with it the file changed and kept mode 0600, the old token was refused (401) and the new one answered, and the command line's next write went through.
+
+---
+
+## A broken pull's leftovers are cleared · 0.3.0 (app/services/sources.py)
+
+A pull that was cut off by the engine stopping (not by an error, which cleans up after itself) left `.incoming-<id>-<random>` and its archive in `sources/`, read only, for ever. Before a pull of an app starts, every leftover of that app's earlier pulls is removed; a second pull of the same app is refused while one runs, so no live pull's folder is touched. Checked on 8271: a read-only leftover folder and an archive file were gone after formCAD was pulled again.
+
+---
+
+## A build stops with the engine · 0.3.0 (app/services/runtime.py, app/services/build.py)
+
+A build step runs in a process group of its own, so that a cancel reaches its children; the same choice meant that an engine that stopped (its app closed, SIGTERM, the shell gone) left the step running with nobody to read or end it. `runtime.release`, which every way of stopping the engine already calls, now runs the stop hooks registered with `runtime.on_release` first, each guarded so one failure does not keep the lock and port files. The build service registers `stop_all`: every running job is marked cancelled and its group sent SIGTERM, then anything still there after five seconds gets SIGKILL. A feature registers its own hook, so the runtime knows nothing about builds. Checked on 8271: an `install` started through the route, then the engine sent SIGTERM; the kept log ends `build cancelled` and no step process was left.
+
+---
+
+## The last build's log survives a restart · 0.3.0 (app/services/build.py)
+
+A job lives in the engine's memory, so after a restart `build_status` answered nothing although `builds/<id>.log` held the whole last run. With no job in memory it now reads that file (the last 20,000 lines, the same window a job keeps) and answers its lines from `since` with `earlier_log` naming the file and `build` null, so the window and an agent can still show how the last build ended. A log that is a link is not read. Checked on 8271 after a restart: the first three lines of the earlier install, and nothing for a project never built.
+
+---
+
+## Each family row says whether its source is here · 0.3.0 (app/features/family.py)
+
+The Family pane shows an app's source and skills beside it (Phase 4), so `family` and `family_app` now add `source` to each row: null when it was never pulled, else the tag and commit here, the folder, and `current`, whether that tag is the newest release `family.json` names (false means `source_get` would fetch a newer one). It is joined in the feature rather than in the family service because `sources` already reads `family`, and the family service stays a reader of one file. Checked on 8271: formCAD at v0.31.0 marked current, 31 other apps null, and `family_app formvis` null.
+
+---
+
+## A source without git, from the release's archive · 0.3.0 (app/services/sources.py)
+
+As form.ext does, `source_get` no longer needs git: when git is not on the path it downloads the tag's archive from GitHub (`https://codeload.github.com/<repository>/tar.gz/refs/tags/<tag>`, both parts taken from `family.json` and the tag quoted), at most 512 MB, to a file beside the hidden incoming folder, and unpacks it there with the first folder of every path removed. The unpack uses Python's `data` filter, which refuses absolute paths, paths leaving the folder and links that point outside it, and drops special files and modes; a refusal is `source_failed` and nothing is kept. There is no commit to record, so `commit` is null, and the answer says `by: "archive"` (`"git"` otherwise). Everything after (read only, the index, replacing an older tag) is the same code as for a clone, which now lives in `_clone`.
+
+Checked: with git hidden from the path, `source get formvis` reached the address and this session's network proxy refused it (403; it allows the git clone but not GitHub's archives here), so a real download was not seen. The unpacking was checked in a script under `/tmp` that hands `_archive` a local tar.gz of a folder: a tarball holding a link to `/etc/passwd` was refused with nothing left behind, and a clean one unpacked with its top folder removed.
+
+---
+
+## A question ends when the last window closes · 0.3.0 (app/services/consent.py)
+
+A question asked while a window was open kept the agent waiting the full two minutes after the person closed FormAnything, though nobody could answer it any more. When the count of open windows falls to zero, every waiting question is ended at once as `closed`, announced as `consent.answered` with that reason, and the agent's call is refused as `no_window` with a sentence that says the window closed. Checked on 8271: a window client that left after three seconds while an agent's `build_start` waited; the call came back `no_window` after three seconds, not two minutes.
+
+---
+
+## The self-check covers the table and the MCP server · 0.3.0 (formanything_engine.py)
+
+`--selfcheck` now loads the operations table and reports `operations` (the count), `feature_errors` (each feature module that failed to import) and `mcp_tools` (the tools the MCP server lists, which imports `app.mcp`). A feature that fails to import fails the check (exit 1), as a router does, because the freeze step must not ship an engine whose command line and MCP server miss operations without saying so. Checked from source: 20 routers, 28 operations, 27 tools, exit 0.
+
+---
+
+## The table as data · 0.3.0 (app/features/catalogue.py, app/routers/catalogue.py)
+
+`operations` (`GET /api/operations`, `cli operations`) gives the whole table: per operation its name, feature, title, summary, flags, route, command line words, MCP tool name and parameters, with any feature that failed to import. It is what the window's command palette and keys can be made from (Phase 4 asks for one catalogue), and what a person reads to see that a route, a command and a tool are the same operation. It is not an MCP tool itself, since `tools/list` already is that list for an agent. Checked on 8271 and through the command line: 28 operations, no feature errors.
+
+---
+
+## An operation that breaks answers in the error shape · 0.3.0 (app/op_routes.py, app/mcp.py, app/services/errors.py)
+
+A bug inside an operation (anything but an `OpError`) gave the window uvicorn's plain-text "Internal Server Error", and an MCP client a JSON-RPC internal error, so neither could read a code. A route now logs the traceback to the engine's log and answers 500 with `{"error": {"code": "failed", ...}}` naming the operation; an MCP tool answers a tool result with `isError` and the same code, its traceback on standard error. `failed` joins `errors.STATUS` at 500. Checked by replacing the contract operation's function with one that raises, in a script under `/tmp` that calls the app in-process: the route answered 500 with code `failed`, and the MCP tool the same code.
+
+---
+
+## The command line writes through the engine's /mcp · 0.3.0 (app/cli.py)
+
+As form.ext's command line does: when an engine with the same data folder is running, every operation that is not a GET read (the writes, and reads with no GET route such as `check_folder`) is sent to that engine's `/mcp` as a `tools/call`, with the agent token from the data folder and the name `the formanything command line`. The engine is then the only process that writes its state, the window sees each change through the agent feed and its own events, and an approval-gated command such as `build start` waits for the person in the window like any agent's call, since a command line run by an agent in a terminal cannot be told apart from one the person typed. Reads with a GET route still go to the route. With no engine, or with `--local`, the operation runs in this process as before, and an approval-gated one is refused because no window can be open there. The tool's answer is unpacked to what the route would have given (the structured content, or the text read as JSON), and a refusal keeps its code, message and field, so the command line's output and exit codes do not depend on which path ran. Checked from `/tmp` with the engine on 8271: `projects forget` and `open`, `spec cite`, `build start` (refused, no window), `check` by id and by folder (exit 1 on a bare folder); six `POST /mcp` in the engine's log and six lines in `GET /api/mcp/calls`. Then with no engine on another data folder: `projects open` and `spec read` in-process, `build start` refused.
+
+---
+
+## A call that cannot run is refused before the person is asked · 0.3.0 (app/operations.py, app/services/build.py, app/features/build.py)
+
+An agent's `build_start` for an unknown project waited two minutes on a question in the window and only then failed, so the person was asked to allow something that could not happen. An operation may now declare `precheck`, run with the same arguments after they are checked and before consent is asked; `build_start`'s is `build.ready`, which refuses an unknown or missing project, a missing launcher and a build already running, with the same codes `start` gives. `start` still checks all of it again, since the state can change while the person decides. Checked over stdio with the engine on 8271 and a window client open: an unknown project and an unknown step were refused at once and no `consent.asked` was sent.
+
+---
+
+## What agents do, for the window to show · 0.3.0 (app/services/agent_feed.py, app/routers/mcp.py)
+
+form.ext's agent feed, on the live channel instead of a stream of its own: each `tools/call` that reaches `/mcp` is announced as `agents.call` (the agent's name, the tool, its title, the project, whether it only reads and whether it needs approval, and a line to show such as `stdio-check: Last check in formdemo`) and, when it ends, `agents.done` (whether it worked, and the refusal's code when it did not). Arguments and results are not kept or sent: the feed says which tool ran, never what was written. The last 300 are kept for a window that opens late, at `GET /api/mcp/calls`. Calls made in-process by the stdio server or the command line without an engine are not in it, since no window can be watching them. Checked on 8271 with the websocket client: a read tool's call and done, and an approval-gated call followed by its `consent.asked`.
+
+---
+
+## /mcp on the running engine, behind an agent token · 0.3.0 (app/routers/mcp.py, app/services/agent_token.py, app/services/window_key.py)
+
+`POST /mcp` is the same server as the stdio one (`#mcp`), on the running engine, for the stdio server's forwarded calls, the command line's writes and any agent that speaks MCP over HTTP. It is on the window key guard's open list, as in form.ext, because agents never hold the window key; it has its own guard instead: the agent token. The Origin and Host guard still runs first, so a page of another site is refused before the token is read.
+
+The token is separate from the window key on purpose. The window key is made in memory at each start and handed only to the window, and it is what allows the window's routes, including the consent answer; an agent that held it could approve its own calls. The agent token reaches tool calls only, and every approval-gated tool still asks the person. It lives in the data folder as `agent.token` (made with an exclusive create, mode 0600, 43 characters), so the stdio server and the command line read it as the person's own processes, and another user of the same computer, who can reach 127.0.0.1 but not the person's files, cannot. It is kept across starts rather than made per start, because a development engine started by `boot_backend` has no start-up hook of its own, and because any process may make it first (the exclusive create decides who). `FORMANYTHING_AGENT_TOKEN` overrides it for a client. It is sent as `Authorization: Bearer <token>` or `X-Formanything-Agent-Token`, compared in constant time, and a missing or wrong one is 401 `agent_token` with a sentence on where it is.
+
+The rest is form.ext's route: JSON only (415 otherwise), at most 1 MB, a parse error as JSON-RPC's -32700, a notification answered 202 with no body, and the agent's name taken from the `X-Formanything-Agent` header (the stdio server and the command line send it) or from `initialize`'s `clientInfo.name`, remembered under a new `Mcp-Session-Id` for that client's later calls (the last 200 sessions are kept). `GET /mcp` is 405, since the server sends no stream. Checked on 8271: no token, a wrong token, another Origin, the wrong content type, `initialize` with a session id back, `tools/list` (27), a read tool, a notification (202), `GET` (405); over stdio with the engine running, a read tool forwarded (`POST /mcp` in the engine's log), `build_start` refused with no window, then with a websocket client greeting as the window: the call waited, `GET /api/consent/pending` showed it, `allow` through `POST /api/consent/answer` ran it, and a second call answered `deny` came back `declined`.
+
+---
+
+## The MCP server, made from the table · 0.3.0 (app/mcp.py) {#mcp}
+
+`formanything_engine.py mcp` (and so `./formanything mcp`) serves MCP on standard input and output, newline-delimited JSON-RPC 2.0, as form.ext's `mcp.py` does: `initialize` (answering the client's protocol revision when it is one of 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05, the four form.ext serves, else the newest), `ping`, `tools/list`, `tools/call`, `resources/list` and `resources/read` (the kit's contract as `formanything://kit/contract`), empty prompt and template lists, and `logging/setLevel`. Batches are answered as batches; notifications get no answer; a line that is not JSON is a parse error. Standard output is kept for the protocol alone: a stray `print` goes to standard error.
+
+Each operation of the table is one tool named `formanything_<operation>`, with the operation's title, its summary as the description (plus a sentence when it needs approval), an input schema from its parameters (types, enums, defaults, ranges, required, no other properties), and annotations: `readOnlyHint` is the table's read-only flag, which the setup lane's `agents` script reads; `destructiveHint` is true for an approval-gated write; `idempotentHint` for reads; `openWorldHint` for the operations that reach the network (`family`, `source_get`). `_meta` carries the operation's name and whether it needs approval, for a client that wants to show it. A call runs through `operations.call` with the client's name as the agent, so approval and argument checks are the table's; a refusal is a tool result with `isError` and the `{"error": {code, message, field}}` body as both text and structured content, and an unknown tool is the protocol's -32602. `--list-tools` prints the list and exits.
+
+With an engine running on the same data folder (found as the command line finds it, looked for again at most every five seconds), every tool call is sent to that engine's `/mcp` instead of running here, so the window sees it, can approve it, and holds the one copy of the state. With none, or with `--local`, the tools run in this process, where no window can be open, so an approval-gated tool is refused. Checked over stdio with no engine (`FORMANYTHING_HOME` of its own): `initialize`, 27 tools with their flags, `formanything_contract` with a clause, an unknown tool, a bad limit, and the resource list.
+
+---
+
+## The person approves in the window · 0.3.0 (app/services/consent.py, app/routers/consent.py, app/routers/live.py) {#consent}
+
+An operation declared with `approval=True` (today `build_start`) runs for an agent only after the person allows it in a FormAnything window; the window's own routes are the person already and never ask. Taken from form.ext's consent service, cut down: form.ext also has a setting for outside agents (ask, allowed, blocked) and an "always" answer that switches it; FormAnything asks every time, and the answers are `allow` and `deny`. A setting can come later without changing the shape.
+
+`ask(op, args, agent)` runs in the thread of the call. With no window open it refuses at once (`no_window`, a sentence that says to open FormAnything), so an agent never waits on a question nobody can see. Otherwise it records the question (an id, the tool's name `formanything_<operation>`, the title and summary, the agent's name as its client gave it, cleaned to 80 printable characters, the project, the arguments with long text cut to 200 characters, and when it expires) and announces it on the live channel as `consent.asked`, then waits up to two minutes. `GET /api/consent/pending` lists what waits and how many windows are open; `POST /api/consent/answer` with `{id, answer}` answers it and is a write, so only the window, holding its key, can allow anything. An answer, or the expiry, is announced as `consent.answered`. Deny is `declined` and silence is `unanswered`, each with a sentence telling the agent not to try again on its own.
+
+A window counts as open when it sends `{"type": "window", "key": <its key>}` on `/api/live` and the key is right; it stops counting when that socket closes, and `consent.windows` announces the count. The window sends that greeting on every connect of its live channel (`frontend/src/shell/live.ts`, `windowHello` in `engine.ts`); seen on 8275, `GET /api/health` counted one window while the built window was open headless. Checked on 8271 with a websocket client in `/tmp` that sends the greeting: the count went to 1 and back to 0, an answer without the key was refused (403), an unknown id is `not_found`, an answer other than allow or deny is `bad_request`.
+
+---
+
+## Build runs the project's own launcher · 0.3.0 (app/services/build.py, app/features/build.py, app/routers/build.py)
+
+`build_start` runs the three commands formcompiler's `contract` build mode calls (contract section 2), in the project's folder, as one job: `./<app> install --lite`, `./<app> install-desktop`, `./<app> desktop build`, or one of them with `steps`. `desktop build` gets no `--config`: the person builds their own bundle, while formcompiler passes its own file in the release pipeline. Every command is a fixed list (the launcher's path and the step's words) started with no shell and no standard input, in its own process group, so nothing a person or agent types reaches a command line and a cancel stops the step's children too. The launcher is the file `<app>` at the root beside `<app>_oc_install` (clause 1.1), preferring the one that matches the project's id, and must be a regular executable file and not a link (clause 2.1); on Windows it is `<app>.bat` through `cmd /d /c`, the one form a batch file runs in. The engine's own `FORMANYTHING_*` variables and its Python environment variables are left out of the step's environment, so the app's install makes its own venv and its engine is not pointed at FormAnything's port or data folder.
+
+The job's output (standard error joined to standard output) is kept as lines: the last 20,000 in memory, all of it in the data folder's `builds/<id>.log`, and sent on the live channel as `build.log` events in batches (every quarter second or 200 lines, each with the index of its first line), with `build.started`, `build.step`, `build.cancelling` and `build.ended`. `build_status` gives the job and its lines from `since`, with `next`, so the command line and an agent follow it by polling and a window that opens late reads the start. One job per project at a time (`build_busy`). `build_cancel` sends the step's process group SIGTERM, then SIGKILL after five seconds (on Windows `taskkill /T /F`), and the later steps are skipped. `build_start` needs the person's approval when an agent calls it (`approval=True`, `#consent`), because it runs the app's own scripts, which install toolchains and packages on this computer; the window's own route is already the person. Checked on 8271 through the routes, on a project made under `/tmp`: no job yet, an unknown step, `install` (78 lines, exit 0 in 14 s, the venv and the window's packages installed), a second start while it ran (`build_busy`), then a full build cancelled two seconds in (the npm step ended by SIGTERM, the two others skipped, no process left).
+
+---
+
+## The project's clean-room papers · 0.3.0 (app/services/spec.py, app/features/spec.py, app/routers/spec.py, app/templates/spec/)
+
+`spec_init` writes `spec/SPEC.md` and `spec/PROVENANCE.md` into the project from the two templates in `app/templates/spec/`, filled with the app's name, id, version and today's date. Each file is made with an exclusive create that does not follow links, so a paper the person already has is never overwritten (it is reported as `kept`), and a `spec` that is a link or a file is refused. The templates take FormBlocks' own spec folder as their pattern, the first app the family specified this way: outcomes with a source id per rule in `SPEC.md`, and in `PROVENANCE.md` the clean-room sentence the registry's `SUBMITTING.md` asks for and one numbered entry per source. They live in the engine, not the kit, because they are FormAnything's way of working and not part of the contract; a frozen engine needs them as data (the setup lane's freeze adds `--collect-data app`).
+
+`spec_cite` appends one entry under the last line, in FormBlocks' shape: `n. **[Sn]** <title>. <address> · <kind>. Read <d Month yyyy>. Established: <text>.`, with `n` one past the highest number already there. Every value is one line (runs of white space become one space) within a length limit; an en or em dash and an emoji or pictograph are refused with the clause they would break (9.8, 9.9, 9.10), since a cited sentence lands in a Markdown file the checker reads. `read` is a real date written `YYYY-MM-DD`, today by default. The append opens the file with `O_APPEND` and without following links, under a lock per project, and refuses a file over 1 MB. `spec_read` gives both texts, whether each exists, and the entries as data (number, source id, date read, what was established). The operation does not judge whether a source is allowed; its summary tells an agent what may be cited, and the owners judge the file at review. Checked on 8271 on a project made under `/tmp`: read before init, cite before init (`no_spec`), init twice (made, then kept), a web source with a title and date, the author's own use, a long dash, 30 February, a missing field, and the read with both entries.
+
+---
+
+## A family app's skill packs from its source · 0.3.0 (app/services/skills.py, app/features/skills.py, app/routers/skills.py)
+
+`skills_list` reads the skill packs from a pulled source, never from the network and never from FormAnything's own packs: the folder is the one `family.json` names for the app (`agents.skills`, kept in the sources index), then `skills`, `.claude/skills` and `.agents/skills`, the first that holds a folder with a `SKILL.md`. Each pack gives its front matter's name and description (folded `>` values joined; at most 1024 characters, the format gate), its file count and its sub-skills from `sub-skills/<name>/SUB-SKILL.md`, the family's pack layout; the release's own skill names from `family.json` are given beside them, so a pack on the tag that the release did not list shows. `skills_read` reads one file of a pack, `SKILL.md` by default, through the same path rules as `source_read`, inside the pack's folder only. Linked folders and linked `SKILL.md` files are not packs. form.ext also reaches FormSkills' released skills through its command line; that is FormSkills' work and not repeated here. Checked on 8271 with formCAD v0.31.0: two packs (driving with 13 sub-skills, harness with 7), a `SKILL.md`, a sub-skill, an unknown pack, a path leaving the pack, and an app whose source is not pulled (`no_source`).
+
+---
+
+## Reading a pulled source · 0.3.0 (app/services/source_read.py, app/features/source.py)
+
+`source_files`, `source_read` and `source_search` are form.ext's three reads of a pulled source, over FormAnything's own path rules: every path goes through `project_files.inside` and `read_text` with the source's folder as the root, so a `..`, an absolute path or a symbolic link anywhere on the way is refused exactly as in a project, and a file is opened with `O_NOFOLLOW`. The walk never enters a linked folder and leaves out `.git`, installs and build output. `files` lists regular files with sizes, narrowed by `under` (a folder) and `glob` (matched against the whole path and the file name), at most `limit` rows (2000 by default) with the total. `read` gives lines `start` to `start + lines - 1` (400 by default, 2000 at most) with the file's line count and whether there is more. `search` finds words (or a Python regular expression with `regex`, case ignored unless `case`), skips files over 1 MB and any with a NUL byte in their first 8 KB, and stops at `limit` matches (60 by default, 500 at most), each with its file, line and the line cut to 300 characters. A query is at most 200 characters. The refusals still say "project" because they are the project rules' own sentences. Checked on 8271 on formCAD v0.31.0: the skills folder, `*.py` (1085 files), five lines of the README, `../../index.json` (refused), a word search, a broken regular expression and a case-exact search with a glob.
+
+---
+
+## A family app's source at its released tag · 0.3.0 (app/services/sources.py, app/features/source.py, app/routers/source.py)
+
+`source_get` brings a public family app's source onto this computer so a person and their agent can read how a real app does a thing, as form.ext's `source` does for host apps. The app must be public in `family.json` and have a release; its repository and tag come from there and nowhere else, so nothing a caller types becomes part of the address. It runs `git clone --depth 1 --single-branch --no-tags --branch <tag> -- https://github.com/<repository>.git <folder>` with a fixed argument list, no shell, no standard input, `GIT_TERMINAL_PROMPT=0` and the caller's own `GIT_*` variables dropped, so a clone never asks for a password and never reads a setting meant for another repository. It clones into a hidden folder first and renames it to `sources/<id>@<tag>` only when it worked, so a half clone never looks like a source. `.git` is then removed (the tag and commit are recorded in `sources/index.json`, the history is not needed to read) and every file and folder loses its write bits: the copy is read only, and the operations that read it never write. A newer release replaces the older folder; the same tag twice fetches nothing. Two pulls of one app at once are refused (`source_busy`). Nothing is ever placed inside a project: the only folder written is the data folder's `sources/`, and `source_remove` deletes only below it, after checking the resolved path is there.
+
+The index remembers each app's names (id, registry name, repository name, launcher), so the reads find a source without the network. Fixed codes: `git_missing`, `source_failed` (with git's last line), `no_source`, `no_release`, `source_busy`. form.ext falls back to an archive download when git is missing; FormAnything does not yet, and says git is needed. Checked on 8271 with formCAD: pulled at v0.31.0 (commit 6d3375d, about 3 s, 80 MB), the same call again (not fetched), the list, removed, removed again (`no_source`), a private app (`not_found`), pulled again.
+
+---
+
+## The family, read from formadaptor's spec · 0.3.0 (app/services/family.py, app/features/family.py, app/routers/family.py)
+
+`family` reads `family.json` from formadaptor's `spec` branch (`https://raw.githubusercontent.com/nodemode-dev/formadaptor/spec/family.json`; `FORMANYTHING_FAMILY_URL` points elsewhere for a check), the file formadaptor builds every hour from formcompiler's registry and GitHub (format `formai-family`, version 1, described by formadaptor's `spec/family.schema.json`). The plan's decision holds: what each app is today is read live, never baked in. A copy is kept in the data folder's `family/family.json` with when it was fetched; a call within ten minutes of the last fetch answers the copy, `refresh` fetches anyway. When the file cannot be reached the answer says so in a plain sentence, with `reachable: false`, and gives the kept copy with its date, or, with no copy, no app at all: the bundled fallback is nothing, so FormAnything never shows a list it made up. A reply over 4 MB or of another format counts as unreachable.
+
+Each public entry becomes a row with the fields a person and an agent need (id, registry name, repository, site, name, kind, summary, licence, state, launcher, `agents` with `mcp` and the skills folder, the newest release with version, tag, date, address and skill names, formadaptor's manifest counts when present, and the GitHub address). A private entry is only counted (`private`), since formadaptor gives nothing but its id. A row is dropped when its repository is not `nodemode-dev/<name>` or its tag has characters a tag does not have, because `source` hands both to git. `family_app` finds one app by its id, registry name, repository name or launcher, case ignored, so `formCAD` and `formcad` both work. Checked with an engine on 8271 against the network: 32 public apps and 5 private, registry 0.25.0; then the kept copy; `formCAD`; an unknown app; an unreachable address with an empty data folder (no app, the sentence) and with a kept copy (the copy, `reachable: false`).
+
+---
+
+## The contract as data · 0.3.0 (app/services/contract.py, app/features/contract.py, app/routers/contract.py)
+
+The window bundled `kit/CONTRACT.md` and parsed it in the browser (`frontend/src/shell/contract.ts`), so the clauses it showed were the ones of the build, not of the kit beside the engine, and agents had no way to read them as data. `contract` (`GET /api/contract`, `cli contract`, the MCP tool) answers the same shape the window's parser makes (sections with `number`, `title` and `clauses`; each clause with `number`, `section`, `level`, `tool`, `review` and `text`, Markdown bold and code marks removed, continuation lines joined) plus the title, the version from the first heading, the `###` group a clause sits under (the agents section has four) and counts. The rules are the window's two patterns, so the two agree clause for clause. The parse is kept until the file's time or size changes. `clause` answers one clause with its section's title, or `not_found`. Checked with curl on 8271: 12 sections and 104 clauses, the same as the `- **n.n**` lines in the file, clause 6.4, and an unknown clause.
+
+---
+
+## The command line is made from the table · 0.3.0 (app/cli.py)
+
+Every operation with command words becomes a command: one word (`check`, `family`) or a group and an action (`projects list`, `source read`), by default the operation's name split at its first underscore, or the words the table gives. Each parameter becomes a positional argument or a `--flag` by its declaration, typed (integers parsed, objects read as JSON, booleans as switches); a `local_path` parameter is made absolute against the caller's folder before it is sent, and `cli_default` fills what a person would otherwise type (`projects new` makes the app in the current folder). The 0.2.0 commands keep their words and options; `check <target>` keeps its rule through the operation's `resolve` hook, and its last report is `last-check <id>`.
+
+How a call runs: an operation that only reads and has a GET route goes to a running engine with the same data folder over HTTP, as before. Anything else runs in this process through `operations.call` with the agent name `the formanything command line`, so an operation that needs approval meets the same consent as an agent (`#consent`); with no window in this process it is refused. 0.2.0 ran the engine's ASGI app in-process with a scope flag; calling the table directly does the same work without building a request, so the flag is no longer used by the command line. A write that ran in-process while an engine runs is still followed by the nudge. Every answer is JSON; the exit code is 1 for a refusal or an answer whose `ok` is false (a failing check), 2 for a usage error and 3 for an engine that stopped answering. Checked from `/tmp` with an engine on 8271: the help, `projects list --limit 1` over HTTP, `check` by id and by folder (exit 1 on a bare folder), a missing folder, `last-check`, a file path leaving the project, `projects new`, `forget`, `open` with a relative path, `--local projects show`, and a missing name (exit 2).
+
+---
+
+## Check comes from the table · 0.3.0 (app/features/check.py, app/routers/check.py, app/op_routes.py)
+
+`check` (`POST /api/projects/{id}/check`, which emits `project.checked` as before) and `check_last` (`GET` on the same path) are declared in the table. A third, `check_folder`, checks any absolute folder without adding it to the list or keeping a report; it has no route, so the window does not see it, but the command line's `check <folder>` and agents use it. The command line's rule that a target that is not a listed id is a folder is now the operation's `resolve` hook, so the command line has no operation of its own. `op_routes` reads a write's body only when the operation has a parameter there, so a check posted with any body or none answers as in 0.2.0. Checked with curl on 8271: the last check before and after a check, a check posted with a body that is not JSON (it ran), and an unknown id.
+
+---
+
+## The tree and file routes come from the table · 0.3.0 (app/features/project_files.py, app/routers/project_files.py)
+
+`projects_tree` and `projects_file` are the Project pane's two reads, unchanged in path and answer. `projects_file` hands its path to `project_files.read_text` unchecked, so a missing path is still that service's `invalid_path` and not the table's generic `bad_request`. Checked with curl on 8271: no path, `../x` and `README.md` of a project made under `/tmp`.
+
+---
+
+## The projects routes come from the table · 0.3.0 (app/features/projects.py, app/routers/projects.py)
+
+`projects_list`, `projects_new`, `projects_open`, `projects_show` and `projects_forget` are the five 0.2.0 routes, declared in the table with the same paths and methods; the router is now `router_for("projects")`. The answers are the same objects (`{"projects"}`, the create result, `{"project"}`, the forget result), and so are the refusals: `new` and `open` pass their values to the service unchecked, and `limit` keeps its wording. The path parameter is now named `id` in the table instead of `pid`; the address is unchanged. Checked with curl on 8271: `limit=abc`, `limit=0` and an empty limit, an unknown id, open with an empty body and with a list, new with a port given as text (kept, as before) and a show of the new project.
+
+---
+
+## One operations table · 0.3.0 (app/operations.py, app/op_routes.py, app/features/) {#operations}
+
+Every engine operation is declared once, as an `Op` in `app/operations.py`'s table: its name (`projects_list`), title, summary, typed parameters (`Param`: string, integer, boolean or object, with required, enum, range, and for the command line whether it is positional, its flag and whether it is a path to make absolute), whether it only reads, whether it needs the person's approval, whether it reaches the network, and its route. The routes, the command line and the MCP server are all made from that table, as form.ext makes its command line and MCP tools from its `OPS` list; form.ext's routes are written by hand beside it, FormAnything's are made from it too, so a parameter cannot mean one thing on a route and another in a tool.
+
+A feature declares its operations in `app/features/<feature>.py` with `register(feature, ...)`; `operations.load()` imports every module it finds there, so a feature registers itself and nothing in the core lists them, the same rule as the routers. A feature that fails to import is logged and reported, and the rest load. `op_routes.router_for(feature)` gives an `APIRouter` with one route per operation of that feature, so a router file is two lines and the scanned router names stay one per feature. A route reads a GET's or DELETE's parameters from the query and a write's from a JSON body read by hand (at most 64 KB, one object, the same `bad_request` refusals as 0.2.0), takes path parameters over the body, checks the values against the table, runs the operation in the thread pool, and answers its result or `{"error": {"code", "message", "field"}}`.
+
+`arguments` checks each value by its type (text from a query or the command line is parsed: an integer must be digits, then in range, and the refusal reads `limit is a whole number from 1 to 1000`, the 0.2.0 wording), drops names the table does not know and treats an empty query value as absent. An operation with `checks=False` hands its values to the service unchanged, for the two whose services already check every field with their own codes (`projects_new`, `projects_open`), so their refusals are those of 0.2.0. `call(name, args, agent)` is the one way an agent runs an operation: when `agent` is given and the operation needs approval it asks the person first (`#consent`).
+
+---
+
+## Chat on claude -p · 0.3.0 (app/services/chat.py, app/routers/chat.py, app/services/terminal.py)
+
+The dock's Chat tab is Claude Code in print mode with stream-JSON in and out, as form.ext runs it (clause 12): `claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages --permission-prompt-tool stdio --permission-mode <mode>`, the same appended system prompt and the same 0600 MCP config file as a tab, with a token of its own (held under the id `chat`, so `terminal.tab_of` now answers for any token still issued rather than only for open terminal sessions; every holder revokes its own on close, which is what bounds a token's life). Modes are `ask` (the program's `manual`), `auto-edits` (`acceptEdits`) and `plan`.
+
+The engine turns the program's lines into the module's events: `block` and `delta` for streamed text and thinking (whole blocks when a message was not streamed), `tool` and `tool_result`, `permission` when the program asks to use a tool (the person answers in the window through `POST /api/chat/permission`; plan mode and questions are refused with a reason the program reads), `result` at the end of every turn with a `meta` of time and cost, also after `stop`, `notice` when the program ends, `reset` when a fresh start or another project clears the conversation, and `state` on every change, with the session id from the program's own init line. The conversation (the last 3000 events) is kept, and `WS /api/chat/stream` replays it from the start after the window key hello, then sends `state`.
+
+Routes, each behind the window key: `GET /api/chat/status?project=` (`installed`, `version`, `signedIn`, `install`, `running`, `state`, `session`, `mode`, `modes`, `folder`, `formmcp`), `POST /api/chat/start` (`mode`, `fresh`, `project`), `/send`, `/stop`, `/permission`. Sending with nothing running is `not_running`, sending while a turn runs is `busy`.
+
+Checked on 8273 with this machine's Claude Code, which is not signed in: status answered; send before start was `not_running`; start and send were taken; the stream replayed the user line, then gave the session id, a text block "Not logged in", the failed `result` with the sign-in hint and `ready`; stop removed the config file.
+
+---
+
+## Codex, Cursor and Antigravity tabs · 0.3.0 (app/services/agent_programs.py, app/routers/agents.py)
+
+`POST /api/agents/tab` (`kind` one of `codex`, `cursor`, `antigravity`; `cols`, `rows`, `project`) starts that program in a tab (clause 4 for the further kinds of module 2.2.0). Codex and Cursor run in the project's folder and read their MCP servers from the project's own config, so the tab's `FORMANYTHING_TAB_TOKEN`, `FORMANYTHING_URL` and `FORMANYTHING_MCP_URL` go into the program's environment, where the `formanything mcp` server those configs start inherits them; never onto its command line (clause 11).
+
+Antigravity reads its servers from `.agents/mcp_config.json` in its working folder, so, as form.ext does, its tab runs in `agent-tabs/antigravity` in the data folder and the tab's `formanything_tab` entry (and `formmcp` when installed) is written there, mode 0600, through a temporary file and a rename that keep every other entry; the entry is taken out when the tab closes, only while it still carries that tab's token. A project's own folder never receives a token this way. The cost is that an Antigravity tab does not start in the project's folder; the tab's tooltip shows where it is. Its program environment gets the addresses but no token, since the file has it.
+
+A program that is not found is `not_installed` with the finder's sentence; a servers file the engine cannot read is left alone and the tab refused with `start_failed`. Checked on 8273 with two stand-in programs under `/tmp` given through the override variables: Codex saw the token set and the MCP address in its environment and ran in the home folder; Antigravity saw no token in its environment, ran in its own folder, and its file was `-rw-------` holding `formanything_tab`, emptied of that entry when the tab closed; Cursor, absent here, was refused with its install line.
+
+---
+
+## A Claude Code tab with FormAnything's tools connected · 0.3.0 (app/services/claude_code.py, app/routers/claude.py)
+
+`POST /api/claude/tab` (`cols`, `rows`, `project`, `prompt`, `resume`) starts the person's own `claude` in a terminal tab in the project's folder (clause 4). A live Claude Code tab in the same folder is reused and the prompt typed into it, unless `resume` is given, which always makes a new tab titled "Claude Code (from Chat)". A program that is missing or does not start is refused with `not_installed` and the finder's sentence.
+
+The tab is connected the way form.ext connects its own: an MCP config file passed with `--mcp-config`, holding `formanything_tab` (the launcher's `mcp` command, or the frozen engine's own `mcp`, with `FORMANYTHING_URL`, `FORMANYTHING_MCP_URL` and the tab's `FORMANYTHING_TAB_TOKEN` in that server's environment) and `formmcp` when it is installed (`FORMMCP_BIN`, the PATH or the usual folders). The entry is named `formanything_tab`, as the dock contract names a tab's server `[app]_tab`, so it never shadows a project's own `formanything` entry that has no token. The file is written in `AgentTokens/` in the data folder (folder 0700, file 0600, created exclusively) and deleted when the tab closes, when the token is also revoked (clause 11). The token is never on a command line and never in Claude Code's own environment; only the MCP server it starts from that file sees it. The prompt may be an argument, as the clause allows. The system prompt appended says where the tab is and what the two servers are for.
+
+Checked on 8273: a tab opened in the home folder; the file was `-rw-------` in a `drwx------` folder; the token was in no process's command line or environment (searched in `/proc`); a second open with a prompt returned the same tab; closing it removed the file.
+
+---
+
+## The agent programs' status route · 0.3.0 (app/routers/agents.py)
+
+`GET /api/agents/status` (window key only, like every dock route) answers `{contract, programs}`: the dock contract version this engine implements (clause 16), and the four programs as `agent_programs.status` gives them (clause 10). `?fresh=true` asks every program again. Checked on 8273: refused without the key; with it, Claude Code 2.1.332 found and not signed in on this machine, Codex, Cursor and Antigravity missing with their install lines, in 0.28 s the first time.
+
+---
+
+## Finding the four agent programs · 0.3.0 (app/services/agent_programs.py)
+
+Claude Code (`claude`), Codex (`codex`), Cursor (`cursor-agent`) and Antigravity (`agy`) are found the way form.ext's shared finder finds them, cut to what this engine needs: the development override `FORMANYTHING_<KIND>_BIN`, the engine's PATH, the usual install folders (npm prefixes, `~/.local/bin`, version-manager folders, each program's own home folders, the system folders), then the person's own login shell PATH, asked once and kept, because an engine started from the desktop gets the system's short PATH. A found program is asked `--version` through the person's login shell, in the environment a tab would get, and the answer is kept per file (path, time and size) so the status stays cheap enough for every open of the dock (clause 10); a program that does not start is asked again after a minute.
+
+`status()` answers `{claude, codex, cursor, antigravity}`, each `{installed, version, install, signedIn, label}` and `note` when the program was found but does not start. `installed` is true only when it runs. `install` is the paste-able command line, never a sentence. `signedIn` comes from `claude auth status` for Claude Code and is null for the other three, which have no cheap way to say. The whole answer is kept for a minute; `fresh` asks again. `child_env` and `start_argv` are the one environment and the one way every agent start uses: the program's folder first on PATH, `CLAUDE*` names other than the four Claude Code reads left out, a frozen engine's library path put back, and on macOS and Linux the program started by `exec` through the login shell.
+
+---
+
+## The terminal routes, every one behind the window key · 0.3.0 (app/routers/terminal.py)
+
+`GET /api/terminal` lists the tabs (`terminals`, oldest first, with `contract`, the dock contract version, and `pty`, whether tabs can open here); `POST /api/terminal` opens a shell (`cols`, `rows`, `title`, `project`); `POST /api/terminal/{id}/resize` and `/restart`; `DELETE /api/terminal/{id}` closes, and answers ok for an id already gone. The write guard in `main.py` lets reads through without the key, but a terminal list or a status is the person's too (clause 1), so every route here, reads included, has the `window` dependency, which accepts only the window key (or an in-process call). A tab token sent in its place is refused like any other wrong key.
+
+`WS /api/terminal/{id}/stream` takes the window key as its first message (`window_key.admit`, the same hello as `/api/live`), then sends the scrollback as one text frame, even when it is empty, so the window always hears something on attach (clause 7), then `{"type":"exit"}` as a binary frame if the program has ended, then the live output. Output is always a text frame and control is always binary, so nothing a program prints can pass for a control message. The window sends `{"type":"input","data"}` and `{"type":"resize","cols","rows"}`; anything else is ignored. Several sockets may attach to one tab, each with its own replay; at most 24 sockets are open at once (close code 4429), a refused key closes with 4403 and an unknown tab with 4404.
+
+Checked on 8273 with curl and a websocket client: the list without the key is refused and with it answers; a shell opened in the home folder; `echo hello` typed through the socket came back after the prompt; a wrong key closed the socket with 4403; restart kept the id; a resize of 5 by 9999 was clamped and answered ok; close twice answered ok both times; an unknown id and an unknown project were refused with `no_terminal` and `folder_missing`.
+
+---
+
+## The dock's terminals: sessions, scrollback and tab tokens · 0.3.0 (app/services/terminal.py)
+
+The engine owns every terminal tab (dock contract clauses 3 to 9): a `Session` holds the program on a pseudo-terminal, its working folder, its kind (`shell`, `claude`, `codex`, `cursor`, `antigravity`), the last 256 K characters of output and the set of attached readers. One reader thread per program reads the output, keeps it and hands it to each reader's queue on the event loop; a reader whose queue holds 4000 pieces misses the next ones, so a slow window never stops a program. A restart keeps the id, raises the session's generation so the old reader thread goes quiet, clears the scrollback, sends a terminal reset to attached readers and starts the program again; close kills it, runs the tab's own clean-up and is safe to repeat. Sizes are clamped (10 to 500 columns, 4 to 200 rows) rather than refused.
+
+A tab is opened in a project's folder by the project's id (`projects.folder`), or in the person's home folder when no project is open. The child's environment is the engine's without its own secrets: every `FORMANYTHING_*` name holding KEY, TOKEN, SECRET or PASSWORD and the window key's stdout switch are dropped, and `FORMANYTHING_URL` and `FORMANYTHING_TERMINAL` are set. Agent tabs get a token made for the tab (`issue_token`), kept with the tab's id and dropped when the tab closes; `tab_of(value)` answers which open tab a token belongs to, compared in constant time, and is the one thing the `/mcp` route needs from this file. No route of the dock accepts a tab token: they take the window key only.
+
+Refusals carry fixed codes (`Refusal`, with `REFUSALS` giving the status): `no_terminal`, `folder_missing`, `not_installed`, `not_running`, `busy`, `start_failed`, `no_pty`, `no_question`, `bad_request`, so the window's adapter reads a code, never English (clause 13). They live here, not in `errors.py`, because that file is outside the dock's lane; the body has the same `{error: {code, message, field}}` shape. When neither PTY package can be imported the module still loads and `available()` is false, so the window offers no terminal tabs (clause 14). `DOCK_CONTRACT` is the module version the engine implements (clause 16).
+
+---
+
+## Pseudo-terminals for the dock · 0.3.0 (requirements.txt)
+
+The dock's terminal tabs are programs the engine runs on a pseudo-terminal: `ptyprocess` 0.7.0 (ISC) on macOS and Linux and `pywinpty` 3.0.5 (MIT, ConPTY) on Windows, each behind its platform marker, the pins form.ext carries for the same tabs. Installed here into a venv under `/tmp` with `pip install -r requirements.txt`.
 
 ---
 
