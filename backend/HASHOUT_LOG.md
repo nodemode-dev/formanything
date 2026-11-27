@@ -22,6 +22,12 @@ backend/
 
 ---
 
+## The projects routes come from the table · 0.3.0 (app/features/projects.py, app/routers/projects.py)
+
+`projects_list`, `projects_new`, `projects_open`, `projects_show` and `projects_forget` are the five 0.2.0 routes, declared in the table with the same paths and methods; the router is now `router_for("projects")`. The answers are the same objects (`{"projects"}`, the create result, `{"project"}`, the forget result), and so are the refusals: `new` and `open` pass their values to the service unchecked, and `limit` keeps its wording. The path parameter is now named `id` in the table instead of `pid`; the address is unchanged. Checked with curl on 8271: `limit=abc`, `limit=0` and an empty limit, an unknown id, open with an empty body and with a list, new with a port given as text (kept, as before) and a show of the new project.
+
+---
+
 ## One operations table · 0.3.0 (app/operations.py, app/op_routes.py, app/features/) {#operations}
 
 Every engine operation is declared once, as an `Op` in `app/operations.py`'s table: its name (`projects_list`), title, summary, typed parameters (`Param`: string, integer, boolean or object, with required, enum, range, and for the command line whether it is positional, its flag and whether it is a path to make absolute), whether it only reads, whether it needs the person's approval, whether it reaches the network, and its route. The routes, the command line and the MCP server are all made from that table, as form.ext makes its command line and MCP tools from its `OPS` list; form.ext's routes are written by hand beside it, FormAnything's are made from it too, so a parameter cannot mean one thing on a route and another in a tool.
