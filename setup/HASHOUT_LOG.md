@@ -6,6 +6,12 @@ Current build version: v0.3.0
 
 ---
 
+## Antigravity finds the formanything server in the repository · 0.4.0 (.agents/mcp_config.json)
+
+Claude Code, Codex and Cursor each had the server named in a file they read when they open this folder; Antigravity had none, which the kit's new clause 6.17 asks for. `.agents/mcp_config.json` starts the launcher through `sh -c` from the repository's top, as `.codex/config.toml` does, since Antigravity gives no folder variable. `agents check` still flags only a lent `_tab` entry left behind, so this entry never reads as one. Checked: `./formanything agents check` in step, `formapp.py validate .` 0 MUST and 0 SHOULD.
+
+---
+
 ## ./formanything claude --in works on an app being made · 0.4.0 (setup/claude, setup/claude.bat)
 
 With `--in <folder or project id>` first, the Claude Code arm hands over to `agents launch claude`; without it, it opens Claude Code in this repository as before. Python is found before the check for `claude`, since the launch finds Claude Code itself (override, PATH, install folders, the login shell) and says where it looked. The twin keeps the caller's folder in `FORMANYTHING_CALLER_DIR` before moving to the repository, as the other arms do. Checked here: `./formanything claude --in formdemo` with a stand-in listed the projects through the server it was given, and `./formanything claude --version` still reached the real Claude Code 2.1.332 through the old path. The twin was not run.
