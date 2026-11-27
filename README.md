@@ -80,22 +80,24 @@ The command line prints JSON. With an engine running on the same data folder it 
 
 An agent reaches FormAnything three ways: its MCP server, its skill packs and the agent dock in its window. All three use the same engine as the window and the command line, so a project made by an agent is on the Home pane at once.
 
-**What an agent can do.** `./formanything mcp` is the MCP server on stdio; the running engine also answers MCP at `POST /mcp`. Its tools, named `formanything_<operation>`, are made from the engine's one operations table: make or open an app and list, show or forget projects; read a project's tree and files; read the contract and check a project or a folder against it; write and read the clean-room papers and cite each public source; build an app with its own launcher and follow or stop the build; list the family's public apps, pull one's source at its released tag into the data folder and read and search it and its skills. Tools that only read say so (`readOnlyHint`) and run at once. A tool that runs a program, brings code from the network or writes outside FormAnything's data folder waits for the person to allow it in the window: making an app, opening a folder not yet listed, starting the spec and citing a source, a source pull that fetches, and starting a build. An agent in one of the dock's tabs reaches the tools with that tab's own token, which ends when the tab closes. [`skills/formanything-driving/references/tools.md`](skills/formanything-driving/references/tools.md) lists every tool with its arguments.
+**What an agent can do.** `./formanything mcp` is the MCP server on stdio; the running engine also answers MCP at `POST /mcp`. Its 39 tools, named `formanything_<operation>`, are made from the engine's one operations table and do what the panes do: make or open an app; read the family's apps, the verdicts for a project, and pulled source and skills; write the spec section by section; check against the contract; run the build steps; prepare and check a submission and give its commands. Tools that only read say so (`readOnlyHint`) and run at once. The twelve that run a program, bring code from the network or write outside FormAnything's data folder wait for the person to choose Deny or Allow once in the window. An agent in one of the dock's tabs reaches the tools with that tab's own token, which ends when the tab closes; every agent's call shows in the dock's Agent calls tab. [`skills/formanything-driving/references/tools.md`](skills/formanything-driving/references/tools.md) lists every tool with its arguments.
 
 **How to connect one.**
 
 | Where | How |
 |---|---|
-| In this folder | Claude Code, Codex and Cursor read `.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json`, which start `./formanything mcp`, and `formmcp` beside it when formMCP is installed. `./formanything claude` opens Claude Code here with the read-only tools allowed. |
+| In the window | Open the dock (Agents in the status bar, or Ctrl+J). Each of Claude Code (`claude`), Codex (`codex`), Cursor (`cursor-agent`) and Antigravity (`agy`) gets a button once it is installed; the More agents menu gives the install line for one that is not. Its tab starts in the open project's folder, connected as `formanything_tab`. [`docs/AGENT_DOCK.md`](docs/AGENT_DOCK.md) says how each program is found and connected. |
+| In this folder | Claude Code, Codex, Cursor and Antigravity read `.mcp.json`, `.codex/config.toml`, `.cursor/mcp.json` and `.agents/mcp_config.json`, which start `./formanything mcp`, and `formmcp` beside it when formMCP is installed. `./formanything claude` opens Claude Code here with the read-only tools allowed. |
+| In an app's folder | `./formanything claude`, `codex`, `cursor` or `antigravity` with `--in <folder or project id>` starts that program there with the server for that run only. |
 | From any folder | `./formanything agents install` registers the server for your account with Claude Code, Codex, Cursor and Antigravity, and formMCP's when it is found, and copies the packs an agent uses into their skills folders. `--dry-run` says what it would change; name one or more programs to set up only those. Files are backed up first, and a second run changes nothing. |
-| Check | `./formanything agents status` says what each program has. |
+| Check | `./formanything agents status` says, program by program, whether it is installed and signed in, where the server is registered and which arm starts it. |
 
 **The packs.** Three skill packs in `skills/`, mirrored into `.claude/skills` and `.agents/skills`:
 
 | Pack | For |
 |---|---|
-| `formanything-driving` | using FormAnything through its tools: make an app, check and fix it, write its spec, read the family, build it, ready it for the registry |
-| `form-app-author` | how a Form app is made, clause by clause, for an author and their agent working in the app itself (Apache-2.0, like the kit) |
+| `formanything-driving` | using FormAnything through its tools, step by step: make an app, the Family, Spec, Check, Build and Submit steps, and the dock's four programs |
+| `form-app-author` | how a Form app is made, clause by clause, for an author and their agent working in the app itself: the dock's contract per program, the registry's rules and the submission folder (Apache-2.0, like the kit) |
 | `formanything-harness` | changing FormAnything's own code; it stays in this repository and is not installed for your account |
 
 **The manifest.** `agents/manifest.json` says what FormAnything offers agents, in the family's `form-agent-manifest` format: the tools, which only read and which wait for approval, the transports, the packs and their sub-skills, and the dock's positions and tabs. `./formanything agents sync` writes it, the tool reference and the mirrors from the server's own answer; `./formanything agents check`, which `ci.yml` runs, fails when any of them has drifted.
