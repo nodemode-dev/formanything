@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The Tauri packages follow the shell's crate · 0.6.0 (package.json, package-lock.json, ../NOTICE.md)
+
+The window pinned `@tauri-apps/api` 2.12.4 and `@tauri-apps/cli` 2.11.4 while `src-tauri/Cargo.lock` holds the `tauri` crate 2.12.5, so the command line that bundles the app was one minor line behind the shell it bundles, and the api one patch behind the crate it talks to. Both are now 2.12.5, the crate's own version, exact as every pin. The lock was written by `npm install --save-exact --package-lock-only` in a made app under a scratch folder and carried back by hand: it differs from npm's only in the app's name. `npm ci` there installed it and `npx tauri --version` printed `tauri-cli 2.12.5`. FormBlocks, made from this template, has run these two pins through its own desktop build.
+
 ## A hairline space token · 0.2.0 (src/styles/tokens.css, controls.css, panel.css, palette.css)
 
 The focus ring, the panel list and the palette list wrote 2px and 1px as literals, against the rule that spacing comes from tokens. `--space-hair` (2px) joins the spacing scale; the ring uses it with `--line-w` as its offset, and the two lists use it as their gap.
