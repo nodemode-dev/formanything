@@ -43,6 +43,10 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## An agent's change to where Rust builds, or its stop of a build, waits for the person · 0.6.0 (app/features/build.py, app/services/build.py)
+
+`build_options` was a write without `approval`, so an agent's token could point the Rust target folder at any folder whose parent exists; the next desktop build or cargo check then wrote there, and a person who starts a step in the window is not asked, so nothing ever showed them the change. `build_cancel` also took an agent's stop of a build the person had started. Both now carry `approval`, and both use `asks` so that only a real effect waits: `build_options` with neither argument is a read and answers at once, and `build_cancel` asks only while a step is running. The question names what would happen (`target=options_asked`: "Rust to build in <folder> for every project", or the jobs; `cancel_asked`: "stopping the <step> step and every process it started"). The window's own routes still never ask. Checked on 9170: `cli build options --target-dir /tmp/a7x` with no window was refused as `no_window`, with the window open it showed the question with the folder and Deny answered `declined`; `cli build options` alone read at once; `cli build cancel` with nothing running answered `cancelled: false` without asking. 42 tools, now fourteen of them waiting for the person.
+
 ## A ready registry clone says how to make "up to date" true · 0.6.0 (app/services/submit_status.py)
 
 The item reads the clone without the network, so "up to date with origin/main" is as of the clone's last fetch, which on the day may be days old while the registry's checker changed since. A ready clone's sentence now gives the one fetch that makes it true (`git -C <clone> fetch <remote>`) and says to Read again before Prepare and Check, since the pull request commands fetch only after the check has run. Run in-process on the rehearsal's layout.

@@ -449,6 +449,11 @@ def _live(pid: str) -> "Job | None":
     return job if job is not None and job.state == "running" else None
 
 
+def running_step(pid: str) -> str | None:
+    job = _live(pid)
+    return (job.step or "") if job is not None else None
+
+
 def _plan(pid: str, steps: str) -> tuple[Path, list[str], str, list[str], dict]:
     if steps not in CHOICES:
         raise OpError("bad_request", f"steps is one of {', '.join(CHOICES)}", "steps")

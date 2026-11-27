@@ -34,10 +34,33 @@ def cancel(id: str) -> dict:
     return build.cancel(id)
 
 
+def cancel_asks(id: str) -> bool:
+    return build.running_step(id) is not None
+
+
+def cancel_asked(id: str) -> str:
+    step = build.running_step(id)
+    row = build.build_steps.BY_NAME.get(step or "")
+    return f"stopping the {row.title} step and every process it started" if row else "stopping the running build"
+
+
 def options(target_dir: str | None = None, jobs: int | None = None) -> dict:
     if target_dir is None and jobs is None:
         return {"rust": build.build_steps.rust_options()}
     return {"rust": build.build_steps.set_rust(target_dir, jobs)}
+
+
+def options_change(target_dir: str | None = None, jobs: int | None = None) -> bool:
+    return target_dir is not None or jobs is not None
+
+
+def options_asked(target_dir: str | None = None, jobs: int | None = None) -> str:
+    said = []
+    if target_dir is not None:
+        said.append(f"Rust to build in {target_dir.strip()} for every project" if target_dir.strip() else "Rust to build in each app's own src-tauri/target again")
+    if jobs is not None:
+        said.append(f"{jobs} compile jobs" if jobs else "cargo's own number of jobs")
+    return " and ".join(said)
 
 
 register(
@@ -57,15 +80,15 @@ register(
     ], read_only=False, approval=True, precheck=ready, destructive=True, target=asked_for, route=("POST", "/api/projects/{id}/build"), cli=("build", "start")),
     Op("build_options", "Build options", "Where the desktop build and cargo check build Rust, for every project: the target folder (a full path; empty for each app's own src-tauri/target) and the number of jobs (0 for cargo's own choice). "
        "With neither, reads them. Unset, they come from CARGO_TARGET_DIR and CARGO_BUILD_JOBS in the engine's environment. The folder reaches the app's own scripts as <APP>_CARGO_TARGET_DIR. "
-       "Kept in the data folder; nothing is built.", options, [
+       "Kept in the data folder; nothing is built. A change decides where later builds write, so an agent's change waits for the person's approval in the window; reading does not.", options, [
         Param("target_dir", help="The Rust target folder, a full path; an empty string goes back to each app's own.", flag="--target-dir"),
         Param("jobs", "integer", "Compile jobs, 1 to 256; 0 for cargo's own choice.", minimum=0, maximum=build.build_steps.JOBS_MAX, flag="--jobs"),
-    ], read_only=False, route=("POST", "/api/build/options"), cli=("build", "options")),
+    ], read_only=False, approval=True, asks=options_change, target=options_asked, route=("POST", "/api/build/options"), cli=("build", "options")),
     Op("build_status", "Build status", "One step's log and its last run: the running step, or the step named, or the one that ran last. The engine keeps each step's last log, so this also reads a step that ended before the engine restarted. Lines from since on (at most 5000 at a time; next is where to continue; total is how many there are).", status, [
         P_ID,
         Param("step", help="The step to read (default: the running one, else the last one run).", enum=list(build.build_steps.NAMES), flag="--step"),
         Param("since", "integer", "The first log line to give (default 0).", minimum=0),
         Param("lines", "integer", "At most this many lines (default and most 5000).", minimum=1, maximum=build.READ_MAX),
     ], route=("GET", "/api/projects/{id}/build"), cli=("build", "status")),
-    Op("build_cancel", "Cancel build", "Stop the project's running step, or stop the app that run is serving: the step's whole process group is asked to stop, then ended after five seconds, and any steps after it are skipped.", cancel, [P_ID], read_only=False, route=("POST", "/api/projects/{id}/build/cancel"), cli=("build", "cancel")),
+    Op("build_cancel", "Cancel build", "Stop the project's running step, or stop the app that run is serving: the step's whole process group is asked to stop, then ended after five seconds, and any steps after it are skipped. An agent's stop waits for the person's approval in the window; with nothing running it answers at once.", cancel, [P_ID], read_only=False, approval=True, asks=cancel_asks, target=cancel_asked, route=("POST", "/api/projects/{id}/build/cancel"), cli=("build", "cancel")),
 )
