@@ -24,19 +24,9 @@ const PATHS: Record<string, string> = {
   terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9.5 3 2.5-3 2.5M12.5 15h4.5"/>',
 };
 
-const MARK =
-  '<svg class="fa-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-  '<rect x="3" y="3" width="26" height="26" rx="7"/>' +
-  '<path d="M10 23 16 9l6 14M12.4 18h7.2"/>' +
-  '</svg>';
-
 export function icon(name: string): string {
   const body = PATHS[name] ?? PATHS.panes;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
-}
-
-export function mark(): string {
-  return MARK;
 }
 
 export function hasIcon(name: string): boolean {

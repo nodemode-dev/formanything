@@ -18,7 +18,7 @@ frontend/
     ├── version.ts        VERSION
     ├── strings.ts        S: every sentence and label the window shows, by pane, the dock's included
     ├── engine.ts         the one engine client: address, window key, requests, keyed reads, socket hello, health watch
-    ├── icons.ts          inline currentColor SVG icons and the app mark
+    ├── icons.ts          inline currentColor SVG icons
     ├── dock/             the family's dock module 2.2.1, copied unchanged, checked against its MANIFEST.json
     ├── dock-adapter.ts   the module's adapter: terminals, agent programs, Chat and consent over the engine
     ├── styles/           tokens, base, scrollbars, layout, topbar, sidebar, statusbar, components, controls, lists,
@@ -28,6 +28,12 @@ frontend/
     │                     folder choice, formats, live channel, the dock's status item
     └── panes/<name>/     one folder per pane, found by the shell (home, new, project, check)
 ```
+
+---
+
+## The drawn letter mark is gone · 0.4.0 (src/icons.ts, src/shell/index.ts)
+
+Nothing draws the letter mark any more: the top bar, Home and the splash page use the owner's `mark.png`. `mark()` and its SVG are removed from icons.ts and from the shell's re-exports, and the `.fa-brand-mark svg` and `.home-mark svg` rules went with the three picture commits. `tsc --noEmit` is clean. The shell index is not in any lane's list; the one-word edit is only the export.
 
 ---
 
