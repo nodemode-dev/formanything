@@ -35,8 +35,16 @@ DOCK_DIR_REL = "frontend/src/dock"
 DOCK_MANIFEST = os.path.join(DOCK_DIR, "MANIFEST.json")
 DOCK = {"positions": ["bottom", "right"], "tabs": ["terminal", "chat", "claude-code", "codex", "cursor", "antigravity", "outside-agents"]}
 EXTENSIONS = None
-LAUNCH = os.path.join(ROOT, LAUNCHER + (".bat" if os.name == "nt" else ""))
-ARGS = ["mcp"]
+VENV_PYTHON_NT = os.path.join(BACKEND, "venv", "Scripts", "python.exe")
+
+
+def server_command():
+    if os.name == "nt" and os.path.isfile(VENV_PYTHON_NT):
+        return VENV_PYTHON_NT, [ENGINE, "mcp"]
+    return os.path.join(ROOT, LAUNCHER + (".bat" if os.name == "nt" else "")), ["mcp"]
+
+
+LAUNCH, ARGS = server_command()
 CLAUDE_BIN = "FORMSTARTER_CLAUDE_BIN"
 
 
@@ -539,7 +547,13 @@ def copy_skills(root, dry, said):
 
 
 def ours(entry):
-    return isinstance(entry, dict) and entry.get("args") == ARGS and Path(str(entry.get("command", ""))).name == Path(LAUNCH).name
+    if not isinstance(entry, dict):
+        return False
+    program = re.split(r"[\\/]", str(entry.get("command", "")))[-1].lower()
+    args = entry.get("args")
+    if args == ["mcp"]:
+        return program in (LAUNCHER, LAUNCHER + ".bat")
+    return program == "python.exe" and isinstance(args, list) and len(args) == 2 and args[1] == "mcp" and re.split(r"[\\/]", str(args[0]))[-1] == os.path.basename(ENGINE)
 
 
 def install_claude(home, dry, said):
