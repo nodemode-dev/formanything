@@ -157,6 +157,12 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setText(qs(box, '.note-text'), text);
   }
 
+  function unsaved(): number {
+    let n = 0;
+    for (const slot of slots.values()) if (slot.known && slot.field.value !== slot.saved) n += 1;
+    return n;
+  }
+
   function papers(): boolean {
     return !!data && data.spec.exists && data.provenance.exists;
   }
@@ -231,6 +237,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     else if (state === 'error') note('down', 'error', problem);
     else if (!papers()) note('wait', 'review', P.notStarted);
     else if (problem) note('down', 'error', problem);
+    else if (unsaved()) note('wait', 'save', P.unsaved(unsaved()));
     else note('up', 'check', P.readyNote);
     const adding = state === 'ready' && papers() && !busy;
     for (const form of [cite, borrow]) {
@@ -408,6 +415,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     slot.field.addEventListener('input', () => {
       schedulePreview(slot);
       paintSlot(slot);
+      paintHead();
     });
     slot.field.addEventListener('keydown', (ev) => {
       const e = ev as KeyboardEvent;
@@ -479,9 +487,15 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (slot) slot.card.scrollIntoView({ block: 'start' });
   });
 
+  const guard = (ev: BeforeUnloadEvent) => {
+    if (unsaved()) ev.preventDefault();
+  };
+  window.addEventListener('beforeunload', guard);
+
   for (const slot of slots.values()) paintPreview(slot);
   paintAll();
   return () => {
+    window.removeEventListener('beforeunload', guard);
     offProjects();
     for (const off of offLive) off();
     offOpen();
