@@ -8,6 +8,7 @@ import type { CheckItem, Section, SectionKey, SpecRead, WriteAnswer } from './ty
 const P = S.spec;
 const READ_WAIT_MS = 10000;
 const WRITE_WAIT_MS = 15000;
+const LATE_MS = 300;
 const GLYPH: Record<string, string> = { done: 'check', todo: 'wait', warn: 'warn', fail: 'error', none: 'wait' };
 
 interface Slot {
@@ -25,6 +26,7 @@ interface Slot {
   present: boolean;
   placeholder: boolean;
   saving: boolean;
+  slow: boolean;
   elsewhere: boolean;
 }
 
@@ -145,6 +147,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       present: false,
       placeholder: false,
       saving: false,
+      slow: false,
       elsewhere: false,
     });
   }
@@ -204,7 +207,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     let label = P.state.none;
     let tone: string | null = null;
     if (state === 'ready' && slot.known) {
-      if (slot.saving) [label, tone] = [P.state.saving, 'wait'];
+      if (slot.saving && slot.slow) [label, tone] = [P.state.saving, 'wait'];
       else if (slot.elsewhere && dirty) [label, tone] = [P.state.elsewhere, 'down'];
       else if (dirty) [label, tone] = [P.state.edited, 'wait'];
       else if (!slot.present) [label, tone] = [slot.key === 'instead_of' ? P.state.unset : P.state.missing, null];
@@ -348,6 +351,11 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (!project || slot.saving || slot.field.disabled) return;
     const text = slot.field.value;
     slot.saving = true;
+    slot.slow = false;
+    const late = window.setTimeout(() => {
+      slot.slow = true;
+      paintSlot(slot);
+    }, LATE_MS);
     setText(slot.error, '');
     paintSlot(slot);
     try {
@@ -361,7 +369,9 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       setText(slot.error, errorField(err) === 'base' ? P.changedElsewhere : errorText(err));
       if (errorField(err) === 'base') slot.elsewhere = true;
     }
+    window.clearTimeout(late);
     slot.saving = false;
+    slot.slow = false;
     paintPreview(slot);
     await load();
     const now = document.activeElement;

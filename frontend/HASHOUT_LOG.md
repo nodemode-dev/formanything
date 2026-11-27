@@ -36,6 +36,12 @@ frontend/
 
 ---
 
+## Spec's section chip says Saving only for a slow save · 0.6.0 (src/panes/spec/index.ts)
+
+A section's state chip went Not saved, Saving, Saved on every save, the middle word usually for a frame or two. A slot now has `slow`, set by a 300 ms timer that the save's answer clears; the chip says Saving only while a save is both running and slow, and keeps Not saved until then. Checked headless on the built window, Ctrl+S in Goal: unthrottled the chip went Not saved (108 ms) to Saved (188 ms) with no Saving; under 4x CPU and the slow network Not saved (239 ms), Saving (642 ms), Saved (794 ms); the focus stayed in the field and layout shift was 0 both times.
+
+---
+
 ## Preferences says Saving only for a slow save · 0.6.0 (src/panes/prefs/saved.ts, src/panes/prefs/look.ts, src/panes/prefs/licence.ts)
 
 A change of theme or default licence wrote "Saving" in the card's status line at once and "Saved" when the engine answered, usually a few milliseconds later: a word flashed for a frame and a screen reader heard both. `soon(el, text)` writes the line after 300 ms on the same timer `flash` uses, so the answer's `flash` cancels it: a fast save shows and says only "Saved.", a slow one shows "Saving" from 300 ms. Checked headless on the built window: Light then Dark chosen by click, the status line's `MutationObserver` saw only "Saved.", the theme left dark; layout shift 0.
