@@ -503,6 +503,23 @@ def check_agent_files(problems):
             problems.append(".claude/settings.json must keep attribution off (commit and pr empty, sessionUrl false)")
 
 
+WORD_CARRIERS = (f"{LAUNCHER}.bat", "setup/claude.bat", "setup/codex.bat", "setup/cursor.bat", "setup/antigravity.bat", "setup/cli.bat", "setup/mcp.bat", "setup/agents.bat")
+REREAD = re.compile(r"^\s*@?\s*(?:call|set|for|if|shift|echo)\b.*%\*", re.IGNORECASE)
+
+
+def check_batch_words(problems):
+    for rel in WORD_CARRIERS:
+        text = read_text(rel)
+        if text is None:
+            problems.append(f"{rel} is missing")
+            continue
+        if "DisableDelayedExpansion" not in text:
+            problems.append(f"{rel} must turn delayed expansion off, or a ! in a person's words is read as a variable")
+        for number, line in enumerate(text.splitlines(), 1):
+            if REREAD.search(line):
+                problems.append(f"{rel}:{number} hands a person's words to a command that reads them again; give %* once to Python on a plain line")
+
+
 def check():
     problems = []
     check_drift(problems)
@@ -510,6 +527,7 @@ def check():
     check_agent_files(problems)
     check_generated(problems)
     check_dock(problems)
+    check_batch_words(problems)
     if problems:
         for line in problems:
             print(f"[agents] {line}", file=sys.stderr)

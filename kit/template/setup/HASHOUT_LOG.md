@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## agents check keeps the batch files from reading a person's words twice · 0.5.0 (agents.py)
+
+The Windows fixes of this version hold only while the launcher and the seven twins that carry a person's words keep delayed expansion off and give `%*` once to Python, and no one on this machine can run a batch file to notice when an edit breaks that. `agents check`, which CI runs, now reads those eight files and names one without `DisableDelayedExpansion` and any line that gives `%*` to `call`, `set`, `for`, `if`, `shift` or `echo`, the commands that expand or split the words again. The install and desktop arguments (`--lite`, `--config <file>`) are the launcher's own words, not a person's, and are not read. Checked in an app made by `new`: clean; with the 0.4.0 `formstarter.bat`, `claude.bat` and `cli.bat` put back, four problems named, among them `cli.bat`'s `if` around `%*` with its line.
+
 ## On Windows the server command is the venv's Python even before the install · 0.5.0 (agents.py)
 
 The first fix kept `formstarter.bat mcp` as the server command on Windows while the venv was missing, so that `mcp` could say what is wrong. But a Node program cannot start that batch file at all, and the arms and `agents install` already stop without the venv, so the fallback was only ever a command that silently fails. On Windows the command is now always `backend\venv\Scripts\python.exe backend\formstarter_engine.py mcp`, never the batch file; a program that tries it before the install gets a missing program, which its own message names. On macOS and Linux it stays the launcher. `ours` still recognises an older entry that names the batch file. Checked on Linux with the platform set to Windows (the Python and the engine script, with or without a venv) and without (the launcher); `agents check` clean in a made app. Not run on Windows.
