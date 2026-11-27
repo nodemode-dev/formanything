@@ -7,7 +7,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.services import paths, projects
+from app.services import paths, projects, runtime
 from app.services.bus import bus
 from app.services.errors import OpError
 
@@ -230,3 +230,25 @@ def cancel(pid: str) -> dict:
         threading.Thread(target=harder, name=f"formanything-build-stop-{pid}", daemon=True).start()
     bus.emit("build.cancelling", {"id": pid, "job": job.id})
     return {"cancelled": True, "build": job.view()}
+
+
+def stop_all() -> None:
+    with _lock:
+        running = [j for j in _jobs.values() if j.state == "running"]
+    for job in running:
+        job.cancelled = True
+        proc = job.proc
+        if proc is not None:
+            _stop(proc, False)
+    deadline = time.monotonic() + STOP_WAIT
+    for job in running:
+        proc = job.proc
+        if proc is None:
+            continue
+        try:
+            proc.wait(max(0.1, deadline - time.monotonic()))
+        except subprocess.TimeoutExpired:
+            _stop(proc, True)
+
+
+runtime.on_release(stop_all)

@@ -44,6 +44,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## A build stops with the engine · 0.3.0 (app/services/runtime.py, app/services/build.py)
+
+A build step runs in a process group of its own, so that a cancel reaches its children; the same choice meant that an engine that stopped (its app closed, SIGTERM, the shell gone) left the step running with nobody to read or end it. `runtime.release`, which every way of stopping the engine already calls, now runs the stop hooks registered with `runtime.on_release` first, each guarded so one failure does not keep the lock and port files. The build service registers `stop_all`: every running job is marked cancelled and its group sent SIGTERM, then anything still there after five seconds gets SIGKILL. A feature registers its own hook, so the runtime knows nothing about builds. Checked on 8271: an `install` started through the route, then the engine sent SIGTERM; the kept log ends `build cancelled` and no step process was left.
+
+---
+
 ## The last build's log survives a restart · 0.3.0 (app/services/build.py)
 
 A job lives in the engine's memory, so after a restart `build_status` answered nothing although `builds/<id>.log` held the whole last run. With no job in memory it now reads that file (the last 20,000 lines, the same window a job keeps) and answers its lines from `since` with `earlier_log` naming the file and `build` null, so the window and an agent can still show how the last build ended. A log that is a link is not read. Checked on 8271 after a restart: the first three lines of the earlier install, and nothing for a project never built.

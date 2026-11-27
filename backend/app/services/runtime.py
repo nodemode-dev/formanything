@@ -14,6 +14,7 @@ LOG_BYTES = 1_048_576
 LOG_KEEP = 3
 LOGGERS = ("formanything", "uvicorn", "uvicorn.access")
 FORMAT = "%(asctime)s %(levelname)s %(name)s %(message)s"
+_hooks: list = []
 
 
 def start_logging(data: Path) -> Path:
@@ -55,7 +56,17 @@ def claim(data: Path) -> Path:
     return lock
 
 
+def on_release(fn) -> None:
+    if fn not in _hooks:
+        _hooks.append(fn)
+
+
 def release(data: Path) -> None:
+    for fn in list(_hooks):
+        try:
+            fn()
+        except Exception:
+            logging.getLogger("formanything").exception("a stop hook failed")
     for name in (startup.LOCK_NAME, PORT_NAME):
         path = data / name
         try:
