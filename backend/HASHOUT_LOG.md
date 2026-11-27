@@ -76,6 +76,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## Finding an app in the family · 0.3.0 (app/features/family.py)
+
+An agent looking for "the app that does audio" read all 32 rows. `family` takes `query` (every word must appear in the app's id, registry name, name, kind or summary, case ignored), `kind` (the catalogue kind, exact) and `mcp` (whether the app has an MCP server); `count` is then the rows shown. The command line's `--mcp` can only ask for true, as every boolean switch there; false goes through the route or the tool. Checked on 8271: `audio` gives formWAV, `kind=cad` formCAD, `mcp=false` the four without a server, a query that matches nothing an empty list, and `mcp=maybe` is refused.
+
+---
+
 ## The contract narrowed by section, level and checker · 0.3.0 (app/features/contract.py)
 
 An agent that wants the review clauses of the agents section had to read all 104. `contract` takes `section`, `level` (`MUST` or `SHOULD`) and `checked_by` (`tool` or `review`), together or alone; the answer keeps the whole contract's `counts`, adds `filtered` and `shown`, and leaves out sections with no clause left. With none of them it is the 0.3.0 shape the window reads. Checked on 8271 and through the command line: section 6, MUST, review gives 6.4 and 6.16; section 2's SHOULD clauses are five; an unknown level is refused.
