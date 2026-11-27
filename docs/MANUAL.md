@@ -211,7 +211,9 @@ Preferences is the last item of the sidebar. It has no Save button: each change 
 | Alt+Shift+T | switch between the dark and the light theme |
 | Alt+Shift+H | read about this pane in the manual |
 
-On a Mac, Ctrl is Cmd and Alt is Option; that was not run here. The keys do nothing while a question or a dialog is open, and a dock tab that has the focus keeps its own keys.
+On a Mac, Ctrl is Cmd and Alt is Option; that was not run here. In a text box on a Mac, Option with a key types a character, so the Option keys are left to the box there. The keys do nothing while a question or a dialog is open.
+
+**Keys and the agent dock.** While a terminal tab of the dock has the focus, the keys are the program's: Ctrl+K, Ctrl+C, Ctrl+D, Ctrl+R, the arrows, Alt with a letter or a number and Alt+Shift with a letter all reach the shell or the agent program in it. Only two keys reach the window from there, because a terminal never passes them to its program: Ctrl+J, which closes the dock and puts the focus back in the pane, and Ctrl+, for Preferences (on a Mac, Cmd+K, Cmd+J and Cmd+, all do). Preferences marks these "also in a terminal". In the dock's other places (Chat's line, its buttons and tabs) every key in the table works. When the window opens with the dock open, the focus is in the pane, unless you were last working in the dock; the dock never takes the focus by itself while you work in a pane.
 
 ## The agent dock
 
