@@ -79,7 +79,7 @@ export const S = {
     licenceHint: 'New apps are written under Apache-2.0. Other open-source licences come in a later version, and the owners weigh the licence at review.',
     windowPort: 'Window port',
     enginePort: 'Engine port',
-    portHint: 'Left empty, the template\'s default is used.',
+    portHint: 'Proposed by the engine: the first block from 6300 and 8300 that no family app, no other project and nothing running here uses. Change it if you like; the preview takes the next port.',
     portPlaceholder: 'Default',
     create: 'Create app',
     creating: 'Writing the app',
