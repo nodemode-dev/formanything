@@ -34,6 +34,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## The command line writes through the engine's /mcp · 0.3.0 (app/cli.py)
+
+As form.ext's command line does: when an engine with the same data folder is running, every operation that is not a GET read (the writes, and reads with no GET route such as `check_folder`) is sent to that engine's `/mcp` as a `tools/call`, with the agent token from the data folder and the name `the formanything command line`. The engine is then the only process that writes its state, the window sees each change through the agent feed and its own events, and an approval-gated command such as `build start` waits for the person in the window like any agent's call, since a command line run by an agent in a terminal cannot be told apart from one the person typed. Reads with a GET route still go to the route. With no engine, or with `--local`, the operation runs in this process as before, and an approval-gated one is refused because no window can be open there. The tool's answer is unpacked to what the route would have given (the structured content, or the text read as JSON), and a refusal keeps its code, message and field, so the command line's output and exit codes do not depend on which path ran. Checked from `/tmp` with the engine on 8271: `projects forget` and `open`, `spec cite`, `build start` (refused, no window), `check` by id and by folder (exit 1 on a bare folder); six `POST /mcp` in the engine's log and six lines in `GET /api/mcp/calls`. Then with no engine on another data folder: `projects open` and `spec read` in-process, `build start` refused.
+
+---
+
 ## A call that cannot run is refused before the person is asked · 0.3.0 (app/operations.py, app/services/build.py, app/features/build.py)
 
 An agent's `build_start` for an unknown project waited two minutes on a question in the window and only then failed, so the person was asked to allow something that could not happen. An operation may now declare `precheck`, run with the same arguments after they are checked and before consent is asked; `build_start`'s is `build.ready`, which refuses an unknown or missing project, a missing launcher and a build already running, with the same codes `start` gives. `start` still checks all of it again, since the state can change while the person decides. Checked over stdio with the engine on 8271 and a window client open: an unknown project and an unknown step were refused at once and no `consent.asked` was sent.

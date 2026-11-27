@@ -136,9 +136,46 @@ class Engine:
         except OpError as err:
             raise CliError(err.code, err.message, err.field) from err
 
+    def tool(self, name: str, args: dict) -> dict:
+        from app.services import agent_token
+
+        rpc = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": f"{APP}_{name}", "arguments": args}}
+        headers = {"X-Formanything-Agent": urllib.parse.quote(AGENT)}
+        token = agent_token.for_client()
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        try:
+            status, payload = self._http("POST", f"{self.url}/mcp", CALL_WAIT, json.dumps(rpc).encode("utf-8"), headers)
+        except OSError as exc:
+            raise CliError("engine_gone", f"the engine at {self.url} stopped answering ({exc})", exit_code=3) from exc
+        if status >= 400:
+            return self.answer(status, payload)
+        try:
+            answer = json.loads(payload)
+        except ValueError as exc:
+            raise CliError("engine_failed", f"the engine's /mcp answered {status} with something that is not JSON", exit_code=3) from exc
+        if not isinstance(answer, dict) or "error" in answer:
+            message = (answer.get("error") or {}).get("message") if isinstance(answer, dict) else None
+            raise CliError("engine_refused", str(message or "the engine refused the call"))
+        result = answer.get("result") or {}
+        data = result.get("structuredContent")
+        if data is None:
+            text = "".join(c.get("text", "") for c in result.get("content") or [] if isinstance(c, dict))
+            try:
+                data = json.loads(text)
+            except ValueError:
+                data = {"text": text}
+        if result.get("isError"):
+            err = data.get("error") if isinstance(data, dict) and isinstance(data.get("error"), dict) else {}
+            raise CliError(str(err.get("code") or "engine_refused"), str(err.get("message") or "the engine refused the call"), err.get("field"))
+        return data
+
     def run(self, op, args: dict) -> dict:
-        if op.read_only and op.route and op.route[0] == "GET" and self.running():
-            return self.route(op, args)
+        if self.running():
+            if op.read_only and op.route and op.route[0] == "GET":
+                return self.route(op, args)
+            if op.mcp:
+                return self.tool(op.name, args)
         data = self.inside(op.name, args)
         if not op.read_only and self.running():
             self.nudge()
