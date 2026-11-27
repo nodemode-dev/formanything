@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import secrets
 import shutil
 import signal
 import subprocess
@@ -372,8 +373,11 @@ def status(fresh: bool = False) -> dict:
 TABS = ("codex", "cursor", "antigravity")
 SERVERS_FILES = {"cursor": (".cursor", "mcp.json"), "antigravity": (".agents", "mcp_config.json")}
 USER_LENT = ("cursor",)
+LEDGER_FOLDER = "AgentTokens"
+LEASE_VAR = "FORMANYTHING_DOCK_LEASE"
 _files_lock = threading.Lock()
 _lent: dict[str, dict] = {}
+_swept = {"done": False}
 
 
 def lent_in(root: Path) -> list[dict]:
@@ -433,15 +437,114 @@ def tab_entry(kind: str, port: int, token: str) -> dict:
     return {"command": own[0], "args": own[1:], "env": env}
 
 
+def _alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    if pid == os.getpid():
+        return True
+    if WINDOWS:
+        import ctypes
+
+        kernel = ctypes.windll.kernel32
+        handle = kernel.OpenProcess(0x1000, False, pid)
+        if not handle:
+            return False
+        code = ctypes.c_ulong()
+        ok = kernel.GetExitCodeProcess(handle, ctypes.byref(code))
+        kernel.CloseHandle(handle)
+        return bool(ok) and code.value == 259
+    try:
+        os.kill(pid, 0)
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def _ledger() -> Path:
+    from app.services import paths
+
+    return paths.home() / LEDGER_FOLDER
+
+
+def _note_lent(path: Path, name: str, held: dict) -> None:
+    folder = _ledger()
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    record = {"file": str(path), "name": name, "lease": held["lease"], "pid": os.getpid(), "made_file": held["before"] is None,
+              "made": [str(p) for p in held["made"]], "mode": held["mode"], "prior": held["data"].get("mcpServers", {}).get(name)}
+    with os.fdopen(os.open(folder / f"lent-{held['lease']}.json", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+        f.write(json.dumps(record))
+
+
+def _forget_lent(held: dict) -> None:
+    try:
+        (_ledger() / f"lent-{held['lease']}.json").unlink()
+    except OSError:
+        return
+
+
+def sweep_lent() -> list[str]:
+    cleaned: list[str] = []
+    try:
+        records = sorted(_ledger().glob("lent-*.json"))
+    except OSError:
+        return cleaned
+    for note in records:
+        try:
+            rec = json.loads(note.read_text(encoding="utf-8"))
+            pid, path, name, lease = int(rec.get("pid") or 0), Path(rec["file"]), str(rec["name"]), str(rec["lease"])
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if _alive(pid):
+            continue
+        with _files_lock:
+            try:
+                data = _read_servers(path) if path.is_file() else None
+                servers = data.get("mcpServers", {}) if data else {}
+                mine = servers.get(name)
+                if data is not None and isinstance(mine, dict) and isinstance(mine.get("env"), dict) and mine["env"].get(LEASE_VAR) == lease:
+                    if isinstance(rec.get("prior"), dict):
+                        servers[name] = rec["prior"]
+                    else:
+                        del servers[name]
+                    if rec.get("made_file") and not servers and set(data) <= {"mcpServers"}:
+                        path.unlink()
+                        for folder in rec.get("made") or []:
+                            try:
+                                Path(folder).rmdir()
+                            except OSError:
+                                pass
+                    else:
+                        _replace(path, data, rec.get("mode") or 0o600)
+                    cleaned.append(str(path))
+            except (OSError, ValueError):
+                pass
+        try:
+            note.unlink()
+        except OSError:
+            pass
+    return cleaned
+
+
+def sweep_once() -> None:
+    if not _swept["done"]:
+        _swept["done"] = True
+        sweep_lent()
+
+
 def lend(path: Path, name: str, entry: dict) -> None:
+    sweep_once()
     with _files_lock:
         data = _read_servers(path)
         held = _lent.get(str(path))
         if held is None:
             before = path.read_bytes() if path.exists() else None
             held = {"before": before, "data": json.loads(json.dumps(data)), "mode": path.stat().st_mode & 0o777 if before is not None else None,
-                    "made": [p for p in (path.parent,) if not p.exists()], "users": 0}
+                    "made": [p for p in (path.parent,) if not p.exists()], "users": 0, "lease": secrets.token_hex(8)}
+            _note_lent(path, name, held)
             _lent[str(path)] = held
+        entry.setdefault("env", {})[LEASE_VAR] = held["lease"]
         data.setdefault("mcpServers", {})[name] = entry
         _replace(path, data)
         held["users"] += 1
@@ -455,6 +558,7 @@ def give_back(path: Path, name: str, entry: dict) -> None:
             if held["users"] > 0:
                 return
             _lent.pop(str(path), None)
+            _forget_lent(held)
         try:
             data = _read_servers(path)
         except (OSError, ValueError):

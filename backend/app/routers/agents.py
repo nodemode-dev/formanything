@@ -7,6 +7,7 @@ from app.routers.terminal import WINDOW, refusals, server_port
 from app.services import agent_programs, terminal
 
 router = APIRouter(prefix="/api/agents", tags=["agents"])
+agent_programs.sweep_once()
 
 
 class TabBody(BaseModel):
