@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-from app.services import project_files, sources
+from app.services import family, project_files, sources
 from app.services.errors import OpError
 
 FALLBACKS = ("skills", ".claude/skills", ".agents/skills")
@@ -72,8 +72,28 @@ def _count(folder: Path) -> int:
     return total
 
 
+def _released(app: str) -> dict:
+    row = family.app(app)
+    release = row.get("release") or {}
+    return {
+        "app": row["id"],
+        "tag": release.get("tag"),
+        "pulled": False,
+        "skills_folder": (row.get("agents") or {}).get("skills") or "",
+        "release_skills": release.get("skills") or [],
+        "count": 0,
+        "packs": [],
+        "note": f"the source of {row.get('name') or row['id']} is not on this computer, so only the skill names its release lists are known; source_get pulls it to read the packs",
+    }
+
+
 def listing(app: str) -> dict:
-    key, entry, folder = sources.find(app)
+    try:
+        key, entry, folder = sources.find(app)
+    except OpError as err:
+        if err.code != "no_source":
+            raise
+        return _released(app)
     rel = _root(folder, entry)
     packs = []
     if rel:
@@ -101,6 +121,7 @@ def listing(app: str) -> dict:
     return {
         "app": key,
         "tag": entry.get("tag"),
+        "pulled": True,
         "skills_folder": rel,
         "release_skills": entry.get("release_skills") or [],
         "count": len(packs),
@@ -111,6 +132,8 @@ def listing(app: str) -> dict:
 
 def read(app: str, pack: str, path: str | None = None) -> dict:
     found = listing(app)
+    if not found["pulled"]:
+        raise OpError("no_source", found["note"], "app")
     chosen = next((p for p in found["packs"] if pack in (p["folder"], p["name"])), None)
     if chosen is None:
         names = ", ".join(p["folder"] for p in found["packs"]) or "none"

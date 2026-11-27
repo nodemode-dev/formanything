@@ -70,6 +70,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## Skills of an app whose source is not here · 0.3.0 (app/services/skills.py)
+
+`skills_list` refused an app whose source was not pulled (`no_source`), although `family.json` already names the skills its release ships. It now answers those names with `pulled: false`, the skills folder the family names, no packs, and a note that `source_get` pulls the source to read them; a pulled source answers `pulled: true` as before. `skills_read` still needs the source and says so with that note. Checked on 8271: formVis (not pulled) lists its four released skills, its `formvis-driving` read is `no_source`, formCAD reads as before, an unknown app is `not_found`.
+
+---
+
 ## Source search within one folder · 0.3.0 (app/services/source_read.py, app/features/source.py)
 
 A search over a whole app reaches its 60 matches in the skill mirrors and docs before the code an agent wanted (formCAD's `.agents/skills` came first for `readOnlyHint`). `source_search` takes `under`, the same folder rule as `source_files`, and walks only that folder; the answer says which. Checked on 8271 on formCAD: `under=backend` found the engine's own annotations first, an unknown folder is `not_found`, and `../..` is refused.
