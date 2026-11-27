@@ -22,6 +22,12 @@ backend/
 
 ---
 
+## The tree and file routes come from the table · 0.3.0 (app/features/project_files.py, app/routers/project_files.py)
+
+`projects_tree` and `projects_file` are the Project pane's two reads, unchanged in path and answer. `projects_file` hands its path to `project_files.read_text` unchecked, so a missing path is still that service's `invalid_path` and not the table's generic `bad_request`. Checked with curl on 8271: no path, `../x` and `README.md` of a project made under `/tmp`.
+
+---
+
 ## The projects routes come from the table · 0.3.0 (app/features/projects.py, app/routers/projects.py)
 
 `projects_list`, `projects_new`, `projects_open`, `projects_show` and `projects_forget` are the five 0.2.0 routes, declared in the table with the same paths and methods; the router is now `router_for("projects")`. The answers are the same objects (`{"projects"}`, the create result, `{"project"}`, the forget result), and so are the refusals: `new` and `open` pass their values to the service unchecked, and `limit` keeps its wording. The path parameter is now named `id` in the table instead of `pid`; the address is unchanged. Checked with curl on 8271: `limit=abc`, `limit=0` and an empty limit, an unknown id, open with an empty body and with a list, new with a port given as text (kept, as before) and a show of the new project.
