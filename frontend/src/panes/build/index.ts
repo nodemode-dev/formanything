@@ -51,7 +51,7 @@ function render(el: HTMLElement): void {
           <div class="card-head">${icon('terminal')}<h2 id="build-log-title" class="build-log-title">${esc(B.log)}</h2>
             <span class="chip build-log-count">${esc(B.lines(0))}</span>
             <button class="btn ghost build-copy" type="button" disabled>${icon('copy')}<span class="build-copy-label">${esc(B.copy)}</span></button>
-            <button class="btn ghost build-jump" type="button" disabled>${icon('to-end')}<span>${esc(B.jump)}</span></button>
+            <button class="btn ghost icon build-jump" type="button" title="${esc(B.jump)}" aria-label="${esc(B.jump)}" disabled>${icon('to-end')}</button>
           </div>
           <div class="list log" data-state="empty" role="log" tabindex="0" aria-label="${esc(B.log)}">
             <div class="log-lines"></div>

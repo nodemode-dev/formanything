@@ -69,7 +69,7 @@
 .build-log-card { min-height: 0; }
 .build-log-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .build-log-count { min-width: 11ch; }
-.build-copy { min-width: 12ch; justify-content: flex-start; }
+.build-copy { width: 14ch; justify-content: flex-start; }
 .log {
   height: var(--build-log-h);
   min-height: 0;
