@@ -213,7 +213,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const offOpen = ctx.onOpen('docs', (args) => {
     const want = typeof args.section === 'string' ? args.section : '';
     if (!want) return;
-    if (!reveal(want)) pending = want;
+    if (!reveal(want) && !keys.length) pending = want;
   });
 
   toc.addEventListener('click', (ev) => {
