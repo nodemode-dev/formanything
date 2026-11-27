@@ -54,6 +54,21 @@ that is not FormAnything's window, could get further than it should:
   app's folder, or a typed value that reaches a shell, is a vulnerability. The command line runs the engine's routes in its own process when it writes; that access needs a
   person who can already run programs as you, so it is not a way around the window key.
 
+- **The MCP server and agents** (0.3.0): `./formanything mcp` speaks to one agent program over stdio and forwards each
+  tool call to a running engine with the agent token, a random secret the engine keeps in its data folder
+  (`agent.token`, mode 0600); with no engine running it runs the call in its own process. `POST /mcp` on the engine
+  refuses any request without that token. Tools marked read-only must change nothing; `formanything_build_start`, the
+  tool that runs a project's own install and build, waits for the person's answer in the window and is refused when
+  no window is open or the person declines. A read-only tool that changes something, a gated tool that runs without
+  the person's answer, `/mcp` answering without the token, or the token reaching a page or another account, is a
+  vulnerability.
+- **Agent registration** (0.3.0): `./formanything agents install` writes only the four agent programs' own MCP files
+  in your home folder (`~/.codex/config.toml`, `~/.cursor/mcp.json`, `~/.gemini/config/mcp_config.json`, and Claude
+  Code's through its own `claude mcp add`) and copies two packs into `~/.claude/skills` and `~/.agents/skills`; it backs
+  a file up before changing it, leaves a server of the same name it did not write alone in Antigravity's file, and
+  writes nothing with `--dry-run`. A write anywhere else, or a lost setting in one of those files, is a bug to report
+  here.
+
 Bugs that need someone to already control your machine, or to run a modified build of FormAnything, are ordinary
 bugs: please open an issue for those.
 
