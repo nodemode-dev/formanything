@@ -74,11 +74,15 @@ export function boot(): void {
   const made = windowDock(ctx);
   theDock = made.dock;
   const paintDock = mountDockItem(dockApi, made.terminals, dockChord());
-  made.dock.onChange = paintDock;
+  made.dock.onChange = () => {
+    paintDock();
+    made.prime();
+  };
   made.dock.onTab = paintDock;
   mountAll(ctx);
   made.dock.mount(qs(document, '.fa-dock-host'));
   paintDock();
+  made.prime();
   const first = initialPane(defs);
   if (first) openPane(first);
   window.addEventListener('hashchange', () => {

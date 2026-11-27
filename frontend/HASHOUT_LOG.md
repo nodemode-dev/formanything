@@ -43,6 +43,12 @@ The Build step of the studio: the open project's launcher steps as seven fixed r
 
 ---
 
+## The programs' status is read as soon as the dock is open · 0.4.0 (src/dock-adapter.ts, src/shell/shell.ts)
+
+The module reads the programs' status after it has attached the tabs it restores, and attaching waits for the terminal emulator's chunk (333 kB). With the network at 50 kB/s that took about ten seconds, so the launch buttons were missing for that long and a More agents menu opened meanwhile filled its rows late: 0.0005 of layout shift on the links row with no input. `prime()` asks the engine for the status the moment the dock is mounted open or opened, which also warms the engine's cache, and then calls `refresh()`, so the module reads the answer while the emulator is still loading. Checked headless on 8291 under throttling with real Claude Code and Codex and stand-ins for the other two: all four launch buttons shown 9 s after a hard reload (none before), the menu's rows read "installed" when it opened, and no layout shift on load, on the menu or on opening each program's tab.
+
+---
+
 ## The Agent calls tab appears when an agent first calls · 0.4.0 (src/dock-adapter.ts)
 
 The engine keeps a read-only terminal of kind `agent` with every call agents make to FormAnything (backend log). The adapter passed every kind it did not know as `shell`, so that tab would have been drawn as a shell; `agent` now goes through as itself, and the module draws it without a restart and without taking the focus from the tab in front. A live `agents.*` event asks the module to `sync` while no such tab is listed, which adopts the tab the engine has just made. Checked headless on 8291 under throttling: a call through `/mcp` with the dock open added "Agent calls" beside the shell tab, its two lines readable, no layout shift.

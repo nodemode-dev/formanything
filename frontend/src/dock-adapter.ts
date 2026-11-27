@@ -83,6 +83,7 @@ function stale(contract: string | undefined): void {
 export interface WindowDock {
   dock: Dock<Extra>;
   terminals(): number;
+  prime(): void;
 }
 
 export function windowDock(ctx: ShellContext): WindowDock {
@@ -348,5 +349,11 @@ export function windowDock(ctx: ShellContext): WindowDock {
   ctx.live.on('agents', () => {
     if (![...open.values()].includes('agent')) void dock.sync();
   });
-  return { dock, terminals: () => open.size };
+  let primed = false;
+  const prime = (): void => {
+    if (primed || !dock.isOpen()) return;
+    primed = true;
+    void engine.read<Status>('/api/agents/status', 30000).then(() => refresh(), () => { primed = false; });
+  };
+  return { dock, terminals: () => open.size, prime };
 }
