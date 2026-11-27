@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## One index of the licences new can write · 0.5.0 (licences/LICENCES.json)
+
+`licences/LICENCES.json` lists the registry's eight licences with their SPDX id, the name a person reads (SPDX's full name without its nicknames, so `BSD 2-Clause License`, not `"Simplified"`), the text file, whether the licence is copyleft, and which placeholder of the text is filled with what. It is data so that `new`, an author reading the kit and the registry's vendored copy all see one list, and a ninth licence is a text and a row, not a change to the tool. `text` is `null` for Apache-2.0 because its text is the template's `LICENSE`. MPL-2.0 is counted as copyleft: it is weak, file by file, but a file under it cannot be moved into an Apache-2.0 app under Apache terms, which is the sharing that matters to the family. The copyright line is filled with the year the app is made and the holder the template names, which is how the template's README and NOTICE already credit the app; BSD-3-Clause's placeholder carries its own full stop, so the fill takes it too and the holder's `Inc.` is not doubled.
+
 ## The checker names a licence by the title that comes first · 0.5.0 (tools/formapp.py)
 
 `licence_of` asked its questions in a fixed order, so the Mozilla Public License 2.0, whose definition of "Secondary License" in its first page names the GNU Affero General Public License, Version 3.0, was read as AGPL-3.0: an MPL-2.0 app failed 8.2 against its own names. The tool now finds every licence title it knows in the first 6000 characters and takes the one that comes first, which is the text's own title; the version each needs is asked as before, and the LGPL titles still give no answer. The permissive texts, which have no such title, are read as before. Checked on the kit's seven texts and the template's `LICENSE` (each named rightly, MPL-2.0 among them), on FormAnything's GPL-3.0 `LICENSE`, and with `validate` on FormAnything and the four released apps' clones (no clause 8 finding before or after).
