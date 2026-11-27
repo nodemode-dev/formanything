@@ -59,7 +59,7 @@ def commands(pid: str) -> dict:
         if info.get("branch") != branch:
             if upstream:
                 add("fetch", f"git fetch {_q(upstream)} main", f"The registry's main branch as it is now.")
-            add("branch", f"git switch -c {_q(branch)}{' ' + _q(base) if base else ''}", "A branch for this one submission.")
+            add("branch", f"git switch -c {_q(branch)}{' --no-track ' + _q(base) if base else ''}", f"A branch for this one submission, started from {base or 'the clone as it is'}; --no-track keeps git from setting it to follow {base or 'another branch'}, so its upstream is set by the push below.")
     else:
         folder = str(submit.target(found))
         if own:

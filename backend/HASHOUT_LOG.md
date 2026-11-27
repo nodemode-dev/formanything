@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## The submission's branch does not follow the registry's main · 0.6.0 (app/services/submit_commands.py, submit_status.py)
+
+`git switch -c submit/<id>-<version> origin/main` made the new branch track `origin/main`, and git said so ("set up to track 'origin/main'"), which in the rehearsal read as if the next push might go to the registry's `main`. The push that follows sets the branch's real upstream with `-u`, so the tracking was never wanted. The command, and the same one in the registry item's advice, now carries `--no-track`, and its sentence says why. Checked in a scratch repository (`git switch -c ... --no-track origin/main` left no upstream) and in-process on the rehearsal's layout; the runbook's commands follow.
+
+---
+
 ## The pull request's report is headed by who ran it · 0.6.0 (app/services/submit_body.py)
 
 Without a registry clone Submit runs FormAnything's own checks, four of which cannot run, and the pull request's text still headed them "The registry's checks". A reviewer must not read FormAnything's partial checks as the registry's judgement, so that section is now "The checks run before this pull request" unless the registry's own checker ran; the sentence under it already named which. Run in-process with no clone on a scratch FormBlocks clone: Shape, Repository, the contract and Dependencies passed, four not run, under the new heading.

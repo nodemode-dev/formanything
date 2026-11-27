@@ -383,7 +383,7 @@ def _registry(f: dict) -> dict:
         clone = shlex.quote(info["path"])
         sub = f["submission"]
         branch = shlex.quote(f"submit/{sub.get('id') or f['row']['id']}-{sub.get('version') or '0.0.0'}")
-        return item("registry", "warn", info["path"], f"A clone of {rules.REGISTRY}, but its HEAD{' on ' + info['branch'] if info.get('branch') else ''} does not hold {up}/main as this computer last fetched it, so its checker may be older than the one verify runs. Bring it up to date: git -C {clone} fetch {up} && git -C {clone} switch -c {branch} {up}/main (the branch the pull request commands name), then Prepare and Check again.{beside}")
+        return item("registry", "warn", info["path"], f"A clone of {rules.REGISTRY}, but its HEAD{' on ' + info['branch'] if info.get('branch') else ''} does not hold {up}/main as this computer last fetched it, so its checker may be older than the one verify runs. Bring it up to date: git -C {clone} fetch {up} && git -C {clone} switch -c {branch} --no-track {up}/main (the branch the pull request commands name), then Prepare and Check again.{beside}")
     return item("registry", "warn" if lack else "ready", info["path"], f"A clone of {rules.REGISTRY}{', up to date with ' + info['upstream'] + '/main as this computer last fetched it' if info.get('upstream') else ''}.{beside}")
 
 

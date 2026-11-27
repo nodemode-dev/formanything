@@ -90,7 +90,7 @@ Open **Submit**. It reads FormBlocks, its git and the contract at `HEAD`, which 
 ```sh
 cd <the registry clone>
 git fetch origin main
-git switch -c submit/formblocks-x.y.z origin/main
+git switch -c submit/formblocks-x.y.z --no-track origin/main
 git add -- submissions/formblocks
 git commit -m 'feat(submissions): propose formblocks x.y.z' -- submissions/formblocks
 git push -u origin submit/formblocks-x.y.z
