@@ -11,6 +11,7 @@ const FETCH_WAIT_MS = 30000;
 const PULL_WAIT_MS = 900000;
 const SEARCH_WAIT_MS = 60000;
 const READ_WAIT_MS = 10000;
+const JUST_NOW_MS = 120000;
 const CONTEXT = 2;
 const STATUS_ROWS = ['from', 'fetched', 'apps', 'pulled', 'clones'] as const;
 const DETAIL_ROWS = ['repository', 'licence', 'release', 'folders', 'pulled', 'by', 'when', 'size'] as const;
@@ -260,11 +261,13 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   }
 
   async function loadFamily(refresh = false): Promise<void> {
+    if (!refresh && fetching) return;
     const token = ++familyToken;
     try {
       const got = await ctx.engine.get<FamilyList>(refresh ? '/api/family?refresh=true' : '/api/family?cached=true', refresh ? FETCH_WAIT_MS : READ_WAIT_MS);
       if (token !== familyToken) return;
-      family = got;
+      const same = !refresh && family?.from === 'network' && got.from === 'cache' && got.fetched_at === family.fetched_at && Date.now() - Date.parse(got.fetched_at ?? '') < JUST_NOW_MS;
+      family = same ? { ...got, from: 'network' } : got;
     } catch (err) {
       if (token !== familyToken) return;
       family = family ?? { url: '', from: 'none', reachable: false, message: errorText(err), fetched_at: null, count: 0, apps: [] };
