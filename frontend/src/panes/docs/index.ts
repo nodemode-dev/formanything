@@ -112,8 +112,10 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     storage.set(LAST, key);
   }
 
-  function apply(m: Manual): void {
+  function apply(m: Manual): number {
     const list = parts(m.text, links);
+    const first = !keys.length;
+    let changed = 0;
     keys = list.map((p) => p.key);
     patchList(page, list, {
       key: (p) => p.key,
@@ -124,10 +126,12 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
         sec.setAttribute('aria-label', p.title);
         sec.append(p.nodes);
         texts.set(sec, p.text);
+        if (!first) changed++;
         return sec;
       },
       update: (sec, p) => {
         if (texts.get(sec) === p.text) return;
+        changed++;
         sec.replaceChildren(p.nodes);
         sec.setAttribute('aria-label', p.title);
         texts.set(sec, p.text);
@@ -165,9 +169,10 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setAttr(wait, 'hidden', list.length ? '' : null);
     const stored = storage.get(LAST) ?? '';
     show(keys.includes(current) ? current : keys.includes(stored) ? stored : (keys[0] ?? ''));
+    return changed;
   }
 
-  async function load(): Promise<void> {
+  async function load(asked = false): Promise<void> {
     if (loading) return;
     loading = true;
     if (!digest) say(D.reading, 'wait');
@@ -177,15 +182,20 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
         say(D.failed(m.problem ?? ''), 'down');
         return;
       }
-      if (m.digest !== digest) apply(m);
+      const same = m.digest === digest;
+      const changed = same ? 0 : apply(m);
+      const had = digest !== '';
       digest = m.digest ?? '';
-      say(D.from(D.size(m.bytes), ago(m.modified)), 'up');
+      if (asked && had) say(same ? D.same : D.changed(changed), 'up');
+      else say(D.from(D.size(m.bytes), ago(m.modified)), 'up');
     } catch (err) {
       say(digest ? D.failed(errorText(err)) : D.down, 'down');
     } finally {
       loading = false;
     }
   }
+
+  qs(el, '[data-act="again"]').addEventListener('click', () => void load(true));
 
   toc.addEventListener('click', (ev) => {
     const btn = (ev.target as Element).closest<HTMLElement>('.docs-toc-item');
