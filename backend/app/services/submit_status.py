@@ -1,4 +1,5 @@
 import json
+import shlex
 from pathlib import Path
 
 from app.services import licences
@@ -354,12 +355,26 @@ def _registry(f: dict) -> dict:
     info = f["registry"]
     if not info:
         own = Path(f["root"]) / "dist" / "submission"
-        return item("registry", "warn", "", f"No registry clone chosen. Prepare writes into {own}, and Check runs FormAnything's own checks instead of the registry's.")
+        if f.get("registry_found"):
+            return item("registry", "warn", "", f"No registry clone chosen, and there is one beside the app at {f['registry_found']}: it is in the Registry clone field, and Use chooses it. Until a clone is chosen, Prepare writes into {own}, and Check runs FormAnything's own checks instead of the registry's.")
+        return item("registry", "warn", "", f"No registry clone chosen. Prepare writes into {own}, and Check runs FormAnything's own checks instead of the registry's. To use the registry's own checker, clone it (git clone {rules.REGISTRY_URL}.git) with formcompiler, formadaptor and formportal beside it, then give its folder and Use.")
     if not info["ok"]:
         return item("registry", "missing", info["path"], info["problem"])
     have = [k for k, v in info["family"].items() if v]
-    beside = f" Beside it: {', '.join(have)}." if have else " No formcompiler, formadaptor or formportal checkout beside it, so the registry's checks 4 and 7 report not run."
-    return item("registry", "ready", info["path"], f"A clone of {rules.REGISTRY}.{beside}")
+    lack = [k for k, v in info["family"].items() if not v]
+    parent = shlex.quote(str(Path(info["path"]).parent))
+    beside = f" Beside it: {', '.join(have)}." if have else ""
+    if lack:
+        loop = f"for r in {' '.join(lack)}; do git clone --depth 1 https://github.com/{rules.FORK_OWNER}/$r.git {parent}/$r; done" if len(lack) > 1 else f"git clone --depth 1 https://github.com/{rules.FORK_OWNER}/{lack[0]}.git {parent}/{lack[0]}"
+        what = "the registry's checks 4 and 7 do not run without formcompiler, and a check that does not run does not pass" if "formcompiler" in lack else "the checks read less than verify reads (the agent manifest's schema, the products row's schema and the names taken)"
+        beside += f" Not beside it: {', '.join(lack)}, so {what}. Clone them beside the clone, as verify does, then Check again: {loop}"
+    if info.get("behind"):
+        up = info["upstream"]
+        clone = shlex.quote(info["path"])
+        sub = f["submission"]
+        branch = shlex.quote(f"submit/{sub.get('id') or f['row']['id']}-{sub.get('version') or '0.0.0'}")
+        return item("registry", "warn", info["path"], f"A clone of {rules.REGISTRY}, but its HEAD{' on ' + info['branch'] if info.get('branch') else ''} does not hold {up}/main as this computer last fetched it, so its checker may be older than the one verify runs. Bring it up to date: git -C {clone} fetch {up} && git -C {clone} switch -c {branch} {up}/main (the branch the pull request commands name), then Prepare and Check again.{beside}")
+    return item("registry", "warn" if lack else "ready", info["path"], f"A clone of {rules.REGISTRY}{', up to date with ' + info['upstream'] + '/main as this computer last fetched it' if info.get('upstream') else ''}.{beside}")
 
 
 BUILDERS = {

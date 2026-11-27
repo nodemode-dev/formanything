@@ -176,7 +176,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const whereChip = $('.sub-where-chip');
     setText(whereChip, reg ? (reg.ok ? t.cloneChosen : t.cloneBroken) : t.noClone);
     setAttr(whereChip, 'data-tone', reg ? (reg.ok ? 'up' : 'down') : 'wait');
-    if (!typedRegistry) registryInput.value = reg?.path ?? '';
+    if (!typedRegistry) registryInput.value = reg?.path ?? status?.registry_found ?? '';
     for (const k of CREDIT) {
       const c = status?.credit[k];
       if (!typedCredit.has(k)) creditInputs.get(k)!.value = c?.value ?? '';

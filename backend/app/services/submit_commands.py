@@ -53,9 +53,10 @@ def commands(pid: str) -> dict:
             fork = "fork"
             add("fork", f"git remote add fork https://github.com/{fork_owner}/{UPSTREAM_REPO}.git", f"Your fork of {rules.REGISTRY}, made on GitHub first if you have none.", f"gh repo fork {rules.REGISTRY} --remote=false")
         base = f"{upstream}/main" if upstream else ""
-        if upstream:
-            add("fetch", f"git fetch {_q(upstream)} main", f"The registry's main branch as it is now.")
-        add("branch", f"git switch -c {_q(branch)}{' ' + _q(base) if base else ''}", "A branch for this one submission.")
+        if info.get("branch") != branch:
+            if upstream:
+                add("fetch", f"git fetch {_q(upstream)} main", f"The registry's main branch as it is now.")
+            add("branch", f"git switch -c {_q(branch)}{' ' + _q(base) if base else ''}", "A branch for this one submission.")
     else:
         folder = str(submit.target(found))
         if own:

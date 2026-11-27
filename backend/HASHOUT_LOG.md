@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## The registry item says how to make the clone usable · 0.6.0 (app/services/submit.py, submit_status.py, submit_commands.py, ../frontend/src/panes/submit/)
+
+Three places on the day where the owner would have stopped. A clone of the registry beside the app (`<parent>/formanything-registry`, the layout the registry's README gives) is now found and put in the Registry clone field, and the item says Use chooses it; nothing is chosen without that press. When formcompiler, formadaptor or formportal is not beside the clone, the item names which and gives the one `git clone --depth 1` line (a loop for several) that puts them there, as `verify` clones them; without formcompiler the item is a note, since checks 4 and 7 then do not run and a check that does not run does not pass. When the clone's `HEAD` does not hold `<remote>/main` as last fetched (the remote whose address is the registry's), its checker may be older than the one `verify` runs, so the item is a note with the fetch and the `switch -c submit/<id>-<version> <remote>/main` that the pull request commands would make anyway; when the clone is already on that branch, the commands leave out their own fetch and branch steps, which would otherwise fail on a branch that exists. Run in-process on scratch layouts: a clone with nothing beside it (the loop of three), one with all three (ready), one on an older commit (the note with the two commands), and the day's layout with the registry beside FormBlocks and none chosen (found, in the field).
+
+---
+
 ## No version tag is asked of an app already in nodemode-dev · 0.6.0 (app/services/submit_status.py)
 
 The tag item was a note on FormBlocks with the advice `git tag v0.5.0`. For a repository formcompiler releases from directly, that advice is wrong: formcompiler's draft release makes the tag `v<version>` itself at the commit its gate built, and a tag of that name pushed by hand beforehand could point at another commit, which the release would then name. For an app already in nodemode-dev the item is now ready with the value "none needed" and says why; for an app the family forks, the tag on the author's own repository stays the harmless note it was. Run in-process on the scratch FormBlocks clone: the item read ready, "none needed".

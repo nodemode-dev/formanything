@@ -70,6 +70,7 @@ export interface SubmitStatus {
   blocking: string[];
   items: StatusItem[];
   registry: RegistryInfo | null;
+  registry_found?: string | null;
   target: string;
   prepared: Prepared | null;
   check: CheckResult | null;

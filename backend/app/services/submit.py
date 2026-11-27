@@ -17,6 +17,7 @@ from app.services.errors import OpError
 
 FOLDER = "submit"
 FAMILY_CHECKOUTS = ("formcompiler", "formadaptor", "formportal")
+REGISTRY_FOLDER = "formanything-registry"
 CREDIT = ("author", "contact", "login")
 ITEMS = (
     "repository", "commit", "clean", "pushed", "tag", "version", "contract", "entry", "products_row", "notice",
@@ -100,15 +101,29 @@ def registry_info(raw: str | None) -> dict | None:
     info["licences"] = [r for r in rows if isinstance(r, dict) and isinstance(r.get("id"), str)] if isinstance(rows, list) else None
     blocked = sources.read_json(path, "registry/blocklist.json")
     info["blocked"] = blocked.get("blocked") if isinstance(blocked, dict) and isinstance(blocked.get("blocked"), list) else None
+    info["upstream"] = None
+    info["behind"] = None
     if gitfacts.git() and gitfacts.text(path, "rev-parse", "--git-dir") is not None:
         names = (gitfacts.text(path, "remote") or "").split()
         info["remotes"] = [{"name": n, "url": gitfacts.text(path, "remote", "get-url", n) or "", "repository": gitfacts.https_address(gitfacts.text(path, "remote", "get-url", n))} for n in names]
         info["branch"] = gitfacts.text(path, "symbolic-ref", "--quiet", "--short", "HEAD")
+        upstream = next((r["name"] for r in info["remotes"] if (r["repository"] or "").lower() == rules.REGISTRY_URL.lower()), None)
+        if upstream and gitfacts.text(path, "rev-parse", "--verify", "--quiet", f"{upstream}/main") is not None:
+            info["upstream"] = upstream
+            info["behind"] = gitfacts.run(path, "merge-base", "--is-ancestor", f"{upstream}/main", "HEAD").returncode != 0
     marks = {"formcompiler": "scripts/registry.py", "formadaptor": "spec/agent-manifest.schema.json", "formportal": "catalog/products.json"}
     for name in FAMILY_CHECKOUTS:
         sibling = path.parent / name
         info["family"][name] = str(sibling) if (sibling / marks[name]).is_file() and not sibling.is_symlink() else None
     return info
+
+
+def beside_registry(root: Path) -> str | None:
+    candidate = root.parent / REGISTRY_FOLDER
+    if candidate.is_symlink() or not candidate.is_dir():
+        return None
+    info = registry_info(str(candidate.resolve()))
+    return info["path"] if info and info["ok"] else None
 
 
 def choose(pid: str, registry: str | None = None, author: str | None = None, contact: str | None = None, login: str | None = None, repository: str | None = None, origin: str | None = None) -> dict:
@@ -345,6 +360,7 @@ def gather(pid: str) -> dict:
         "credit": credit(pid, facts),
         "registry": registry_info(state(pid).get("registry")),
     }
+    found["registry_found"] = beside_registry(root) if found["registry"] is None else None
     doc, missing = submission(pid, root, facts, found)
     found["submission"], found["missing"] = doc, missing
     return found
@@ -389,6 +405,7 @@ def status(pid: str) -> dict:
         "submission": found["submission"],
         "missing_fields": found["missing"],
         "registry": found["registry"],
+        "registry_found": found["registry_found"],
         "target": str(target(found)),
         "prepared": kept.get("prepared"),
         "check": kept.get("check"),
