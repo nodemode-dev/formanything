@@ -13,6 +13,9 @@ FormAnything is the Form family's app studio: you and your agent make a whole Fo
 - [Check](#check)
 - [Build](#build)
 - [Submit](#submit)
+- [Docs](#docs)
+- [Preferences](#preferences)
+- [The command palette and keys](#the-command-palette-and-keys)
 - [The agent dock](#the-agent-dock)
 
 ## The window
@@ -20,7 +23,7 @@ FormAnything is the Form family's app studio: you and your agent make a whole Fo
 Start FormAnything from its folder with `./formanything` (on Windows `formanything.bat`); the window opens on http://localhost:6269 and the engine answers on 127.0.0.1:8269. The desktop app opens the same window.
 
 - **The top bar** shows the owner's mark and the name on the left and the theme switch on the right. The window is dark by default; the switch turns it light and back. A sentence appears in the middle of the bar when something needs saying, such as that the window can only read (below).
-- **The sidebar** has two groups. **Studio** holds Home, New and Project, the places you come back to. **Steps** holds Family, Spec, Check, Build and Submit, in the order an app goes through them. The pane you are on is marked.
+- **The sidebar** has two groups. **Studio** holds Home, New and Project, the places you come back to. **Steps** holds Family, Spec, Check, Build and Submit, in the order an app goes through them. Under a rule at the foot, **Docs** shows this manual and **Preferences** holds the settings. The pane you are on is marked. **Ctrl+K** opens the command palette, and Alt with a number goes to a pane (see below).
 - **The status bar** at the foot shows whether the engine answers and its version, its address, FormAnything's own version, and **Agents**, which opens the agent dock; once tabs are open in the dock it shows how many, as "Agents · 1".
 
 **One window at a time.** The engine works with one window. If FormAnything is already open in another browser tab or window, a second one opens with the sentence "FormAnything is already open in another window. Use that one: this window can look but not change anything." It shows everything but cannot change anything. A few seconds after the first window has closed, the second one takes over on its own: the sentence goes and it works fully. Reloading the window you are using never loses its hold.
@@ -45,7 +48,7 @@ New writes a working Form app from the template: it boots, and it keeps the Form
 | Identifier | The desktop bundle identifier, in reverse domain form. It is made from the id; use your own domain if you have one. |
 | Kind | One word or two for the kind of work, such as charts. |
 | Summary | One line that says what the app does. |
-| Licence | A menu of the eight licences the registry accepts (Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, GPL-3.0-only, GPL-3.0-or-later), starting on Apache-2.0, the family's default (Preferences can change the default), and Another SPDX id, which opens a box for any other id such as EUPL-1.2. A sentence under it, in space kept for it, says what the choice means as you make it. |
+| Licence | A menu of the eight licences the registry accepts (Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, GPL-3.0-only, GPL-3.0-or-later), starting on Apache-2.0, the family's default, and Another SPDX id, which opens a box for any other id such as EUPL-1.2. A sentence under it, in space kept for it, says what the choice means as you make it. |
 | Window port, Engine port | Filled in for you: the first block from 6300 and 8300 that no family app, no other project and nothing running on this computer uses. The preview takes the window's next port. Change the pair if you like; a port outside 1024 to 65535 is refused. |
 
 Each field says under it what it wants, and a value the template would refuse is named there before anything is written. While the app is written the button says "Writing the app"; then FormAnything opens the new app in Project.
@@ -140,6 +143,44 @@ Submit sends your app to formanything-registry, the place the Form family takes 
 - **Pull request** lists the commands, in order, each with **Copy**: when the app's own commit is not pushed yet, first the app's own push (`git push -u origin main` in the app's folder, since the registry fetches the app from its repository), then get your fork of the registry, copy the folder in (without a clone), make a branch for this submission, add and commit only the submission's folder, push to your fork, and the address that starts the pull request. When `gh` is on this computer, each step that has one also shows its one-line `gh` form with **Copy gh**. The commands are bash; on Windows run them in Git Bash. Fill in the pull request's template: what the app does, what it sends over the network, and its licence.
 
 When an agent asks to change the registry clone or the credit, to Prepare or to Check, FormAnything asks you first.
+
+## Docs
+
+Docs shows this manual, `docs/MANUAL.md`, inside the window, so you can read about a pane without leaving FormAnything. The engine reads the file and the window draws it; nothing is fetched from the network.
+
+- **The head** names the file, its size and when it was last changed. The button beside it, **Read the manual again**, reads the file again and redraws only the sections whose text changed, so a section you are reading stays where it is.
+- **Contents** is a column listing the manual's sections. Choose one to read it; the sections open in place, one at a time, with no page jump. With the focus in the column, the Up and Down arrow keys move through the sections, and Home and End go to the first and the last.
+- **The text** is the manual as written: headings, paragraphs, lists, code, tables and links. A link to another section of the manual opens that section in place. A link to a web address opens outside the app: in a new browser tab, or with the system in the desktop window.
+- **From any pane**, **Alt+Shift+H** opens Docs at the section of the pane you are on (Home, New, Project, Family, Spec, Check, Build or Submit).
+
+## Preferences
+
+Preferences is the last item of the sidebar. It has no Save button: each change is saved at once.
+
+- **Appearance** has **Theme** (Dark or Light), the same setting as the switch in the top bar, and **Agent dock** (At the bottom or At the right), the side the dock opens on, the same as the dock's own button. The engine keeps the theme.
+- **New apps** has **Default licence**, a menu of the eight licences the registry accepts and a box for any other SPDX id. An agent that makes an app without naming a licence gets this one. The New pane's own menu opened on Apache-2.0 in the version checked here whatever was saved: choose the licence in New each time.
+- **Data folder** shows where FormAnything keeps its settings, the projects list, pulled sources, check reports, build logs and submissions (a project itself stays in its own folder), with **Copy path**, the size in total, the largest parts listed, and **Measure again**.
+- **Registry clone** shows the clone Submit uses for the open project, with **Choose in Submit**; the clone is chosen per project, in Submit, and there is no one setting for all of them.
+- **Keys** lists every key the window answers, from the same list as the command palette (below).
+
+## The command palette and keys
+
+**Ctrl+K** opens the command palette (**Cmd+K** on a Mac): a box that lists every command the window has, with the key of each. Type to narrow the list (when nothing matches it says so), Up and Down choose, Enter runs the command, Escape closes the palette. Every command has a key but two, which are in the palette only: Claude Code in the open project, and asking the engine again.
+
+| Key | What it does |
+| --- | --- |
+| Alt+1 to Alt+9 | go to Home, New, Project, Family, Spec, Check, Build, Submit and Docs |
+| Ctrl+, | go to Preferences |
+| Alt+Shift+N | make a new app |
+| Alt+Shift+O | open a folder that holds a Form app |
+| Alt+Shift+C | run the check on the open project |
+| Ctrl+K | show every command |
+| Ctrl+J | open or close the agent dock (the dock's own key) |
+| Alt+Shift+D | move the dock to the right, or back to the bottom |
+| Alt+Shift+T | switch between the dark and the light theme |
+| Alt+Shift+H | read about this pane in the manual |
+
+On a Mac, Ctrl is Cmd and Alt is Option; that was not run here. The keys do nothing while a question or a dialog is open, and a dock tab that has the focus keeps its own keys.
 
 ## The agent dock
 
