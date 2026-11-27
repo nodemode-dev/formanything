@@ -251,7 +251,7 @@ export const S = {
     openTitle: 'Open the running app in a new browser tab',
     gatePass: 'The contract passes: build it.',
     gateFail: (n: number, clauses: string) => `${n} MUST ${n === 1 ? 'clause blocks' : 'clauses block'} the build: ${clauses}. Fix ${n === 1 ? 'it' : 'them'} in Check first.`,
-    gateNone: 'The contract has not been checked in this window. Check the app first: the build is for an app that keeps the contract.',
+    gateNone: 'This app has not been checked against the contract yet. Check it first: the build is for an app that keeps the contract.',
     gateRunning: 'Checking the app against the contract.',
     gateError: (why: string) => `The check did not run: ${why}`,
     toBuild: 'Open Build',
