@@ -48,7 +48,7 @@ New writes a working Form app from the template: it boots, and it keeps the Form
 | Identifier | The desktop bundle identifier, in reverse domain form. It is made from the id; use your own domain if you have one. |
 | Kind | One word or two for the kind of work, such as charts. |
 | Summary | One line that says what the app does. |
-| Licence | A menu of the eight licences the registry accepts (Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, GPL-3.0-only, GPL-3.0-or-later), starting on Apache-2.0, the family's default, and Another SPDX id, which opens a box for any other id such as EUPL-1.2. A sentence under it, in space kept for it, says what the choice means as you make it. |
+| Licence | A menu of the eight licences the registry accepts (Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, GPL-3.0-only, GPL-3.0-or-later), starting on the default licence set in Preferences (Apache-2.0, the family's default, until you set another), and Another SPDX id, which opens a box for any other id such as EUPL-1.2. A sentence under it, in space kept for it, says what the choice means as you make it. |
 | Window port, Engine port | Filled in for you: the first block from 6300 and 8300 that no family app, no other project and nothing running on this computer uses. The preview takes the window's next port. Change the pair if you like; a port outside 1024 to 65535 is refused. |
 
 Each field says under it what it wants, and a value the template would refuse is named there before anything is written. While the app is written the button says "Writing the app"; then FormAnything opens the new app in Project.
@@ -163,7 +163,7 @@ Docs shows this manual, `docs/MANUAL.md`, inside the window, so you can read abo
 Preferences is the last item of the sidebar. It has no Save button: each change is saved at once.
 
 - **Appearance** has **Theme** (Dark or Light), the same setting as the switch in the top bar, and **Agent dock** (At the bottom or At the right), the side the dock opens on, the same as the dock's own button. The engine keeps the theme.
-- **New apps** has **Default licence**, a menu of the eight licences the registry accepts and a box for any other SPDX id. An agent that makes an app without naming a licence gets this one. The New pane's own menu opened on Apache-2.0 in the version checked here whatever was saved: choose the licence in New each time.
+- **New apps** has **Default licence**, a menu of the eight licences the registry accepts and a box for any other SPDX id. An agent that makes an app without naming a licence gets this one, and the New pane opens on it, after a reload too, until you choose another licence there.
 - **Data folder** shows where FormAnything keeps its settings, the projects list, pulled sources, check reports, build logs and submissions (a project itself stays in its own folder), with **Copy path**, the size in total, the largest parts listed, and **Measure again**.
 - **Registry clone** shows the clone Submit uses for the open project, with **Choose in Submit**; the clone is chosen per project, in Submit, and there is no one setting for all of them.
 - **Keys** lists every key the window answers, from the same list as the command palette (below).

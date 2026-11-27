@@ -35,6 +35,12 @@ frontend/
 
 ---
 
+## New opens on the default licence kept in Preferences · 0.5.0 (src/panes/new/index.ts, ../docs/MANUAL.md)
+
+Preferences said New starts with its default licence, but New always opened on Apache-2.0: it read the licences list, whose `default` is the family's (Apache-2.0), and never the settings. New now watches the settings and starts on their licence: a listed one is chosen in the menu, any other id goes into the box with Another SPDX id chosen, and the note under it follows. Once the person touches the menu or the box, a later settings change leaves the choice alone. Checked in the built window: Preferences set to MIT, then New showed MIT before and after a reload; EUPL-1.2 showed Another SPDX id with EUPL-1.2 in the box and the outside-the-list note; back to Apache-2.0 showed Apache-2.0. The manual said what was seen; it now says what happens.
+
+---
+
 ## Submit's credit: a refusal lands on its field, and only typed fields are sent · 0.5.0 (src/panes/submit/index.ts)
 
 One flag, "the person typed in the credit", guarded every credit field: typing in one field before the status arrived kept all of them empty, and Save credit then sent the empty ones, which the engine reads as "forget". The guard is now a set of the fields typed since the last save; the others are filled from each status, and Save credit sends only the typed ones (the engine keeps any value left out), so nothing the person did not touch is changed or marked as given. A refusal names its field (`errorField`): that input gets `aria-invalid` (the red edge the controls already have) and its source line shows the engine's sentence, with the whole sentence as its title, until the person types there again; the typed value stays. Nothing is added, so nothing moves. Checked headless on 9120 with FormBlocks at 1440 wide, 4x CPU and the slow network: login `nodemode-dev` refused on the login field with author and contact still filled, then `nodemode-ai` saved; layout shift 0.

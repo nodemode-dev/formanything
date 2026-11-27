@@ -197,6 +197,26 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
   }
 
+  let licenceTouched = false;
+  let preferred = '';
+
+  function startOn(licence: string): void {
+    if (licenceTouched || !licence) return;
+    const field = input('licence');
+    const listedHere = Array.from(pick.options).some((o) => o.value === licence);
+    if (listedHere) {
+      pick.value = licence;
+      field.readOnly = true;
+    } else if (listed.length) {
+      pick.value = '';
+      field.readOnly = false;
+    } else {
+      return;
+    }
+    if (field.value !== licence) field.value = licence;
+    showNote();
+  }
+
   async function loadLicences(): Promise<void> {
     if (listed.length) return;
     try {
@@ -204,6 +224,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       listed = Array.isArray(answer.licences) ? answer.licences : [];
       fillLicences(listed);
       if (pick.value) showNote();
+      startOn(preferred);
     } catch {
       return;
     }
@@ -213,6 +234,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const name = (ev.target as HTMLInputElement).name as FieldName;
     if (name === 'id') touched.id = input('id').value.trim() !== '';
     if (name === 'identifier') touched.identifier = input('identifier').value.trim() !== '';
+    if (ev.target === pick || name === 'licence') licenceTouched = true;
     if (ev.target === pick) choosePick();
     if (ev.target === pick || name === 'licence') showNote();
     derive();
@@ -289,8 +311,13 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     void loadLicences();
   });
   void loadLicences();
+  const offSettings = ctx.settings.watch((st) => {
+    preferred = st.values?.licence ?? '';
+    startOn(preferred);
+  });
   return () => {
     window.clearTimeout(judgeTimer);
+    offSettings();
     offOpen();
     offProjects();
   };
