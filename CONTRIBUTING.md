@@ -57,8 +57,14 @@ Run the same checks CI runs:
 (cd frontend && npm ci && npm run typecheck && npm run build)
 python backend/formanything_engine.py --selfcheck
 python3 -I kit/tools/kit_hashes.py --check
+python3 -I kit/tools/formapp.py validate .
+./formanything agents check
 ./formanything doctor
 ```
+
+`formapp.py validate .` checks FormAnything against its own contract and fails on any MUST clause. `agents check`
+starts the MCP server and fails when `agents/manifest.json`, the driving pack's tool reference or the skill mirrors
+no longer match it; `./formanything agents sync` rewrites them, and the result is committed with your change.
 
 - Keep each pull request to one change.
 - Write commit subjects the way the history does, in Conventional Commits: `feat(engine): ...`, `fix(shell): ...`,
