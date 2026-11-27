@@ -14,7 +14,7 @@ The window boots on http://localhost:6269 (preview 6270) and the engine answers 
 - **Submit** says what a submission to formanything-registry still needs, writes the submission folder from the app's own files, runs the registry's eight checks on this computer, and gives the git commands for the person to run. FormAnything never pushes, signs or opens the pull request.
 - **The agent dock**, at the bottom or on the right (Ctrl+J), holds Chat, shell tabs, a tab for each of Claude Code, Codex, Cursor and Antigravity once installed, and the read-only Agent calls tab.
 
-The owner's icon is the app icon. FormAnything passes every MUST clause of its own contract (`python3 -I kit/tools/formapp.py validate .`). No desktop build has been run here (no WebKitGTK on the build machine). `./formanything help` lists only the commands that work.
+The owner's icon is the app icon. FormAnything passes every MUST clause of its own contract (`python3 -I kit/tools/formapp.py validate .`). A first Linux desktop build was made on 27 November 2026 (`src-tauri/HASHOUT_LOG.md`, `#first-build`); none has been made on macOS or Windows. The window is served with a content security policy by the engine, and the desktop window keeps to the engine's own address and sends links to other addresses to the system. `./formanything doctor` names what a Linux desktop build needs (Rust, a C compiler and the WebKitGTK 4.1, libsoup 3, GTK 3 and D-Bus development files). `./formanything help` lists only the commands that work.
 
 ## The command line
 
