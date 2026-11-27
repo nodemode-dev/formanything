@@ -10,7 +10,10 @@ const P = S.project;
 const TREE_WAIT_MS = 10000;
 const FILE_WAIT_MS = 10000;
 
-const ROWS = ['name', 'id', 'path', 'version', 'licence', 'kind', 'opened'] as const;
+const ROWS = ['name', 'id', 'path', 'version', 'identifier', 'ports', 'licence', 'kind', 'opened'] as const;
+const LABELS: Record<(typeof ROWS)[number], string> = { ...P.rows, ...S.build.facts };
+
+type Facts = Project & { identifier?: string | null; ports?: { window: number | null; preview: number | null; engine: number | null } | null };
 
 function render(el: HTMLElement): void {
   el.innerHTML = `
@@ -21,7 +24,7 @@ function render(el: HTMLElement): void {
         <span class="chip project-version" data-tone="accent" data-empty>&nbsp;</span>
       </header>
       <section class="card project-identity" aria-label="${esc(P.title)}">
-        <dl class="kv project-kv">${ROWS.map((key) => `<dt>${esc(P.rows[key])}</dt><dd data-row="${key}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
+        <dl class="kv project-kv">${ROWS.map((key) => `<dt>${esc(LABELS[key])}</dt><dd data-row="${key}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
         <p class="note project-missing" data-tone="down"><span class="note-glyph">${icon('warn')}</span><span class="note-text"></span></p>
       </section>
       <section class="card project-browser" aria-labelledby="project-files">
@@ -65,14 +68,24 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   let treeReady = false;
   let pending: { path: string; line: number } | null = null;
 
-  function identity(p: Project | null): void {
+  function identity(p: Facts | null): void {
     setText(qs(el, '.project-title'), p ? p.name : P.noneTitle);
     setText(qs(el, '.project-lead'), p ? p.path : P.noneLead);
     const chip = qs(el, '.project-version');
     setText(chip, p?.version || ' ');
     setAttr(chip, 'data-empty', p?.version ? null : '');
     const values: Record<string, string> = p
-      ? { name: p.name, id: p.id, path: p.path, version: p.version ?? '', licence: p.licence ?? '', kind: p.kind ?? '', opened: p.opened_at ? ago(p.opened_at) : '' }
+      ? {
+          name: p.name,
+          id: p.id,
+          path: p.path,
+          version: p.version ?? '',
+          identifier: p.identifier ?? '',
+          ports: p.ports ? S.build.ports(p.ports.window, p.ports.preview, p.ports.engine) : '',
+          licence: p.licence ?? '',
+          kind: p.kind ?? '',
+          opened: p.opened_at ? ago(p.opened_at) : '',
+        }
       : {};
     for (const key of ROWS) {
       const dd = qs(el, `[data-row="${key}"]`);
