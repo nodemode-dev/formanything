@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## Clause 2.10 says which files are scripts and which need no twin · 0.6.0 (CONTRACT.md)
+
+"Every bash script" and "scripts that exist for one platform only" left a reader to guess what the checker counts: it reads the files of `setup/` with no suffix or `.sh` (so `agents.py` is not a bash script), asks the shebang of each but `lib.sh`, and asks a twin only of those without a suffix whose name holds neither `macos` nor `linux`. The clause now says so; an author with a Linux-only script knows to name it as such. The check is unchanged. Checked: FormAnything, FormBlocks and a made app still hold 2.10.
+
 ## Clause 2.2 says how the checker finds a command · 0.6.0 (CONTRACT.md)
 
 Read as a stranger, 2.2 lists the commands a launcher handles but not how a checker that never runs the launcher can tell, so an author whose launcher dispatched by `if` or by a table failed it without knowing why. The clause now says what the checker has always read: an arm of the `case` statement per word, the `"${1:-boot}"` default with a `boot` arm for no command, and `dev` and `build` arms within twelve lines after `desktop`. Nothing in the check changes, so no app's result does. Checked: FormAnything, FormBlocks and an app made by `new` still pass 2.2.

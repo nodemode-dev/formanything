@@ -42,7 +42,7 @@ or `call <app>.bat ...` with the same words when the registry entry sets `window
 - **2.7** SHOULD, tool. `<app>.bat` handles every command of clause 2.2.
 - **2.8** MUST, tool. `<app>_oc_install` and `<app>_oc_install.bat` are at the root: the one-step install a person runs after cloning.
 - **2.9** SHOULD, tool. `build_app` and `build_app.bat` are at the root and build the installable desktop app start to finish.
-- **2.10** SHOULD, tool. Every bash script in `setup/` starts with `#!/usr/bin/env bash` and has a `.bat` twin, except `lib.sh` and scripts that exist for one platform only.
+- **2.10** SHOULD, tool. Every bash script in `setup/` (a file with no suffix or ending in `.sh`, `lib.sh` aside) starts with `#!/usr/bin/env bash`, and each one without a suffix has a `.bat` twin of the same name, unless it exists for one platform only and says so in its name (`macos` or `linux` in it).
 - **2.11** MUST, review. The three commands formcompiler calls run with no question asked, no window opened and nothing typed, and they fail with a non-zero exit when they fail.
 - **2.12** SHOULD, tool. The launcher handles `cli`, which runs a command of the catalogue from a shell (section 5), so a person reaches every command without the window and without an agent.
 
