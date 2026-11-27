@@ -22,6 +22,12 @@ backend/
 
 ---
 
+## The contract as data · 0.3.0 (app/services/contract.py, app/features/contract.py, app/routers/contract.py)
+
+The window bundled `kit/CONTRACT.md` and parsed it in the browser (`frontend/src/shell/contract.ts`), so the clauses it showed were the ones of the build, not of the kit beside the engine, and agents had no way to read them as data. `contract` (`GET /api/contract`, `cli contract`, the MCP tool) answers the same shape the window's parser makes (sections with `number`, `title` and `clauses`; each clause with `number`, `section`, `level`, `tool`, `review` and `text`, Markdown bold and code marks removed, continuation lines joined) plus the title, the version from the first heading, the `###` group a clause sits under (the agents section has four) and counts. The rules are the window's two patterns, so the two agree clause for clause. The parse is kept until the file's time or size changes. `clause` answers one clause with its section's title, or `not_found`. Checked with curl on 8271: 12 sections and 104 clauses, the same as the `- **n.n**` lines in the file, clause 6.4, and an unknown clause.
+
+---
+
 ## The command line is made from the table · 0.3.0 (app/cli.py)
 
 Every operation with command words becomes a command: one word (`check`, `family`) or a group and an action (`projects list`, `source read`), by default the operation's name split at its first underscore, or the words the table gives. Each parameter becomes a positional argument or a `--flag` by its declaration, typed (integers parsed, objects read as JSON, booleans as switches); a `local_path` parameter is made absolute against the caller's folder before it is sent, and `cli_default` fills what a person would otherwise type (`projects new` makes the app in the current folder). The 0.2.0 commands keep their words and options; `check <target>` keeps its rule through the operation's `resolve` hook, and its last report is `last-check <id>`.
