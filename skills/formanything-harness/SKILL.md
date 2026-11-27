@@ -22,6 +22,7 @@ formanything-harness/
   references/map.md        every path, its licence and the sub-skill that covers it
   scripts/verify.py        ci.yml's checks in order, one line per step
   scripts/look_window.py   the window headless, throttled, with layout shift measured
+  scripts/mcp_check.py     the MCP server over stdio: tools, marks, a call, a refusal
   sub-skills/[name]/SUB-SKILL.md
   evals/                   the pack's own evaluations, for maintaining it
 ```
@@ -76,6 +77,7 @@ These are the working form of `CLAUDE.md`; it is the law of record.
 | `references/map.md` | every path with its licence and sub-skill, the data folder, the operation groups | when you do not yet know where a change goes |
 | `scripts/verify.py` | runs ci.yml's checks in order (`--only`, `--skip`, `--list`) | before every commit and before handing back |
 | `scripts/look_window.py` | opens the window headless, throttled, measures layout shift on load and after clicks, writes a screenshot | after any window change |
+| `scripts/mcp_check.py` | drives `./formanything mcp` over stdio: tool names and marks, a call, a refusal, an unknown tool, and any tool you add | after any change to the operations table or the MCP server |
 
 ## Maintaining this pack
 
