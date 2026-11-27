@@ -2,16 +2,16 @@
 
 FormAnything is the Form family's app studio: it starts a new Form app from a working template, checks it against the Form App Contract in `kit/`, builds it and submits it to formanything-registry. Read `CLAUDE.md` first; its laws apply to every agent.
 
-## What works at 0.4.0
+## What works at 0.5.0
 
-The window boots on http://localhost:6269 (preview 6270) and the engine answers on http://127.0.0.1:8269. The sidebar has two groups in the order a person works: Studio (Home, New, Project) and Steps (Family, Spec, Check, Build, Submit).
+The window boots on http://localhost:6269 (preview 6270) and the engine answers on http://127.0.0.1:8269. The sidebar has two groups in the order a person works: Studio (Home, New, Project) and Steps (Family, Spec, Check, Build, Submit), and under a rule at the foot Docs (this repository's `docs/MANUAL.md` inside the window) and Preferences. Ctrl+K opens the command palette; Alt with a digit goes to a pane (`docs/MANUAL.md` lists the keys).
 
-- **New and Project** make an app from `kit/template/` (FormStarter) with `kit/tools/formapp.py new`, open, list and forget projects, and show a project's row (identifier and ports included) and its files read only.
+- **New and Project** make an app from `kit/template/` (FormStarter) with `kit/tools/formapp.py new`, in the licence the person chooses (the registry's eight or any SPDX id: `projects_licences` lists them, an unlisted one gets a placeholder `LICENSE` that fails clause 8.1 until replaced), open, list and forget projects, and show a project's row (identifier and ports included) and its files read only.
 - **Family** reads the family's public apps, says for the open project which may give code (take), which may only be read (read) and which are for the owners (review), pulls an app's source at its released tag into the data folder, searches every pulled source at once, and records a part taken as a borrowed part.
 - **Spec** edits the clean-room papers section by section (`spec/SPEC.md`, `spec/PROVENANCE.md`, and the instead-of line, which is `alt_of` in `apps/products-row.json`), each write against the base it was read as, with undo and the registry's checklist.
 - **Check** runs the contract check and keeps each project's last report.
 - **Build** reads the steps the app's own launcher offers (Doctor, Install, Window build, Desktop toolchain, Engine freeze, Desktop build, Run) and runs one at a time, Doctor first, with each step's log kept.
-- **Submit** says what a submission to formanything-registry still needs, writes the submission folder from the app's own files, runs the registry's eight checks on this computer, and gives the git commands for the person to run. FormAnything never pushes, signs or opens the pull request.
+- **Submit** says what a submission to formanything-registry still needs, writes the submission folder from the app's own files, runs the registry's eight checks on this computer, and gives the git commands for the person to run. FormAnything never pushes, signs or opens the pull request. `submit_choose` also takes `repository` (the public repository the app is submitted from) and `origin` (the original to credit); an app already in nodemode-dev is not forked, and a login of `nodemode-dev` is refused.
 - **The agent dock**, at the bottom or on the right (Ctrl+J), holds Chat, shell tabs, a tab for each of Claude Code, Codex, Cursor and Antigravity once installed, and the read-only Agent calls tab.
 
 The owner's icon is the app icon. FormAnything passes every MUST clause of its own contract (`python3 -I kit/tools/formapp.py validate .`). A first Linux desktop build was made on 27 November 2026 (`src-tauri/HASHOUT_LOG.md`, `#first-build`); none has been made on macOS or Windows. The window is served with a content security policy by the engine, and the desktop window keeps to the engine's own address and sends links to other addresses to the system. `./formanything doctor` names what a Linux desktop build needs (Rust, a C compiler and the WebKitGTK 4.1, libsoup 3, GTK 3 and D-Bus development files). `./formanything help` lists only the commands that work.
@@ -22,7 +22,7 @@ The owner's icon is the app icon. FormAnything passes every MUST clause of its o
 
 A refusal is `{"error": {"code", "message", "field"}}` with exit code 1; branch on `code`, not on the message. `check` exits 1 when a MUST clause fails, and its report follows `kit/schema/contract-report.schema.json`. `projects forget` never deletes a file.
 
-`./formanything cli operations` lists the engine's 41 operations from the one table, with the route, command and tool of each.
+`./formanything cli operations` lists the engine's 42 operations from the one table, with the route, command and tool of each.
 
 ## Using FormAnything as an agent
 
@@ -34,7 +34,7 @@ Cursor also reads `.cursor/rules/formanything.mdc` here.
 
 In the window, the agent dock (at the bottom or on the right, Ctrl+J) has a button for each of the four programs once it is installed: its tab starts in the open project's folder and reaches FormAnything as the `formanything_tab` server with a token of its own, which ends when the tab closes; every agent's call to FormAnything is listed in the read-only Agent calls tab. `docs/AGENT_DOCK.md` says how each program is found and connected.
 
-The 40 tools are named `formanything_<operation>`; `skills/formanything-driving/references/tools.md` lists every one with its arguments and whether it only reads, and twelve of them wait for the person in the window. The driving pack (`skills/formanything-driving`) says how to make an app through them, step by step (Family, Spec, Check, Build, Submit) and in the dock, and `skills/form-app-author` says how a Form app is made, clause by clause, with the dock's contract and the registry's rules. `agents/manifest.json` sums up what FormAnything offers agents (tools, packs, dock), in the family's `form-agent-manifest` format.
+The 41 tools are named `formanything_<operation>`; `skills/formanything-driving/references/tools.md` lists every one with its arguments and whether it only reads, and twelve of them wait for the person in the window. The driving pack (`skills/formanything-driving`) says how to make an app through them, step by step (Family, Spec, Check, Build, Submit) and in the dock, and `skills/form-app-author` says how a Form app is made, clause by clause, with the dock's contract and the registry's rules. `agents/manifest.json` sums up what FormAnything offers agents (tools, packs, dock), in the family's `form-agent-manifest` format.
 
 Where each program finds the skill packs:
 
