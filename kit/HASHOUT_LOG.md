@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## The checker names a licence by the title that comes first · 0.5.0 (tools/formapp.py)
+
+`licence_of` asked its questions in a fixed order, so the Mozilla Public License 2.0, whose definition of "Secondary License" in its first page names the GNU Affero General Public License, Version 3.0, was read as AGPL-3.0: an MPL-2.0 app failed 8.2 against its own names. The tool now finds every licence title it knows in the first 6000 characters and takes the one that comes first, which is the text's own title; the version each needs is asked as before, and the LGPL titles still give no answer. The permissive texts, which have no such title, are read as before. Checked on the kit's seven texts and the template's `LICENSE` (each named rightly, MPL-2.0 among them), on FormAnything's GPL-3.0 `LICENSE`, and with `validate` on FormAnything and the four released apps' clones (no clause 8 finding before or after).
+
 ## The licence texts the kit carries · 0.5.0 (licences/)
 
 `new` can write only a licence whose text the kit holds, so the standard texts of the registry's listed licences are plain files in `licences/`, each exactly as its source published it on 27 November 2026, bytes unchanged (the SHA-256 below is of the file as fetched and as committed). The copyright placeholders the texts carry (`<year>`, `<owner>`, `<copyright holders>`) stay in the files; `new` fills them in the made app's copy. Apache-2.0 is not here: its text is the template's own `LICENSE`, which every made app already received.

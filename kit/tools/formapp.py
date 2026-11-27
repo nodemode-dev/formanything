@@ -1099,19 +1099,23 @@ RECOGNISED = ("Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MPL-2
 LISTED = ("Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MPL-2.0", "GPL-3.0-only", "GPL-3.0-or-later")
 
 
+LICENCE_TITLES = (
+    ("apache license", "Apache-2.0", "version 2.0"),
+    ("gnu affero general public license", "AGPL-3.0", "version 3"),
+    ("gnu lesser general public license", None, ""),
+    ("gnu library general public license", None, ""),
+    ("gnu general public license", "GPL-3.0", "version 3"),
+    ("mozilla public license", "MPL-2.0", "2.0"),
+)
+
+
 def licence_of(text: str) -> str | None:
     head = " ".join(text[:6000].split())
     low = head.lower()
-    if "apache license" in low and "version 2.0" in low:
-        return "Apache-2.0"
-    if "gnu affero general public license" in low and "version 3" in low:
-        return "AGPL-3.0"
-    if "gnu lesser general public license" in low:
-        return None
-    if "gnu general public license" in low and "version 3" in low:
-        return "GPL-3.0"
-    if "mozilla public license" in low and "2.0" in low:
-        return "MPL-2.0"
+    titled = sorted((low.find(title), name, needs) for title, name, needs in LICENCE_TITLES if title in low)
+    if titled:
+        _, name, needs = titled[0]
+        return name if name and needs in low else None
     if "permission is hereby granted, free of charge" in low:
         return "MIT"
     if "permission to use, copy, modify, and/or distribute" in low:
