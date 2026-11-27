@@ -6,6 +6,12 @@ Current build version: v0.2.0
 
 ---
 
+## ci.yml runs agents check · 0.3.0 (../.github/workflows/ci.yml)
+
+A job of its own installs the engine's pinned packages into the runner's Python 3.12 and runs `./formanything agents check`, which starts the real MCP server, so a pull request that changes a tool without running `agents sync`, edits a mirror instead of `skills/`, breaks a pack's format gate or touches the dock module fails (clause 5.4). No venv is made: `setup/agents` falls back to the runner's Python, which has the packages. Actions are pinned to the same commits as the other jobs. Checked by reading the file back and running `./formanything agents check` here; the workflow itself was not run on GitHub.
+
+---
+
 ## install says the formMCP sentence once · 0.3.0 (setup/agents.py)
 
 `agents install` said that formMCP was not installed under each of the four programs, four identical lines in a run with nothing else wrong. It now says it once, after the last program. Checked with `agents install --dry-run` and a real `agents install` into a scratch home under `/tmp` (Claude Code at user scope, Codex's file appended after a section it already had and backed up first, Cursor's and Antigravity's files written, the driving pack copied); a second run printed `already` for every line; `agents status` read it all back; an unknown program name exits 2. A dry run writes no file of ours, but `claude mcp get` itself may create Claude Code's own state file in a home that had none.
