@@ -12,7 +12,10 @@ TEMPLATES = Path(__file__).resolve().parents[1] / "templates" / "spec"
 FILES = ("SPEC.md", "PROVENANCE.md")
 FOLDER = "spec"
 ENTRY = re.compile(r"^(\d+)\. \*\*\[S(\d+)\]\*\* (.*)$")
-READ_ON = re.compile(r"\bRead (\d{1,2} [A-Z][a-z]+ \d{4})\.")
+TAG = re.compile(r"\[([^\[\]]*(?:S\d+|our own design)[^\[\]]*)\]")
+SOURCE = re.compile(r"\bS\d+\b")
+UNSOURCED_SHOWN = 50
+READ_ON = re.compile(r"\bRead (\d{1,2} [A-Z][a-z]+ \d{4})\b")
 DAY = re.compile(r"^(\d{4})-(\d{2})-(\d{2})\Z")
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 LIMITS = {"address": 600, "kind": 120, "title": 200, "established": 2000}
@@ -102,7 +105,50 @@ def read(pid: str) -> dict:
         out[key] = {"path": found["path"], "exists": True, "text": found["text"], "truncated": bool(found.get("truncated"))}
     text = out["provenance"]["text"]
     out["sources"] = entries(text) if text else []
+    others = []
+    where = root / FOLDER
+    if where.is_dir() and not where.is_symlink():
+        for page in sorted(where.glob("*.md")):
+            if page.name in FILES or page.is_symlink() or not page.is_file():
+                continue
+            try:
+                others.append(project_files.read_text(root, f"{FOLDER}/{page.name}")["text"])
+            except OpError:
+                continue
+    out["checks"] = cross(out["spec"]["text"] or "", out["sources"], others)
     return out
+
+
+def _ordered(ids: set[str]) -> list[str]:
+    return sorted(ids, key=lambda s: int(s[1:]))
+
+
+def cross(spec_text: str, sources: list[dict], others: list[str] | None = None) -> dict:
+    cited: set[str] = set()
+    for text in others or []:
+        for mark in TAG.findall(text):
+            cited.update(SOURCE.findall(mark))
+    unsourced = []
+    fenced = False
+    for number, line in enumerate(spec_text.splitlines(), 1):
+        if line.strip().startswith("```"):
+            fenced = not fenced
+            continue
+        if fenced:
+            continue
+        marks = TAG.findall(line)
+        for mark in marks:
+            cited.update(SOURCE.findall(mark))
+        if line.startswith("- ") and not marks:
+            unsourced.append({"line": number, "text": line[2:].strip()[:200]})
+    listed = {s["source"] for s in sources}
+    return {
+        "cited": _ordered(cited),
+        "missing": _ordered(cited - listed),
+        "unused": _ordered(listed - cited),
+        "unsourced": unsourced[:UNSOURCED_SHOWN],
+        "unsourced_count": len(unsourced),
+    }
 
 
 def _line(value, field: str, required: bool) -> str:

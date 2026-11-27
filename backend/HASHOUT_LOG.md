@@ -56,6 +56,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## The papers are read against each other · 0.3.0 (app/services/spec.py)
+
+`spec_read` now adds `checks`, the cross-reading a reviewer does by hand: `cited` (every `Sn` in a bracketed mark such as `[S1; our own design]` in `SPEC.md` and in any other Markdown file of `spec/`, FormBlocks keeping some of its facts in `LDRAW.md` and `CONNECTIONS.md`), `missing` (cited but not in `PROVENANCE.md`, which the registry's review would stop on), `unused` (listed but cited nowhere outside `PROVENANCE.md`, a hint only, since a provenance table may be the one place a source is used) and `unsourced` (a `- ` rule of `SPEC.md` with no mark at all, the first 50 with their line numbers, and the count). Code blocks are skipped. The read date of an entry is now found when something follows the year, as in FormBlocks' "Read 26 November 2026 (the extract ...)". Nothing here refuses or changes a file. Checked on the project made under `/tmp` (S1 cited, S2 and S3 unused, the template's open question unsourced) and, read in-process, on FormBlocks' own `spec/`: 61 entries all with dates, 51 cited, none missing, ten used only in its provenance tables, every rule sourced.
+
+---
+
 ## The MCP server's state for the window · 0.3.0 (app/routers/mcp.py)
 
 `GET /api/mcp` answers what the window's agents view needs and what the agent manifest's `mcp` block counts: the server's name, its address and the stdio command, the protocol revisions it serves, how many tools there are, how many only read and how many need approval, where the agent token is (the path, never the token), how many MCP sessions are remembered and how many windows are open to approve. formadaptor's family file counts each app's tools, read-only tools and approval-gated tools the same way, from the manifest. Checked on 8271: 27 tools, 17 read only, 1 approval-gated.
