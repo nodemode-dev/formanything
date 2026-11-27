@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## The skill packs' paragraph and clause 6.18 agree with their checks · 0.6.0 (CONTRACT.md)
+
+Two sentences of section 6 read differently from the clauses under them. The paragraph on skill packs said "every app has" a harness pack and a driving pack, as if it were a MUST, while 6.12, the clause that checks it, is a SHOULD; it now says an app keeps them and points to 6.12. And 6.18 asked that the batch twin "dispatches" the four arms, while the checker looks for one `"%CMD%"=="<arm>"` test per arm, so FormBlocks once failed it with arms joined in a loop and had to learn the form from the checker's source; the clause now names the form. Neither check changes. Checked: FormAnything, FormBlocks and a made app still hold 6.12 and 6.18.
+
 ## Clause 6.5 names the agents script · 0.6.0 (CONTRACT.md)
 
 6.5 said "the agents script under `setup/`", but the checker reads exactly `setup/agents.py`, and 6.18 asks the same file for `status`; an author who named it `setup/agents_sync.py` failed a MUST whose text they kept. The clause now names the file. Every app the checker has passed already had that file, so no result changes and the contract stays version 1. Checked: FormAnything, FormBlocks and a made app still pass 6.5.
