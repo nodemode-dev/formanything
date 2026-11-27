@@ -5,7 +5,7 @@
 .check-sections { margin: 0; padding: 0; list-style: none; }
 .check-sec {
   display: grid;
-  grid-template-columns: 4ch minmax(0, 1fr) minmax(0, 32ch);
+  grid-template-columns: 4ch minmax(0, 1fr) minmax(0, min(32ch, 40%));
   align-items: center;
   column-gap: var(--sp-3);
   height: var(--ctl-md);
@@ -24,7 +24,7 @@
 
 .check-row-main {
   display: grid;
-  grid-template-columns: 8ch 5ch minmax(0, 1fr) minmax(0, 32ch);
+  grid-template-columns: 8ch 5ch minmax(0, 1fr) minmax(0, min(32ch, 30%));
   align-items: center;
   column-gap: var(--sp-3);
   width: 100%;

@@ -67,6 +67,7 @@ const spec: KeyedSpec<Row> = {
     setAttr(level, 'data-level', r.level);
     setText(qs(li, '.check-clause'), r.clause);
     setText(qs(li, '.check-rule'), r.rule);
+    setAttr(qs(li, '.check-rule'), 'title', r.rule);
     const msg = qs(li, '.check-message');
     setText(msg, r.message);
     setAttr(msg, 'title', r.message);

@@ -35,6 +35,12 @@ frontend/
 
 ---
 
+## Check's findings keep their text beside a narrow main area · 0.6.0 (src/panes/check/check.css, src/panes/check/findings.ts)
+
+Seen in the walk at 1280 by 800 with the dock open at the right (a main area of 560 px): each finding row gave its place column a fixed 32ch before the text column got any room, so the rule and message were cut to one letter ("o..", "A.."), and the sections list did the same to its titles. Both last columns are now `minmax(0, min(32ch, 30%))` (40% for the sections' state), the same 32ch where there is room and a share where there is not, so the text keeps most of the row. A finding's rule carries its whole text as its title, as its message already did. Checked headless on the built window: the findings and sections readable beside the right dock at 1280 wide (screenshot read), and Ctrl+J at 1280 with the side at the right still shifts nothing without input.
+
+---
+
 ## With no project open, the gate line says so · 0.6.0 (src/panes/project/index.ts, src/panes/check/index.ts)
 
 Seen in the empty-state pass with a fresh data folder (an engine on its own port with no projects): Project and Check, with no project open, ended their first card with "This app has not been checked against the contract yet. Check it first: the build is for an app that keeps the contract.", about an app that is not there. Both panes now give the shared gate (Build's `gate.ts`, untouched) a gate of their own when there is no project: the pane's own no-project sentence, in the waiting tone, with Open Build disabled as before. The line is the same box, so nothing moves. Checked headless on the built window under 4x CPU and the slow network with an empty data folder: hard loads of Project and Check showed "Open a project from Home, or make one with New." and "No project open. Open one from Home to check it."; layout shift 0. The other empty states (Home's "No projects yet", Spec's checklist reading "Not read yet", Check's "Not run", Preferences' registry card) already said what was true.
