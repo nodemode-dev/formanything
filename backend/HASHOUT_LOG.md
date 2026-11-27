@@ -34,6 +34,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## The table as data · 0.3.0 (app/features/catalogue.py, app/routers/catalogue.py)
+
+`operations` (`GET /api/operations`, `cli operations`) gives the whole table: per operation its name, feature, title, summary, flags, route, command line words, MCP tool name and parameters, with any feature that failed to import. It is what the window's command palette and keys can be made from (Phase 4 asks for one catalogue), and what a person reads to see that a route, a command and a tool are the same operation. It is not an MCP tool itself, since `tools/list` already is that list for an agent. Checked on 8271 and through the command line: 28 operations, no feature errors.
+
+---
+
 ## An operation that breaks answers in the error shape · 0.3.0 (app/op_routes.py, app/mcp.py, app/services/errors.py)
 
 A bug inside an operation (anything but an `OpError`) gave the window uvicorn's plain-text "Internal Server Error", and an MCP client a JSON-RPC internal error, so neither could read a code. A route now logs the traceback to the engine's log and answers 500 with `{"error": {"code": "failed", ...}}` naming the operation; an MCP tool answers a tool result with `isError` and the same code, its traceback on standard error. `failed` joins `errors.STATUS` at 500. Checked by replacing the contract operation's function with one that raises, in a script under `/tmp` that calls the app in-process: the route answered 500 with code `failed`, and the MCP tool the same code.
