@@ -192,6 +192,8 @@ export const S = {
     tourAskBody:
       'When another AI program on this computer asks to change a project through FormAnything, a box in the middle of the window asks you first. Choose Deny, Allow once or Always allow.',
     exited: (name: string) => `[${name} ended. Restart runs it again.]`,
+    ended: (code: number | null, signal: number | null) =>
+      signal !== null ? `Stopped by signal ${signal}` : code !== null && code !== 0 ? `Ended with code ${code}` : 'Ended',
     names: { shell: 'The shell', claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity' } as Record<string, string>,
     asked: 'use one of its tools',
     askedTool: (tool: string, project: string) => `run ${tool}${project ? ` in the project ${project}` : ''}`,

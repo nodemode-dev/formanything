@@ -10,7 +10,8 @@ type Extra = 'antigravity';
 type Kind = Exclude<PtyKind, 'agent'> | Extra;
 type Program = 'claude' | 'codex' | 'cursor' | Extra;
 
-interface Row { id: string; title: string; alive?: boolean; kind?: string; tip?: string; status?: string }
+interface Row { id: string; title: string; alive?: boolean; kind?: string; tip?: string; code?: number | null; signal?: number | null }
+interface Ended { type?: string; code?: number | null; signal?: number | null }
 interface Listing { terminals: Row[]; contract?: string; pty?: boolean }
 interface ProgramRow { installed?: boolean; version?: string | null; install?: string; signedIn?: boolean | null; label?: string; note?: string }
 interface Status { contract?: string; programs?: Partial<Record<Program, ProgramRow>> }
@@ -92,7 +93,8 @@ export function windowDock(ctx: ShellContext): WindowDock {
   const record = (row: Row): DockTerminal<Extra> => {
     const kind = kindOf(row.kind);
     open.set(row.id, kind);
-    return { id: row.id, title: row.title, alive: row.alive !== false, kind, ...(row.tip ? { tip: row.tip } : {}), ...(row.status ? { status: row.status } : {}) };
+    const status = row.alive === false ? S.dock.ended(row.code ?? null, row.signal ?? null) : '';
+    return { id: row.id, title: row.title, alive: row.alive !== false, kind, ...(row.tip ? { tip: row.tip } : {}), ...(status ? { status } : {}) };
   };
 
   const channel = async (id: string): Promise<DockChannel> => {
@@ -110,19 +112,27 @@ export function windowDock(ctx: ShellContext): WindowDock {
       socket.send(hello);
       if (size) send({ type: 'resize', ...size });
     });
+    let status = (_text: string): void => undefined;
+    let ended = false;
     socket.addEventListener('message', (msg) => {
       if (typeof msg.data === 'string') {
+        if (ended && msg.data) {
+          ended = false;
+          status('');
+        }
         data(msg.data);
         return;
       }
-      let ctl: { type?: string };
+      let ctl: Ended;
       try {
-        ctl = JSON.parse(new TextDecoder().decode(msg.data as ArrayBuffer)) as { type?: string };
+        ctl = JSON.parse(new TextDecoder().decode(msg.data as ArrayBuffer)) as Ended;
       } catch {
         return;
       }
       if (ctl.type !== 'exit') return;
       data(`\r\n\x1b[2m${S.dock.exited(S.dock.names[open.get(id) ?? 'shell'] ?? '')}\x1b[0m\r\n`);
+      ended = true;
+      status(S.dock.ended(ctl.code ?? null, ctl.signal ?? null));
       exit();
     });
     socket.addEventListener('close', () => lost());
@@ -140,6 +150,9 @@ export function windowDock(ctx: ShellContext): WindowDock {
       },
       onClose: (handler) => {
         lost = handler;
+      },
+      onStatus: (handler) => {
+        status = handler;
       },
       close: () => socket.close(),
     };

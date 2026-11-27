@@ -31,6 +31,12 @@ frontend/
 
 ---
 
+## An ended tab says how it ended in the dock's head · 0.3.0 (src/dock-adapter.ts, src/strings.ts)
+
+The engine's exit frame and terminal list now carry the program's exit code and signal. The adapter gives each channel `onStatus` (module 2.2.0) and, on an exit frame, sets the tab's status to "Ended", "Ended with code 3" or "Stopped by signal 9" (`S.dock.ended`), which the module shows in the head between the tabs and the buttons for the tab in front; a tab listed as not alive gets the same status on a reload. The first output after an exit (a restart's reset) clears it. Checked headless on 8273: `exit 3` in a shell showed "Ended with code 3", a reload kept it, Restart cleared it.
+
+---
+
 ## Run the check keeps its icon still · 0.3.0 (src/panes/check/check.css)
 
 The Run button holds a 22 character minimum width so "Checking" does not narrow it, but its content was centred, so the shorter word moved the play icon 15 px right (a layout shift of 0.00002 after the click). The content now starts at the left of the button; measured again headless on 8273, the label change recorded no shift. Still recorded on that run, and left for the lead: when a failing report arrives more than half a second after the click, the findings that fill the first sections push the later ones down, a shift of 0.077 that counts. That is how the 0.2.0 pane lays out its findings, not something the dock changed.
