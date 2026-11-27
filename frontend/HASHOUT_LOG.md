@@ -35,6 +35,12 @@ frontend/
 
 ---
 
+## Project: the viewer's focus ring is whole, and the path line has its full text · 0.6.0 (src/panes/project/index.ts, src/panes/project/project.css)
+
+Found in the keyboard and reading pass of Project: headings in order (the app's name as `h1`, Files and The Form App Contract as `h2`, the contract's sections as `h3`), the file tree a `tree` of `treeitem`s with one tab stop and the arrow, Home, End and Enter keys, the viewer a named, focusable `region` with its foot as a status line, every button named. Two faults. The viewer's focus ring was the global 2 px outline outside the box, cut on the right by the card's split and broken at its top left by the line numbers' sticky column, which paints above an outline; the box now draws no outline, and the viewer, set `position: relative`, draws a 2 px `--focus` border in an `::after` on `--z-raised` over its own children while its body has `:focus-visible`, so the ring is whole and inside the box. The tree rows' ring is inset the same way as the other lists' rows. And the path under the title is cut to one line with nothing to read it whole: it carries the path as its title. Checked headless on the built window: Tab into the tree, Home, End, the arrows, Enter, Tab to the viewer, the ring whole in a screenshot, layout shift 0 under 4x CPU and the slow network.
+
+---
+
 ## New's clipped lines carry their whole sentence · 0.6.0 (src/panes/new/index.ts)
 
 Found in the keyboard and reading pass of New: the fields are in reading order (Name, Id, Folder, Identifier, Kind, Summary, the licence choice and its id, the ports, Create), each labelled and described by its hint and its error line, Enter in any field submits, a refusal puts the focus in the field it names and the status line (`role="status"`) says to fix the fields; the focus ring is the fields' new one. What was missing was the full text of three lines that are cut to one: the lead under the title, a field's error line (an engine refusal quotes the path it refused, which can be long) and the status line beside Create. Each now carries its text as its title; the error lines and the status get it whenever their text changes (a `MutationObserver` on the status, which several paths write). Checked headless on the built window under 4x CPU and the slow network: a Create into a 230-character folder that does not exist put the engine's sentence under Folder with the whole of it in the title and the focus in the field; layout shift 0.

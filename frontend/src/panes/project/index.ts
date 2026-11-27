@@ -77,7 +77,9 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
 
   function identity(p: Facts | null): void {
     setText(qs(el, '.project-title'), p ? p.name : P.noneTitle);
-    setText(qs(el, '.project-lead'), p ? p.path : P.noneLead);
+    const lead = qs(el, '.project-lead');
+    setText(lead, p ? p.path : P.noneLead);
+    setAttr(lead, 'title', p ? p.path : P.noneLead);
     const chip = qs(el, '.project-version');
     setText(chip, p?.version || ' ');
     setAttr(chip, 'data-empty', p?.version ? null : '');
