@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## An open tab's entry in a file of the commit blocks the registry's check · 0.6.0 (app/services/submit_status.py)
+
+The clean item counted an open Antigravity tab's lent entry as the dock's, not the person's, and stayed ready. The registry's checker now refuses `--source` on a checkout whose tracked files differ from the commit, and FormBlocks tracks `.agents/mcp_config.json`, so with such a tab open Submit's Check would fail check 2 with the item green beside it. When a registry clone is chosen and a lent file is tracked (`git ls-files --error-unmatch`), the item is now missing and says to close the tab before Check. An untracked lent file (one the lend made) is only a note to the registry, and FormAnything's own checks read the commit out of git, so both stay as they were. Run in-process on a scratch clone of FormBlocks with the lend simulated in the engine's own table: the item was missing with the sentence, and the registry's check 2 failed naming `.agents/mcp_config.json`; the file was put back and `git status` was clean.
+
+---
+
 ## Submit says what a private repository does to the pull request's checks · 0.6.0 (app/services/submit_status.py, submit_check.py)
 
 FormBlocks stays private until 13 December and is submitted on 8 December. Submit's check passes because it runs the registry's checker with `--source` on the app's own folder, while the registry's `verify` workflow fetches the commit from GitHub with the registry's own token, which cannot read another private repository: run here without `--source`, check 2 failed with "could not read Username" and checks 3 to 6 did not run. Nothing in the pane said so, so the owner would have seen a green check in the window and a red one on the pull request. For a repository in nodemode-dev the repository item and the check's notes now say it in one sentence (`PRIVATE`): while the repository is private, check 2 fails on the pull request and the checks that read the app do not run, the check here read the commit from the folder, and its report is the one to give in the pull request until the repository is public. Submit cannot tell whether a repository is private without the network, so the sentence says "while" rather than claiming it. Run in-process on the day's scratch layout: the item and the last note of a passing check carried the sentence with `nodemode-dev/formblocks`.

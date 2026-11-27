@@ -62,6 +62,11 @@ def _clean(f: dict) -> dict:
     dock = f" {tabs}: the dock put it there for that tab, it is not counted as your change, and closing the tab puts the file back as it was. Do not commit it: close the tab first, or commit only your own files." if lent else ""
     if dirty:
         return item("clean", "missing", f"{len(dirty)} changed", f"Not committed: {_shown(dirty)}. The submission names a commit, so what is not in it is not submitted. Commit or set aside these changes.{dock}")
+    from app.services import submit_git as gitfacts
+
+    tracked = [e["file"] for e in lent if gitfacts.run(Path(f["root"]), "ls-files", "--error-unmatch", "--", e["file"]).returncode == 0]
+    if tracked and (f.get("registry") or {}).get("ok"):
+        return item("clean", "missing", f"{len(tracked)} lent", f"{_shown(tracked)} is a file of the commit that an open dock tab has changed. The registry's checker reads this folder with --source and refuses a checkout whose tracked files differ from the commit, so close the tab before Check.{dock}")
     if lent:
         return item("clean", "ready", "clean", f"Nothing of yours is changed.{dock}")
     return item("clean", "ready", "clean", "Nothing is changed or left out of the commit (dist/submission/ aside).")
