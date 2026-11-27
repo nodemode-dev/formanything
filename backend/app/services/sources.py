@@ -206,6 +206,11 @@ def get(app: str) -> dict:
     bus.emit("source.pulling", {"app": key, "tag": tag})
     incoming = root() / f".incoming-{key}-{secrets.token_hex(4)}"
     try:
+        for left in root().glob(f".incoming-{key}-*"):
+            if left.is_dir() and not left.is_symlink():
+                _remove(left)
+            elif left.is_file():
+                left.unlink(missing_ok=True)
         commit, how = _fetch(row, tag, incoming)
         _read_only(incoming)
         target = root() / folder_name

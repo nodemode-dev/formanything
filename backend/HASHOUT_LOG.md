@@ -44,6 +44,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## A broken pull's leftovers are cleared · 0.3.0 (app/services/sources.py)
+
+A pull that was cut off by the engine stopping (not by an error, which cleans up after itself) left `.incoming-<id>-<random>` and its archive in `sources/`, read only, for ever. Before a pull of an app starts, every leftover of that app's earlier pulls is removed; a second pull of the same app is refused while one runs, so no live pull's folder is touched. Checked on 8271: a read-only leftover folder and an archive file were gone after formCAD was pulled again.
+
+---
+
 ## A build stops with the engine · 0.3.0 (app/services/runtime.py, app/services/build.py)
 
 A build step runs in a process group of its own, so that a cancel reaches its children; the same choice meant that an engine that stopped (its app closed, SIGTERM, the shell gone) left the step running with nobody to read or end it. `runtime.release`, which every way of stopping the engine already calls, now runs the stop hooks registered with `runtime.on_release` first, each guarded so one failure does not keep the lock and port files. The build service registers `stop_all`: every running job is marked cancelled and its group sent SIGTERM, then anything still there after five seconds gets SIGKILL. A feature registers its own hook, so the runtime knows nothing about builds. Checked on 8271: an `install` started through the route, then the engine sent SIGTERM; the kept log ends `build cancelled` and no step process was left.
