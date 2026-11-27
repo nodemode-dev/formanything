@@ -89,8 +89,18 @@ def note(folder: str, project: str | None) -> str:
     )
 
 
+def read_only_tools() -> list[str]:
+    try:
+        from app import mcp
+
+        return [f"mcp__{TAB_SERVER}__{t['name']}" for t in mcp.tools() if t.get("annotations", {}).get("readOnlyHint")]
+    except Exception:
+        return []
+
+
 def argv(path: str, mcp_file: str, folder: str, project: str | None, prompt: str | None, resume: str | None) -> list[str]:
-    cmd = [path, "--mcp-config", mcp_file, "--append-system-prompt", note(folder, project)]
+    allowed = read_only_tools()
+    cmd = [path, "--mcp-config", mcp_file, *(["--allowedTools", *allowed] if allowed else []), "--append-system-prompt", note(folder, project)]
     if resume:
         cmd += ["--resume", resume]
     if prompt:

@@ -32,6 +32,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## A Claude Code tab may read without asking · 0.3.0 (app/services/claude_code.py)
+
+form.ext starts its Claude Code tab with `--allowedTools` naming its own tools, so the person is not asked by Claude Code before every look at a project. The MCP server now marks which of FormAnything's tools only read (its `readOnlyHint`, the same flag `formanything mcp --allowed-tools` prints), so the tab is started with `--allowedTools` and each read-only tool as the tab's server names it, `mcp__formanything_tab__<tool>`. Tools that change something still go through Claude Code's own question, and through the window's consent where that lane asks. The list is read from the engine's own tool table in the same process; when the MCP module cannot be loaded the flag is left out. Tool names are not secrets, so the command line is the right place for them. Checked on 8273: a tab opened for `dockdemo` with a prompt carried 17 `mcp__formanything_tab__` names and the prompt on its command line.
+
+---
+
 ## What the dock's tabs hand to /mcp, and what was checked · 0.3.0 (app/services/terminal.py, app/services/claude_code.py, app/services/agent_programs.py)
 
 An agent started by the dock (a Claude Code, Codex, Cursor or Antigravity tab, or Chat) gets three names in the environment of the `formanything mcp` server it starts: `FORMANYTHING_URL` (this engine), `FORMANYTHING_MCP_URL` (its `/mcp`) and `FORMANYTHING_TAB_TOKEN`, a token made for that tab. For Claude Code and Chat they are in the 0600 config file's `formanything_tab` entry; for Antigravity in its 0600 `.agents/mcp_config.json`; for Codex and Cursor in the program's own environment. `terminal.tab_of(value)` answers which tab a token belongs to while that tab is open, and `None` after it closes. For the tab's calls to count as the tab's, the stdio server has to forward that token to `/mcp` (today it sends the engine-wide agent token from `agent_token`) and `/mcp` has to accept a value for which `tab_of` answers; whether a tab's call still asks the person in the window is that lane's decision. No dock route accepts a tab token: every one takes the window key only.
