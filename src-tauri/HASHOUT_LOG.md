@@ -29,6 +29,12 @@ Icons are missing (`#config`): the owner supplies them.
 
 ---
 
+## The Linux packages carry the licence and the notices · 0.5.0 (tauri.conf.json)
+
+The first `.deb` (27 November 2026) held the two programs, the desktop entry and three icons, and no copy of the GPL: `bundle.licenseFile` reaches the Windows installer's licence page, not a Linux package, and GPL-3.0 section 4 asks that a copy of the licence go with every copy of the program. `bundle.linux` now puts `LICENSE` and `NOTICE.md` (the third-party rows) into each package: `/usr/share/doc/form-anything/` in the `.deb` and the AppImage, the licence under `/usr/share/licenses/form-anything/` in the `.rpm` as that format expects. `form-anything` is the package name Tauri makes from the product name. The `.deb` also gets the section `devel` (the app's category is DeveloperTool). formcompiler merges its own `rpm.compression` into the same `bundle.linux.rpm`, so its setting and these files sit side by side. Checked: rebuilt with formcompiler's settings; `dpkg -c` lists both files and `Section: devel`, the extracted AppImage holds both, and the `.rpm`'s file list names them.
+
+---
+
 ## The two review items of 0.1.0 decided: a policy for both windows, and where links may go · 0.5.0 (tauri.conf.json, src/lib.rs, capabilities/default.json) {#links}
 
 Decided against the first real build (Linux, WebKitGTK 2.52, 27 November 2026) and the family. form.ext, FormVis and FormCAD keep `"csp": null` and `shell:allow-open` with the plugin's default scope; FormSculpt, whose window Tauri serves, sets a policy in `tauri.conf.json`; FormCAD's shell refuses every navigation away from its engine's origin (`stays_home`). FormAnything takes the stricter of each.
