@@ -22,6 +22,16 @@ backend/
 
 ---
 
+## The terminal routes, every one behind the window key · 0.3.0 (app/routers/terminal.py)
+
+`GET /api/terminal` lists the tabs (`terminals`, oldest first, with `contract`, the dock contract version, and `pty`, whether tabs can open here); `POST /api/terminal` opens a shell (`cols`, `rows`, `title`, `project`); `POST /api/terminal/{id}/resize` and `/restart`; `DELETE /api/terminal/{id}` closes, and answers ok for an id already gone. The write guard in `main.py` lets reads through without the key, but a terminal list or a status is the person's too (clause 1), so every route here, reads included, has the `window` dependency, which accepts only the window key (or an in-process call). A tab token sent in its place is refused like any other wrong key.
+
+`WS /api/terminal/{id}/stream` takes the window key as its first message (`window_key.admit`, the same hello as `/api/live`), then sends the scrollback as one text frame, even when it is empty, so the window always hears something on attach (clause 7), then `{"type":"exit"}` as a binary frame if the program has ended, then the live output. Output is always a text frame and control is always binary, so nothing a program prints can pass for a control message. The window sends `{"type":"input","data"}` and `{"type":"resize","cols","rows"}`; anything else is ignored. Several sockets may attach to one tab, each with its own replay; at most 24 sockets are open at once (close code 4429), a refused key closes with 4403 and an unknown tab with 4404.
+
+Checked on 8273 with curl and a websocket client: the list without the key is refused and with it answers; a shell opened in the home folder; `echo hello` typed through the socket came back after the prompt; a wrong key closed the socket with 4403; restart kept the id; a resize of 5 by 9999 was clamped and answered ok; close twice answered ok both times; an unknown id and an unknown project were refused with `no_terminal` and `folder_missing`.
+
+---
+
 ## The dock's terminals: sessions, scrollback and tab tokens · 0.3.0 (app/services/terminal.py)
 
 The engine owns every terminal tab (dock contract clauses 3 to 9): a `Session` holds the program on a pseudo-terminal, its working folder, its kind (`shell`, `claude`, `codex`, `cursor`, `antigravity`), the last 256 K characters of output and the set of attached readers. One reader thread per program reads the output, keeps it and hands it to each reader's queue on the event loop; a reader whose queue holds 4000 pieces misses the next ones, so a slow window never stops a program. A restart keeps the id, raises the session's generation so the old reader thread goes quiet, clears the scrollback, sends a terminal reset to attached readers and starts the program again; close kills it, runs the tab's own clean-up and is safe to repeat. Sizes are clamped (10 to 500 columns, 4 to 200 rows) rather than refused.
