@@ -100,7 +100,9 @@ Reach them through issues and pull requests. They own every file (`.github/CODEO
 Only a maintainer pushes to `main`, and only through a pull request. Everyone else forks the repository and opens a
 pull request into `main`. A pull request merges when the `ci` checks pass on an up-to-date branch and a maintainer
 has approved it after its last push. Pull requests are merged with a merge commit, so signed commits keep their
-signatures.
+signatures. [`.docs/BRANCHING.md`](.docs/BRANCHING.md) sets out the branch names, the commit form and the release
+path in one page, and the wiki's pages are the files in [`.docs/wiki/`](.docs/wiki/Home.md): change them in a pull
+request like any other file.
 
 ## Releases
 
