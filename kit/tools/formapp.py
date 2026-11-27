@@ -142,6 +142,7 @@ class Report:
         self.checked: set[str] = set()
         self.problems: list[dict] = []
         self.marked: list[dict] = []
+        self.licence: dict | None = None
 
     def check(self, *numbers: str) -> None:
         self.checked.update(numbers)
@@ -173,6 +174,7 @@ class Report:
             "problems": problems,
             "review": review,
             "marked": self.marked,
+            "licence": self.licence,
         }
 
 
@@ -1185,11 +1187,18 @@ def check_licences(app: App, r: Report) -> None:
     if isinstance(row, dict):
         names.append(("apps/products-row.json", row.get("licence"), json_line(app.text("apps/products-row.json"), "licence")))
     first_rel, first = next(((rel, n) for rel, n, _ in names if isinstance(n, str) and n), (None, None))
+    declared = []
     for rel, named, line in names:
+        agrees = True
         if detected and not same_licence(detected, named):
+            agrees = False
             r.fail("8.2", f"names the licence {named!r} but LICENSE is {detected}", rel, line)
         elif not detected and named != first:
+            agrees = False
             r.fail("8.2", f"names the licence {named!r} but {first_rel} names {first!r}", rel, line)
+        declared.append({"file": rel, "line": line, "licence": named if isinstance(named, str) else None, "agrees": agrees})
+    placeholder = text is not None and text.lstrip().startswith(LICENCE_PLACEHOLDER)
+    r.licence = {"file": detected, "present": text is not None, "placeholder": placeholder, "declared": declared}
     marked = set()
     for rel, named, line in names:
         if isinstance(named, str) and named and named not in LISTED and named not in marked:
@@ -1501,6 +1510,18 @@ def print_report(data: dict) -> None:
     print("\nleft to review by an owner")
     for item in data["review"]:
         print(f"  {item['clause']:<5} {item['rule']}")
+    lic = data.get("licence")
+    if lic:
+        if not lic["present"]:
+            reads = "there is no LICENSE"
+        elif lic["placeholder"]:
+            reads = "LICENSE is still the kit's placeholder"
+        elif lic["file"]:
+            reads = f"LICENSE reads {lic['file']}" + (" (the same text for -only and -or-later)" if lic["file"] in ("GPL-3.0", "AGPL-3.0") else "")
+        else:
+            reads = "LICENSE is a text the checker does not recognise"
+        named = "; ".join(f"{d['licence'] or '(none)'} in {d['file']}" + ("" if d["agrees"] else ", which differs") for d in lic["declared"]) or "named nowhere the checker reads"
+        print(f"\nlicence: {reads}; declared {named}")
     c = data["counts"]
     verdict = "passes every MUST clause the tool checks" if data["ok"] else "fails"
     print(f"\n{verdict}: {c['must_failed']} MUST failed, {c['should_failed']} SHOULD not held, {c['checked']} clauses checked, {c['review']} left to review")
