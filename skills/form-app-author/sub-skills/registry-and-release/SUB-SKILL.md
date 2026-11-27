@@ -95,5 +95,6 @@ The pull request, the submitted commit and version, the check report, and the li
 
 ## Owned resources
 
+- `checklists/submission-gate.md`: every line to hold before the pull request is opened. Run it last.
 - `assets/submission.template.json`: every required field of `submission.json`, to fill.
 - `assets/SUBMISSION-README.template.md`: the submission's `README.md` sections.
