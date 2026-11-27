@@ -472,6 +472,8 @@ export const S = {
     searchEmpty: (q: string, files: number) => `${q} is not in the ${files} files searched.`,
     found: (n: number, files: number, more: boolean) => `${n} ${n === 1 ? 'match' : 'matches'} in ${files} ${files === 1 ? 'file' : 'files'}${more ? ', more not shown' : ''}`,
     hitCount: (n: number) => `${n} ${n === 1 ? 'match' : 'matches'}`,
+    borrow: 'Record as borrowed',
+    borrowTitle: (path: string) => `Open the Spec step with ${path} ready to record as a borrowed part`,
   },
   spec: {
     title: 'Spec',
