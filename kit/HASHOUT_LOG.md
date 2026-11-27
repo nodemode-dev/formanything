@@ -2,6 +2,12 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## The licence texts the kit carries · 0.5.0 (licences/)
+
+`new` can write only a licence whose text the kit holds, so the standard texts of the registry's listed licences are plain files in `licences/`, each exactly as its source published it on 27 November 2026, bytes unchanged (the SHA-256 below is of the file as fetched and as committed). The copyright placeholders the texts carry (`<year>`, `<owner>`, `<copyright holders>`) stay in the files; `new` fills them in the made app's copy. Apache-2.0 is not here: its text is the template's own `LICENSE`, which every made app already received.
+
+- `MIT.txt`: SPDX License List data, `https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt` (the same text as `licenseText` in `https://spdx.org/licenses/MIT.json`), SHA-256 `b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5`.
+
 ## Clauses 6.17 to 6.20: what the dock offers each of the four programs · 0.4.0 (CONTRACT.md, tools/formapp.py, kit.sha256)
 
 The owner's instruction for 0.4.0 is that every app carries the proper dock for Claude Code, Codex, Cursor and Antigravity, and the contract said only that the dock module is present and unedited. The four new clauses are SHOULDs, as version 1 allows: the repository files each program reads (Antigravity's `.agents/mcp_config.json`, `AGENTS.md`, an always-applied Cursor rule), the four launcher arms and `agents status`, the dock's tabs in the manifest and the adapter, and (for review) how a tab gets its address and token without touching the repository. They are what FormBlocks and the template now do. The manifest may say `claude` or `claude-code`, since FormAnything names the tab by its kind and the template by the program. Checked: the template, an app made from it and FormBlocks hold all three tool clauses; FormAnything lacked only Antigravity's file.
