@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 
 from app import __version__
 from app.services import paths
+from app.services.bus import bus
 from app.services.errors import OpError
 
 URL = "https://raw.githubusercontent.com/nodemode-dev/formadaptor/spec/family.json"
@@ -180,7 +181,9 @@ def family(refresh: bool = False, cached: bool = False) -> dict:
             _write_cache(data, at)
         except OSError:
             pass
-        return _view(kept, "network", "fetched now", True)
+        view = _view(kept, "network", "fetched now", True)
+    bus.emit("family.fetched", {"count": view["count"], "fetched_at": view["fetched_at"]})
+    return view
 
 
 def app(name: str) -> dict:
