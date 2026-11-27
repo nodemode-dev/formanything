@@ -22,6 +22,12 @@ backend/
 
 ---
 
+## At most sixteen terminal tabs · 0.3.0 (app/services/terminal.py)
+
+Each tab is a program, a reader thread and up to 256 K of kept output, and nothing else bounds how many a window (or a stuck script holding the key) may open. `open_session` now refuses the seventeenth with `busy` (429), which the dock shows as "busy", not as an outage (clause 13). Closing a tab makes room again. Checked on 8273: sixteen opens answered 200, the seventeenth 429 with the sentence, and all closed cleanly.
+
+---
+
 ## The MCP server, made from the table · 0.3.0 (app/mcp.py) {#mcp}
 
 `formanything_engine.py mcp` (and so `./formanything mcp`) serves MCP on standard input and output, newline-delimited JSON-RPC 2.0, as form.ext's `mcp.py` does: `initialize` (answering the client's protocol revision when it is one of 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05, the four form.ext serves, else the newest), `ping`, `tools/list`, `tools/call`, `resources/list` and `resources/read` (the kit's contract as `formanything://kit/contract`), empty prompt and template lists, and `logging/setLevel`. Batches are answered as batches; notifications get no answer; a line that is not JSON is a parse error. Standard output is kept for the protocol alone: a stray `print` goes to standard error.

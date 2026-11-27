@@ -27,6 +27,7 @@ SCROLLBACK = 256 * 1024
 QUEUE_MAX = 4000
 MIN_COLS, MAX_COLS = 10, 500
 MIN_ROWS, MAX_ROWS = 4, 200
+MAX_TABS = 16
 KINDS = ("shell", "claude", "codex", "cursor", "antigravity")
 SECRET_RE = re.compile(r"^FORMANYTHING_.*(KEY|TOKEN|SECRET|PASSWORD)")
 DROPPED = ("FORMANYTHING_WINDOW_KEY_STDOUT", "FORMANYTHING_INPROCESS")
@@ -242,6 +243,8 @@ def open_session(cwd: str, cols: int, rows: int, title: str | None = None, argv:
                  env: dict | None = None, kind: str = "shell", sid: str | None = None) -> Session:
     if not os.path.isdir(cwd):
         raise Refusal("folder_missing", f"There is no folder {cwd}.", "project")
+    if len(SESSIONS) >= MAX_TABS:
+        raise Refusal("busy", f"{MAX_TABS} terminal tabs are open, the most the engine keeps: close one, then open another.")
     with _open_lock:
         sid = sid or uuid.uuid4().hex[:12]
         shells = sum(1 for s in SESSIONS.values() if s.kind == "shell")
