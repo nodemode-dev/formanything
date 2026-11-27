@@ -4,7 +4,7 @@ description: "Drives FormAnything, the Form family's app studio, through its for
 license: GPL-3.0-only
 metadata:
   product: FormAnything
-  pack-version: "0.4.0"
+  pack-version: "0.5.0"
   audience: operating agent
 ---
 
