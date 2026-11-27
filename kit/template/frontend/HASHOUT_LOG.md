@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## An empty icon until the app has its own · 0.6.0 (index.html, ../docs/NEW_APP.md)
+
+The template carries no icon, since an app's icons are its owner's art, so every page load asked the engine for `/favicon.ico` and the console of every made app opened on a 404. The page now names an empty icon (`<link rel="icon" href="data:,">`), which the browser takes without a request, and `docs/NEW_APP.md` says to replace it with the app's own favicon when it has one, as FormBlocks did. Checked in an app made by `new`, built and served on a lane port, loaded in headless Chrome under a 4x slower processor and a slow network: no request for `/favicon.ico` in the engine's log and no console error.
+
 ## The revision in the status bar has its width before it grows · 0.6.0 (src/styles/status.css, src/styles/tokens.css)
 
 The status bar's revision is right-aligned in an `auto` column, so the first change that took it from one digit to two (an undo from revision 9) moved its left edge, a layout shift without input that the walk of a made app measured at 0.000005. The column now holds `--status-rev-w`, 15 characters, which fits "Revision 99999", and the text sits at its right. Checked in an app made by `new`, served on a lane port, in headless Chrome: setting the revision to 9, 10, 100 and 99999 kept its box at the same left edge and width and recorded no layout shift; the strip screenshotted and read.
