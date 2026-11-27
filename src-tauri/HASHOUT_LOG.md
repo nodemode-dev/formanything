@@ -29,6 +29,12 @@ Icons: the owner's, in `icons/` since 0.4.0. The first desktop build, its times 
 
 ---
 
+## The desktop build's command line is on the shell's minor line · 0.5.0 (../frontend/package.json, ../NOTICE.md)
+
+The first builds ran `@tauri-apps/cli` 2.11.4 against the `tauri` 2.12.7 crate and printed `STATIC_VCRUNTIME is deprecated` from the shell's build script: the older command line sets that variable, which the 2.12 build crate no longer wants. The command line is now pinned exactly to 2.12.6, the newest 2.12 release on the npm registry (Apache-2.0 OR MIT), the lock rewritten by npm and the NOTICE row changed. Checked: `tauri --version` says 2.12.6, and `tauri build --no-bundle` on Linux finished in 1 min 20 s with no warning at all.
+
+---
+
 ## The macOS bundle asks for macOS 14, as the catalogue says · 0.5.0 (tauri.conf.json)
 
 The catalogue entry (`apps/formanything.json`) and the products row say the app needs macOS 14, and the kit's template declares 14.0, while `bundle.macOS.minimumSystemVersion` said 13.0. The owner's answer is macOS 14, so the bundle now declares 14.0; formcompiler sets the deployment target for the shell and the frozen engine from this field, so both are built for the macOS the catalogue names. Not built on macOS here.
