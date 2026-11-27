@@ -44,6 +44,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## The window can replace the agent token · 0.3.0 (app/services/agent_token.py, app/routers/mcp.py)
+
+The agent token is kept across starts, so a token that was shown or copied somewhere stays good until someone replaces it. `POST /api/mcp/token/rotate` writes a new one (a temporary file at 0600, then one rename, so a reader never sees half a token), makes the engine use it at once, forgets the remembered MCP sessions and announces `mcp.token_rotated`; it answers the file, never the token. It is a write, so only the window can do it. The stdio server and the command line read the file on every call to the engine rather than keeping it, so they follow a new token without a restart; only the engine keeps it in memory, and it is the one that changes it. Checked on 8271: refused without the window key; with it the file changed and kept mode 0600, the old token was refused (401) and the new one answered, and the command line's next write went through.
+
+---
+
 ## A broken pull's leftovers are cleared · 0.3.0 (app/services/sources.py)
 
 A pull that was cut off by the engine stopping (not by an error, which cleans up after itself) left `.incoming-<id>-<random>` and its archive in `sources/`, read only, for ever. Before a pull of an app starts, every leftover of that app's earlier pulls is removed; a second pull of the same app is refused while one runs, so no live pull's folder is touched. Checked on 8271: a read-only leftover folder and an archive file were gone after formCAD was pulled again.

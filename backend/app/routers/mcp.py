@@ -9,6 +9,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.mcp import Server
 from app.services import agent_feed, agent_token, consent
+from app.services.bus import bus
 
 router = APIRouter(tags=["mcp"])
 SESSIONS_KEPT = 200
@@ -83,3 +84,12 @@ def mcp_stream() -> Response:
 @router.get("/api/mcp/calls")
 def calls() -> dict:
     return {"calls": agent_feed.backlog()}
+
+
+@router.post("/api/mcp/token/rotate")
+def rotate() -> dict:
+    agent_token.rotate()
+    with _lock:
+        _sessions.clear()
+    bus.emit("mcp.token_rotated", {"file": str(agent_token.file())})
+    return {"rotated": True, "file": str(agent_token.file())}

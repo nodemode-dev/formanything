@@ -45,6 +45,19 @@ def token() -> str:
         return value
 
 
+def rotate() -> None:
+    fresh = secrets.token_urlsafe(32)
+    target = file()
+    tmp = target.with_name(f"{NAME}.{os.getpid()}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(fresh + "\n")
+    os.chmod(tmp, 0o600)
+    with _lock:
+        os.replace(tmp, target)
+        _cache["value"] = fresh
+
+
 def given(headers) -> str | None:
     value = headers.get(HEADER)
     if value:
@@ -67,6 +80,6 @@ def for_client() -> str | None:
     if os.environ.get(ENV):
         return os.environ[ENV]
     try:
-        return token()
+        return _read() or token()
     except OSError:
         return None
