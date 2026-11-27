@@ -35,8 +35,64 @@ function blank(line: string): boolean {
   return line.trim() === '';
 }
 
+const LIST = /^(\s*)([-*+]|\d{1,9}[.)])(\s+|$)(.*)$/;
+
+function indentOf(line: string): number {
+  return line.length - line.trimStart().length;
+}
+
 function startsBlock(line: string): boolean {
-  return ATX.test(line);
+  return ATX.test(line) || LIST.test(line);
+}
+
+function list(lines: string[], from: number, parent: Node, ctx: Ctx): number {
+  const first = LIST.exec(lines[from])!;
+  const base = first[1].length;
+  const ordered = /\d/.test(first[2]);
+  const items: string[][] = [];
+  let loose = false;
+  let i = from;
+  while (i < lines.length) {
+    const m = LIST.exec(lines[i]);
+    if (!m || m[1].length !== base || /\d/.test(m[2]) !== ordered) break;
+    const inner = m[1].length + m[2].length + Math.max(1, Math.min(m[3].length, 4));
+    const item = [m[4]];
+    i++;
+    while (i < lines.length) {
+      const l = lines[i];
+      if (blank(l)) {
+        let j = i + 1;
+        while (j < lines.length && blank(lines[j])) j++;
+        if (j < lines.length && indentOf(lines[j]) >= inner) {
+          item.push('');
+          i++;
+          continue;
+        }
+        break;
+      }
+      const ind = indentOf(l);
+      if (ind >= inner) item.push(l.slice(inner));
+      else if (ind > base && LIST.test(l)) item.push(l.slice(Math.min(ind, inner)));
+      else if (!startsBlock(l)) item.push(l.trim());
+      else break;
+      i++;
+    }
+    items.push(item);
+    if (i < lines.length && blank(lines[i])) {
+      let j = i;
+      while (j < lines.length && blank(lines[j])) j++;
+      const next = j < lines.length ? LIST.exec(lines[j]) : null;
+      if (!next || next[1].length !== base || /\d/.test(next[2]) !== ordered) break;
+      loose = true;
+      i = j;
+    }
+  }
+  if (items.some((it) => it.slice(1).includes(''))) loose = true;
+  const box = el(ordered ? 'ol' : 'ul', parent, 'md-list');
+  const start = ordered ? parseInt(first[2], 10) : 1;
+  if (ordered && start !== 1) box.setAttribute('start', String(start));
+  for (const item of items) blocks(item, el('li', box), ctx, !loose);
+  return i;
 }
 
 interface Rule {
@@ -82,12 +138,17 @@ function uniqueId(base: string, ctx: Ctx): string {
   return seen === undefined ? root : `${root}-${seen + 1}`;
 }
 
-function blocks(lines: string[], parent: Node, ctx: Ctx): void {
+function blocks(lines: string[], parent: Node, ctx: Ctx, tight = false): void {
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
     if (blank(line)) {
       i++;
+      continue;
+    }
+
+    if (LIST.test(line)) {
+      i = list(lines, i, parent, ctx);
       continue;
     }
 
@@ -108,7 +169,7 @@ function blocks(lines: string[], parent: Node, ctx: Ctx): void {
       para.push(lines[i].trim());
       i++;
     }
-    inline(para.join(' '), el('p', parent));
+    inline(para.join(' '), tight ? parent : el('p', parent));
   }
 }
 
