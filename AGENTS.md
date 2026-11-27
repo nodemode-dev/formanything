@@ -12,6 +12,12 @@ Not there yet: FormAnything's own `mcp` and `agents` commands, its MCP server an
 
 `./formanything cli` drives the engine and prints JSON: `projects list`, `projects new <Name> --id <id> [--folder DIR]`, `projects open <path>`, `projects forget <id>`, `projects show|tree <id>`, `projects file <id> <path>` and `check <id-or-path>`. It reads from a running engine with the same data folder and otherwise runs the engine's routes in its own process; writes always run in-process until the MCP route arrives. A refusal is `{"error": {"code", "message", "field"}}` with exit code 1; branch on `code`, not on the message. `check` exits 1 when a MUST clause fails, and its report follows `kit/schema/contract-report.schema.json`. `projects forget` never deletes a file.
 
+## Using FormAnything as an agent
+
+FormAnything's MCP server is `./formanything mcp` on stdio. An agent program started in this folder finds it in `.mcp.json` (Claude Code), `.codex/config.toml` (Codex) or `.cursor/mcp.json` (Cursor), beside `formmcp`, the family hub, when that is installed. To reach it from any folder, `./formanything agents install` registers it for the person's account with Claude Code, Codex, Cursor and Antigravity (`--dry-run` first says what it would change; `./formanything agents status` says what is set). `./formanything claude` opens Claude Code here with the tools that only read already allowed.
+
+The tools are named `formanything_<operation>`; `skills/formanything-driving/references/tools.md` lists every one with its arguments and whether it only reads. The driving pack (`skills/formanything-driving`) says how to make, check, build and submit an app through them, and `skills/form-app-author` says how a Form app is made, clause by clause. `agents/manifest.json` sums up what FormAnything offers agents (tools, packs, dock), in the family's `form-agent-manifest` format.
+
 ## Changing FormAnything's code
 
 - Hand-made single-region edits only, after reading the file; new files are written whole. No scripted or applied edits.
@@ -19,6 +25,7 @@ Not there yet: FormAnything's own `mcp` and `agents` commands, its MCP server an
 - `kit/` is Apache-2.0 inside a GPL-3.0-only repository: never copy code from outside `kit/`, or from a GPL family repository, into it. After changing a kit file, run `python3 -I kit/tools/kit_hashes.py --write` and commit `kit/kit.sha256` with it.
 - Read the HASHOUT log of the tree you change (`frontend/`, `backend/`, `src-tauri/`, `setup/`, `kit/`) and add an entry there in the same commit.
 - Write from functional specs and public sources only; never copy or name another vendor's product.
+- Packs are written in `skills/` only; `.claude/skills` and `.agents/skills` are mirrors, and `agents/manifest.json` and the driving pack's `references/tools.md` are generated from the MCP server. After changing a tool or a pack, run `./formanything agents sync` and commit what it writes; `./formanything agents check` fails on drift. The harness pack, `skills/formanything-harness`, is the guide to changing this code.
 - License every dependency before adding it, pin it exactly and give it a row in `NOTICE.md`.
 - Run what `ci.yml` runs before you hand work back: `npm run typecheck` and `npm run build` in `frontend/`, `python backend/formanything_engine.py --selfcheck`, `bash -n` on each shell script, and the kit's `--check`. Then `./formanything doctor`.
 
