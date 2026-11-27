@@ -228,6 +228,7 @@ An app is open source under one licence, in `LICENSE` at its root. Apache-2.0 is
 - **8.6** MUST, review. The rest of the law above holds, for the engine's frozen packages and the shell's crates as well as the window's packages.
 - **8.7** MUST, review. An Apache-2.0 app copies code only from Apache-2.0 (or more permissive) sources, family or not, and credits each in `NOTICE.md`; it copies nothing from a GPL-3.0-only family repository.
 - **8.8** SHOULD, tool. `license` of `[package]` in `src-tauri/Cargo.toml`, when set, names the same licence as clause 8.2's places, so the desktop shell's crate does not claim another licence than the app.
+- **8.9** SHOULD, tool. An app whose `LICENSE` is not the Apache License 2.0 and that carries the family's dock module (`frontend/src/dock/`) also carries the Apache License 2.0's text in another licence file (`LICENSES/Apache-2.0.txt`, which `tools/formapp.py new` writes, or any file named `LICENSE*` or `COPYING*` or under a `LICENSES/` folder), because the dock module, and every file taken from the kit's template, stays under that licence with its attribution to NodeAgentc, Inc. whatever the app's own licence.
 
 ## 9. The laws every app's `CLAUDE.md` carries
 

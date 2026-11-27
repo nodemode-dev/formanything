@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## Clause 8.9: the Apache License travels with the dock module · 0.5.0 (CONTRACT.md, tools/formapp.py)
+
+`new` keeps the Apache License's text in `LICENSES/Apache-2.0.txt` for an app under another licence, and nothing would notice if an author deleted it, or if an app not made by `new` (FormAnything is GPL-3.0-only) carried the dock module without it. Every Form app carries the dock module unchanged and the module is Apache-2.0, so the clause keys on the module, which the checker can see, rather than on whether the app came from the template, which it cannot. It is a SHOULD after 8.8, as version 1 takes new clauses. Any licence file other than the root `LICENSE` counts (a `LICENSE*` or `COPYING*` file anywhere outside the skipped folders, or a file under a `LICENSES/` folder) when its text reads as Apache-2.0, so FormAnything passes by `kit/LICENSE`. Checked: an MIT app with `LICENSES/` moved away is reported; the same app as made, an Apache-2.0 app, an EUPL-1.2 app, FormAnything, FormBlocks and FormCAD are not.
+
 ## Clause 8.8: the shell's crate names the app's licence · 0.5.0 (CONTRACT.md, tools/formapp.py)
 
 The template writes the licence into `src-tauri/Cargo.toml` too, and `new` replaces it there, but 8.2 never read that file, so an author who changed the licence by hand after making the app could leave the crate under Apache-2.0 and pass. Adding the file to 8.2 would tighten a MUST inside version 1, so it is a new SHOULD after 8.7, as version 1 allows: `license` of `[package]`, when set, agrees with `LICENSE` by the same rule as 8.2, or with 8.2's first name when the text is not recognised. FormCAD, FormVis, FormSculpt, FormDeck, FormBlocks and FormAnything already agree. Checked: an MIT app whose crate was set back to Apache-2.0 is reported on `src-tauri/Cargo.toml:6`; the same app untouched and the six apps above report nothing under 8.8.
