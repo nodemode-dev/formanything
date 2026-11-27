@@ -10,6 +10,7 @@ Why the Form App Contract and its tools are the way they are. Newest entry first
 - `BSD-2-Clause.txt`: SPDX License List data, `https://raw.githubusercontent.com/spdx/license-list-data/main/text/BSD-2-Clause.txt`, SHA-256 `f32fb3b417a194167cfad068223fc975ba96c5960513a10f66a3c28720aec1df`. SPDX gives no title line for this licence, so the file starts at its copyright line.
 - `BSD-3-Clause.txt`: SPDX License List data, `https://raw.githubusercontent.com/spdx/license-list-data/main/text/BSD-3-Clause.txt`, SHA-256 `5a93d5831e1297ab10fe643e1a631e83be392896da14ee2951285a79012df69d`; it too starts at its copyright line.
 - `ISC.txt`: SPDX License List data, `https://raw.githubusercontent.com/spdx/license-list-data/main/text/ISC.txt`, SHA-256 `521c6f0ed8e64736684f89843d16a4df6b4b7449acbcfc6ca6630a3037ca8c53`. `https://spdx.org/licenses/ISC.txt` carries the Internet Systems Consortium's own copyright lines instead of the placeholder, so the list data's form is the one a new author fills in.
+- `MPL-2.0.txt`: the steward's plain text, `https://www.mozilla.org/media/MPL/2.0/index.txt` (linked from `https://www.mozilla.org/en-US/MPL/2.0/`), SHA-256 `3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04`. It has no copyright line to fill; Exhibit A, the notice for source files, stays in the text as Mozilla publishes it.
 
 ## Clauses 6.17 to 6.20: what the dock offers each of the four programs · 0.4.0 (CONTRACT.md, tools/formapp.py, kit.sha256)
 
