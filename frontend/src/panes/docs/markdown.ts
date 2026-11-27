@@ -43,8 +43,55 @@ function indentOf(line: string): number {
 
 const FENCE = /^( {0,3})(`{3,}|~{3,})\s*([^`\s]*)[^`]*$/;
 
-function startsBlock(line: string): boolean {
-  return ATX.test(line) || LIST.test(line) || FENCE.test(line);
+const TABLE_SEP = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+
+function isTable(line: string, next: string | undefined): boolean {
+  return line.includes('|') && next !== undefined && next.includes('-') && TABLE_SEP.test(next);
+}
+
+function startsBlock(line: string, next?: string): boolean {
+  return ATX.test(line) || LIST.test(line) || FENCE.test(line) || isTable(line, next);
+}
+
+function cells(line: string): string[] {
+  let s = line.trim();
+  if (s.startsWith('|')) s = s.slice(1);
+  if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
+  const out: string[] = [];
+  let cur = '';
+  for (let k = 0; k < s.length; k++) {
+    if (s[k] === '\\' && s[k + 1] === '|') {
+      cur += '|';
+      k++;
+    } else if (s[k] === '|') {
+      out.push(cur.trim());
+      cur = '';
+    } else cur += s[k];
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+function table(lines: string[], from: number, parent: Node): number {
+  const head = cells(lines[from]);
+  const align = cells(lines[from + 1]).map((c) => (c.startsWith(':') && c.endsWith(':') ? 'center' : c.endsWith(':') ? 'right' : ''));
+  const box = el('table', el('div', parent, 'md-table'));
+  const row = (values: string[], into: Node, tag: 'th' | 'td') => {
+    const tr = el('tr', into);
+    head.forEach((_, k) => {
+      const cell = el(tag, tr);
+      if (align[k]) cell.dataset.align = align[k];
+      inline(values[k] ?? '', cell);
+    });
+  };
+  row(head, el('thead', box), 'th');
+  const body = el('tbody', box);
+  let i = from + 2;
+  while (i < lines.length && !blank(lines[i]) && lines[i].includes('|')) {
+    row(cells(lines[i]), body, 'td');
+    i++;
+  }
+  return i;
 }
 
 function fence(lines: string[], from: number, parent: Node): number {
@@ -172,6 +219,11 @@ function blocks(lines: string[], parent: Node, ctx: Ctx, tight = false): void {
       continue;
     }
 
+    if (isTable(line, lines[i + 1])) {
+      i = table(lines, i, parent);
+      continue;
+    }
+
     if (LIST.test(line)) {
       i = list(lines, i, parent, ctx);
       continue;
@@ -190,7 +242,7 @@ function blocks(lines: string[], parent: Node, ctx: Ctx, tight = false): void {
     }
 
     const para: string[] = [];
-    while (i < lines.length && !blank(lines[i]) && (para.length === 0 || !startsBlock(lines[i]))) {
+    while (i < lines.length && !blank(lines[i]) && (para.length === 0 || !startsBlock(lines[i], lines[i + 1]))) {
       para.push(lines[i].trim());
       i++;
     }
