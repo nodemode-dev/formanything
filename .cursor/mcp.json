@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "formanything": {
+      "command": "${workspaceFolder}/formanything",
+      "args": ["mcp"]
+    },
+    "formmcp": {
+      "command": "formmcp",
+      "args": ["mcp"]
+    }
+  }
+}

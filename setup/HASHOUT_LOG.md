@@ -6,6 +6,12 @@ Current build version: v0.2.0
 
 ---
 
+## Cursor's project file · 0.3.0 (../.cursor/mcp.json)
+
+Cursor reads `.cursor/mcp.json` in the opened folder and expands `${workspaceFolder}`, so the `formanything` server is the launcher at that folder with `mcp`, and `formmcp` comes from the path. With this file clause 6.2 holds whole: both project files register the server and `.claude/settings.json` already turns attribution off. Checked with `json.load` and `formapp.py validate .`.
+
+---
+
 ## Codex's project file · 0.3.0 (../.codex/config.toml)
 
 Codex reads `.codex/config.toml` in a trusted project. Its `command` gets no project variable, so the `formanything` server runs `sh -c` and finds the launcher at the git top level, or the current folder outside git, as form.ext's does; `formmcp` comes from the path. Timeouts are form.ext's: 90 seconds to start (a first run may import the engine's packages cold) and 600 per tool (a check of a large app). The file carries no comments, by the laws. Checked with Python's `tomllib` (it parses, two servers) and `formapp.py validate .` (6.2 holds for Codex).
