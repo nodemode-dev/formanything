@@ -40,6 +40,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## One rule says where a project may take family code from · 0.4.0 (app/services/licences.py)
+
+`licences.rights(project, repository)` is the one place the family's rule is written, so the Family pane, the `family_rights` operation and the spec's check of borrowed parts all answer the same way. An Apache-2.0 project takes code only from Apache-2.0 family repositories and only reads the rest; a GPL-3.0-only project may take from any family repository, keeping each part's attribution and notice. Everything else is `review`: a project under any other licence, and a repository whose licence the family file does not state, because guessing there would put the decision in code instead of with the owners. Checked in-process over the seven combinations that matter (both Apache, Apache and GPL, GPL and either, MIT, a missing licence on each side).
+
+---
+
 ## Cancel ends the whole step, even after its first process has gone · 0.3.0 (app/services/build.py)
 
 Reviewing `build` for the join: the launcher is the project's own root script (not a link, executable), run with a fixed argument list, no shell and an environment without FormAnything's own names, in a process group of its own. But `_stop` returned as soon as the step's first process had ended, so after the polite signal killed the launcher, the hard signal five seconds later was never sent to the rest of its group, and a child that ignores the polite one (as package managers and build tools may) kept running with nobody to read it. On Linux and macOS the group is now signalled whether or not its first process is still there (a group's id is not given to anyone else while any member lives); on Windows `taskkill /T` still needs the first process to find the tree. Checked on 8275 with a project whose launcher starts a child that ignores SIGTERM and then sleeps: before, cancel left that child running; after, cancel left no process of the step, and the kept log ended `build cancelled`.
