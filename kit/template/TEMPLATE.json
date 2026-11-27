@@ -26,6 +26,10 @@
     {"token": "starter", "field": "kind", "match": "keyed", "keys": ["kind"]},
     {"token": "Apache-2.0", "field": "licence", "match": "keyed", "keys": ["license", "licence"]}
   ],
+  "licence": {
+    "file": "LICENSE",
+    "holder": "NodeAgentc, Inc."
+  },
   "names": ["formstarter", "FormStarter"],
   "locks": ["frontend/package-lock.json", "src-tauri/Cargo.lock"],
   "verbatim": {

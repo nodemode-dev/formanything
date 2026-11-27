@@ -5,6 +5,7 @@ import json
 import os
 import re
 import sys
+from datetime import date
 from pathlib import Path
 
 CONTRACT_VERSION = 1
@@ -1673,7 +1674,73 @@ NEW_ID_RE = re.compile(r"^[a-z][a-z0-9]{1,31}\Z")
 DISPLAY_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{1,39}\Z")
 KIND_RE = re.compile(r"^[a-z][a-z-]{1,23}\Z")
 SUMMARY_BANNED = set('"\\<>&`$') | {EM_DASH, EN_DASH}
-NEW_LICENCES = ["Apache-2.0"]
+LICENCES_DIR = Path(__file__).resolve().parent.parent / "licences"
+LICENCES_INDEX = "LICENCES.json"
+SPDX_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.+-]{0,63}\Z")
+COPYLEFT_FAMILIES = ("GPL-", "LGPL-", "AGPL-", "MPL-", "EPL-", "EUPL-", "CDDL-", "OSL-", "CC-BY-SA-")
+
+
+def load_licences(folder: Path) -> dict:
+    path = folder / LICENCES_INDEX
+    if path.is_symlink() or not path.is_file():
+        raise NewError(f"{path} is missing: the kit lists the licences new can write there")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise NewError(f"{path} cannot be read as JSON ({e})")
+    if not isinstance(data, dict) or data.get("format") != "form-app-licences" or data.get("format_version") != 1 or not isinstance(data.get("licences"), list):
+        raise NewError(f"{path} is not a form-app-licences file, format version 1")
+    rows = {}
+    for row in data["licences"]:
+        if not isinstance(row, dict) or not isinstance(row.get("id"), str) or not isinstance(row.get("name"), str) or not isinstance(row.get("fill", {}), dict):
+            raise NewError(f"{path}: each licence needs an id, a name and a fill object")
+        if row.get("text") is not None and not isinstance(row["text"], str):
+            raise NewError(f"{path}: the text of {row['id']} is neither a file name nor null")
+        rows[row["id"]] = row
+    unlisted = data.get("unlisted")
+    if not isinstance(unlisted, dict) or not isinstance(unlisted.get("text"), str):
+        raise NewError(f"{path}: unlisted must name the placeholder text")
+    return {"rows": rows, "unlisted": unlisted}
+
+
+def licence_text(folder: Path, name: str) -> str:
+    path = folder / name
+    if "/" in name or "\\" in name or name.startswith(".") or path.is_symlink() or not path.is_file():
+        raise NewError(f"the licence text {path} is missing")
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        raise NewError(f"the licence text {path} cannot be read ({e})")
+
+
+def filled(text: str, fill: dict, values: dict[str, str]) -> str:
+    for placeholder, value in fill.items():
+        if isinstance(placeholder, str) and isinstance(value, str) and placeholder:
+            text = text.replace(placeholder, value.format(**values))
+    return text
+
+
+def is_copyleft(licence: str, row: dict | None) -> bool:
+    return bool(row["copyleft"]) if row is not None else licence.startswith(COPYLEFT_FAMILIES)
+
+
+def licence_plan(data: dict, values: dict[str, str], licences: dict, folder: Path) -> tuple[dict[str, bytes], dict | None]:
+    block = data.get("licence")
+    if not isinstance(block, dict) or not isinstance(block.get("file"), str) or not isinstance(block.get("holder"), str):
+        raise NewError(f"{TEMPLATE_MAP}: licence must name the licence file and the copyright holder")
+    licence = values["licence"]
+    row = licences["rows"].get(licence)
+    if licence == str(data["template"]["licence"]):
+        return {}, row
+    fill_values = {"year": str(date.today().year), "holder": block["holder"], "id": licence}
+    if row is not None and row.get("text"):
+        text = filled(licence_text(folder, row["text"]), row.get("fill", {}), fill_values)
+    elif row is not None:
+        raise NewError(f"{LICENCES_INDEX} gives {licence} no text, and the template's own licence is {data['template']['licence']}")
+    else:
+        unlisted = licences["unlisted"]
+        text = filled(licence_text(folder, unlisted["text"]), unlisted.get("fill", {}), fill_values)
+    return {block["file"]: text.encode("utf-8")}, row
 
 
 def port_value(label: str, value: int) -> int:
@@ -1710,8 +1777,8 @@ def new_values(args: argparse.Namespace, data: dict, taken: set[str]) -> dict[st
     if not 1 <= len(summary) <= 160 or not summary.isprintable() or SUMMARY_BANNED.intersection(summary) or PICTOGRAPH_RE.search(summary):
         raise NewError("the summary is one printable line of 1 to 160 characters, without quotes, backslashes, <, >, &, `, $, dashes U+2013 or U+2014, or pictographs")
     licence = args.licence or str(base["licence"])
-    if licence not in NEW_LICENCES:
-        raise NewError(f"the licence {licence!r} cannot be written yet: the kit carries no licence text but Apache-2.0, so new accepts only {', '.join(NEW_LICENCES)} for now")
+    if not SPDX_ID_RE.match(licence):
+        raise NewError(f"the licence {licence!r} is not an SPDX id: a letter or digit, then up to 63 letters, digits, dots, plus signs and hyphens (MIT, GPL-3.0-only, EUPL-1.2)")
     window = port_value("window", int(base["window_port"]) if args.window_port is None else args.window_port)
     preview = port_value("preview", window + 1)
     engine = port_value("engine", int(base["engine_port"]) if args.engine_port is None else args.engine_port)
@@ -1799,7 +1866,7 @@ def make_dirs(root: Path, rel_dir: str) -> None:
             raise NewError(f"{at} is not a folder")
 
 
-def write_new(template: Path, root: Path, plan: list[tuple[str, str]], renamer: Renamer) -> list[str]:
+def write_new(template: Path, root: Path, plan: list[tuple[str, str]], renamer: Renamer, overrides: dict[str, bytes]) -> list[str]:
     targets: dict[str, str] = {}
     for rel, _ in plan:
         out = renamer.rel(rel)
@@ -1814,8 +1881,8 @@ def write_new(template: Path, root: Path, plan: list[tuple[str, str]], renamer: 
     for rel, kind in plan:
         out = renamer.rel(rel)
         src = template / rel
-        data = src.read_bytes()
-        if kind != "verbatim" and not is_binary(data):
+        data = overrides[rel] if rel in overrides else src.read_bytes()
+        if rel not in overrides and kind != "verbatim" and not is_binary(data):
             data = renamer.contents(data.decode("utf-8"), kind).encode("utf-8")
         target = root / out
         make_dirs(root, out.rpartition("/")[0])
@@ -1838,10 +1905,15 @@ def cmd_new(args: argparse.Namespace) -> int:
         data = load_template(template)
         taken = family_ids(Path(args.family_ids)) if args.family_ids else set()
         values = new_values(args, data, taken)
+        licences = load_licences(LICENCES_DIR)
+        overrides, licence_row = licence_plan(data, values, licences, LICENCES_DIR)
         renamer = Renamer(data["tokens"], values, data["names"])
         plan = plan_copy(template, data)
+        absent = sorted(set(overrides) - {rel for rel, _ in plan})
+        if absent:
+            raise NewError(f"{TEMPLATE_MAP} names {', '.join(absent)} as the licence file, but the template holds no such file")
         root = open_destination(Path(args.dest), template)
-        files = write_new(template, root, plan, renamer)
+        files = write_new(template, root, plan, renamer, overrides)
     except (NewError, OSError) as e:
         if args.json:
             print(json.dumps({"error": str(e)}, ensure_ascii=False))
@@ -1876,7 +1948,7 @@ def main(argv: list[str] | None = None) -> int:
     n.add_argument("--identifier", help="the bundle identifier (default ai.nodemode.<id>)")
     n.add_argument("--kind", help="the catalogue kind (default the template's)")
     n.add_argument("--summary", help="the one-line catalogue summary (default the template's)")
-    n.add_argument("--licence", help="the SPDX id of the app's licence (only Apache-2.0 for now)")
+    n.add_argument("--licence", "--license", dest="licence", help="the SPDX id of the app's licence (default the template's, Apache-2.0); the kit writes the text of Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, GPL-3.0-only and GPL-3.0-or-later, and for any other id a placeholder LICENSE the author replaces")
     n.add_argument("--window-port", type=int, help="the window's port; the preview takes the next one (default the template's)")
     n.add_argument("--engine-port", type=int, help="the engine's port (default the template's)")
     n.add_argument("--family-ids", help="a file of ids the family's apps already use: one per line, or JSON (a list of ids, or of objects with id or app, or an object with apps)")
