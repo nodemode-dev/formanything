@@ -110,6 +110,10 @@ Every clause of the Form App Contract, version 1 (`kit/CONTRACT.md`), with its l
 | 6.14 | MUST | tool | With `dock.present`, every file of `frontend/src/dock/` matches `MANIFEST.json`: never edit the dock. |
 | 6.15 | SHOULD | tool | Dock 2.2.1 or later, reached through `frontend/src/dock-adapter.ts`. |
 | 6.16 | MUST | review | The engine meets the dock's sixteen engine clauses, or the port notes say which it leaves out. |
+| 6.17 | SHOULD | tool | `.agents/mcp_config.json` names the server `[id]` for Antigravity; `AGENTS.md` names `CLAUDE.md` and `./[id] mcp`; `.cursor/rules/` holds an always-applied `.mdc` rule that sends Cursor to `AGENTS.md`. |
+| 6.18 | SHOULD | tool | The launcher has the arms `claude`, `codex`, `cursor` and `antigravity` (the `.bat` twin dispatches them too), and the agents script has `status`. |
+| 6.19 | SHOULD | tool | With `dock.present`, the manifest's `dock.tabs` names the four programs and `frontend/src/dock-adapter.ts` offers each of them. |
+| 6.20 | SHOULD | review | A program tab gets the MCP address and its own token through its environment or a person-only file in a folder of its own under the data folder, never as an argument; a tab never rewrites the repository's agent files; the token reaches only the MCP address and is revoked at close; a waiting question is withdrawn when its caller hangs up. |
 
 ## 7 Versions
 
