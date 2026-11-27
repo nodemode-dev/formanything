@@ -1,4 +1,5 @@
 import '../../styles/docs.css';
+import '../../styles/markdown.css';
 import { ago, errorText, esc, icon, patchList, qs, setAttr, setText, S } from '../../shell';
 import type { EngineStatus, PaneDef, ShellContext } from '../../shell';
 import { storage } from '../../shell/storage';
