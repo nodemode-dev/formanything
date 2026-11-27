@@ -108,7 +108,7 @@
 .fam-hit { display: flex; flex-direction: column; gap: var(--sp-1); }
 .fam-hit-head {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto var(--fam-verdict-w) auto;
   align-items: center;
   column-gap: var(--sp-3);
   height: var(--ctl-md);
@@ -119,6 +119,8 @@
 .fam-hit-app { color: var(--accent); }
 .fam-hit-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fam-hit-ref, .fam-hit-count { color: var(--ink-faint); font-weight: var(--weight-body); }
+.fam-hit-verdict { min-width: var(--fam-verdict-w); }
+.fam-hit-borrow { height: var(--ctl-sm); font-size: var(--fs-12); }
 .fam-code {
   margin: 0;
   padding: var(--sp-1) 0;

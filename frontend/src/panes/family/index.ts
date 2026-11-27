@@ -345,6 +345,12 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
 
   filter.addEventListener('input', () => paintApps());
 
+  hits.addEventListener('click', (ev) => {
+    const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>('.fam-hit-borrow');
+    if (!btn?.dataset.app || !btn.dataset.path) return;
+    ctx.openPane('spec', { borrow: { app: btn.dataset.app, path: btn.dataset.path } });
+  });
+
   pullBtn.addEventListener('click', async () => {
     const app = family?.apps.find((a) => a.id === selected);
     if (!app?.release) return;
@@ -396,7 +402,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     try {
       const got = await ctx.engine.get<SearchAll>(`/api/source-search?${params}`, SEARCH_WAIT_MS);
       if (token !== searchToken) return;
-      setHtml(hits, hitsHtml(got.files));
+      setHtml(hits, hitsHtml(got.files, (id) => rightOf(id)?.verdict ?? null));
       hits.scrollTop = 0;
       results.scrollTop = 0;
       setText(qs(el, '.fam-search-count'), F.found(got.match_count, got.files.length, got.truncated));
