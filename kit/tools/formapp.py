@@ -1783,7 +1783,7 @@ def licence_plan(template: Path, data: dict, values: dict[str, str], licences: d
     else:
         unlisted = licences["unlisted"]
         text = filled(licence_text(folder, unlisted["text"]), unlisted.get("fill", {}), fill_values)
-    words = {"id": licence, "name": row["name"] if row is not None else licence, "badge": badge_label(licence)}
+    words = {"id": licence, "name": row["name"] if row is not None else f"licence {licence}", "badge": badge_label(licence)}
     edits = licence_statements(template, block, words)
     if block["file"] in edits:
         raise NewError(f"{TEMPLATE_MAP}: a licence statement names {block['file']}, which new writes whole")
