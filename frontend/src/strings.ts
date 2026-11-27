@@ -248,6 +248,7 @@ export const S = {
     rows: { address: 'Address', window: 'Window port', engine: 'Engine port', identifier: 'Identifier', version: 'Version' },
     notRunning: 'Not running',
     starting: 'Starting',
+    answers: (address: string) => `The app answers at ${address}. Stop ends its engine, its window and every process they started.`,
     open: 'Open',
     openTitle: 'Open the running app in a new browser tab',
     gatePass: 'The contract passes: build it.',
