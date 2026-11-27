@@ -27,6 +27,12 @@ frontend/
 
 ---
 
+## Keyed reads and the socket hello in the engine client · 0.3.0 (src/engine.ts)
+
+The engine's dock routes take the window key on every request, reads included (the terminal list, the programs' status, Chat's status, the waiting consent requests are the person's). `engine.read(path)` is a GET that carries the key; `request` gained a `keyed` flag for it, and a refused keyed read reclaims the key once, as a write does. The dock's three sockets (a terminal's stream, Chat's stream, the live channel) prove themselves with a first message instead of a header, so `windowHello()` gives that message (`{"type":"window","key"}`) once the key is loaded, and `socketUrl(path)` gives the `ws:` address of an engine path, through the page's own host in the browser (the Vite proxy forwards sockets) and to the engine's address in the desktop shell.
+
+---
+
 ## The dock's row is reserved before the first paint · 0.3.0 (index.html, src/styles/layout.css)
 
 The window's grid has a fourth row between the main area and the status bar, `dock`, under the main area only, so the sidebar keeps its full height. The row's height is `--fa-dock-row`: `--dock-h-closed` (0) unless the root says `data-ft-dock="open"`, and then `--ft-dock-size`. The inline script in `index.html`, which already sets the theme before anything paints, now also reads `localStorage['formanything.dock']` (the dock module's own record: `open`, `h`, `w`) and writes the four `data-ft-dock*` attributes and the two size properties on the root, clamped with the same numbers the adapter gives the module (height 140 to 70% of the window, default 300; width 320 to 60%, default 440), so when the module mounts and writes them again nothing changes. A dock that was open at the last close is therefore in its final box at the first paint, and one that was closed takes no space. `.fa-dock-host` is in the page from the start; the module's root goes into it when the shell boots, before the window is revealed. The dock stays at the bottom: this window offers no right-hand side, since the grid has no column for it.

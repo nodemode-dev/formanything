@@ -132,8 +132,19 @@ function errorOf(status: number, body: unknown, fallback: string): EngineError {
   return new EngineError(status, typeof d === 'string' && d ? d : plain);
 }
 
-export async function request<T>(method: string, path: string, body?: unknown, timeoutMs = TIMEOUT_MS): Promise<T> {
-  const write = method !== 'GET' && method !== 'HEAD';
+export async function windowHello(): Promise<string> {
+  await keyHeaders();
+  return JSON.stringify({ type: 'window', key });
+}
+
+export function socketUrl(path: string): string {
+  const p = url(path);
+  if (p.startsWith('http')) return p.replace(/^http/, 'ws');
+  return `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}${p}`;
+}
+
+export async function request<T>(method: string, path: string, body?: unknown, timeoutMs = TIMEOUT_MS, keyed = false): Promise<T> {
+  const write = keyed || (method !== 'GET' && method !== 'HEAD');
   const send = async (): Promise<Response> => {
     const headers: Record<string, string> = { accept: 'application/json' };
     if (body !== undefined) headers['content-type'] = 'application/json';
@@ -168,6 +179,7 @@ export const engine = {
   get: <T>(path: string, timeoutMs?: number) => request<T>('GET', path, undefined, timeoutMs),
   post: <T>(path: string, body?: unknown, timeoutMs?: number) => request<T>('POST', path, body, timeoutMs),
   del: <T>(path: string) => request<T>('DELETE', path),
+  read: <T>(path: string, timeoutMs?: number) => request<T>('GET', path, undefined, timeoutMs, true),
 };
 
 function readHealth(raw: unknown): Health | null {
