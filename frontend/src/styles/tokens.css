@@ -134,6 +134,10 @@
   --fam-src-h: calc(var(--fam-src-row-h) * 6);
   --fam-results-h: 420px;
   --fam-ask-w: 520px;
+  --spec-label-w: 30ch;
+  --spec-item-h: 40px;
+  --spec-edit-h: 160px;
+  --spec-edit-tall-h: 360px;
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --dur-fast: 140ms;
