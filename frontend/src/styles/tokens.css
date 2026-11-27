@@ -171,6 +171,7 @@
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --dur-fast: 140ms;
+  --dur-late: 300ms;
 
   --z-base: 0;
   --z-pane: var(--z-base);
