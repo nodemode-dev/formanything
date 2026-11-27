@@ -6,6 +6,12 @@ Current build version: v0.5.0
 
 ---
 
+## install-desktop does not call a Mac or Windows ready without its native build tools · 0.6.0 (setup/install_desktop, setup/install_desktop.bat)
+
+`install-desktop` checked Rust, the Tauri command line and, on Linux, WebKitGTK, then said "desktop toolchain ready" on a Mac without the Xcode command line tools and on Windows without the C++ build tools, where the build then fails at the first link. On macOS it now stops with `xcode-select --install`, the sentence `build_app` uses (every macOS runner formcompiler uses has the tools). On Windows it prints a warning with the link and goes on: the check asks `vswhere`, as the doctor does, and a check that has never run on the build machine must not be able to stop formcompiler's Windows build before cargo has had its say. Checked: `./formanything install-desktop` on Linux still says the toolchain is ready. The macOS and Windows branches and the `.bat` were not run.
+
+---
+
 ## The doctor's missing Node, npm and Python lines say where to get them · 0.6.0 (setup/doctor, setup/doctor.bat)
 
 Every other line of the doctor that reports a missing tool says how to get it (rustup, `xcode-select --install`, the apt package), and the first three did not: "Python 3.12 or newer is required" and the like. They now give the download page, and on macOS the Homebrew line `build_app` already prints; on Windows the Python line names the installer's "Add python.exe to PATH" box, because the launcher in Git Bash finds Python by `python` on the path and not by the `py` launcher. Checked: the doctor run with a path holding neither Node nor Python printed the three new lines. `doctor.bat` was not run.
