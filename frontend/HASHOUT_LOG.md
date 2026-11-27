@@ -27,6 +27,12 @@ frontend/
 
 ---
 
+## The terminal screen's two packages · 0.3.0 (package.json, package-lock.json)
+
+The dock's terminal tabs draw with `@xterm/xterm` 6.0.0 and size with `@xterm/addon-fit` 0.11.0, both MIT, the versions form.ext and FormVis pin for the same module. Only `src/dock/terminal.ts` imports them, and the dock loads that file when the first terminal tab opens, so the window's first paint carries neither.
+
+---
+
 ## Inset focus rings use the hair token · 0.2.0 (src/panes/project/project.css, src/panes/check/check.css)
 
 The tree rows and the Check findings drew their focus ring inside the row with `outline-offset: -2px`, a raw length; they now use `calc(-1 * var(--sp-hair))`, the same 2px from the tokens file.
