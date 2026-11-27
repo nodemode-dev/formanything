@@ -6,6 +6,12 @@ Current build version: v0.3.0
 
 ---
 
+## setup/antigravity is the Antigravity arm · 0.4.0 (setup/antigravity, setup/antigravity.bat)
+
+`./formanything antigravity [--in <folder or project id>] [args]` is `agents launch antigravity`: `agy` in the folder with `formanything` lent into its `.agents/mcp_config.json` (mode 0600) until it ends, every other entry kept, the file removed again when the arm made it. Checked here with a stand-in in a scratch project: entry found, projects listed through it, no file left; a folder that is neither a folder nor a listed project is refused with exit 1. Antigravity itself and the twin were not run.
+
+---
+
 ## setup/cursor is the Cursor arm · 0.4.0 (setup/cursor, setup/cursor.bat)
 
 `./formanything cursor [--in <folder or project id>] [args]` is `agents launch cursor`: `cursor-agent` in the folder with `formanything` lent into its `.cursor/mcp.json` until it ends. Checked here with a stand-in: it found the entry (mode 0600) and listed the projects through it, and the project's file was its committed bytes afterwards; with no Cursor on the PATH the arm said where it looked and the install line, exit 1. Cursor itself and the twin were not run.
