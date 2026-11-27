@@ -8,6 +8,7 @@ import { live } from './io/live';
 import { outsideAgents } from './io/outside-agents';
 import { terminalApi, termSocket } from './io/terminal-api';
 import { commands } from './ui/commands';
+import { anyDialogOpen } from './ui/dialogs';
 import { el, isMac, setAttr, setClass } from './ui/dom';
 import { icon } from './ui/icons';
 import { onTheme } from './ui/themes';
@@ -86,8 +87,9 @@ export function formstarterDock(): DockAdapter<Extra> {
     placement: {
       mode: 'own',
       storage: { key: 'formstarter.agentDock' },
-      sizes: { minHeight: 120, maxHeightShare: 0.7, defaultHeight: 280, minWidth: 320, maxWidthShare: 0.6, defaultWidth: 440 },
+      sizes: { minHeight: 120, maxHeightShare: 0.7, defaultHeight: 280, minWidth: 520, maxWidthShare: 0.6, defaultWidth: 560, keepWidth: 640 },
     },
+    firstRun: () => !anyDialogOpen(),
     chordLabel: () => `${isMac ? 'Cmd' : 'Ctrl'}+J`,
     tabs: () => ({ builtin: offered }),
     classes: { iconButton: 'ui-icon-btn', button: 'ui-btn', primaryButton: 'ui-btn ui-btn-primary', input: 'ui-input', select: 'ui-input', note: 'ui-note' },

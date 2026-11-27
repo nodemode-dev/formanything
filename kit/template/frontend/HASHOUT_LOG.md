@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The dock at the right is wide enough for its chat bar, and its guide waits for a dialog · 0.6.0 (src/dock-adapter.ts)
+
+At its old 440 pixels the right-hand dock cut its chat bar (mode, Stop, Continue in Claude Code, New Chat) at the window's edge, and the first-run guide could start over an open dialog. The dock module is never edited, so the adapter asks for what FormBlocks, made from this template, already asks: at least 520 pixels at the right and 560 by default, keeping 640 for the commands column and the notes (a window under 1,160 pixels docks at the bottom), and `firstRun()` answers false while any of the window's dialogs is open. Checked in an app made by `new`, served on a lane port, in headless Chrome at 1280 by 800 under a 4x slower processor and a slow network: the dock moved to the right is 560 pixels with the whole chat bar, screenshot read; the type check passes; layout shift without input 0 across opening, moving and hiding the dock.
+
 ## The palette's right column shows its words whole · 0.6.0 (src/styles/palette.css)
 
 A made app's palette cut every row's right column to a few letters ("no...", "Wind...") with room to spare: the column was an `auto` grid track holding an item with `max-width: 40%`, a percentage of the very track it sizes, which the browser settles small. The column is now `minmax(0, max-content)` and the item has no percentage, so the command's name, group and keys show whole and the title takes what is left, still ending in an ellipsis when it must. Checked in an app made by `new`, built and served on a lane port, in headless Chrome at 1280 by 800 under a 4x slower processor and a 400 kbps network with 400 ms latency: every right column whole (its scroll width within its width), the screenshot read; layout shift 0 without input, two shifts of 0.0007 and 0.0003 with input as the palette opened and filtered.
