@@ -7,7 +7,7 @@ version is the newest commit on `main`.
 
 | Version | Supported |
 | --- | --- |
-| 0.3.x (newest on `main`) | Yes |
+| 0.4.x (newest on `main`) | Yes |
 | Anything older | No |
 
 ## Reporting a vulnerability
@@ -25,10 +25,11 @@ can be held or declined.
 
 ## What counts
 
-FormAnything runs on your own machine. At 0.3.0 it is a window (ports 6269 and 6270) with the agent dock, an engine
-on 8269 that keeps a list of projects, makes new apps from the kit's template, checks and builds them and reads the
-family's public apps, a command line and an MCP server over the same engine, and the contract kit. The things that matter most are the ways something outside the machine, or a page
-that is not FormAnything's window, could get further than it should:
+FormAnything runs on your own machine. At 0.4.0 it is a window (ports 6269 and 6270) with the agent dock, an engine
+on 8269 that keeps a list of projects, makes new apps from the kit's template, checks and builds them, reads the
+family's public apps, keeps their clean-room papers and prepares and checks a submission, a command line and an MCP
+server over the same engine, and the contract kit. The things that matter most are the ways something outside the
+machine, or a page that is not FormAnything's window, could get further than it should:
 
 - **The engine** binds to 127.0.0.1 only (port 8269 from source, or `FORMANYTHING_PORT`). Anything that makes it
   reachable from another machine, or lets a web page you visit call it: getting past the Host check, which allows only
@@ -62,8 +63,8 @@ that is not FormAnything's window, could get further than it should:
   refuses any request without that token or the token of a live dock tab (an agent started in a dock tab gets one
   of its own, which ends when the tab closes). Neither token opens a window route. Tools marked read-only must
   change nothing. A tool that runs a program, brings code from the network or writes outside the data folder
-  (`projects_new`, `projects_open` of a folder not yet listed, `spec_init`, `spec_cite`, a `source_get` that fetches,
-  `build_start`) waits for the person's answer in the window and is refused when no window is open or the person
+  (`projects_new`, `projects_open` of a folder not yet listed, `spec_init`, `spec_cite`, `spec_write`, `spec_undo`,
+  `spec_borrow`, a `source_get` that fetches, `build_start`, `submit_choose`, `submit_prepare`, `submit_check`) waits for the person's answer in the window and is refused when no window is open or the person
   declines. A read-only tool that changes something, a gated tool that runs without the person's answer, `/mcp`
   answering without a token, a tab's token outliving its tab, or a token reaching a page or another account, is a
   vulnerability.
@@ -79,7 +80,7 @@ bugs: please open an issue for those.
 
 ## What FormAnything sends over the network
 
-FormAnything 0.3.0 collects nothing about you and has no account, no telemetry and no update check. It sends
+FormAnything 0.4.0 collects nothing about you and has no account, no telemetry and no update check. It sends
 nothing about you or your projects anywhere. It makes these requests, each only when you or your agent ask for it:
 
 - **The family list** (`formanything_family`, `./formanything cli family`): one GET of the public
@@ -93,4 +94,7 @@ nothing about you or your projects anywhere. It makes these requests, each only 
 - **The agent dock** runs the agent programs you installed (Claude Code, Codex, Cursor, Antigravity) in your project's
   folder; what they send is theirs, under their own terms.
 
-Any other request from FormAnything 0.3.0, or any of these sending something of yours, is a vulnerability.
+The Submit step reads the project and git on this computer and writes only its own state and the prepared folder; it
+sends nothing, and it never pushes, signs, runs `gh` or opens a pull request.
+
+Any other request from FormAnything 0.4.0, or any of these sending something of yours, is a vulnerability.
