@@ -1,6 +1,6 @@
 ---
 name: connect
-description: "Reaching FormAnything's engine as an outside agent: the formanything MCP server and its 40 tools, the ./formanything cli command line, the launcher's arms for the four programs, which engine a call lands on, the data folder, the twelve tools that wait for the person's approval in the window and what is refused when no window is open. Use when the formanything tools are missing, a call says the engine is not answering, a project seems to be missing, or a client (Claude Code, Codex, Cursor, Antigravity) needs setting up."
+description: "Reaching FormAnything's engine as an outside agent: the formanything MCP server and its 41 tools, the ./formanything cli command line, the launcher's arms for the four programs, which engine a call lands on, the data folder, the twelve tools that wait for the person's approval in the window and what is refused when no window is open. Use when the formanything tools are missing, a call says the engine is not answering, a project seems to be missing, or a client (Claude Code, Codex, Cursor, Antigravity) needs setting up."
 ---
 
 # connect
@@ -34,7 +34,7 @@ The tools are named `formanything_[operation]`, one per operation of the engine'
 | build | `formanything_build_steps`, `_start`, `_status`, `_cancel` |
 | submit | `formanything_submit_status`, `_choose`, `_prepare`, `_check`, `_commands`, `_files` |
 
-FormAnything 0.4.0 answers 40 tools. The command line has the same operations as commands, the name split at its first underscore (`./formanything cli projects list`, `./formanything cli source get formcad`, `./formanything cli submit status tidechart`), with these exceptions: `check [id-or-folder]` covers `check` and `check_folder`, the last report is `last-check [id]`, `family-app` and `family-rights` are one word each, and `source search-all` takes a hyphen. `./formanything cli --help` and `./formanything mcp --list-tools` print the live lists. Arguments and their names come from the live tool list or from `references/tools.md` in this pack, which `./formanything agents sync` writes from the same table. Never guess an argument name: a near miss fails at call time.
+FormAnything 0.5.0 answers 41 tools. The command line has the same operations as commands, the name split at its first underscore (`./formanything cli projects list`, `./formanything cli source get formcad`, `./formanything cli submit status tidechart`), with these exceptions: `check [id-or-folder]` covers `check` and `check_folder`, the last report is `last-check [id]`, `family-app` and `family-rights` are one word each, and `source search-all` takes a hyphen. `./formanything cli --help` and `./formanything mcp --list-tools` print the live lists. Arguments and their names come from the live tool list or from `references/tools.md` in this pack, which `./formanything agents sync` writes from the same table. Never guess an argument name: a near miss fails at call time.
 
 ## Setting up a client
 

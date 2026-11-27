@@ -50,7 +50,7 @@ The copy in `sources/` belongs to FormAnything's data folder, not to any project
 
 ## Licences decide what may cross
 
-A new app from the template is Apache-2.0. Code may move into it only from a source whose licence allows that, with credit. Since 0.4.0 the engine answers this for the project: `formanything_family_rights` gives every app a verdict, take, read or review, and gives a folder with a licence file of its own (form.ext's `sdk/` and `templates/`) a verdict of its own. Ask it rather than deciding from memory; `family-step` has the rule and what to do with each verdict. Anything outside the family is never copied, whatever the project's licence.
+A new app from the template is Apache-2.0 unless the person chose another licence when it was made (a copyleft licence means none of its code may be taken into the family's Apache-2.0 apps, and an Apache-2.0 app takes code only from Apache-2.0 sources). Code may move into it only from a source whose licence allows that, with credit. Since 0.4.0 the engine answers this for the project: `formanything_family_rights` gives every app a verdict, take, read or review, and gives a folder with a licence file of its own (form.ext's `sdk/` and `templates/`) a verdict of its own. Ask it rather than deciding from memory; `family-step` has the rule and what to do with each verdict. Anything outside the family is never copied, whatever the project's licence.
 
 When a part is taken, record it with `formanything_spec_borrow` in the same session and give its repository a `NOTICE.md` row (contract clause 8.7). When a verdict is review, or a licence is unclear, do not copy: write anew and tell the person why.
 

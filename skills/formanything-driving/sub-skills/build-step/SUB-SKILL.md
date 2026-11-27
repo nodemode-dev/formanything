@@ -1,6 +1,6 @@
 ---
 name: build-step
-description: "The Build step of FormAnything 0.4.0, in the window's Build pane and through its tools: build_steps read first, Doctor run first, then one launcher step at a time with build_start (doctor, install, build, install-desktop, freeze, desktop-build, run, or all), its log with build_status and step, build_cancel, and the refusals not_offered, cannot_run_here, port_busy and build_busy. Use when the person wants their app installed, built, frozen, bundled or run from FormAnything, asks why a step will not start, or wants the log of one step."
+description: "The Build step of FormAnything 0.5.0, in the window's Build pane and through its tools: build_steps read first, Doctor run first, then one launcher step at a time with build_start (doctor, install, build, install-desktop, freeze, desktop-build, run, or all), its log with build_status and step, build_cancel, and the refusals not_offered, cannot_run_here, port_busy and build_busy. Use when the person wants their app installed, built, frozen, bundled or run from FormAnything, asks why a step will not start, or wants the log of one step."
 ---
 
 # build-step
