@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The revision in the status bar has its width before it grows · 0.6.0 (src/styles/status.css, src/styles/tokens.css)
+
+The status bar's revision is right-aligned in an `auto` column, so the first change that took it from one digit to two (an undo from revision 9) moved its left edge, a layout shift without input that the walk of a made app measured at 0.000005. The column now holds `--status-rev-w`, 15 characters, which fits "Revision 99999", and the text sits at its right. Checked in an app made by `new`, served on a lane port, in headless Chrome: setting the revision to 9, 10, 100 and 99999 kept its box at the same left edge and width and recorded no layout shift; the strip screenshotted and read.
+
 ## The dock at the right is wide enough for its chat bar, and its guide waits for a dialog · 0.6.0 (src/dock-adapter.ts)
 
 At its old 440 pixels the right-hand dock cut its chat bar (mode, Stop, Continue in Claude Code, New Chat) at the window's edge, and the first-run guide could start over an open dialog. The dock module is never edited, so the adapter asks for what FormBlocks, made from this template, already asks: at least 520 pixels at the right and 560 by default, keeping 640 for the commands column and the notes (a window under 1,160 pixels docks at the bottom), and `firstRun()` answers false while any of the window's dialogs is open. Checked in an app made by `new`, served on a lane port, in headless Chrome at 1280 by 800 under a 4x slower processor and a slow network: the dock moved to the right is 560 pixels with the whole chat bar, screenshot read; the type check passes; layout shift without input 0 across opening, moving and hiding the dock.
