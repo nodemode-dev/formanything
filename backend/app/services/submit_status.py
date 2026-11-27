@@ -123,6 +123,8 @@ def _tag(f: dict) -> dict:
     wanted = {f"v{version}", str(version)} if version else set()
     if wanted & set(tags):
         return item("tag", "ready", next(t for t in tags if t in wanted), "The version's tag points at this commit.")
+    if rules.in_organisation(f["facts"].get("repository")):
+        return item("tag", "ready", "none needed", f"No tag is needed or wanted: the repository is already in {rules.FORK_OWNER}, and formcompiler's release makes the tag v{version} at the commit it builds. A tag pushed by hand could name another commit than the one released.")
     if tags:
         return item("tag", "warn", _shown(tags), f"Tags at this commit: {_shown(tags)}, none of them v{version}. The registry does not need a tag; a tag makes the reviewed commit easy to find.")
     return item("tag", "warn", "none", f"No tag points at this commit. The registry does not need one; git tag v{version} makes the reviewed commit easy to find.")

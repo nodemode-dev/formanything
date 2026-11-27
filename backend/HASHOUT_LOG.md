@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## No version tag is asked of an app already in nodemode-dev · 0.6.0 (app/services/submit_status.py)
+
+The tag item was a note on FormBlocks with the advice `git tag v0.5.0`. For a repository formcompiler releases from directly, that advice is wrong: formcompiler's draft release makes the tag `v<version>` itself at the commit its gate built, and a tag of that name pushed by hand beforehand could point at another commit, which the release would then name. For an app already in nodemode-dev the item is now ready with the value "none needed" and says why; for an app the family forks, the tag on the author's own repository stays the harmless note it was. Run in-process on the scratch FormBlocks clone: the item read ready, "none needed".
+
+---
+
 ## The credit's login is offered from the newest commit's author, to be confirmed · 0.6.0 (app/services/submit.py, submit_status.py, ../frontend/src/panes/submit/)
 
 For an app already in nodemode-dev the login cannot come from the repository's owner (an organisation cannot be a maintainer), so the owner had to type `nodemode-ai` on the day although every commit of FormBlocks carries it. The login is now offered from the author of the newest commit that is not a merge: the login in a GitHub no-reply address when there is one, else the author's name when it is shaped like a login and is not `nodemode-dev`. Merges are skipped because a merge commit made on GitHub carries whoever pressed the button, which on FormBlocks' `main` is not the credited login. It is a guess, so it is never ready on its own: the credit item is a note that says where it came from and asks the person to Save credit to keep it, and the field's source line says to make sure it is the GitHub login. Save credit now sends a login in that state even when it was not typed, which is the confirmation; nothing found is written back without that press. The contact follows the login's GitHub page as before. Run in-process on a scratch clone of FormBlocks at `main` with a fresh data folder: the login came out `nodemode-ai` (the merge at `HEAD` carries a person's account), the item was a note, and `submission.json`'s `origin.login` was `nodemode-ai`.
