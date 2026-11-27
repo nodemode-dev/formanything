@@ -287,6 +287,7 @@ export const S = {
     bundlesCount: (n: number) => `${n} ${n === 1 ? 'bundle' : 'bundles'}`,
     bundlesEmpty: 'No bundle yet. The desktop build lists here what it made.',
     bundlesWait: 'The desktop build is running. Its bundles are listed here when it ends.',
+    bundleGone: (folder: string) => `Not there any more: another build may have emptied ${folder}`,
     rustFolder: 'Rust build folder',
     rustFolderHint: "Each app's own src-tauri/target",
     rustJobs: 'Jobs',
