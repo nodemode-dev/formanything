@@ -250,9 +250,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog=f"{SERVER} mcp", description="The FormAnything MCP server on stdio (newline-delimited JSON-RPC 2.0). With an engine running on the same data folder every tool call goes to its /mcp, so the window sees it and can approve it; otherwise the tools run in this process.")
     parser.add_argument("--local", action="store_true", help="always run the tools in this process")
     parser.add_argument("--list-tools", action="store_true", help="print the tool list as JSON and exit")
+    parser.add_argument("--allowed-tools", action="store_true", help="print the tools that only read, as an agent's allow list names them (mcp__formanything__<tool>), one per line, and exit")
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
     if args.list_tools:
         print(json.dumps(tools(), indent=2))
+        return 0
+    if args.allowed_tools:
+        print("\n".join(f"mcp__{SERVER}__{t['name']}" for t in tools() if t["annotations"]["readOnlyHint"]))
         return 0
     sys.stdout.flush()
     out = open(sys.stdout.fileno(), "w", encoding="utf-8", closefd=False)
