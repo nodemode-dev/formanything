@@ -50,6 +50,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## The MCP server's state for the window · 0.3.0 (app/routers/mcp.py)
+
+`GET /api/mcp` answers what the window's agents view needs and what the agent manifest's `mcp` block counts: the server's name, its address and the stdio command, the protocol revisions it serves, how many tools there are, how many only read and how many need approval, where the agent token is (the path, never the token), how many MCP sessions are remembered and how many windows are open to approve. formadaptor's family file counts each app's tools, read-only tools and approval-gated tools the same way, from the manifest. Checked on 8271: 27 tools, 17 read only, 1 approval-gated.
+
+---
+
 ## The window can replace the agent token · 0.3.0 (app/services/agent_token.py, app/routers/mcp.py)
 
 The agent token is kept across starts, so a token that was shown or copied somewhere stays good until someone replaces it. `POST /api/mcp/token/rotate` writes a new one (a temporary file at 0600, then one rename, so a reader never sees half a token), makes the engine use it at once, forgets the remembered MCP sessions and announces `mcp.token_rotated`; it answers the file, never the token. It is a write, so only the window can do it. The stdio server and the command line read the file on every call to the engine rather than keeping it, so they follow a new token without a restart; only the engine keeps it in memory, and it is the one that changes it. Checked on 8271: refused without the window key; with it the file changed and kept mode 0600, the old token was refused (401) and the new one answered, and the command line's next write went through.

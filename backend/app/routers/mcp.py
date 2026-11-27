@@ -7,7 +7,8 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
-from app.mcp import Server
+from app.mcp import PROTOCOLS, SERVER, Server
+from app.mcp import tools as mcp_tools
 from app.services import agent_feed, agent_token, consent
 from app.services.bus import bus
 
@@ -79,6 +80,25 @@ async def mcp(request: Request) -> Response:
 @router.get("/mcp", include_in_schema=False)
 def mcp_stream() -> Response:
     return Response(status_code=405, headers={"Allow": "POST"})
+
+
+@router.get("/api/mcp")
+def status() -> dict:
+    listed = mcp_tools()
+    with _lock:
+        sessions = len(_sessions)
+    return {
+        "server": SERVER,
+        "address": "/mcp",
+        "protocols": PROTOCOLS,
+        "tools": len(listed),
+        "read_only": sum(1 for t in listed if t["annotations"]["readOnlyHint"]),
+        "approval_gated": sum(1 for t in listed if t["_meta"]["formanything/approval"]),
+        "token_file": str(agent_token.file()),
+        "sessions": sessions,
+        "windows": consent.windows(),
+        "stdio": "./formanything mcp",
+    }
 
 
 @router.get("/api/mcp/calls")
