@@ -48,6 +48,12 @@ Eleven operation summaries were single source lines of 429 to 948 characters. Th
 
 ---
 
+## The settings' choices come from the engine, and a setting that does not change is not written · 0.5.0 (app/services/settings.py, app/routers/prefs.py)
+
+Preferences offers the themes and licences the engine accepts, so the window never keeps its own list: `GET /api/prefs/choices` answers `settings.THEMES`, `licences.LICENCES` (the registry's eight, the one list) and the defaults. A licence outside the list is still accepted by `PUT /api/settings` when it is shaped like an SPDX id, as New accepts it; the pane offers it as Other. Preferences saves each change at once, so the same value can arrive twice (a select changed and changed back, or two windows); `update` now compares with what is stored and, when nothing changes, writes no file and emits no `settings.changed`, so a window does not repaint for its own echo. Checked with curl on 9150: a theme set twice wrote the file once, and a PUT without the window key was refused 403.
+
+---
+
 ## The data folder's size · 0.5.0 (app/services/data_folder.py, app/routers/prefs.py)
 
 Preferences shows where FormAnything keeps its data and how much it holds, so pulled sources and kept logs can be seen growing. `GET /api/prefs/data` walks `FORMANYTHING_HOME` (or the system's app data folder) once per call: the total, the file count and each top-level folder's share, largest first. Links are never followed, so a pulled source that links outside is not counted twice or counted at all; an entry that cannot be read is counted in `skipped`. A walk stops after 400 000 entries or 8 seconds and says `partial`, so a huge folder cannot hold a request thread. It is computed on demand, never kept, since nothing else needs it. Checked on a made-up folder with a file, a settings file and a link to `/etc`: 5003 bytes in 2 files, the link left out.
