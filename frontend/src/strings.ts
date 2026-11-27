@@ -177,6 +177,7 @@ export const S = {
       [findings ? `${findings} ${findings === 1 ? 'finding' : 'findings'}` : '', review ? `${review} left to review` : ''].filter(Boolean).join(', '),
     reviewLevel: 'Review',
     reviewMessage: 'An owner checks this clause at review.',
+    markedRule: "For the owners' decision",
     folderWide: 'the folder',
     openAt: (file: string, line: number | null) => (line ? `Open ${file} at line ${line}` : `Open ${file}`),
     badReport: 'The engine answered with something that is not a contract report.',
