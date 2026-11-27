@@ -78,6 +78,16 @@
 }
 .prefs-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+.fa-keys { display: flex; flex-direction: column; gap: var(--sp-2); }
+.fa-keys-group { margin-top: var(--sp-2); color: var(--ink-faint); font-size: var(--fs-11); font-weight: var(--weight-mid); letter-spacing: 0.06em; text-transform: uppercase; }
+.fa-keys-list { display: grid; grid-auto-rows: var(--ctl-md); margin: 0; }
+.fa-keys-row { display: grid; grid-template-columns: var(--keys-w) minmax(0, 1fr); align-items: center; column-gap: var(--sp-4); border-bottom: 1px solid var(--edge); }
+.fa-keys-row:last-child { border-bottom: 0; }
+.fa-keys-row dt { display: flex; }
+.fa-keys-row dd { display: flex; align-items: baseline; gap: var(--sp-2); min-width: 0; margin: 0; overflow: hidden; color: var(--ink); white-space: nowrap; }
+.fa-keys-row .title { overflow: hidden; text-overflow: ellipsis; }
+.fa-keys-row .owner { flex: none; color: var(--ink-faint); font-size: var(--fs-12); }
+
 .seg {
   display: inline-flex;
   padding: var(--sp-hair);

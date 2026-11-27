@@ -43,6 +43,20 @@ The credit card had author, contact and login only, so a person could not say wh
 
 ---
 
+## The Preferences pane · 0.5.0 (src/panes/prefs/, src/styles/prefs.css)
+
+Preferences sits under Docs at the sidebar's foot (order 95; Ctrl+comma). Like formvis, every control acts the moment it changes and there is no Save button; a line in each card's head says Saving, Saved or the engine's refusal, in a box of fixed width. Five cards, each a section module (`section.ts`: its markup and its mount) written by the pane in the first paint, with every line that can arrive later reserved:
+
+- Appearance: the theme as two radio buttons (the two the tokens define; the engine's `settings.THEMES` is the same pair), written to the engine at once, and the dock's side, moved through the module's own `setSide` and kept where the module keeps it (`formanything.dock` in this window), because the dock's placement is the window's, and the pre-paint script and the module both read it there before the engine answers. Right is disabled with its reason below 960 px.
+- New apps: the default licence as a select filled from `/api/prefs/choices` (the engine's one list), with Other and a field for any SPDX-shaped id; the engine refuses a malformed one and the refusal shows under the field; the engine's `licence_note` is clamped to three reserved lines with the whole note in its title.
+- Data folder: the path from the settings, Copy path, and the size from `/api/prefs/data`, asked only when the card first comes into view (`seen.ts`, an IntersectionObserver), because walking the folder is not free and every pane mounts at boot. Six rows are reserved for the largest parts.
+- Registry clone: Submit chooses a clone per project and there is no global setting, so the card shows the open project's choice, read from `/api/projects/<id>/submit` when the card is seen, again when the project changes or a `submit.*` event arrives, with a button to Submit, where it is changed.
+- Keys: every keyed command of the catalogue in its group, the chord in a fixed column; titles that depend on state (the theme, the dock's side) are patched when that state changes. This is the list the documents describe.
+
+Checked headless on 9150, throttled, 1280 by 800: each card's paths, layout shift 0 on load and on every change.
+
+---
+
 ## Commands, keys and the palette from one catalogue · 0.5.0 (src/shell/commands.ts, src/shell/command-sets.ts, src/shell/keys.ts, src/palette/, src/styles/palette.css, index.html)
 
 `shell/commands.ts` is the window's one list of commands; `command-sets.ts` registers them in four groups at boot (open each pane in sidebar order; project: new app, open a folder, run the check; window: the palette, the dock, the dock's side, the theme, help for this pane, ask the engine again; agents: Claude Code in the open project), and `ctx.commands` hands the list to panes, so Preferences lists the same keys the dispatcher answers. A command may carry `keys` (`mod` is Ctrl, or Cmd on a Mac; matched on `event.code`, so Option on a Mac still works), a `blocked()` that says why it cannot run now, `owner: 'dock'` for a key the dock module answers itself (Ctrl+J is listed, never taken), and `palette: false` for the palette's own command. Panes take Alt with a digit (Ctrl with a digit switches browser tabs) and actions Alt+Shift with a letter, which no browser or platform shortcut uses on these three systems; Preferences takes Ctrl+comma, the family's key for it.
