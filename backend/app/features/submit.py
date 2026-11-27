@@ -15,6 +15,18 @@ def choose(id: str, registry: str | None = None, author: str | None = None, cont
     return submit.choose(id, registry, author, contact, login)
 
 
+def prepare(id: str) -> dict:
+    from app.services import submit_prepare
+
+    return submit_prepare.prepare(id)
+
+
+def preview(id: str) -> dict:
+    from app.services import submit_prepare
+
+    return submit_prepare.preview(id)
+
+
 register(
     "submit",
     Op("submit_status", "Submission status", "Everything a submission to formanything-registry needs for the project, each item with its state (ready, missing, warn or unknown), a sentence and the pane or file that fixes it: the public repository and the commit to review (clean tree, pushed as far as this computer knows, a version tag), the Form App Contract at that commit, the proposed registry entry and products row, a NOTICE row for every direct dependency, the instead-of line, the clean-room statement and provenance, the licence against the accepted list, the names, the README, screenshot and changelog, the credit and the chosen registry clone. Also the submission.json it would write and the fields it has no source for. Reads only; nothing leaves the computer.", status, [P_ID], route=("GET", "/api/projects/{id}/submit"), cli=("submit", "status")),
@@ -25,4 +37,6 @@ register(
         Param("contact", help="An email address or a URL where the owners reach the author during the review.", flag="--contact"),
         Param("login", help="The author's GitHub login, made a maintainer of the fork after approval.", flag="--login"),
     ], read_only=False, approval=True, precheck=ready, route=("POST", "/api/projects/{id}/submit/choose"), cli=("submit", "choose")),
+    Op("submit_prepare", "Prepare submission", "Write the submission folder: submission.json, README.md, PROVENANCE.md and CHANGELOG.md and the app's screenshot, into submissions/<id>/ of the chosen registry clone, or into the project's own dist/submission/<id>/ when none is chosen. Every word comes from the project's own files (its registry entry, tauri.conf.json, README, spec/PROVENANCE.md, NOTICE.md and CHANGELOG.md); a part with no source is left out and listed in missing with the file that would hold it, never made up. Nothing else in the folder is touched; files already there that this did not write are listed in extra, since the registry refuses them. Nothing leaves the computer.", prepare, [P_ID], read_only=False, approval=True, precheck=ready, destructive=True, route=("POST", "/api/projects/{id}/submit/prepare"), cli=("submit", "prepare")),
+    Op("submit_files", "Prepared files", "The submission files as Prepare last wrote them, read back from their folder, with where and when they were written, what was missing and what else is in the folder.", preview, [P_ID], route=("GET", "/api/projects/{id}/submit/files"), cli=("submit", "files")),
 )

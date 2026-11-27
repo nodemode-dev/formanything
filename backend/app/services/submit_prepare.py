@@ -1,0 +1,142 @@
+import json
+import os
+import threading
+from pathlib import Path
+
+from app.services import submit
+from app.services import submit_rules as rules
+from app.services import submit_sources as sources
+from app.services.bus import bus
+from app.services.errors import OpError
+
+ORDER = ("format", "format_version", "id", "name", "kind", "summary", "licence", "repository", "commit", "version", "identifier", "alt_of", "platforms", "project_extensions", "minimum_os", "author", "contact", "origin")
+
+
+def submission_json(doc: dict) -> str:
+    ordered = {k: doc[k] for k in ORDER if k in doc}
+    return json.dumps(ordered, indent=2, ensure_ascii=False) + "\n"
+
+
+def readme(found: dict, shot: str | None) -> tuple[str | None, list[dict]]:
+    missing: list[dict] = []
+    parts = found["readme"]
+    sub = found["submission"]
+    name = sub.get("name") or found["row"].get("name") or found["row"]["id"]
+    if not parts["exists"] or not parts["about"]:
+        missing.append({"file": "README.md", "what": "a ## section of README.md that says what the app does", "fix": "README.md"})
+        return None, missing
+    lines = [f"# {name}", ""]
+    if sub.get("summary"):
+        lines += [str(sub["summary"]), ""]
+    if shot:
+        lines += [f"![{name}]({shot})", ""]
+    else:
+        missing.append({"file": "README.md", "what": "a screenshot in docs/ or assets/ named with \"screenshot\"", "fix": None})
+    if sub.get("repository") and sub.get("commit"):
+        lines += [f"Repository: {sub['repository']} at commit `{sub['commit']}`, version {sub.get('version', '')}, licence {sub.get('licence', '')}.", ""]
+    lines += [f"## {parts['about']['title']}", "", parts["about"]["text"], ""]
+    for drawn in parts["drawn"]:
+        lines += [f"## {drawn['title']}", "", drawn["text"], ""]
+    if not any("network" in d["title"].lower() for d in parts["drawn"]):
+        missing.append({"file": "README.md", "what": "a ## section of README.md whose heading names the network", "fix": "README.md"})
+    return "\n".join(lines).rstrip() + "\n", missing
+
+
+def provenance(found: dict) -> tuple[str | None, list[dict]]:
+    p = found["provenance"]
+    missing: list[dict] = []
+    if not p["exists"] or not p["text"]:
+        missing.append({"file": "PROVENANCE.md", "what": "spec/PROVENANCE.md, the clean-room statement and the public sources", "fix": "spec/PROVENANCE.md"})
+        return None, missing
+    if not p["statement"]:
+        missing.append({"file": "PROVENANCE.md", "what": "the sentence in spec/PROVENANCE.md that no other product's code, binary, help text, artwork or data was opened, copied or used", "fix": "spec/PROVENANCE.md"})
+    text = p["text"].rstrip() + "\n"
+    if found["notice_works"]:
+        text += "\n## Third-party code\n\nAs listed in the app's `NOTICE.md`:\n\n" + found["notice_works"].rstrip() + "\n"
+    else:
+        missing.append({"file": "PROVENANCE.md", "what": "a third-party section in NOTICE.md listing the code the app uses", "fix": "NOTICE.md"})
+    return text, missing
+
+
+def changelog(found: dict) -> tuple[str | None, list[dict]]:
+    entry = found["changelog"]
+    if not entry:
+        version = found["conf"].get("version") or "the version"
+        return None, [{"file": "CHANGELOG.md", "what": f"a CHANGELOG.md heading for {version}", "fix": "CHANGELOG.md"}]
+    return "# Changelog\n\n" + entry["text"].rstrip() + "\n", []
+
+
+def _write(path: Path, data: bytes) -> None:
+    if path.is_symlink() or (path.exists() and not path.is_file()):
+        raise OpError("path_taken", f"{path} is a link or a folder, so it is not written over", "registry")
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    tmp.write_bytes(data)
+    os.replace(tmp, path)
+
+
+def _folder(dest: Path, stop: Path) -> None:
+    current = dest
+    chain = []
+    while current != stop and current != current.parent:
+        chain.append(current)
+        current = current.parent
+    for p in reversed(chain):
+        if p.is_symlink():
+            raise OpError("symbolic_link", f"{p} is a symbolic link, which is not followed", "registry")
+        if p.exists() and not p.is_dir():
+            raise OpError("path_taken", f"{p} is a file where the submission's folder belongs", "registry")
+        p.mkdir(exist_ok=True)
+
+
+def prepare(pid: str) -> dict:
+    with submit.lock(pid):
+        found = submit.gather(pid)
+        info = found["registry"]
+        if info and not info["ok"]:
+            raise OpError("invalid_folder", f"the chosen registry clone cannot be used: {info['problem']}; choose it again or clear it", "registry")
+        sub = found["submission"]
+        if not sub.get("id"):
+            raise OpError("not_a_project", f"{found['entry_rel']} gives no catalog.id, so the submission has no folder name", "id")
+        dest = submit.target(found)
+        stop = Path(info["path"]) if info else found["root"]
+        _folder(dest, stop)
+        shot_rel = found["screenshot"]
+        shot_name = Path(shot_rel).name if shot_rel else None
+        texts: dict[str, str | None] = {"submission.json": submission_json(sub)}
+        missing: list[dict] = [{"file": "submission.json", "what": f"{m['field']} (from {m['source']})" if m["source"] else m["field"], "fix": m["file"]} for m in found["missing"]]
+        for name, make in (("README.md", lambda: readme(found, shot_name)), ("PROVENANCE.md", lambda: provenance(found)), ("CHANGELOG.md", lambda: changelog(found))):
+            text, gaps = make()
+            texts[name] = text
+            missing += gaps
+        written = []
+        for name in rules.FILES:
+            text = texts.get(name)
+            if text is None:
+                continue
+            _write(dest / name, text.encode("utf-8"))
+            written.append(name)
+        if shot_rel:
+            src = found["root"] / shot_rel
+            if not src.is_symlink() and src.is_file():
+                _write(dest / shot_name, src.read_bytes())
+                written.append(shot_name)
+        extra = sorted(p.name for p in dest.iterdir() if p.name not in written and not p.name.startswith("."))
+        prepared = {"folder": str(dest), "commit": sub.get("commit"), "at": submit.now(), "written": written, "missing": missing, "extra": extra, "in_registry": bool(info)}
+        submit.update_state(pid, prepared=prepared, check=None)
+    bus.emit("submit.changed", {"id": pid, "what": "prepared"})
+    return {**prepared, "files": {name: texts.get(name) for name in rules.FILES}}
+
+
+def preview(pid: str) -> dict:
+    kept = submit.state(pid).get("prepared")
+    if not isinstance(kept, dict) or not kept.get("folder"):
+        return {"id": pid, "prepared": None, "files": {name: None for name in rules.FILES}}
+    folder = Path(kept["folder"])
+    files: dict = {}
+    for name in rules.FILES:
+        path = folder / name
+        try:
+            files[name] = path.read_text(encoding="utf-8")[:200_000] if path.is_file() and not path.is_symlink() else None
+        except OSError:
+            files[name] = None
+    return {"id": pid, "prepared": kept, "files": files}
