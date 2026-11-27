@@ -54,6 +54,8 @@ def rights(id: str) -> dict:
     return {
         "id": id,
         "licence": mine,
+        "accepted": licences.accepted(mine),
+        "note": licences.note(mine) if mine else licences.OUTSIDE_NOTE.format(licence="No licence"),
         "rule": RULE,
         "family": {k: found[k] for k in ("from", "fetched_at", "message", "count")},
         "counts": counts,

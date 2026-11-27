@@ -160,6 +160,12 @@ The question a person brings to the Family pane is "which of these may I take co
 
 ---
 
+## A licence outside the registry's list is marked, not refused · 0.4.0 (app/services/licences.py, app/features/family.py)
+
+The owners' answer (item 6) is a list of accepted licences, and the lead settled how it is used: a licence outside it is not refused by the machine but marked for the owners' decision. `licences.accepted` says whether a licence is on the list; `note` now has three answers: none for Apache-2.0, the review sentence for the other seven, and for anything else a sentence that it is outside the list, not refused, and marked for the owners, adding that the family's rule for dependencies (no AGPL dependency in any app) is unchanged. `rights` gives a project under such a licence `review` with that reason, and `family_rights` answers `accepted` and `note` so the Family pane can say it. `LICENCES` stays the eight: `projects.validate_new` and `settings.update` still refuse anything outside it (`invalid_licence`), which those files' lane must turn into a mark if New is to accept such a licence. Checked in-process: Apache-2.0, MIT, AGPL-3.0-only and none.
+
+---
+
 ## The family list can be read without the network, and says what each app offers · 0.4.0 (app/services/family.py, app/features/family.py)
 
 The Family pane opens on the kept copy and fetches only when the person presses Fetch and agrees, so `family` takes `cached`: with it the network is never reached, and with nothing kept the answer is the plain "not fetched yet" state (`from: none`, `reachable: null`), apart from the "could not be reached" state (`reachable: false`). Each row now carries `offers`, read from the app's agent manifest in `family.json`: MCP and its tool count, skill packs and their count, the agent dock and its tab count, and an extension host (`extensions` is an object in the manifest). Where an app publishes no manifest the dock and the extension host are `null`, not false, because the file does not say. Checked on 8292: the cached call on a fresh data folder, the fetch (32 public apps through this machine's proxy), the cached call after it, FormCAD with no manifest, FormCut with an extension host.
