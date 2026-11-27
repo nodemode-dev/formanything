@@ -6,6 +6,12 @@ Current build version: v0.2.0
 
 ---
 
+## The launcher's agents arm · 0.3.0 (../formanything, ../formanything.bat)
+
+`./formanything agents ...` hands every argument to `setup/agents`, and `formanything.bat` sends `agents` to the same argument-gathering label as `cli` and `mcp`, so `agents install --dry-run codex` arrives whole. The help lists `sync [--check]`, `check`, `install [--dry-run]` with the four program names, and `status`, the commands clause 2.2 and 6.5 ask for. Checked with `bash -n`, `./formanything help` and `./formanything agents check`. The batch file was not run (no Windows here).
+
+---
+
 ## The agents script · 0.3.0 (setup/agents.py, setup/agents, setup/agents.bat)
 
 Adapted from form.ext's `setup/agents.py`, with one change of source: form.ext imports its engine's catalogue to write the manifest, while this script asks the server itself. `sync` starts `backend/formanything_engine.py mcp` with the Python running the script (the engine venv's, through `setup/agents`), speaks the protocol over stdio (`initialize`, `notifications/initialized`, `tools/list` with every page of `nextCursor`), and writes what that answer says, so the manifest and the reference can only name tools an agent really gets. A tool is read-only when its `annotations.readOnlyHint` is true. It is approval-gated only when the tool says so in its `_meta` (`formanything/approval`, `approval_gated` or `approval` true); the protocol has no standard field, and form.ext's habit of calling every writing tool gated would claim a wait the engine may not make (clause 6.4). `http` joins `transports` only when a router under `backend/app/routers/` declares `POST /mcp`.

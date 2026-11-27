@@ -19,6 +19,11 @@ usage: ./formanything [command] [options]
   desktop dev|build     run the desktop window, or bundle the desktop app (build passes --config <file> to Tauri)
   cli ...               the command line, JSON out: projects list|new|open|forget|show|tree|file, check <id-or-path>; cli --help
   mcp                   the MCP server on stdio, for an agent: tools named formanything_<operation>
+  agents sync [--check] write agents/manifest.json, the tool reference and the skill mirrors from the server (--check: exit 1 on drift)
+  agents check          the same as agents sync --check
+  agents install [--dry-run] [claude|codex|cursor|antigravity]
+                        register FormAnything (and formMCP when found) with the agent programs for this account
+  agents status         what is registered, program by program
   doctor                check the toolchain, the tree, the installs and the ports
   clean [--all]         remove build output (--all also the venv and node_modules)
   version               the version and commit (also --version)
@@ -45,6 +50,7 @@ case "$cmd" in
     esac ;;
   cli) exec bash setup/cli "$@" ;;
   mcp) exec bash setup/mcp "$@" ;;
+  agents) exec bash setup/agents "$@" ;;
   doctor) exec bash setup/doctor "$@" ;;
   clean) exec bash setup/clean "$@" ;;
   version|--version|-V)
