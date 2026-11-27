@@ -7,7 +7,7 @@ description: "Making, opening, listing and forgetting FormAnything projects: cho
 
 ## Purpose
 
-Turn the person's idea into a project FormAnything knows: a new app made from the kit's template, or an existing app folder opened. Hands back the project's row (`id`, `name`, `path`, `version`, `licence`, `kind`, `opened_at`, `exists`) and the folder on disk.
+Turn the person's idea into a project FormAnything knows: a new app made from the kit's template, or an existing app folder opened. Hands back the project's row (`id`, `name`, `path`, `version`, `licence`, `kind`, `identifier`, `ports` with `window`, `preview` and `engine` as its files set them, `opened_at`, `exists`) and the folder on disk.
 
 ## Preconditions
 
@@ -52,7 +52,7 @@ The app is made at `[folder]/[id]`. The parent folder must exist; `[folder]/[id]
    Through MCP the same values go to `formanything_projects_new` as `name`, `id`, `folder` (an absolute path), `kind`, `summary`, `window_port` and `engine_port`; `references/tools.md` has every argument. Making an app writes a new folder, so it waits for the person to allow it in the FormAnything window, from the MCP server and from the command line alike; with no window open it is refused as `no_window` (`connect`). Opening a folder that is not on the list yet waits the same way. The answer is `{project, files, note}`: the row, every file written, and a sentence about review when the licence is not Apache-2.0.
 3. Read back what was made: `projects show [id]`, `projects tree [id]`, `projects file [id] README.md`. The tree leaves out installs and build output. Reading a file outside the project, a symbolic link or a binary file is refused.
 4. Check it at once (`check-and-fix`). A new app passes every MUST clause the tool checks; anything else means the values or the kit went wrong, and is worth reporting.
-5. Tell the person the app's next step is its own install, in its own folder: `cd [folder]/[id] && ./[id]_oc_install`, then `./[id]` to boot it (`build-the-app`).
+5. Tell the person the next steps are the Family step (what the app may take from the family, `family-step`), the Spec step (`spec-step`), then Check and Build, where Doctor, Install and Run boot the app on its own ports (`build-step`). The new app's folder has no git repository yet; the Submit step needs one, committed and pushed to a public GitHub repository.
 
 ### Opening an existing app
 
