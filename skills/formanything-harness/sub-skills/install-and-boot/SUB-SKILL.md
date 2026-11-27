@@ -47,6 +47,7 @@ The data folder holds `projects.json`, `checks/[id].json` (each project's last r
 ./formanything                   # engine and window together; reuses either one already listening
 ./formanything backend           # the engine only, reloading
 ./formanything frontend          # the window only, on 6269
+./formanything serve             # the engine alone serving the built window at its own address, no reload
 ```
 
 Then confirm the engine:
@@ -62,13 +63,13 @@ It answers `ok: true`, `app: "formanything"`, the version, `home` (the data fold
 Several agents may run FormAnything at once. Never use another agent's ports or data folder, and never stop a process you did not start.
 
 ```bash
-export FORMANYTHING_PORT=8274 FORMANYTHING_HOME=/tmp/fa-data-mine FORMANYTHING_RELOAD=0
-./formanything backend &
+export FORMANYTHING_PORT=8274 FORMANYTHING_HOME=/tmp/fa-data-mine
+./formanything serve &           # your engine, serving the built window too (builds it when missing)
 echo $!                          # keep this process id; stop only it, with kill [pid]
 curl -s http://127.0.0.1:$FORMANYTHING_PORT/api/health
 ```
 
-The window's port cannot move, so only one window runs per machine. When 6269 is taken, check the engine alone, or build the window and serve it from your own engine (`verify`, looking at the window).
+The Vite window's port cannot move, so only one development window runs per machine. `serve` sidesteps that: the window is at http://127.0.0.1:[your port]/, built, without reload. After changing the window, `./formanything build` and reload the page; after changing the engine, stop your engine by its id and serve again, since `serve` does not reload. `./formanything backend` is the engine alone, the same way, with `FORMANYTHING_RELOAD=0` when you want its process id to stay the engine's.
 
 ## The window key
 
