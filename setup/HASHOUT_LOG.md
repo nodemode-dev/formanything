@@ -6,6 +6,12 @@ Current build version: v0.2.0
 
 ---
 
+## The manifest reads the dock FormAnything ships · 0.3.0 (setup/agents.py)
+
+The dock lane's adapter gives its tabs as `builtin: pty ? ALL_TABS : ['chat']` and turns right docking off with `canDockRight: () => false`, which the first reader missed: it looked for a list written inline and for the placement mode only, so the manifest said `tabs: []` and `positions: ["bottom", "right"]`. The reader now resolves an upper-case constant named in the `builtin` expression to its array and joins every name the expression can give, in order, and keeps only `bottom` when the adapter says the dock cannot go right. Against the adapter as it stands it reads `positions: ["bottom"]` and `tabs: ["chat", "shell", "claude", "codex", "cursor", "antigravity"]`. The reference's count line also says "1 of which waits" with one approval-gated tool. Checked by calling `dock()` and `reference()` against the real server over stdio.
+
+---
+
 ## The launcher's serve arm · 0.3.0 (setup/serve, setup/serve.bat, ../formanything, ../formanything.bat)
 
 `serve` is the one command of clause 2.3 the launcher still lacked. As form.ext's does, it runs the engine alone without reload (`FORMANYTHING_RELOAD=0` through `backend/boot_backend`), and the engine serves `frontend/dist` from its own address, which its Origin check already accepts; the window is built first when `frontend/dist/index.html` is missing. It prints the address it opens on, which follows `FORMANYTHING_PORT`. Checked with `bash -n`, and `./formanything serve` on port 8272 with a data folder under `/tmp`: the window was built, `/` answered the built page and `/api/health` answered 200; the process was stopped by its id. The batch file was not run (no Windows here).

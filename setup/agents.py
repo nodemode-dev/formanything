@@ -203,10 +203,17 @@ def dock() -> dict:
     sides = re.search(r"type DockSide = ([^;\n]+)", state.read_text(encoding="utf-8")) if state.is_file() else None
     positions = re.findall(r"'([a-z]+)'", sides.group(1)) if sides else ["bottom"]
     mode = re.search(r"mode:\s*'([a-z-]+)'", adapter)
-    if mode and mode.group(1) != "own":
+    if (mode and mode.group(1) != "own") or re.search(r"canDockRight:\s*\(\)\s*=>\s*false", adapter):
         positions = ["bottom"]
-    builtin = re.search(r"builtin:\s*\[([^\]]*)\]", adapter)
-    tabs = re.findall(r"'([A-Za-z0-9._-]+)'", builtin.group(1)) if builtin else []
+    builtin = re.search(r"builtin:\s*([^}\n]*)", adapter)
+    tabs: list[str] = []
+    if builtin:
+        for token in re.findall(r"'([A-Za-z0-9._-]+)'|\b([A-Z][A-Z0-9_]*)\b", builtin.group(1)):
+            names = [token[0]] if token[0] else []
+            if token[1]:
+                held = re.search(r"const " + token[1] + r"\b[^=]*=\s*\[([^\]]*)\]", adapter)
+                names = re.findall(r"'([A-Za-z0-9._-]+)'", held.group(1)) if held else []
+            tabs += [n for n in names if n not in tabs]
     return {"present": True, "positions": positions, "tabs": tabs}
 
 
@@ -279,7 +286,7 @@ def reference(hello: dict, tools: list[dict]) -> str:
         "",
         "Written by `./formanything agents sync` from the answer of FormAnything's own MCP server (`./formanything mcp`, `tools/list`). Never edit it by hand: change the engine, then run the sync; `./formanything agents check` fails while this file and the server differ.",
         "",
-        f"{len(tools)} tools: {ro} only read, {len(tools) - ro} can change something" + (f", {gated} of which wait for the person's approval in the window." if gated else "."),
+        f"{len(tools)} tools: {ro} only read, {len(tools) - ro} can change something" + (f", {gated} of which {'waits' if gated == 1 else 'wait'} for the person's approval in the window." if gated else "."),
         "",
     ]
     said = plain(hello.get("instructions"))
