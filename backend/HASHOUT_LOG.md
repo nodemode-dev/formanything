@@ -55,6 +55,12 @@ SUBMITTING.md asks the submission's README for anything the app downloads on fir
 
 ---
 
+## A frozen engine's self-check fails without its window, its kit or its terminal · 0.6.0 (formanything_engine.py)
+
+`--selfcheck` is what the freeze runs before it hands the engine to the desktop build, so a frozen engine that passes it is what a person gets. It failed only on a library, a router, an operation or the manual: an engine frozen without the built window, the kit or the dock's terminal module (`app/services/terminal.py` imports `winpty` or `ptyprocess` inside a `try` and goes without terminals when that fails) passed and reached a person as a blank window, a New pane that cannot make an app, or a dock with Chat only. It now reports `terminal` (the module was found) and, when frozen, fails on any of `kit`, `frontend` and `terminal`. From source it stays as it was, since `ci.yml`'s backend job runs it without a built window. Checked: the source self-check (exit 0, `"terminal": true`) and a freeze whose self-check reported `"kit": true`, `"frontend"` and `"terminal": true` and passed.
+
+---
+
 ## An open tab's entry in a file of the commit blocks the registry's check · 0.6.0 (app/services/submit_status.py)
 
 The clean item counted an open Antigravity tab's lent entry as the dock's, not the person's, and stayed ready. The registry's checker now refuses `--source` on a checkout whose tracked files differ from the commit, and FormBlocks tracks `.agents/mcp_config.json`, so with such a tab open Submit's Check would fail check 2 with the item green beside it. When a registry clone is chosen and a lent file is tracked (`git ls-files --error-unmatch`), the item is now missing and says to close the tab before Check. An untracked lent file (one the lend made) is only a note to the registry, and FormAnything's own checks read the commit out of git, so both stay as they were. Run in-process on a scratch clone of FormBlocks with the lend simulated in the engine's own table: the item was missing with the sentence, and the registry's check 2 failed naming `.agents/mcp_config.json`; the file was put back and `git status` was clean.
