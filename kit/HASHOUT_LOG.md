@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## An unlisted licence is marked for the owners, not refused · 0.4.0 (CONTRACT.md, tools/formapp.py, schema/contract-report.schema.json, schema/submission.schema.json, kit.sha256)
+
+The owner's rule is that a licence outside the registry's eight is allowed and marked for the owners' decision. Clause 8.1 failed a `LICENSE` the checker did not recognise; it now fails only an empty one, and the report gains `marked`: the unrecognised text, and every licence named in the four places of 8.2 that is not on the registry's list, once per name. Loosening a MUST stays inside contract version 1. When the text is not recognised, 8.2 holds the four names to each other instead of to the text, so a mixed-up name is still caught. `marked` is optional in the report schema, so a report from an older checker still validates; the registry's copy of the kit takes this with its next sync of `kit/`. Checked on a made app with an EUPL text and EUPL-1.2 named everywhere: 0 MUST, two marks; with one name changed to MIT, 8.2 failed on the two others.
+
 ## Clause 1.5 leaves the app that carries the template alone · 0.3.0 (CONTRACT.md, tools/formapp.py, kit.sha256)
 
 Clause 1.5 (a SHOULD) looks for the template's names in an app made from it, to catch a file copied in by hand. FormAnything carries the template in `kit/template/` and teaches it in its skill packs and their mirrors, so the clause reported 43 files there that must name FormStarter. An app whose folder holds `kit/template/TEMPLATE.json` is now exempt, as FormStarter itself already was, and the clause's text says so. Checked: `formapp.py validate` on FormAnything gives 0 MUST failed and 0 SHOULD not held; on an app made by `new` under `/tmp` the same; `kit_hashes.py --write` then `--check` (246 files match). This is the only change to `kit/` in 0.3.0.

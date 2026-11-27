@@ -83,7 +83,7 @@ CLAUSES: list[tuple[str, str, str, str]] = [
     ("7.2", "MUST", "tool", "every version site holds the same version"),
     ("7.3", "SHOULD", "tool", "CHANGELOG.md has a section for the current version"),
     ("7.4", "MUST", "review", "versions are bumped by hand at every site in one commit"),
-    ("8.1", "MUST", "tool", "LICENSE is a recognised open-source licence"),
+    ("8.1", "MUST", "tool", "LICENSE holds a licence; one outside the lists is marked for the owners"),
     ("8.2", "MUST", "tool", "the licence is named the same everywhere"),
     ("8.3", "MUST", "tool", "NOTICE.md has a table with a licence column"),
     ("8.4", "SHOULD", "tool", "every direct dependency is named in NOTICE.md"),
@@ -135,9 +135,14 @@ class Report:
         self.version: str | None = None
         self.checked: set[str] = set()
         self.problems: list[dict] = []
+        self.marked: list[dict] = []
 
     def check(self, *numbers: str) -> None:
         self.checked.update(numbers)
+
+    def mark(self, number: str, message: str, file: str | None = None, line: int | None = None) -> None:
+        self.checked.add(number)
+        self.marked.append({"clause": number, "message": message, "file": file, "line": line})
 
     def fail(self, number: str, message: str, file: str | None = None, line: int | None = None) -> None:
         self.checked.add(number)
@@ -161,6 +166,7 @@ class Report:
             "counts": {"checked": len(self.checked), "must_failed": len(must), "should_failed": len(should), "review": len(review)},
             "problems": problems,
             "review": review,
+            "marked": self.marked,
         }
 
 
@@ -1038,6 +1044,10 @@ def check_versions(app: App, r: Report) -> None:
         r.fail("7.3", f"no ## {version} section", "CHANGELOG.md")
 
 
+RECOGNISED = ("Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MPL-2.0", "GPL-3.0", "AGPL-3.0")
+LISTED = ("Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MPL-2.0", "GPL-3.0-only", "GPL-3.0-or-later")
+
+
 def licence_of(text: str) -> str | None:
     head = " ".join(text[:6000].split())
     low = head.lower()
@@ -1095,27 +1105,36 @@ def check_licences(app: App, r: Report) -> None:
     r.check("8.1", "8.2", "8.3", "8.4", "8.5")
     text = app.text("LICENSE")
     detected = licence_of(text) if text is not None else None
-    if text is not None and detected is None:
-        r.fail("8.1", "LICENSE is not a licence the checker recognises (Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, GPL-3.0, AGPL-3.0)", "LICENSE", 1)
-    if detected:
-        names: list[tuple[str, object, int | None]] = []
-        pkg = app.json("frontend/package.json")
-        if isinstance(pkg, dict):
-            names.append(("frontend/package.json", pkg.get("license"), json_line(app.text("frontend/package.json"), "license")))
-        conf = app.json("src-tauri/tauri.conf.json")
-        bundle_lic = (conf.get("bundle") or {}).get("license") if isinstance(conf, dict) and isinstance(conf.get("bundle"), dict) else None
-        if bundle_lic is not None:
-            names.append(("src-tauri/tauri.conf.json", bundle_lic, json_line(app.text("src-tauri/tauri.conf.json"), "license")))
-        if app.name:
-            entry = app.json(f"apps/{app.name}.json")
-            if isinstance(entry, dict) and isinstance(entry.get("catalog"), dict):
-                names.append((f"apps/{app.name}.json", entry["catalog"].get("licence"), json_line(app.text(f"apps/{app.name}.json"), "licence")))
-        row = app.json("apps/products-row.json")
-        if isinstance(row, dict):
-            names.append(("apps/products-row.json", row.get("licence"), json_line(app.text("apps/products-row.json"), "licence")))
-        for rel, named, line in names:
-            if not same_licence(detected, named):
-                r.fail("8.2", f"names the licence {named!r} but LICENSE is {detected}", rel, line)
+    if text is not None and not text.strip():
+        r.fail("8.1", "LICENSE is empty", "LICENSE", 1)
+    elif text is not None and detected is None:
+        r.mark("8.1", f"LICENSE is not a text the checker recognises ({', '.join(RECOGNISED)}); it is not refused, and the owners decide on it at review", "LICENSE", 1)
+    names: list[tuple[str, object, int | None]] = []
+    pkg = app.json("frontend/package.json")
+    if isinstance(pkg, dict):
+        names.append(("frontend/package.json", pkg.get("license"), json_line(app.text("frontend/package.json"), "license")))
+    conf = app.json("src-tauri/tauri.conf.json")
+    bundle_lic = (conf.get("bundle") or {}).get("license") if isinstance(conf, dict) and isinstance(conf.get("bundle"), dict) else None
+    if bundle_lic is not None:
+        names.append(("src-tauri/tauri.conf.json", bundle_lic, json_line(app.text("src-tauri/tauri.conf.json"), "license")))
+    if app.name:
+        entry = app.json(f"apps/{app.name}.json")
+        if isinstance(entry, dict) and isinstance(entry.get("catalog"), dict):
+            names.append((f"apps/{app.name}.json", entry["catalog"].get("licence"), json_line(app.text(f"apps/{app.name}.json"), "licence")))
+    row = app.json("apps/products-row.json")
+    if isinstance(row, dict):
+        names.append(("apps/products-row.json", row.get("licence"), json_line(app.text("apps/products-row.json"), "licence")))
+    first_rel, first = next(((rel, n) for rel, n, _ in names if isinstance(n, str) and n), (None, None))
+    for rel, named, line in names:
+        if detected and not same_licence(detected, named):
+            r.fail("8.2", f"names the licence {named!r} but LICENSE is {detected}", rel, line)
+        elif not detected and named != first:
+            r.fail("8.2", f"names the licence {named!r} but {first_rel} names {first!r}", rel, line)
+    marked = set()
+    for rel, named, line in names:
+        if isinstance(named, str) and named and named not in LISTED and named not in marked:
+            marked.add(named)
+            r.mark("8.1", f"names the licence {named}, which is not on the registry's list ({', '.join(LISTED)}); it is not refused, and the owners decide on it at review", rel, line)
     notice = app.text("NOTICE.md")
     if notice is not None:
         lines = notice.splitlines()
@@ -1414,6 +1433,11 @@ def print_report(data: dict) -> None:
             if p["file"]:
                 where = f" · {p['file']}" + (f":{p['line']}" if p["line"] else "")
             print(f"  {p['clause']:<5} {p['rule']}: {p['message']}{where}")
+    if data.get("marked"):
+        print("\nmarked for the owners' decision")
+        for p in data["marked"]:
+            where = f" · {p['file']}" + (f":{p['line']}" if p["line"] else "") if p["file"] else ""
+            print(f"  {p['clause']:<5} {p['message']}{where}")
     print("\nleft to review by an owner")
     for item in data["review"]:
         print(f"  {item['clause']:<5} {item['rule']}")
