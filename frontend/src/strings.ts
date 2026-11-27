@@ -334,6 +334,7 @@ export const S = {
     repositoryPlaceholder: 'https://github.com/owner/repo',
     forkNone: 'Follows the submitted repository',
     from: (source: string) => `From ${source}`,
+    given: 'Given here and saved',
     saveCredit: 'Save credit',
     rows: { target: 'Writes into', prepared: 'Prepared', missing: 'Left out', checker: 'Checks with' },
     preparedAt: (files: number, when: string, commit: string) => `${files} files, ${when}, at ${commit || 'no commit'}`,
