@@ -1,6 +1,6 @@
 ---
 name: freeze-and-ship
-description: "Taking FormAnything from source to a desktop app and a release: ./formanything install-desktop, freeze (the engine into src-tauri/binaries as a PyInstaller sidecar with its self-check), desktop dev and desktop build --config, ./build_app and its log, the five missing icons, the three calls formcompiler makes in contract mode, apps/formanything.json and the products row, version sites and the release commit. Use when freezing the engine, building or debugging the desktop app, preparing a version, or when formcompiler's build of FormAnything fails."
+description: "Taking FormAnything from source to a desktop app and a release: ./formanything install-desktop, freeze (the engine into src-tauri/binaries as a PyInstaller sidecar with its self-check), desktop dev and desktop build --config, ./build_app and its log, the owner's five icons, the first Linux build, the three calls formcompiler makes in contract mode, apps/formanything.json and the products row, version sites and the release commit. Use when freezing the engine, building or debugging the desktop app, preparing a version, or when formcompiler's build of FormAnything fails."
 ---
 
 # freeze-and-ship
