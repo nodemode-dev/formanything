@@ -589,7 +589,7 @@ export const S = {
   },
   prefs: {
     title: 'Preferences',
-    lead: 'Each change is saved at once: the theme and the licence in the engine, where the command line and agents read them too, and the dock in this window.',
+    lead: 'Each change is saved at once. The engine keeps the theme and the licence; this window keeps the dock.',
     saved: 'Saved.',
     saving: 'Saving.',
     lookTitle: 'Appearance',
