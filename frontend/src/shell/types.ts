@@ -3,6 +3,7 @@ import type { PaneArgs } from './bus';
 import type { ProjectsApi } from './projects';
 import type { ChecksApi } from './checks';
 import type { LiveApi } from './live';
+import type { SettingsApi } from './settings';
 
 export type PaneGroup = 'studio' | 'steps' | 'foot';
 
@@ -35,6 +36,7 @@ export interface ShellContext {
   projects: ProjectsApi;
   checks: ChecksApi;
   live: LiveApi;
+  settings: SettingsApi;
   dock: DockApi;
   version: string;
 }

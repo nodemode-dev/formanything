@@ -6,6 +6,7 @@ export type { ContractReport, Finding, ReviewItem, CheckRun, CheckState, ChecksA
 export { CONTRACT, sectionOf, watchContract } from './contract';
 export { chooseFolder, inDesktop } from './folder';
 export { openOutside } from './outside';
+export type { Settings, SettingsState } from './settings';
 export { ago, errorText, errorField } from './format';
 export type { FolderChoice } from './folder';
 export type { Clause, Section, Level } from './contract';

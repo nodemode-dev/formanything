@@ -11,6 +11,7 @@ import type { PaneArgs } from './bus';
 import { projects } from './projects';
 import { checks } from './checks';
 import { live } from './live';
+import { settings } from './settings';
 import { dockChord, windowDock } from '../dock-adapter';
 import type { WindowDock } from '../dock-adapter';
 import type { DockApi } from './types';
@@ -50,6 +51,7 @@ const ctx: ShellContext = {
   projects,
   checks,
   live,
+  settings,
   dock: dockApi,
   version: VERSION,
 };
@@ -94,6 +96,7 @@ export function boot(): void {
   startEngineWatch();
   projects.start();
   live.start();
+  settings.start();
   watchEngine((s) => {
     if (s.state === 'up') void loadContract((path) => engine.get<unknown>(path));
   });
