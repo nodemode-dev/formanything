@@ -23,6 +23,8 @@ PROBE_WAIT = 10
 DROPPED = ("VIRTUAL_ENV", "PYTHONHOME", "PYTHONPATH", "PYTHONSTARTUP", "PYTHONSAFEPATH", "PYTHONNOUSERSITE", "CONDA_PREFIX")
 SECRET_RE = re.compile(r"^(FORMANYTHING_|FORMMCP_)")
 TEXT_MAX = 256 * 1024
+WEBVIEW_MISSING = "the platform's web view is missing: a desktop build on Linux needs WebKitGTK 4.1 and its development files (libwebkit2gtk-4.1-dev), and pkg-config does not find webkit2gtk-4.1"
+NO_PKG_CONFIG = "pkg-config is not installed, so the desktop build cannot find WebKitGTK 4.1, the web view it needs on Linux"
 _kit: dict = {"mod": None, "stamp": None}
 _kit_lock = threading.Lock()
 
@@ -271,7 +273,8 @@ def probe() -> dict:
     if sys.platform.startswith("linux"):
         pkg = shutil.which("pkg-config", path=path)
         wv = _version([pkg, "--modversion", "webkit2gtk-4.1"], env) if pkg else None
-        found["webview"] = {"ok": bool(wv), "found": f"webkit2gtk-4.1 {wv}" if wv else None, "reason": "the platform's web view is missing: a desktop build on Linux needs WebKitGTK 4.1 and its development files (libwebkit2gtk-4.1-dev), and pkg-config does not find webkit2gtk-4.1" if pkg else "pkg-config is not installed, so the desktop build cannot find WebKitGTK 4.1, the web view it needs on Linux"}
+        why = WEBVIEW_MISSING if pkg else NO_PKG_CONFIG
+        found["webview"] = {"ok": bool(wv), "found": f"webkit2gtk-4.1 {wv}" if wv else None, "reason": why}
     else:
         found["webview"] = {"ok": True, "found": "WebKit" if sys.platform == "darwin" else "WebView2", "reason": ""}
     for row in found.values():
