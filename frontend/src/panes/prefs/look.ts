@@ -13,13 +13,13 @@ export const look: PrefsSection = {
     <div class="card-head">${icon('sun')}<h2 id="prefs-look">${esc(P.lookTitle)}</h2><span class="prefs-saved" role="status"></span></div>
     <div class="prefs-row">
       <span class="prefs-label">${esc(P.theme)}</span>
-      ${seg('theme', P.theme, P.themes)}
-      <p class="prefs-hint">${esc(P.themeHint)}</p>
+      ${seg('theme', P.theme, P.themes, 'prefs-theme-hint')}
+      <p class="prefs-hint" id="prefs-theme-hint">${esc(P.themeHint)}</p>
     </div>
     <div class="prefs-row">
       <span class="prefs-label">${esc(P.dock)}</span>
-      ${seg('dock', P.dock, P.sides)}
-      <p class="prefs-hint" data-field="dock-hint"></p>
+      ${seg('dock', P.dock, P.sides, 'prefs-dock-hint')}
+      <p class="prefs-hint" id="prefs-dock-hint" data-field="dock-hint"></p>
     </div>`,
   mount(box, ctx) {
     const saved = qs(box, '.prefs-saved');
