@@ -792,7 +792,7 @@ def install(rest: list[str]) -> int:
     return 0
 
 
-ARMS = ("codex", "cursor", "antigravity")
+ARMS = ("claude", "codex", "cursor", "antigravity")
 PASSED = ("FORMANYTHING_HOME", "FORMANYTHING_PORT")
 
 
@@ -839,7 +839,17 @@ def launch(rest: list[str]) -> int:
     extra: list[str] = []
     lent = None
     entry = {"command": LAUNCH, "args": ["mcp"]}
-    if kind == "codex":
+    if kind == "claude":
+        if passed:
+            entry["env"] = {n: os.environ[n] for n in passed}
+        reads = [f"mcp__{APP}__{n}" for n in json.loads(MANIFEST.read_text(encoding="utf-8"))["mcp"]["read_only"]] if MANIFEST.is_file() else []
+        skills = engine_module("claude_code").skills_plugin()
+        note = (f"FormAnything, the Form family's app studio, started you in {folder}. Its tools are connected as the {APP} MCP server: "
+                "read the Form App Contract with them before changing an app, and check the app with them before saying it is done."
+                + (f" Its skill packs are in {skills / 'skills'}: read formanything-driving/SKILL.md before using the tools." if skills else ""))
+        extra = ["--mcp-config", json.dumps({"mcpServers": {APP: {"type": "stdio", **entry}}}), *(["--allowedTools", *reads] if reads else []),
+                 *(["--plugin-dir", str(skills)] if skills else []), "--append-system-prompt", note]
+    elif kind == "codex":
         key = f"mcp_servers.{APP}"
         extra = ["-c", f"{key}.command={json.dumps(LAUNCH)}", "-c", f'{key}.args=["mcp"]', "-c", f"{key}.env_vars={json.dumps(passed)}",
                  "-c", f"{key}.startup_timeout_sec=90", "-c", f"{key}.tool_timeout_sec=600"]

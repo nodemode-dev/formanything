@@ -6,6 +6,12 @@ Current build version: v0.3.0
 
 ---
 
+## agents launch also starts Claude Code in another folder · 0.4.0 (setup/agents.py)
+
+`./formanything claude` opens Claude Code in this repository only, where `.mcp.json` names the server. To work on an app being made, `agents launch claude --in <folder or project id>` starts it there with the `formanything` server given inline to `--mcp-config` (the launcher's path and `["mcp"]`, with `FORMANYTHING_HOME` and `FORMANYTHING_PORT` when set: no secret, the server reads the agent token itself), the read-only tools from the manifest allowed, the packs through `--plugin-dir` on the data folder's `agent-skills`, and a short note that says where it was started and which pack to read first. The note comes last because `--mcp-config` and `--allowedTools` take several values and would swallow a prompt given after them. Checked with a stand-in for `claude` in a scratch project: started there, found the inline entry, listed the projects through it, the plugin folder and the note in its arguments. The real Claude Code was not started this way (not signed in here).
+
+---
+
 ## agents check covers what each of the four programs reads here, and the manifest's dock is the dock as it is · 0.4.0 (setup/agents.py, agents/manifest.json)
 
 `agents check` read `.mcp.json`, `.cursor/mcp.json` and the Codex server's command only. It now also fails when the Codex entry stops naming `FORMANYTHING_HOME` in `env_vars`; when `AGENTS.md`, `CLAUDE.md` or `.cursor/rules/formanything.mdc` is missing or stops naming what an agent needs from it (the driving pack, the config files, `alwaysApply`); when a dock tab's `_tab` entry was left in this repository's `.agents/mcp_config.json`; when an arm (`setup/claude`, `codex`, `cursor`, `antigravity`) is missing, not executable or without its `.bat` twin, or either launcher does not dispatch it; and when the adapter's `PROGRAMS` stops offering one of the four. The manifest's `dock` now says `bottom` and `right` (the adapter no longer forbids the right) and lists the read-only `agent` tab, found by the adapter's handling of that kind. The manifest was rewritten from the server's answer with this file's own `manifest()`; the tool reference in `skills/` also drifted with other lanes' new tools and was left to the lane that owns `skills/`. Checked: the check on this tree reported no problem beyond that drift; on a scratch copy with the Codex names, the rule and two arms removed and a tab's entry left behind it named each of the five.
