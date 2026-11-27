@@ -1,9 +1,9 @@
 import '../../styles/docs.css';
 import '../../styles/markdown.css';
-import { ago, errorText, esc, icon, patchList, qs, setAttr, setText, S } from '../../shell';
+import { ago, errorText, esc, icon, openOutside, patchList, qs, setAttr, setText, S } from '../../shell';
 import type { EngineStatus, PaneDef, ShellContext } from '../../shell';
 import { storage } from '../../shell/storage';
-import { render } from './markdown';
+import { defaultLinks, render } from './markdown';
 import type { Heading, LinkResolver } from './markdown';
 import { split } from './sections';
 
@@ -60,6 +60,8 @@ function parts(text: string, links: LinkResolver): Part[] {
       h.textContent = s.title;
       r.nodes.prepend(h);
     }
+    for (const a of r.nodes.querySelectorAll<HTMLAnchorElement>('a.md-link[data-kind="outside"]')) a.title ||= D.outside(a.getAttribute('href') ?? '');
+    for (const span of r.nodes.querySelectorAll<HTMLElement>('.md-deadlink')) span.title = D.dead(span.title);
     const head = s.intro ? null : r.headings.find((h) => h.level === 2);
     return {
       key: s.intro ? INTRO : (head?.id ?? INTRO),
@@ -90,7 +92,16 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setAttr(state, 'data-tone', tone);
   };
 
-  const links: LinkResolver = () => null;
+  const links: LinkResolver = defaultLinks;
+
+  function reveal(id: string): boolean {
+    const target = page.querySelector<HTMLElement>(`[id="${CSS.escape(id)}"]`);
+    const sec = target?.closest<HTMLElement>('.docs-section');
+    if (!target || !sec?.dataset.key) return false;
+    show(sec.dataset.key);
+    if (!target.matches('h2')) target.scrollIntoView({ block: 'start' });
+    return true;
+  }
 
   function show(key: string): void {
     if (!keys.includes(key)) return;
@@ -178,7 +189,18 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
 
   toc.addEventListener('click', (ev) => {
     const btn = (ev.target as Element).closest<HTMLElement>('.docs-toc-item');
-    if (btn?.dataset.target) show(btn.dataset.section ?? btn.dataset.target);
+    if (!btn?.dataset.target) return;
+    if (btn.dataset.section) reveal(btn.dataset.target);
+    else show(btn.dataset.target);
+  });
+
+  page.addEventListener('click', (ev) => {
+    const a = (ev.target as Element).closest<HTMLAnchorElement>('a.md-link');
+    if (!a) return;
+    ev.preventDefault();
+    if (a.dataset.kind === 'anchor' && a.dataset.target) reveal(a.dataset.target);
+    else if (a.dataset.kind === 'outside') void openOutside(a.href);
+    else if (a.dataset.kind === 'pane' && a.dataset.target) ctx.openPane(a.dataset.target);
   });
 
   const offEngine = ctx.engine.watch((s: EngineStatus) => {
