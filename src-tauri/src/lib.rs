@@ -12,6 +12,7 @@ use std::time::Duration;
 
 use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_shell::ShellExt;
 
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
@@ -78,6 +79,18 @@ fn focus_main(handle: &tauri::AppHandle) {
     }
 }
 
+#[allow(deprecated)]
+fn open_outside(handle: &tauri::AppHandle, target: &tauri::Url) {
+    let outward = match target.scheme() {
+        "http" | "https" => target.host().is_some(),
+        "mailto" => true,
+        _ => false,
+    };
+    if outward {
+        let _ = handle.shell().open(target.as_str(), None);
+    }
+}
+
 fn open_main(handle: &tauri::AppHandle, url: &str, key: Option<&str>) -> bool {
     let Ok(parsed) = url.parse() else { return false };
     *handle.state::<Engine>().0.lock().unwrap() = url.trim_end_matches('/').to_string();
@@ -102,6 +115,25 @@ fn open_main(handle: &tauri::AppHandle, url: &str, key: Option<&str>) -> bool {
         .center()
         .disable_drag_drop_handler();
     let origin = url.trim_end_matches('/').to_string();
+    let built = built
+        .on_navigation({
+            let handle = handle.clone();
+            let home = origin.clone();
+            move |target| {
+                if target.scheme() == "about" || target.origin().ascii_serialization() == home {
+                    return true;
+                }
+                open_outside(&handle, target);
+                false
+            }
+        })
+        .on_new_window({
+            let handle = handle.clone();
+            move |target, _features| {
+                open_outside(&handle, &target);
+                tauri::webview::NewWindowResponse::Deny
+            }
+        });
     let built = match key {
         Some(value) => built.initialization_script(format!("if (window.location.origin === {origin:?}) {{ window.__FORMANYTHING_WINDOW_KEY = {value:?}; }}")),
         None => built,

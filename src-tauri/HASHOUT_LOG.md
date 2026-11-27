@@ -29,6 +29,18 @@ Icons are missing (`#config`): the owner supplies them.
 
 ---
 
+## The two review items of 0.1.0 decided: a policy for both windows, and where links may go · 0.5.0 (tauri.conf.json, src/lib.rs, capabilities/default.json) {#links}
+
+Decided against the first real build (Linux, WebKitGTK 2.52, 27 November 2026) and the family. form.ext, FormVis and FormCAD keep `"csp": null` and `shell:allow-open` with the plugin's default scope; FormSculpt, whose window Tauri serves, sets a policy in `tauri.conf.json`; FormCAD's shell refuses every navigation away from its engine's origin (`stays_home`). FormAnything takes the stricter of each.
+
+Policy. The main window is the engine's page, so its policy is a header the engine sends (`backend/HASHOUT_LOG.md`, the entry on the content security policy). `app.security.csp` now covers what Tauri itself serves, the splash: scripts from the app only (Tauri adds the hash of the splash's inline script at compile time), inline styles, images from the app and `data:`, Tauri's `ipc:` channel, no plugins and no `<base>`. The shell's `eval` of `formanythingSplashDone` is not subject to it.
+
+Links. The window (the frontend lane's `shell/outside.ts`, used by the Docs pane) opens http, https and mailto addresses through `plugin:shell|open`, so `shell:allow-open` stays and `plugins.shell.open` narrows the plugin's default by dropping `tel:`: `^((mailto:\w+)|(https?://\w+)).+`. The main window itself gets two guards: a navigation that leaves the page's own origin (the engine's, or the Vite window in a debug build) is refused, and a request for a new window (a `target="_blank"` link such as the Build pane's address, or `window.open`) never opens a web view; both hand an http, https or mailto address to the system's opener (`open_outside`, the plugin's Rust `open`, deprecated in favour of tauri-plugin-opener, which would be a new dependency) and drop anything else. `about:` stays allowed for the web view's own blank pages.
+
+Checked in the built `.deb` under Xvfb with a stand-in `xdg-open` that records its arguments, from the web inspector's console: `plugin:shell|open` with `file:///etc/hostname` was refused with the scope's message and with an https address reached the opener; `window.open` of an https address (with a user gesture) reached the opener and made no window; `location.href` to an https address left the page where it was and reached the opener; the splash showed its mark, words and bar and closed at about 3 s. Not run: macOS and Windows.
+
+---
+
 ## The window's Tauri package follows the shell's Tauri line · 0.5.0 (../frontend/package.json, ../frontend/package-lock.json, ../NOTICE.md)
 
 The first desktop build ever run (27 November 2026, Linux, `./formanything desktop build --config <file>` as formcompiler runs it) froze the engine and then stopped in the Tauri command line before compiling anything: `Found version mismatched Tauri packages. Make sure the NPM package and Rust crate versions are on the same major/minor releases: tauri (v2.12.7) : @tauri-apps/api (v2.11.1)`, exit 1. `Cargo.lock` resolved Tauri 2.12 at 0.1.0 while the window pinned the 2.11 package. Going back to Tauri 2.11 is not possible without older plugins: tauri-plugin-dialog 2.8.4, tauri-plugin-shell 2.4.0 and newer and tauri-plugin-single-instance 2.5.0 and newer ask for tauri `^2.12`. So the window's `@tauri-apps/api` moves to 2.12.4, the version the kit template and FormBlocks pin beside the same 2.12 shell; the lock was written by `npm install`, and NOTICE's row follows. `npm run build` (type check and bundle) passed with it. The command line, `@tauri-apps/cli` 2.11.4, is not part of the check and stays.
@@ -47,7 +59,7 @@ Every Tauri build of FormAnything stops at the bundle step today, because `bundl
 
 ---
 
-## Open: a content security policy and the shell's open scope · 0.1.0 (tauri.conf.json, capabilities/default.json) {#csp}
+## Decided at 0.5.0 (`#links`): a content security policy and the shell's open scope · 0.1.0 (tauri.conf.json, capabilities/default.json) {#csp}
 
 A review asked for a content security policy in place of `"csp": null` and a narrower `shell:allow-open`. Nothing was changed, because neither can be checked without a desktop build, which this sandbox cannot make (`#verify`). What was found:
 
