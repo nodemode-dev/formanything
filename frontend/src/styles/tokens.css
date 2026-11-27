@@ -134,7 +134,7 @@
   --fam-src-h: calc(var(--fam-src-row-h) * 6);
   --fam-results-h: 420px;
   --fam-ask-w: 520px;
-  --spec-label-w: 30ch;
+  --spec-label-w: 38ch;
   --spec-item-h: 40px;
   --spec-edit-h: 160px;
   --spec-edit-tall-h: 360px;
