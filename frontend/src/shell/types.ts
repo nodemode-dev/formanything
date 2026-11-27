@@ -4,11 +4,14 @@ import type { ProjectsApi } from './projects';
 import type { ChecksApi } from './checks';
 import type { LiveApi } from './live';
 
+export type PaneGroup = 'studio' | 'steps';
+
 export interface PaneDef {
   id: string;
   title: string;
   icon: string;
   order: number;
+  group?: PaneGroup;
   mount(el: HTMLElement, ctx: ShellContext): void | (() => void);
 }
 
