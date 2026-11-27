@@ -6,6 +6,12 @@ Current build version: v0.3.0
 
 ---
 
+## agents check covers what each of the four programs reads here, and the manifest's dock is the dock as it is · 0.4.0 (setup/agents.py, agents/manifest.json)
+
+`agents check` read `.mcp.json`, `.cursor/mcp.json` and the Codex server's command only. It now also fails when the Codex entry stops naming `FORMANYTHING_HOME` in `env_vars`; when `AGENTS.md`, `CLAUDE.md` or `.cursor/rules/formanything.mdc` is missing or stops naming what an agent needs from it (the driving pack, the config files, `alwaysApply`); when a dock tab's `_tab` entry was left in this repository's `.agents/mcp_config.json`; when an arm (`setup/claude`, `codex`, `cursor`, `antigravity`) is missing, not executable or without its `.bat` twin, or either launcher does not dispatch it; and when the adapter's `PROGRAMS` stops offering one of the four. The manifest's `dock` now says `bottom` and `right` (the adapter no longer forbids the right) and lists the read-only `agent` tab, found by the adapter's handling of that kind. The manifest was rewritten from the server's answer with this file's own `manifest()`; the tool reference in `skills/` also drifted with other lanes' new tools and was left to the lane that owns `skills/`. Checked: the check on this tree reported no problem beyond that drift; on a scratch copy with the Codex names, the rule and two arms removed and a tab's entry left behind it named each of the five.
+
+---
+
 ## Codex passes the data folder and the port to the formanything server · 0.4.0 (.codex/config.toml)
 
 Codex starts an MCP server with a short list of variables (the path, the home folder, the locale and a few more) plus the ones its entry names in `env_vars`. Without `FORMANYTHING_HOME` the server looked for the agent token and the running engine in the default data folder, so a person who runs FormAnything on another data folder or port got a server that could not reach their engine. The entry now names `FORMANYTHING_HOME` and `FORMANYTHING_PORT`; a name that is not set is skipped. Checked with Codex 0.172.0 from npm: the file copied into a scratch Codex home was read by `codex mcp get formanything --json` with both names in `env_vars`.

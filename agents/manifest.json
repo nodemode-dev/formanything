@@ -9,6 +9,7 @@
       "formanything_projects_open",
       "formanything_projects_show",
       "formanything_projects_forget",
+      "formanything_build_steps",
       "formanything_build_start",
       "formanything_build_status",
       "formanything_build_cancel",
@@ -18,6 +19,7 @@
       "formanything_contract",
       "formanything_family",
       "formanything_family_app",
+      "formanything_family_rights",
       "formanything_projects_tree",
       "formanything_projects_file",
       "formanything_source_get",
@@ -26,30 +28,46 @@
       "formanything_source_files",
       "formanything_source_read",
       "formanything_source_search",
+      "formanything_source_search_all",
       "formanything_skills_list",
       "formanything_skills_read",
       "formanything_spec_init",
       "formanything_spec_read",
-      "formanything_spec_cite"
+      "formanything_spec_cite",
+      "formanything_spec_write",
+      "formanything_spec_undo",
+      "formanything_spec_borrow",
+      "formanything_submit_status",
+      "formanything_submit_choose",
+      "formanything_submit_prepare",
+      "formanything_submit_check",
+      "formanything_submit_commands",
+      "formanything_submit_files"
     ],
     "read_only": [
       "formanything_projects_list",
       "formanything_projects_show",
+      "formanything_build_steps",
       "formanything_build_status",
       "formanything_check_last",
       "formanything_check_folder",
       "formanything_contract",
       "formanything_family",
       "formanything_family_app",
+      "formanything_family_rights",
       "formanything_projects_tree",
       "formanything_projects_file",
       "formanything_source_list",
       "formanything_source_files",
       "formanything_source_read",
       "formanything_source_search",
+      "formanything_source_search_all",
       "formanything_skills_list",
       "formanything_skills_read",
-      "formanything_spec_read"
+      "formanything_spec_read",
+      "formanything_submit_status",
+      "formanything_submit_commands",
+      "formanything_submit_files"
     ],
     "approval_gated": [
       "formanything_projects_new",
@@ -57,7 +75,13 @@
       "formanything_build_start",
       "formanything_source_get",
       "formanything_spec_init",
-      "formanything_spec_cite"
+      "formanything_spec_cite",
+      "formanything_spec_write",
+      "formanything_spec_undo",
+      "formanything_spec_borrow",
+      "formanything_submit_choose",
+      "formanything_submit_prepare",
+      "formanything_submit_check"
     ],
     "transports": [
       "stdio",
@@ -110,7 +134,8 @@
   "dock": {
     "present": true,
     "positions": [
-      "bottom"
+      "bottom",
+      "right"
     ],
     "tabs": [
       "chat",
@@ -118,7 +143,8 @@
       "claude",
       "codex",
       "cursor",
-      "antigravity"
+      "antigravity",
+      "agent"
     ]
   },
   "extensions": null

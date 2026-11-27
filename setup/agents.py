@@ -219,6 +219,8 @@ def dock() -> dict:
                 held = re.search(r"const " + token[1] + r"\b[^=]*=\s*\[([^\]]*)\]", adapter)
                 names = re.findall(r"'([A-Za-z0-9._-]+)'", held.group(1)) if held else []
             tabs += [n for n in names if n not in tabs]
+    if re.search(r"=== 'agent'", adapter) and "agent" not in tabs:
+        tabs.append("agent")
     return {"present": True, "positions": positions, "tabs": tabs}
 
 
@@ -438,6 +440,34 @@ def config_problems() -> list[str]:
     block = re.search(r"(?ms)^\[mcp_servers\." + APP + r"\]\n(.*?)(?=^\[|\Z)", text)
     if not block or f"/{APP}\\\" mcp" not in block.group(1):
         out.append(f".codex/config.toml: the {APP} server does not run the launcher with mcp")
+    elif not re.search(r'(?m)^env_vars\s*=\s*\[[^\]]*"FORMANYTHING_HOME"', block.group(1)):
+        out.append(f".codex/config.toml: the {APP} server does not pass FORMANYTHING_HOME (env_vars), so Codex would hide the data folder from it")
+    for name, needs in (("AGENTS.md", (f"skills/{DRIVING}", ".codex/config.toml")), ("CLAUDE.md", (".mcp.json",)),
+                        (".cursor/rules/formanything.mdc", ("alwaysApply: true", "AGENTS.md", f"skills/{DRIVING}", ".cursor/mcp.json"))):
+        path = ROOT / name
+        body = path.read_text(encoding="utf-8") if path.is_file() else None
+        if body is None:
+            out.append(f"{name}: missing (the instructions an agent program reads when it starts here)")
+            continue
+        out += [f"{name}: does not name {n}" for n in needs if n not in body]
+    lent = ROOT / ".agents" / "mcp_config.json"
+    if lent.is_file() and "_tab" in json.dumps(json_names(lent)):
+        out.append(".agents/mcp_config.json: a dock tab's entry was left behind; close the tab in FormAnything or remove the entry")
+    launcher = (ROOT / APP).read_text(encoding="utf-8") if (ROOT / APP).is_file() else ""
+    twin = (ROOT / f"{APP}.bat").read_text(encoding="utf-8") if (ROOT / f"{APP}.bat").is_file() else ""
+    for arm in CLIENTS:
+        script = ROOT / "setup" / arm
+        if not script.is_file() or not os.access(script, os.X_OK) or not (ROOT / "setup" / f"{arm}.bat").is_file():
+            out.append(f"setup/{arm}: missing, not executable or without its .bat twin")
+        if not re.search(r"(?m)^\s*([a-z|]*\|)?" + arm + r"(\|[a-z|]*)?\)", launcher):
+            out.append(f"{APP}: the launcher does not dispatch {arm}")
+        if f'"%CMD%"=="{arm}"' not in twin:
+            out.append(f"{APP}.bat: the launcher does not dispatch {arm}")
+    adapter = ADAPTER.read_text(encoding="utf-8") if ADAPTER.is_file() else ""
+    offered = re.search(r"const PROGRAMS[^=]*=\s*\[([^\]]*)\]", adapter)
+    for arm in CLIENTS:
+        if not offered or f"'{arm}'" not in offered.group(1):
+            out.append(f"frontend/src/dock-adapter.ts: the dock does not offer {arm}")
     return out
 
 
