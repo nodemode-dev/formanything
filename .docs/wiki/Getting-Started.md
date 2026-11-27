@@ -1,0 +1,49 @@
+# Getting started
+
+## What you need
+
+Node 20.19, or 22.12 or newer, and Python 3.12 or newer. A desktop build also needs Rust and, on Linux, the WebKitGTK 4.1 development files; see [[Building]]. You do not need an agent program to use the window, but each of the four (Claude Code, Codex, Cursor, Antigravity) works in it once installed and signed in.
+
+## Install and start
+
+```sh
+git clone git@github.com:nodemode-dev/formanything.git
+cd formanything
+./formanything_oc_install
+./formanything
+```
+
+`./formanything` starts the engine on 127.0.0.1:8269 and the window on http://localhost:6269. On Windows use `formanything_oc_install.bat` and `formanything.bat`; no `.bat` was run when this page was written.
+
+`./formanything doctor` checks the toolchain, the installs and the ports before anything else, one line each marked ok or warn. A `warn` for `pyinstaller` is normal until `./formanything install-desktop` has run, and a warning that a port is in use means a FormAnything is already running there.
+
+To try it without touching your real list of projects, give it a scratch data folder and other ports:
+
+```sh
+FORMANYTHING_HOME=/tmp/fa-try FORMANYTHING_PORT=9160 ./formanything serve
+```
+
+`serve` runs the built window from the engine alone at the engine's address, which is also how the window is looked at without the Vite server. Everything FormAnything keeps, other than your projects' own folders, is in the data folder.
+
+## Make a first app
+
+1. Open **New**. Type a name of one word, such as `TideChart`. The id, the identifier and the ports fill in as you type: the first block from 6300 and 8300 that nothing else uses.
+2. Give a folder that exists, a kind and a one-line summary. Leave the licence on Apache-2.0 or choose another.
+3. Press **Create app**. FormAnything writes the app into `<folder>/<id>` and opens it in **Project**.
+
+The new app has no git repository yet and no icons of its own. Make a repository, commit and push to a public GitHub repository before the Submit step, and put the app's own art in `src-tauri/icons/` before its desktop build.
+
+Run **Check** at once. A new app passes every MUST clause: in a run for this page, 83 clauses were checked, 0 MUST and 0 SHOULD failed, and 27 were left to an owner's review.
+
+The same from a terminal, with the window open to answer the question it asks:
+
+```sh
+./formanything cli projects new TideChart --id tidechart --folder ~/apps --kind charts --summary "Draws tide tables as charts you can print."
+./formanything cli check tidechart
+```
+
+With no window open the first command is refused as `no_window`, because the command line counts as an agent; [[Troubleshooting]] has the rest of the refusals.
+
+## Where to go next
+
+[[The-Steps]] takes the app through Family, Spec, Check, Build and Submit.
