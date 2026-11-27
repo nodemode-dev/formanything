@@ -34,6 +34,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## A question ends when the last window closes · 0.3.0 (app/services/consent.py)
+
+A question asked while a window was open kept the agent waiting the full two minutes after the person closed FormAnything, though nobody could answer it any more. When the count of open windows falls to zero, every waiting question is ended at once as `closed`, announced as `consent.answered` with that reason, and the agent's call is refused as `no_window` with a sentence that says the window closed. Checked on 8271: a window client that left after three seconds while an agent's `build_start` waited; the call came back `no_window` after three seconds, not two minutes.
+
+---
+
 ## The self-check covers the table and the MCP server · 0.3.0 (formanything_engine.py)
 
 `--selfcheck` now loads the operations table and reports `operations` (the count), `feature_errors` (each feature module that failed to import) and `mcp_tools` (the tools the MCP server lists, which imports `app.mcp`). A feature that fails to import fails the check (exit 1), as a router does, because the freeze step must not ship an engine whose command line and MCP server miss operations without saying so. Checked from source: 20 routers, 28 operations, 27 tools, exit 0.

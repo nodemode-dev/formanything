@@ -11,7 +11,8 @@ SHOWN = ("id", "tool", "operation", "title", "summary", "agent", "project", "arg
 VALUE_MAX = 200
 NO_WINDOW = "FormAnything asks the person before an agent runs {title}, and no FormAnything window is open to ask. Ask them to open FormAnything, then try again."
 DENIED = "The person did not allow {title} in the FormAnything window, so it was not run. Do not try again unless they ask you to."
-UNANSWERED = "Nobody answered in the FormAnything window within two minutes, so {title} was not run. Ask the person to look at the window, then try again."
+CLOSED = "The FormAnything window closed before the person answered, so {title} was not run. Ask them to open FormAnything, then try again."
+UNANSWERED ="Nobody answered in the FormAnything window within two minutes, so {title} was not run. Ask the person to look at the window, then try again."
 
 _lock = threading.Lock()
 _pending: dict[str, dict] = {}
@@ -27,6 +28,12 @@ def window_opened() -> None:
 def window_closed() -> None:
     with _lock:
         _windows["count"] = max(0, _windows["count"] - 1)
+        left = [] if _windows["count"] else [r for r in _pending.values() if r["answer"] is None]
+        for item in left:
+            item["answer"] = "closed"
+    for item in left:
+        item["done"].set()
+        bus.emit("consent.answered", {"id": item["id"], "answer": None, "reason": "closed"})
     bus.emit("consent.windows", {"windows": windows()})
 
 
@@ -100,4 +107,6 @@ def ask(op, args: dict, agent: str) -> None:
         return
     if item["answer"] == "deny":
         raise OpError("declined", DENIED.format(title=title))
+    if item["answer"] == "closed":
+        raise OpError("no_window", CLOSED.format(title=title))
     raise OpError("unanswered", UNANSWERED.format(title=title))
