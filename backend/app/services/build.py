@@ -550,6 +550,8 @@ def overview(pid: str) -> dict:
     rows = []
     for row in cat["steps"]:
         rec = _record(row["step"], kept.get(row["step"]), live)
+        if isinstance(rec.get("bundles"), list):
+            rec["bundles"] = [{**b, "present": Path(str(b.get("path", ""))).exists()} for b in rec["bundles"] if isinstance(b, dict)]
         rows.append({**row, **rec, "blocked": build_steps.blocked(row["step"], found) if row["offered"] else None, "unready": build_steps.unready(root, row["step"]) if row["offered"] else None})
     rust = {**build_steps.rust_options(), "bundles_in": [str(p / "release" / "bundle") for p in build_steps.bundle_roots(root)], "prefix": build_steps.env_prefix(root)}
     return {"id": pid, "launcher": cat["launcher"], "steps": rows, "running": live.step if live else None, "build": job.view() if job else None, "machine": found, "ports": build_steps.ports(root), "rust": rust, "limits": build_steps.limits()}

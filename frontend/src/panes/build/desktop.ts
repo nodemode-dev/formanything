@@ -10,6 +10,7 @@ export interface Bundle {
   kind: string;
   bytes: number;
   path: string;
+  present?: boolean;
 }
 
 export interface Rust {
@@ -101,10 +102,12 @@ export class Desktop {
       update: (row, b) => {
         setText(qs(row, '.build-bundle-name'), b.name);
         setText(qs(row, '.build-bundle-kind'), b.kind);
+        const gone = b.present === false;
         setText(qs(row, '.build-bundle-size'), size(b.bytes));
         const where = qs(row, '.build-bundle-path');
-        setText(where, folderOf(b.path));
+        setText(where, gone ? B.bundleGone(folderOf(b.path)) : folderOf(b.path));
         setAttr(row, 'title', b.path);
+        setAttr(row, 'data-gone', gone ? '' : null);
       },
     });
     const count = qs(this.el, '.build-bundles-count');
