@@ -1,4 +1,5 @@
 import asyncio
+import atexit
 import json
 import subprocess
 import threading
@@ -332,3 +333,11 @@ def stop(quiet: bool = False) -> dict:
         publish({"type": "notice", "text": "Stopped."})
     set_state("stopped")
     return AGENT.describe()
+
+
+def _at_exit() -> None:
+    if AGENT.proc is not None:
+        stop(quiet=True)
+
+
+atexit.register(_at_exit)

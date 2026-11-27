@@ -22,6 +22,12 @@ backend/
 
 ---
 
+## Token files left by an engine that did not close cleanly · 0.3.0 (app/services/claude_code.py, app/services/chat.py)
+
+A tab's or Chat's MCP config file is deleted when the tab closes or Chat stops, but an engine stopped by a signal never gets there: uvicorn shuts the app down and then raises the signal again, so Python's exit handlers do not run (seen here: the process ended "Terminated" with Chat's file still in `AgentTokens/`). Such a file names a token that died with the engine, so it opens nothing, but it should not stay. The first config file an engine writes now sweeps `AgentTokens/mcp-*.json` first, removing whatever an earlier run left. Chat also stops its program from an exit handler, which covers an engine that ends without a signal (checked by starting Chat in a Python process and letting it end: the program and its file were gone). The programs themselves do not outlive the engine: Chat's reads a pipe the engine held and the tabs' pseudo-terminals close with it; on 8273, `pgrep` found no Chat program after the engine was stopped.
+
+---
+
 ## At most sixteen terminal tabs · 0.3.0 (app/services/terminal.py)
 
 Each tab is a program, a reader thread and up to 256 K of kept output, and nothing else bounds how many a window (or a stuck script holding the key) may open. `open_session` now refuses the seventeenth with `busy` (429), which the dock shows as "busy", not as an outage (clause 13). Closing a tab makes room again. Checked on 8273: sixteen opens answered 200, the seventeenth 429 with the sentence, and all closed cleanly.

@@ -16,6 +16,7 @@ MCP_URL_VAR = "FORMANYTHING_MCP_URL"
 TOKEN_FOLDER = "AgentTokens"
 HUB_FOLDERS = (".local/bin", ".formmcp/bin", "bin")
 _open_lock = threading.Lock()
+_swept = {"done": False}
 
 
 def own_command() -> list[str]:
@@ -49,9 +50,18 @@ def mcp_servers(port: int, token: str) -> dict:
     return servers
 
 
+def _sweep(folder: Path) -> None:
+    if _swept["done"]:
+        return
+    _swept["done"] = True
+    for old in folder.glob("mcp-*.json"):
+        drop_file(str(old))
+
+
 def token_file(port: int, token: str) -> str:
     folder = paths.home() / TOKEN_FOLDER
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    _sweep(folder)
     path = folder / f"mcp-{secrets.token_hex(8)}.json"
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
