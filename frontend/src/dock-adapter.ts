@@ -2,7 +2,7 @@ import type { ChatMode, ConsentRequest, DockAdapter, DockAgentStatus, DockChanne
 import { Dock } from './dock/dock';
 import './dock/dock.css';
 import './styles/dock-tokens.css';
-import { engine, EngineError, socketUrl, windowHello } from './engine';
+import { engine, EngineError, socketUrl, watchHeld, windowHello } from './engine';
 import type { ShellContext } from './shell';
 import { S } from './strings';
 
@@ -87,6 +87,7 @@ export interface WindowDock {
 export function windowDock(ctx: ShellContext): WindowDock {
   const open = new Map<string, Kind>();
   let pty = true;
+  let held = false;
   let refresh = (): void => undefined;
   const project = (): string | undefined => ctx.projects.current()?.id || undefined;
 
@@ -176,7 +177,7 @@ export function windowDock(ctx: ShellContext): WindowDock {
     t: (_key, english) => english,
     onTheme: () => undefined,
     errors: {
-      message: (err) => (err instanceof EngineError ? err.message : null),
+      message: (err) => (held && errorKind(err) === 'refused' ? S.shell.heldElsewhere : err instanceof EngineError ? err.message : null),
       kind: errorKind,
     },
     firstRun: () => true,
@@ -212,8 +213,8 @@ export function windowDock(ctx: ShellContext): WindowDock {
       let got: Status;
       try {
         got = await engine.read<Status>('/api/agents/status', 30000);
-      } catch {
-        return null;
+      } catch (err) {
+        return errorKind(err) === 'refused' ? {} : null;
       }
       const out: DockAgentStatus<Extra> = {};
       for (const name of PROGRAMS) {
@@ -338,5 +339,10 @@ export function windowDock(ctx: ShellContext): WindowDock {
 
   const dock = new Dock<Extra>(adapter);
   refresh = () => dock.refresh();
+  watchHeld((now) => {
+    if (now === held) return;
+    held = now;
+    refresh();
+  });
   return { dock, terminals: () => open.size };
 }

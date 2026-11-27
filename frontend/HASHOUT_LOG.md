@@ -31,6 +31,12 @@ frontend/
 
 ---
 
+## The window keeps its hold, and a second page takes over when the first has gone · 0.4.0 (src/shell/hold.ts, src/shell/shell.ts, src/dock-adapter.ts)
+
+The engine now ends a window's hold on its key when the page has gone (backend log, same day). `hold.ts` sends `POST /api/window/beat` every 4 s and when the page becomes visible again; for the page that holds the key that keeps the hold, and for a page that was told another window holds it, the engine client's own retry turns the same beat into a new claim, so the second page takes over within a few seconds of the first closing, its top bar note clears and its dock reads the programs again. While a page really is the second one, the dock no longer says the engine is not reachable: a refusal reads as the top bar's sentence, and the programs' status answers empty rather than null.
+
+---
+
 ## The drawn letter mark is gone · 0.4.0 (src/icons.ts, src/shell/index.ts)
 
 Nothing draws the letter mark any more: the top bar, Home and the splash page use the owner's `mark.png`. `mark()` and its SVG are removed from icons.ts and from the shell's re-exports, and the `.fa-brand-mark svg` and `.home-mark svg` rules went with the three picture commits. `tsc --noEmit` is clean. The shell index is not in any lane's list; the one-word edit is only the export.

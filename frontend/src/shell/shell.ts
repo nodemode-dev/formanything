@@ -17,6 +17,7 @@ import type { DockApi } from './types';
 import { mountDockItem } from './dockbar';
 import { qs } from './dom';
 import { loadContract } from './contract';
+import { holdWindow } from './hold';
 
 const REVEAL_WAIT_MS = 600;
 
@@ -85,7 +86,7 @@ export function boot(): void {
     if (id && hasPane(id)) openPane(id);
   });
 
-  void loadWindowKey();
+  void loadWindowKey().then(holdWindow);
   startEngineWatch();
   projects.start();
   live.start();
