@@ -30,7 +30,7 @@ Read from the app's own launcher against the contract's command list, in this or
 
 `all` runs every offered step up to the desktop build that this computer can run, in this order and including `cargo-check`, stopping at the first failure; it never includes `run`. These are the steps formcompiler runs for the app, so a pass here is the build that will be asked for later. Signing variables are taken out of every step's environment: nothing here signs.
 
-Where Rust builds is a setting for every project, not for one: `formanything_build_options` reads it, and with `target_dir` (a full path, empty for each app's own `src-tauri/target`) or `jobs` (0 for cargo's own choice) it sets it, kept in the data folder. It reaches the app's scripts as `<APP>_CARGO_TARGET_DIR`. It runs nothing, so it never waits for the person.
+Where Rust builds is a setting for every project, not for one: `formanything_build_options` reads it, and with `target_dir` (a full path, empty for each app's own `src-tauri/target`) or `jobs` (0 for cargo's own choice) it sets it, kept in the data folder. It reaches the app's scripts as `[APP]_CARGO_TARGET_DIR`, with [APP] the app's id in capitals. It runs nothing, so it never waits for the person.
 
 ## Procedure
 
