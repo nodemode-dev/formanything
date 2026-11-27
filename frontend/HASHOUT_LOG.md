@@ -175,6 +175,12 @@ Checked headless on the built window, 4x CPU, 400 ms and 50 kB/s, Ctrl+J open an
 
 ---
 
+## The Build pane through a whole build · 0.6.0 (src/panes/build/, src/styles/build.css)
+
+Every step was started from the pane on a made app, the desktop build included (18 min 23 s, three bundles), with the page reloaded 200 s in: it came back on the running row with the log at its end and the running time counting, and patched the Bundles card in place when the step ended. Two faults came out of it. The line under the log kept "Running for 4 s" after a step ended between two clock ticks, because only a log change or the tick repainted it; every repaint of the rows now does. A bundle in the shared Rust folder is removed by the next app's bundling, so the engine says whether each listed file is still there and the row is greyed with a sentence in its folder's place; the row keeps its height. Layout shift 0 on every load and through every run, at 1280 by 800, with 4x CPU and a slow network; the Bundles card read at 1280 and 1000 wide.
+
+---
+
 ## The Build pane: eight steps, bundles, the Rust folder, what cannot be done here, and nothing cut short · 0.6.0 (src/panes/build/, src/styles/build.css)
 
 The pane follows the engine's new order (doctor, install, desktop toolchain, window build, engine freeze, cargo check, desktop build, Run), all eight rows in the first paint. Three regions are new and also in the first paint, each at its final size: Bundles (a fixed list of three two-line rows, file, kind and size above the folder, patched by path, scrolling past three), the Rust build folder and jobs form under it, and "Not on this computer", three list items of reserved height that the engine's `limits` fill.
