@@ -46,6 +46,12 @@ The Submit step needs the address of the public repository, the exact commit and
 
 ---
 
+## The family list can be read without the network, and says what each app offers · 0.4.0 (app/services/family.py, app/features/family.py)
+
+The Family pane opens on the kept copy and fetches only when the person presses Fetch and agrees, so `family` takes `cached`: with it the network is never reached, and with nothing kept the answer is the plain "not fetched yet" state (`from: none`, `reachable: null`), apart from the "could not be reached" state (`reachable: false`). Each row now carries `offers`, read from the app's agent manifest in `family.json`: MCP and its tool count, skill packs and their count, the agent dock and its tab count, and an extension host (`extensions` is an object in the manifest). Where an app publishes no manifest the dock and the extension host are `null`, not false, because the file does not say. Checked on 8292: the cached call on a fresh data folder, the fetch (32 public apps through this machine's proxy), the cached call after it, FormCAD with no manifest, FormCut with an extension host.
+
+---
+
 ## The licence list is the registry's eight · 0.4.0 (app/services/licences.py)
 
 The owner settled the accepted licences on 26 November 2026: Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, GPL-3.0-only and GPL-3.0-or-later. The engine's list still held the two AGPL licences, so New and the settings would have made an app the registry refuses at its first check. They are gone from `LICENCES`; an app already made under AGPL still opens, since `identity` reads whatever its files say. Checked in-process: `settings.update({"licence": "AGPL-3.0-only"})` is refused, `GPL-3.0-or-later` is kept.

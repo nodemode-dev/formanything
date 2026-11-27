@@ -88,10 +88,39 @@ def _app(entry: dict) -> dict | None:
     agents = entry.get("agents") if isinstance(entry.get("agents"), dict) else {}
     out["agents"] = {"mcp": agents.get("mcp") is True, "skills": agents.get("skills") if isinstance(agents.get("skills"), str) else ""}
     out["release"] = _release(entry.get("release"))
-    if isinstance(entry.get("manifest"), dict):
-        out["manifest"] = entry["manifest"]
+    manifest = entry.get("manifest") if isinstance(entry.get("manifest"), dict) else None
+    if manifest:
+        out["manifest"] = manifest
+    out["offers"] = _offers(out["agents"], out["release"], manifest)
     out["github"] = f"https://github.com/{repository}"
     return out
+
+
+def _part(manifest: dict | None, key: str) -> dict | None:
+    value = manifest.get(key) if manifest else None
+    return value if isinstance(value, dict) else None
+
+
+def _count(value) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+
+def _offers(agents: dict, release: dict | None, manifest: dict | None) -> dict:
+    dock = _part(manifest, "dock")
+    mcp = _part(manifest, "mcp")
+    skills = _part(manifest, "skills")
+    named = (release or {}).get("skills") or []
+    skill_count = _count(skills.get("count")) if skills else None
+    return {
+        "manifest": manifest is not None,
+        "mcp": agents["mcp"],
+        "tools": _count(mcp.get("tools")) if mcp else None,
+        "skills": bool(agents["skills"] or named or skill_count),
+        "skill_count": skill_count if skill_count is not None else (len(named) or None),
+        "dock": (dock.get("present") is True) if dock else None,
+        "dock_tabs": _count(dock.get("tabs")) if dock else None,
+        "extensions": (isinstance(manifest.get("extensions"), dict)) if manifest else None,
+    }
 
 
 def _view(kept: dict, origin: str, message: str, reachable: bool | None) -> dict:
@@ -113,9 +142,29 @@ def _view(kept: dict, origin: str, message: str, reachable: bool | None) -> dict
     }
 
 
-def family(refresh: bool = False) -> dict:
+def _nothing(message: str, reachable: bool | None) -> dict:
+    return {
+        "url": url(),
+        "reachable": reachable,
+        "from": "none",
+        "message": message,
+        "fetched_at": None,
+        "generated": None,
+        "registry_version": None,
+        "content_sha256": None,
+        "count": 0,
+        "private": 0,
+        "apps": [],
+    }
+
+
+def family(refresh: bool = False, cached: bool = False) -> dict:
     with _lock:
         kept = _read_cache()
+        if cached and not refresh:
+            if kept:
+                return _view(kept, "cache", f"the copy fetched {kept.get('fetched_at')}", None)
+            return _nothing("family.json has not been fetched on this computer yet, so no app is listed.", None)
         if kept and not refresh and time.time() - float(kept.get("fetched_epoch") or 0) < FRESH:
             return _view(kept, "cache", "the copy fetched less than ten minutes ago", None)
         try:
@@ -124,19 +173,7 @@ def family(refresh: bool = False) -> dict:
             reason = str(getattr(exc, "reason", "") or exc)
             if kept:
                 return _view(kept, "cache", f"family.json could not be reached ({reason}), so this is the copy fetched {kept.get('fetched_at')}", False)
-            return {
-                "url": url(),
-                "reachable": False,
-                "from": "none",
-                "message": f"family.json could not be reached ({reason}) and FormAnything has no copy of it yet, so no app is listed. Try again when this computer is online.",
-                "fetched_at": None,
-                "generated": None,
-                "registry_version": None,
-                "content_sha256": None,
-                "count": 0,
-                "private": 0,
-                "apps": [],
-            }
+            return _nothing(f"family.json could not be reached ({reason}) and FormAnything has no copy of it yet, so no app is listed. Try again when this computer is online.", False)
         at = _now()
         kept = {"fetched_at": at, "fetched_epoch": time.time(), "url": url(), "family": data}
         try:
