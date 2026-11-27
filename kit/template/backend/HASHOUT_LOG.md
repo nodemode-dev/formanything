@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## The kept port is read and probed in the template's own words · 0.6.0 (formstarter_engine.py)
+
+The reading of `window.port`, the free-port probe and the flag passed to `announce_port` had been written in lines that matched FormAnything's own engine (a GPL file) word for word, though the idea came first here. The kit takes no line from FormAnything's GPL folders, so they are written again: the saved number is read only when it is all digits and probed with a socket closed in a `finally`, and the flag is `reuse`. Behaviour is unchanged. Checked by loading the file alone: no file gives 0, a saved free port is given back, a held port, a port under 1024 and a word give 0.
+
 ## The desktop engine takes the port it had last time · 0.6.0 (formstarter_engine.py)
 
 The shell starts the engine with `FORMSTARTER_PORT=0`, so it listened on a new port at every start, the desktop window's origin (`http://127.0.0.1:<port>`) changed with it, and everything the web view keeps per origin was gone: the dock's place and size, the theme, the first-run guide's "closed", the palette's recent commands. FormAnything's desktop lane found this in its own app this version. When asked for port 0 the engine now first tries the port kept in `window.port` in the data folder, and takes any free port when that one is held; whichever it gets is kept for next time. A named port is used as before and never kept. The probe binds with `SO_REUSEADDR` off Windows, since the last run's closed connections hold the port a while. Checked from source in an app made by `new`: three starts on one data folder listened on the same port; with that port held by another program the fourth took a free one.

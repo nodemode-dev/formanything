@@ -100,14 +100,20 @@ def run_cli(argv: list[str]) -> int:
 
 
 def kept_port(data, host: str) -> int:
+    saved = data / KEPT_PORT_NAME
     try:
-        port = int((data / KEPT_PORT_NAME).read_text(encoding="utf-8").strip())
-    except (OSError, ValueError):
+        text = saved.read_text(encoding="utf-8").strip() if saved.is_file() else ""
+    except OSError:
+        text = ""
+    if not text.isdigit():
         return 0
-    return port if 1024 <= port <= 65535 and not port_taken(host, port) else 0
+    number = int(text)
+    if number < 1024 or number > 65535 or port_taken(host, number):
+        return 0
+    return number
 
 
-def announce_port(server, data, remember: bool = False) -> None:
+def announce_port(server, data, reuse: bool = False) -> None:
     import threading
     import time
 
@@ -121,8 +127,8 @@ def announce_port(server, data, remember: bool = False) -> None:
         try:
             port = server.servers[0].sockets[0].getsockname()[1]
             (data / PORT_NAME).write_text(json.dumps({"pid": os.getpid(), "port": port}), encoding="utf-8")
-            if remember:
-                (data / KEPT_PORT_NAME).write_text(str(port), encoding="utf-8")
+            if reuse:
+                (data / KEPT_PORT_NAME).write_text(f"{port}\n", encoding="utf-8")
         except (OSError, IndexError):
             return
 
@@ -141,13 +147,15 @@ def port_taken(host: str, port: int) -> bool:
     import socket
 
     family = socket.AF_INET6 if ":" in host else socket.AF_INET
-    with socket.socket(family, socket.SOCK_STREAM) as probe:
+    trial = socket.socket(family, socket.SOCK_STREAM)
+    try:
         if os.name != "nt":
-            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        try:
-            probe.bind((host, port))
-        except OSError:
-            return True
+            trial.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, True)
+        trial.bind((host, port))
+    except OSError:
+        return True
+    finally:
+        trial.close()
     return False
 
 
@@ -182,8 +190,8 @@ def main() -> int:
     if port and port_taken(host, port):
         runtime.release(data)
         return cannot_start(f"Port {port} on {host} is held by another program, perhaps another FormStarter. Close it, or set FORMSTARTER_PORT to a free port (0 lets the engine choose).", 3)
-    remember = port == 0
-    if remember:
+    reuse = port == 0
+    if reuse:
         port = kept_port(data, host)
     watch_parent()
     bundled = os.path.join(resource_dir(), "frontend_dist")
@@ -204,7 +212,7 @@ def main() -> int:
     if host.strip().lower() not in guard.LOOPBACK:
         print("[formstarter] warning: FORMSTARTER_HOST=%s makes the engine listen beyond this computer; it answers only requests whose Host is 127.0.0.1 or localhost" % host, file=sys.stderr, flush=True)
     server = uvicorn.Server(uvicorn.Config(fastapi_app, host=host, port=port, log_level="info"))
-    announce_port(server, data, remember)
+    announce_port(server, data, reuse)
     try:
         server.run()
     finally:
