@@ -31,6 +31,12 @@ frontend/
 
 ---
 
+## The splash page shows the owner's mark · 0.4.0 (public/splash.html)
+
+The drawn letter in an inline SVG is replaced by `mark.png` at 96 px, `width` and `height` set, `decoding="sync"`, with a 12 px negative margin above and below because the art has air around it, so the text and bar sit where they did. The path is relative, as FormBlocks has it, so it resolves wherever the shell serves the page from. The page stays dark only. Looked at in headless Chrome at 640 by 400: mark, line and bar centred.
+
+---
+
 ## Home shows the large mark as a picture · 0.4.0 (src/panes/home/index.ts, src/panes/home/home.css)
 
 The head of Home used the drawn letter mark at 48 px. It is now `mark.png` in an `img` with `width` and `height` 56 (`--mark-l`), so the grid column is its final size before the picture decodes. The head's row grows by 8 px, which is inside the pane's own layout and moves nothing else after first paint. Checked headless on 6295 with 4x CPU and slow network on a hard reload: shift 0.
