@@ -50,6 +50,16 @@ A feature declares its operations in `app/features/<feature>.py` with `register(
 
 ---
 
+## Codex, Cursor and Antigravity tabs · 0.3.0 (app/services/agent_programs.py, app/routers/agents.py)
+
+`POST /api/agents/tab` (`kind` one of `codex`, `cursor`, `antigravity`; `cols`, `rows`, `project`) starts that program in a tab (clause 4 for the further kinds of module 2.2.0). Codex and Cursor run in the project's folder and read their MCP servers from the project's own config, so the tab's `FORMANYTHING_TAB_TOKEN`, `FORMANYTHING_URL` and `FORMANYTHING_MCP_URL` go into the program's environment, where the `formanything mcp` server those configs start inherits them; never onto its command line (clause 11).
+
+Antigravity reads its servers from `.agents/mcp_config.json` in its working folder, so, as form.ext does, its tab runs in `agent-tabs/antigravity` in the data folder and the tab's `formanything_tab` entry (and `formmcp` when installed) is written there, mode 0600, through a temporary file and a rename that keep every other entry; the entry is taken out when the tab closes, only while it still carries that tab's token. A project's own folder never receives a token this way. The cost is that an Antigravity tab does not start in the project's folder; the tab's tooltip shows where it is. Its program environment gets the addresses but no token, since the file has it.
+
+A program that is not found is `not_installed` with the finder's sentence; a servers file the engine cannot read is left alone and the tab refused with `start_failed`. Checked on 8273 with two stand-in programs under `/tmp` given through the override variables: Codex saw the token set and the MCP address in its environment and ran in the home folder; Antigravity saw no token in its environment, ran in its own folder, and its file was `-rw-------` holding `formanything_tab`, emptied of that entry when the tab closed; Cursor, absent here, was refused with its install line.
+
+---
+
 ## A Claude Code tab with FormAnything's tools connected · 0.3.0 (app/services/claude_code.py, app/routers/claude.py)
 
 `POST /api/claude/tab` (`cols`, `rows`, `project`, `prompt`, `resume`) starts the person's own `claude` in a terminal tab in the project's folder (clause 4). A live Claude Code tab in the same folder is reused and the prompt typed into it, unless `resume` is given, which always makes a new tab titled "Claude Code (from Chat)". A program that is missing or does not start is refused with `not_installed` and the finder's sentence.

@@ -293,3 +293,90 @@ def status(fresh: bool = False) -> dict:
     with _lock:
         _status["value"], _status["at"] = out, time.time()
     return out
+
+
+TABS = ("codex", "cursor", "antigravity")
+FILE_READERS = ("antigravity",)
+TABS_FOLDER = "agent-tabs"
+
+
+def tab_folder(kind: str) -> Path:
+    from app.services import paths
+
+    folder = paths.home() / TABS_FOLDER / kind
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def _servers_file(folder: Path) -> Path:
+    return folder / ".agents" / "mcp_config.json"
+
+
+def _read_servers(path: Path) -> dict:
+    data = json.loads(path.read_text(encoding="utf-8") or "{}") if path.exists() else {}
+    if not isinstance(data, dict) or not isinstance(data.get("mcpServers", {}), dict):
+        raise OSError(f"{path} is not an MCP servers file FormAnything can read, so it was left alone")
+    return data
+
+
+def _replace(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(path.name + f".part-{os.getpid()}")
+    with os.fdopen(os.open(part, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+        f.write(json.dumps(data, indent=2) + "\n")
+    os.chmod(part, 0o600)
+    os.replace(part, path)
+
+
+def write_tab_entry(folder: Path, port: int, token: str) -> None:
+    from app.services import claude_code
+
+    path = _servers_file(folder)
+    data = _read_servers(path)
+    entry = claude_code.mcp_servers(port, token)
+    data.setdefault("mcpServers", {}).update(entry)
+    _replace(path, data)
+
+
+def remove_tab_entry(folder: Path, token: str) -> None:
+    from app.services import claude_code
+
+    path = _servers_file(folder)
+    try:
+        data = _read_servers(path)
+        entry = data.get("mcpServers", {}).get(claude_code.TAB_SERVER)
+        if not isinstance(entry, dict) or (entry.get("env") or {}).get(claude_code.TOKEN_VAR) != token:
+            return
+        del data["mcpServers"][claude_code.TAB_SERVER]
+        _replace(path, data)
+    except (OSError, ValueError):
+        return
+
+
+def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int) -> dict:
+    from app.services import claude_code, terminal
+
+    if kind not in TABS:
+        raise terminal.Refusal("bad_request", f"There is no agent program called {kind}.", "kind")
+    path = claude_code.found_or_refuse(kind)
+    own = tab_folder(kind) if kind in FILE_READERS else None
+    folder = str(own) if own else terminal.folder_for(project)
+    sid = terminal.new_id()
+    token = terminal.issue_token(sid)
+    extra = claude_code.tab_env(port, token) if own is None else {claude_code.URL_VAR: terminal.engine_url(port), claude_code.MCP_URL_VAR: terminal.mcp_url(port)}
+    env = child_env(path, base=terminal.base_env(port), extra=extra)
+    try:
+        if own:
+            write_tab_entry(own, port, token)
+        session = terminal.open_session(folder, cols, rows, PROGRAMS[kind]["title"], start_argv([path]), env, kind, sid)
+    except BaseException as exc:
+        terminal.revoke_token(token)
+        if own:
+            remove_tab_entry(own, token)
+        if isinstance(exc, OSError):
+            raise terminal.Refusal("start_failed", f"{PROGRAMS[kind]['title']} could not start: {exc}")
+        raise
+    session.on_close.append(lambda: terminal.revoke_token(token))
+    if own:
+        session.on_close.append(lambda: remove_tab_entry(own, token))
+    return session.describe()

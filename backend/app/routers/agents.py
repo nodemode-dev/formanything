@@ -1,11 +1,28 @@
-from fastapi import APIRouter
+from typing import Literal
 
-from app.routers.terminal import WINDOW
+from fastapi import APIRouter, Request
+from pydantic import BaseModel, Field
+
+from app.routers.terminal import WINDOW, refusals, server_port
 from app.services import agent_programs, terminal
 
 router = APIRouter(prefix="/api/agents", tags=["agents"])
 
 
+class TabBody(BaseModel):
+    kind: Literal["codex", "cursor", "antigravity"]
+    cols: int = 100
+    rows: int = 30
+    project: str | None = Field(None, max_length=80)
+
+
 @router.get("/status", dependencies=WINDOW)
 def programs(fresh: bool = False) -> dict:
     return {"contract": terminal.DOCK_CONTRACT, "programs": agent_programs.status(fresh=fresh)}
+
+
+@router.post("/tab", dependencies=WINDOW)
+@refusals
+def open_tab(body: TabBody, request: Request):
+    cols, rows = terminal.clamp(body.cols, body.rows)
+    return agent_programs.open_tab(body.kind, server_port(request), body.project, cols, rows)
