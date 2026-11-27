@@ -1,4 +1,4 @@
-.ui-main { display: grid; grid-template-rows: auto auto minmax(0, 1fr); row-gap: var(--space-3); padding: var(--space-4) var(--space-6) 0; }
+.ui-main { display: grid; grid-template-columns: minmax(0, var(--main-max-w)); grid-template-rows: auto auto minmax(0, 1fr); row-gap: var(--space-3); padding: var(--space-4) var(--space-6) 0; }
 
 .ui-notes-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; column-gap: var(--space-3); }
 .ui-notes-title { margin: 0; font-size: var(--fs-18); font-weight: var(--fw-bold); color: var(--text-primary); }

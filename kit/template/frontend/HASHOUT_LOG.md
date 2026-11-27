@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The notes column keeps its place when the dock at the right comes and goes · 0.6.0 (src/styles/notes.css, src/styles/tokens.css)
+
+With the dock at the right, hiding or showing it changed the width of the notes column, so its right-hand buttons (Clear, Add) jumped by the dock's width in one frame: a layout shift with input of 0.0039 at 1280 by 800 and 0.0013 at 1920 by 1080. FormAnything's window lane found the same fault in its own panes this version. The dock module is never edited, so the column now has a largest width, `--main-max-w` (960 pixels), and sits at the left of the main area: wherever the window leaves that much beside the commands column and an open dock, nothing in it moves when the dock is toggled. On a narrower window the column still narrows, in one frame, since there is no room to keep. Checked in an app made by `new`, served on a lane port, in headless Chrome under a 4x slower processor and a slow network: at 1920 by 1080 hiding and showing the right-hand dock recorded no layout shift at all (screenshot read); at 1280 by 800 one shift with input of 0.0039 on hiding, as before; a full walk (load, reload, notes, palette, dock at the bottom and the right) had layout shift 0 without input and no console error.
+
 ## An empty icon until the app has its own · 0.6.0 (index.html, ../docs/NEW_APP.md)
 
 The template carries no icon, since an app's icons are its owner's art, so every page load asked the engine for `/favicon.ico` and the console of every made app opened on a 404. The page now names an empty icon (`<link rel="icon" href="data:,">`), which the browser takes without a request, and `docs/NEW_APP.md` says to replace it with the app's own favicon when it has one, as FormBlocks did. Checked in an app made by `new`, built and served on a lane port, loaded in headless Chrome under a 4x slower processor and a slow network: no request for `/favicon.ico` in the engine's log and no console error.
