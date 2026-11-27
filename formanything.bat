@@ -53,5 +53,7 @@ exit /b 0
 :usage
 echo formanything.bat [command]
 echo   boot ^| install [--lite] ^| install-desktop ^| backend ^| frontend ^| build ^| serve ^| freeze
-echo   desktop dev ^| desktop build [--config FILE] ^| cli ... ^| mcp ^| agents sync^|check^|install^|status ^| claude ^| doctor ^| clean [--all] ^| version ^| help
+echo   desktop dev ^| desktop build [--config FILE] ^| cli ... ^| mcp ^| agents sync^|check^|install^|status ^| doctor ^| clean [--all] ^| version ^| help
+echo   claude^|codex^|cursor^|antigravity [--in ^<folder or project id^>] [args]
+echo   a first message for that program: put it in FORMANYTHING_MESSAGE, or in a file named by FORMANYTHING_MESSAGE_FILE, not on this line
 exit /b 0
