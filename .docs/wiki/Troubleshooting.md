@@ -1,0 +1,37 @@
+# Troubleshooting
+
+Each entry below is a message or a state seen while running FormAnything for these pages, and what it means. A refusal is always `{"error": {"code", "message", "field"}}`; act on the `code`.
+
+## `no_window`
+
+"FormAnything asks the person before an agent runs New app, and no FormAnything window is open to ask." The command line and every agent count as agents, so a call that runs a program, brings code from the network or writes outside FormAnything's data folder needs the window open to ask you. `--local` does not help: it runs the call in its own process, where no window can be open. Open the window and call again, or do the step in the window itself, where nothing asks. Related codes are `declined` (you chose Deny; the agent should stop) and `unanswered` (nobody answered in two minutes).
+
+## "FormAnything is already open in another window"
+
+The top bar says: "FormAnything is already open in another window. Use that one: this window can look but not change anything." The engine works with one window. The second window shows everything and changes nothing. A few seconds after the first has closed, the second takes over by itself. Reloading the window you are using never loses its hold.
+
+## The engine is not reachable
+
+- A status that says so for the first seconds after the dock opens clears when the dock has read the engine; wait a few seconds.
+- If it stays, the engine is not running, or the window was opened for another port. `./formanything` starts both; `curl http://127.0.0.1:8269/api/health` answers `{"ok":true,...}` when the engine is up (use your own port if you set `FORMANYTHING_PORT`).
+- `[Errno 98] Address already in use` when starting means another process holds the port. Another FormAnything is the likely one: use it, or start this one with `FORMANYTHING_PORT=<free port>`.
+
+## The command line shows a different list of projects
+
+The command line and the window agree only when they use the same data folder. `FORMANYTHING_HOME` moves it; set it the same for both. With no engine on the port the command line runs in its own process on that data folder, which is why a list still comes back.
+
+## `not_found`, `folder_exists`, `id_taken`
+
+`not_found` names the argument that matched nothing, such as `no project has the id nothere`. In New, a folder that already holds files for that id is refused as `folder_exists`, and an id that another listed project uses as `id_taken`: choose another id or folder, and never empty a folder to make room. `./formanything cli projects forget <id>` only takes a project off the list.
+
+## Doctor warns
+
+`./formanything doctor` prints ok or warn per line. A `warn` for `pyinstaller` goes when `./formanything install-desktop` has run. A missing `webkit2gtk-4.1`, `javascriptcoregtk-4.1`, `libsoup-3.0`, `gtk+-3.0` or `dbus-1` on Linux means the desktop build cannot run on that computer; the Build pane marks those steps "Cannot run here" with the reason.
+
+## Submit says the project is not ready
+
+Each missing item says what fixes it. A new app has no git repository, so the first items read "The app's folder is not a git repository. Make it one, push it to a public GitHub repository, and come back.", and the screenshot and the credit are missing until you add them. See [[Submitting]].
+
+## Windows and macOS
+
+Nothing here was run on Windows or macOS, and no `.bat` file was run. Treat anything written for them as unproven until a run says otherwise.
