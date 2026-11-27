@@ -3,6 +3,7 @@ import logging
 import os
 import re
 import secrets
+import shutil
 import signal
 import subprocess
 import threading
@@ -28,6 +29,7 @@ TAIL = 80
 SAID_MAX = 280
 UP_EVERY = 0.5
 UP_WAIT = 300
+SELFCHECK_WAIT = 120
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]")
 CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 _lock = threading.Lock()
@@ -193,7 +195,7 @@ def took(seconds: float) -> str:
 
 
 def said(title: str, tail: list[str], code: int | None) -> str:
-    lines = [line.strip() for line in tail if line.strip() and not line.startswith("$ ") and not line.startswith(OWN)]
+    lines = [line.strip() for line in tail if line.strip() and not line.startswith("$ ") and (not line.startswith(OWN) or line.startswith(f"{OWN}error: "))]
     found = "; ".join(m.group(1).strip() for line in lines if (m := FAIL_RE.match(line)))
     if not found:
         for pattern in SAID_RES:
@@ -208,9 +210,9 @@ def said(title: str, tail: list[str], code: int | None) -> str:
         text = text[: SAID_MAX - 3].rstrip() + "..."
     text = text.rstrip(" .:;") + "."
     if code is not None and code != 0:
-        text += f" The launcher ended with exit code {code}."
-    elif code is None:
-        text += " The launcher did not start."
+        text += f" It ended with exit code {code}."
+    elif code is None and not found:
+        text += " It did not start."
     return text
 
 
@@ -257,53 +259,130 @@ def _doctor_lines(job: Job) -> None:
             job.add(f"{OWN}cannot run here: {step.title}, because {why}")
 
 
+def _spawn(job: Job, argv: list[str], cwd: Path, env: dict, what: str, serves: bool = False, limit: float | None = None) -> int | None:
+    if job.cancelled:
+        return None
+    extra = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+    try:
+        proc = subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, shell=False, **extra)
+    except OSError as exc:
+        job.add(f"{OWN}{what} could not start: {exc}")
+        return None
+    job.proc = proc
+    if serves:
+        threading.Thread(target=_watch, args=(job, proc), name=f"formanything-run-{job.pid}", daemon=True).start()
+    timer = None
+    if limit is not None:
+        timer = threading.Timer(limit, _overdue, args=(job, proc, what, limit))
+        timer.daemon = True
+        timer.start()
+    for raw in proc.stdout:
+        job.add(raw.decode("utf-8", "replace").rstrip("\r\n"))
+    code = proc.wait()
+    if timer is not None:
+        timer.cancel()
+    job.proc = None
+    _stop(proc, False)
+    return code
+
+
+def _overdue(job: Job, proc: subprocess.Popen, what: str, limit: float) -> None:
+    if proc.poll() is None:
+        job.add(f"{OWN}{what} gave no answer within {took(limit)}, so it was stopped")
+        _stop(proc, True)
+
+
+def _selfcheck(job: Job, env: dict) -> int | None:
+    engine = build_steps.frozen_engine(job.root)
+    if engine is None:
+        job.add(f"{OWN}error: the freeze ended but no frozen engine was found in src-tauri/engine or src-tauri/binaries")
+        return None
+    rel = engine.relative_to(job.root).as_posix()
+    job.add(f"{OWN}the frozen engine's own self-check, as the desktop app will start it:")
+    job.add(f"$ {rel} --selfcheck")
+    code = _spawn(job, [str(engine), "--selfcheck"], engine.parent, env, "the frozen engine", limit=SELFCHECK_WAIT)
+    if code == 0:
+        job.add(f"{OWN}self-check passed: {rel}")
+    elif code is not None:
+        job.add(f"{OWN}error: the frozen engine's self-check ended with exit code {code}")
+    return code
+
+
+def _made(job: Job, since: float) -> list[dict]:
+    made = build_steps.bundles(job.root, since)
+    if not made:
+        job.add(f"{OWN}no bundle newer than this build was found under {', '.join(str(p / 'release' / 'bundle') for p in build_steps.bundle_roots(job.root))}")
+        return made
+    job.add(f"{OWN}bundles made, unsigned:")
+    for b in made:
+        job.add(f"{OWN}  {b['name']} · {size_text(b['bytes'])} · {b['path']}")
+    return made
+
+
+def size_text(count: int) -> str:
+    if count < 1024 * 1024:
+        return f"{max(1, round(count / 1024))} kB"
+    if count < 1024 ** 3:
+        return f"{count / 1024 / 1024:.1f} MB"
+    return f"{count / 1024 ** 3:.2f} GB"
+
+
+def _argv(job: Job, step) -> tuple[list[str], Path, str]:
+    if step.runs == "cargo":
+        cargo = shutil.which("cargo", path=build_steps.child_env().get("PATH")) or "cargo"
+        return [cargo, *step.words[1:]], job.root / "src-tauri", f"{' '.join(step.words)}  (in src-tauri)"
+    words = list(step.words)
+    if step.name == "desktop-build" and build_steps.takes_config(job.root, job.launcher):
+        words += ["--config", str(build_steps.desktop_config(_folder(job.pid)))]
+    return [*job.command, *words], job.root, f"./{job.launcher} {' '.join(words)}"
+
+
 def _step(job: Job, name: str) -> str:
     step = BY_NAME[name]
     started = time.monotonic()
-    command = f"./{job.launcher} {' '.join(step.words)}"
-    row = {"state": "running", "job": job.id, "command": command, "started_at": _now(), "ended_at": None, "duration_ms": None, "exit_code": None, "summary": None, "lines": 0, "address": None}
+    wall = time.time()
+    argv, cwd, command = _argv(job, step)
+    row = {"state": "running", "job": job.id, "command": command, "started_at": _now(), "ended_at": None, "duration_ms": None, "exit_code": None, "summary": None, "lines": 0, "address": None, "bundles": None}
     _keep(job.pid, name, row)
     job.begin(name)
     bus.emit("build.step", {"id": job.pid, "job": job.id, "step": name, **row})
     target = log_file(job.pid, name)
     target.parent.mkdir(parents=True, exist_ok=True)
-    code: int | None = None
-    proc = None
+    made = None
     with open(target, "w", encoding="utf-8", errors="replace", buffering=1) as sink:
         job.sink = sink
+        env, notes = build_steps.build_env(job.root)
+        if step.runs == "cargo" or name == "desktop-build":
+            opts = build_steps.rust_options()
+            job.add(f"{OWN}Rust builds in {opts['target_dir'] or 'src-tauri/target'}" + (f" with {opts['jobs']} jobs" if opts["jobs"] else ""))
+            for note in notes:
+                job.add(f"{OWN}note: {note}")
         job.add(f"$ {command}")
-        extra = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
-        try:
-            proc = subprocess.Popen([*job.command, *step.words], cwd=job.root, env=build_steps.child_env(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, shell=False, **extra)
-        except OSError as exc:
-            job.add(f"{OWN}the launcher could not start: {exc}")
-        if proc is not None:
-            job.proc = proc
-            if step.serves:
-                threading.Thread(target=_watch, args=(job, proc), name=f"formanything-run-{job.pid}", daemon=True).start()
-            for raw in proc.stdout:
-                job.add(raw.decode("utf-8", "replace").rstrip("\r\n"))
-            code = proc.wait()
-            job.proc = None
-            _stop(proc, False)
+        code = _spawn(job, argv, cwd, env, "the launcher" if step.runs == "launcher" else step.words[0], serves=step.serves)
+        if name == "freeze" and code == 0 and not job.cancelled:
+            code = _selfcheck(job, env)
+        if name == "desktop-build" and code == 0 and not job.cancelled:
+            made = _made(job, wall - 1)
         if name == "doctor" and not job.cancelled:
             _doctor_lines(job)
         if job.cancelled:
             state = "passed" if step.serves and job.up else "cancelled"
         else:
-            state = "passed" if proc is not None and code == 0 else "failed"
+            state = "passed" if code == 0 else "failed"
         seconds = time.monotonic() - started
         summary = None
         if state == "failed":
             summary = said(step.title, job.tail(TAIL), code)
         elif state == "cancelled":
-            summary = f"{step.title} was cancelled after {took(seconds)}; it and every process it started were stopped."
+            summary = f"{step.title} was stopped after {took(seconds)}, with every process it started."
         elif step.serves and job.up:
             summary = f"Ran at {job.address} for {took(seconds)}, then stopped."
+        elif made:
+            summary = f"Made {len(made)} unsigned {'bundle' if len(made) == 1 else 'bundles'} in {took(seconds)}: {', '.join(b['name'] for b in made)}."
         job.add(f"{OWN}{step.title} {state} after {took(seconds)}" + (f", exit code {code}" if code is not None else ""))
         job.flush()
         job.sink = None
-    row.update(state=state, ended_at=_now(), duration_ms=int(seconds * 1000), exit_code=code, summary=summary, lines=job.total, address=job.address)
+    row.update(state=state, ended_at=_now(), duration_ms=int(seconds * 1000), exit_code=code, summary=summary, lines=job.total, address=job.address, bundles=made)
     _keep(job.pid, name, row)
     bus.emit("build.step", {"id": job.pid, "job": job.id, "step": name, **row})
     return state
@@ -326,6 +405,18 @@ def _pump(job: Job) -> None:
         job.flush()
 
 
+def _not_ready(job: Job, name: str, why: str) -> str:
+    step = BY_NAME[name]
+    job.begin(name)
+    text = f"{step.title} could not start: {why}."
+    with open(log_file(job.pid, name), "w", encoding="utf-8") as sink:
+        sink.write(f"{OWN}{text}\n")
+    row = {"state": "failed", "job": job.id, "command": None, "started_at": _now(), "ended_at": _now(), "duration_ms": 0, "exit_code": None, "summary": text, "lines": 1, "address": None, "bundles": None}
+    _keep(job.pid, name, row)
+    bus.emit("build.step", {"id": job.pid, "job": job.id, "step": name, **row})
+    return "failed"
+
+
 def _run(job: Job) -> None:
     final = "passed"
     threading.Thread(target=_pump, args=(job,), name=f"formanything-build-pump-{job.pid}", daemon=True).start()
@@ -334,7 +425,8 @@ def _run(job: Job) -> None:
             if job.cancelled:
                 final = "cancelled"
                 break
-            state = _step(job, name)
+            why = build_steps.unready(job.root, name) if len(job.steps) > 1 else None
+            state = _not_ready(job, name, why) if why else _step(job, name)
             if state != "passed":
                 final = state
                 break
@@ -366,7 +458,7 @@ def _plan(pid: str, steps: str) -> tuple[Path, list[str], str, list[str], dict]:
         found = build_steps.probe()
         build_steps.remember(found)
     if steps == "all":
-        chosen = [n for n in build_steps.PIPELINE if rows.get(n, {}).get("offered") and not build_steps.blocked(n, found) and not build_steps.unready(root, n)]
+        chosen = [n for n in build_steps.PIPELINE if rows.get(n, {}).get("offered") and not build_steps.blocked(n, found)]
         if not chosen:
             raise OpError("not_offered", "the launcher offers no step that can run on this computer", "steps")
     else:
@@ -385,11 +477,19 @@ def _plan(pid: str, steps: str) -> tuple[Path, list[str], str, list[str], dict]:
         if busy:
             held = "; ".join(f"Port {c['port']} ({'the engine' if c['role'] == 'engine' else 'the window'}) already has something listening" for c in busy)
             raise OpError("port_busy", f"{held}. Stop what holds it, or change the app's port, before Run.", "steps")
+    _refuse_busy(pid)
+    return root, command, cat["launcher"] or "", chosen, found_ports
+
+
+def _busy(held: "Job") -> OpError:
+    doing = BY_NAME[held.step].title if held.step else "a step"
+    return OpError("build_busy", f"One build at a time: {doing} is already running for {held.pid}. Stop it, or wait for it to end, then start again.", "id")
+
+
+def _refuse_busy(pid: str) -> None:
     held = _live(pid)
     if held is not None:
-        doing = BY_NAME[held.step].title if held.step else "a step"
-        raise OpError("build_busy", f"{pid} is already running {doing} (job {held.id}); cancel it or wait", "id")
-    return root, command, cat["launcher"] or "", chosen, found_ports
+        raise _busy(held)
 
 
 def ready(pid: str, steps: str = "all") -> None:
@@ -401,7 +501,7 @@ def start(pid: str, steps: str = "all") -> dict:
     with _lock:
         held = _jobs.get(pid)
         if held is not None and held.state == "running":
-            raise OpError("build_busy", f"{pid} is already running a step (job {held.id}); cancel it or wait", "id")
+            raise _busy(held)
         job = Job(pid, root, command, name, tuple(chosen), found_ports)
         _jobs[pid] = job
     threading.Thread(target=_run, args=(job,), name=f"formanything-build-{pid}", daemon=True).start()
@@ -410,7 +510,7 @@ def start(pid: str, steps: str = "all") -> dict:
 
 
 def _record(name: str, kept: dict | None, live: "Job | None") -> dict:
-    out = {"state": "none", "started_at": None, "ended_at": None, "duration_ms": None, "exit_code": None, "summary": None, "lines": 0, "address": None}
+    out = {"state": "none", "started_at": None, "ended_at": None, "duration_ms": None, "exit_code": None, "summary": None, "lines": 0, "address": None, "bundles": None}
     if kept:
         out.update({k: kept.get(k) for k in out})
     if out["state"] == "running" and not (live is not None and live.step == name and live.id == (kept or {}).get("job")):
@@ -448,7 +548,8 @@ def overview(pid: str) -> dict:
     for row in cat["steps"]:
         rec = _record(row["step"], kept.get(row["step"]), live)
         rows.append({**row, **rec, "blocked": build_steps.blocked(row["step"], found) if row["offered"] else None, "unready": build_steps.unready(root, row["step"]) if row["offered"] else None})
-    return {"id": pid, "launcher": cat["launcher"], "steps": rows, "running": live.step if live else None, "build": job.view() if job else None, "machine": found, "ports": build_steps.ports(root)}
+    rust = {**build_steps.rust_options(), "bundles_in": [str(p / "release" / "bundle") for p in build_steps.bundle_roots(root)], "prefix": build_steps.env_prefix(root)}
+    return {"id": pid, "launcher": cat["launcher"], "steps": rows, "running": live.step if live else None, "build": job.view() if job else None, "machine": found, "ports": build_steps.ports(root), "rust": rust, "limits": build_steps.limits()}
 
 
 def status(pid: str, step: str | None = None, since: int = 0, lines: int | None = None) -> dict:

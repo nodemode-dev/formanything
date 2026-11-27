@@ -22,6 +22,12 @@ PORT_WAIT = 0.3
 PROBE_WAIT = 10
 DROPPED = ("VIRTUAL_ENV", "PYTHONHOME", "PYTHONPATH", "PYTHONSTARTUP", "PYTHONSAFEPATH", "PYTHONNOUSERSITE", "CONDA_PREFIX")
 SECRET_RE = re.compile(r"^(FORMANYTHING_|FORMMCP_)")
+SIGNING_RE = re.compile(r"_SIGNING_|SIGNING_IDENTITY|_CERTIFICATE|CERT_THUMBPRINT|NOTARY|NOTARI[SZ]|_TEAM_ID$|_API_ISSUER$|_API_KEY_PATH$|_CLIENT_SECRET$|_TENANT_ID$|_PASSWORD$")
+PREFIX_RE = re.compile(r"\$\{?([A-Z][A-Z0-9_]*)_CARGO_TARGET_DIR\b")
+RUST_FILE = "rust.json"
+JOBS_MAX = 256
+ENGINE_GLOBS = ("src-tauri/engine/*-engine", "src-tauri/engine/*-engine.exe", "src-tauri/binaries/*-engine-*")
+BUNDLE_KINDS = {".deb": "deb", ".rpm": "rpm", ".appimage": "AppImage", ".dmg": "dmg", ".app": "app", ".msi": "msi", ".exe": "installer"}
 TEXT_MAX = 256 * 1024
 WEBVIEW_MISSING = "the platform's web view is missing: a desktop build on Linux needs WebKitGTK 4.1 and its development files (libwebkit2gtk-4.1-dev), and pkg-config does not find webkit2gtk-4.1"
 NO_PKG_CONFIG = "pkg-config is not installed, so the desktop build cannot find WebKitGTK 4.1, the web view it needs on Linux"
@@ -36,14 +42,17 @@ class Step:
     words: tuple[str, ...]
     needs: tuple[str, ...]
     serves: bool = False
+    runs: str = "launcher"
 
 
+CARGO_SAID = "type-checks the desktop shell's Rust code against its lock file, as the family's workflow does, without building a bundle"
 STEPS = (
     Step("doctor", "Doctor", ("doctor",), ()),
     Step("install", "Install", ("install", "--lite"), ("node", "python")),
-    Step("build", "Window build", ("build",), ("node",)),
     Step("install-desktop", "Desktop toolchain", ("install-desktop",), ("python", "rust", "webview")),
+    Step("build", "Window build", ("build",), ("node",)),
     Step("freeze", "Engine freeze", ("freeze",), ("python",)),
+    Step("cargo-check", "Cargo check", ("cargo", "check", "--locked"), ("rust", "webview"), runs="cargo"),
     Step("desktop-build", "Desktop build", ("desktop", "build"), ("node", "python", "rust", "webview")),
     Step("run", "Run", ("boot",), ("node", "python"), serves=True),
 )
@@ -114,6 +123,25 @@ def _clause(mod, word: str) -> tuple[str, str] | None:
     return None
 
 
+def _cargo_row(root: Path, step: Step) -> dict:
+    manifest = root / "src-tauri" / "Cargo.toml"
+    offered = manifest.is_file() and not manifest.is_symlink()
+    return {
+        "step": step.name,
+        "title": step.title,
+        "args": list(step.words),
+        "command": f"{' '.join(step.words)} (in src-tauri)",
+        "described": CARGO_SAID,
+        "clause": "3.3",
+        "level": "MUST",
+        "offered": offered,
+        "line": None,
+        "reason": None if offered else "the app has no src-tauri/Cargo.toml, so it has no desktop shell to check (contract clause 3.3, a MUST)",
+        "needs": list(step.needs),
+        "serves": step.serves,
+    }
+
+
 def catalogue(root: Path, pid: str) -> dict:
     mod = kit()
     name = launcher_name(root, pid)
@@ -123,6 +151,9 @@ def catalogue(root: Path, pid: str) -> dict:
     windows = os.name == "nt"
     rows = []
     for step in STEPS:
+        if step.runs == "cargo":
+            rows.append(_cargo_row(root, step))
+            continue
         clause = _clause(mod, step.words[0])
         if clause is None:
             continue
@@ -227,7 +258,7 @@ def clean_path(raw: str) -> str:
 
 
 def child_env() -> dict:
-    env = {k: v for k, v in os.environ.items() if not SECRET_RE.match(k) and k not in DROPPED}
+    env = {k: v for k, v in os.environ.items() if not SECRET_RE.match(k) and k not in DROPPED and not SIGNING_RE.search(k)}
     env["PATH"] = clean_path(env.get("PATH", ""))
     env["PYTHONUNBUFFERED"] = "1"
     env.setdefault("NO_COLOR", "1")
@@ -323,12 +354,192 @@ def unready(root: Path, step: str) -> str | None:
         if not _has_pyinstaller(venv):
             return "PyInstaller is not in the engine's environment; the Desktop toolchain step installs it"
         return None
-    if step != "desktop-build":
-        return None
-    icons = root / "src-tauri" / "icons"
-    if icons.is_symlink() or not icons.is_dir() or not any(p.is_file() for p in icons.iterdir()):
-        return "the app has no icons in src-tauri/icons, and the desktop bundle is made from them; add the app's own icon art first"
+    if step == "cargo-check":
+        return shell_missing(root, True)
+    if step == "desktop-build":
+        return shell_missing(root, False)
     return None
+
+
+def _shell_conf(root: Path) -> dict:
+    text = _read(root / "src-tauri" / "tauri.conf.json")
+    try:
+        data = json.loads(text) if text else {}
+    except ValueError:
+        data = {}
+    return data if isinstance(data, dict) else {}
+
+
+def shell_missing(root: Path, inputs: bool) -> str | None:
+    shell = root / "src-tauri"
+    conf = _shell_conf(root)
+    bundle = conf.get("bundle") if isinstance(conf.get("bundle"), dict) else {}
+    named = [p for p in bundle.get("icon") or [] if isinstance(p, str)]
+    icons = shell / "icons"
+    if named:
+        gone = [p for p in named if not (shell / p).is_file()]
+        if gone:
+            return f"the app's icons are not all in src-tauri ({', '.join(gone[:3])}{', ...' if len(gone) > 3 else ''} missing), and the desktop shell is made from them; add the app's own icon art first"
+    elif icons.is_symlink() or not icons.is_dir() or not any(p.is_file() for p in icons.iterdir()):
+        return "the app has no icons in src-tauri/icons, and the desktop bundle is made from them; add the app's own icon art first"
+    if not inputs:
+        return None
+    build = conf.get("build") if isinstance(conf.get("build"), dict) else {}
+    dist = build.get("frontendDist")
+    if isinstance(dist, str) and not dist.startswith(("http:", "https:")) and not (shell / dist / "index.html").is_file():
+        return "the window is not built yet (frontend/dist), and the shell's build step reads it; run Window build first"
+    res = bundle.get("resources")
+    wanted = list(res) if isinstance(res, (dict, list)) else []
+    gone = [p for p in wanted if isinstance(p, str) and not any(shell.glob(p))]
+    if gone:
+        return f"src-tauri/{gone[0].rstrip('/*')} is not there yet, and the shell's build step reads it; run Engine freeze first"
+    return None
+
+
+def _jobs(value) -> int | None:
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        return None
+    return n if 1 <= n <= JOBS_MAX else None
+
+
+def rust_options() -> dict:
+    try:
+        kept = json.loads((paths.sub("builds") / RUST_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        kept = {}
+    kept = kept if isinstance(kept, dict) else {}
+    out = {"target_dir": None, "target_from": "app", "jobs": None, "jobs_from": "cargo"}
+    chosen = kept.get("target_dir")
+    if isinstance(chosen, str) and chosen:
+        out["target_dir"], out["target_from"] = chosen, "chosen"
+    elif os.environ.get("CARGO_TARGET_DIR"):
+        out["target_dir"], out["target_from"] = os.environ["CARGO_TARGET_DIR"], "environment"
+    if _jobs(kept.get("jobs")):
+        out["jobs"], out["jobs_from"] = _jobs(kept.get("jobs")), "chosen"
+    elif _jobs(os.environ.get("CARGO_BUILD_JOBS")):
+        out["jobs"], out["jobs_from"] = _jobs(os.environ.get("CARGO_BUILD_JOBS")), "environment"
+    return out
+
+
+def set_rust(target_dir: str | None, jobs: int | None) -> dict:
+    try:
+        kept = json.loads((paths.sub("builds") / RUST_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        kept = {}
+    kept = kept if isinstance(kept, dict) else {}
+    if target_dir is not None:
+        text = target_dir.strip()
+        if text:
+            folder = Path(text).expanduser()
+            if not folder.is_absolute() or "\x00" in text:
+                raise OpError("bad_request", "the Rust build folder is a full path, such as /home/you/rust-target", "target_dir")
+            if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
+                raise OpError("bad_request", f"{folder} is not a folder", "target_dir")
+            if not folder.parent.is_dir():
+                raise OpError("bad_request", f"{folder.parent} does not exist, so the build could not make {folder.name} in it", "target_dir")
+            kept["target_dir"] = str(folder)
+        else:
+            kept.pop("target_dir", None)
+    if jobs is not None:
+        if jobs == 0:
+            kept.pop("jobs", None)
+        elif _jobs(jobs) is None:
+            raise OpError("bad_request", f"jobs is a number from 1 to {JOBS_MAX}, or 0 for cargo's own choice", "jobs")
+        else:
+            kept["jobs"] = jobs
+    target = paths.sub("builds") / RUST_FILE
+    tmp = target.with_name(f"rust.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(kept, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, target)
+    return rust_options()
+
+
+def env_prefix(root: Path) -> str | None:
+    for rel in ("setup/lib.sh", "setup/desktop_build", "setup/lib.bat", "setup/desktop_build.bat"):
+        m = PREFIX_RE.search(_read(root / rel) or "")
+        if m:
+            return m.group(1)
+    return None
+
+
+def build_env(root: Path) -> tuple[dict, list[str]]:
+    env = child_env()
+    opts = rust_options()
+    notes = []
+    if opts["target_dir"]:
+        env["CARGO_TARGET_DIR"] = opts["target_dir"]
+        prefix = env_prefix(root)
+        if prefix:
+            env[f"{prefix}_CARGO_TARGET_DIR"] = opts["target_dir"]
+        else:
+            notes.append(f"the app's setup names no <APP>_CARGO_TARGET_DIR, so its own scripts may build Rust in src-tauri/target instead of {opts['target_dir']}")
+    if opts["jobs"]:
+        env["CARGO_BUILD_JOBS"] = str(opts["jobs"])
+    return env, notes
+
+
+def bundle_roots(root: Path) -> list[Path]:
+    opts = rust_options()
+    found = [Path(opts["target_dir"])] if opts["target_dir"] else []
+    own = root / "src-tauri" / "target"
+    return [*found, own] if own not in found else found
+
+
+def frozen_engine(root: Path) -> Path | None:
+    hits = [p for g in ENGINE_GLOBS for p in root.glob(g) if p.is_file() and not p.is_symlink() and os.access(p, os.X_OK)]
+    return max(hits, key=lambda p: p.stat().st_mtime) if hits else None
+
+
+def _size(path: Path) -> int:
+    if path.is_file():
+        return path.stat().st_size
+    return sum(p.stat().st_size for p in path.rglob("*") if p.is_file() and not p.is_symlink())
+
+
+def bundles(root: Path, since: float) -> list[dict]:
+    out = []
+    for base in bundle_roots(root):
+        folder = base / "release" / "bundle"
+        if not folder.is_dir():
+            continue
+        for kind in sorted(folder.iterdir()):
+            if not kind.is_dir() or kind.is_symlink():
+                continue
+            for made in sorted(kind.iterdir()):
+                label = BUNDLE_KINDS.get(made.suffix.lower())
+                if label is None or made.is_symlink() or made.stat().st_mtime < since:
+                    continue
+                out.append({"name": made.name, "kind": label, "bytes": _size(made), "path": str(made)})
+    return out
+
+
+def limits() -> list[str]:
+    here = {"linux": "Linux", "darwin": "macOS", "win32": "Windows"}.get(sys.platform, sys.platform)
+    makes = {"linux": "a deb, an rpm and an AppImage", "darwin": "an app and a disk image", "win32": "an installer"}.get(sys.platform, "this system's bundles")
+    others = [name for key, name in (("darwin", "macOS"), ("win32", "Windows"), ("linux", "Linux")) if key != sys.platform]
+    return [
+        f"The desktop build here makes {makes} for {here} only. {' and '.join(others)} bundles are made on those systems, and cannot be made on this one.",
+        "Nothing is signed or notarised here: the bundles are unsigned, and the updater's files are not made.",
+        "A release for every system, signed and notarised, is made by formai-build. FormAnything does not push, sign or start a release build.",
+    ]
+
+
+def desktop_config(folder: Path) -> Path:
+    patch: dict = {"bundle": {"createUpdaterArtifacts": False}}
+    if sys.platform == "darwin":
+        patch["bundle"]["macOS"] = {"signingIdentity": None}
+    elif os.name == "nt":
+        patch["bundle"]["windows"] = {"certificateThumbprint": None, "signCommand": None}
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / "desktop.tauri.json"
+    target.write_text(json.dumps(patch, indent=2) + "\n", encoding="utf-8")
+    return target
+
+
+def takes_config(root: Path, launcher: str) -> bool:
+    return any("--config" in (_read(root / rel) or "") for rel in (launcher, "setup/desktop_build", f"{launcher}.bat"))
 
 
 def blocked(step: str, found: dict | None) -> str | None:
