@@ -35,6 +35,12 @@ frontend/
 
 ---
 
+## Text and focus colours pass their contrast in both themes · 0.6.0 (src/styles/tokens.css)
+
+Worked out from the tokens with the WCAG relative luminance, every text colour against every surface it sits on (`--ground`, `--main`, `--bar`, `--pane`, `--raise`, `--control`), 4.5 to 1 for text and 3 to 1 for the focus ring (`--focus`, the accent). Dark: only `--ink-faint` failed (#717072, 3.24 on a control to 4.14 on the main area), and it is the colour of every hint, label and empty value; it is now #8e8d90 (4.84 on a control, 4.7 on a row's hover, still a step below `--ink-soft`). Light: `--ink-faint` (#8b887a, 2.69 to 3.35), the accent (#4d9310, 2.89 on the main area as link text and ring, and white on it 3.82 for a primary button's label), `--success` (3.79), `--warning` (3.72) and `--error` (4.13) failed on the main area and controls. They are now #666357 (4.56 at worst), #38700a (4.55 at worst, white on it 6.02, on its hover mix 4.92), #116b32 (5.01), #8a5306 (4.78) and #b3202f (5.02). The dark accent `#8fe147` is the owner's and passes everywhere (9.91 at worst); the light one was already a darker green derived from it, now darker still. `--info` passed in both. Seen in the built window in both themes on Home, New, Check and Preferences.
+
+---
+
 ## Only the faces the first paint uses are preloaded · 0.6.0 (index.html)
 
 The page preloaded five faces and Chrome called some unused on a repeat load. Every preload matches the style sheet's request exactly (same path under `/fonts/`, `crossorigin`, one fetch per face, none fetched twice), so the fault was which faces were preloaded. Read in the built window, pane by pane, from `document.fonts` after a load: Inter 400, 600 and JetBrains Mono 400 (the status bar's address) are used by the first paint of every pane, Inter 500 by every pane but Docs, and JetBrains Mono 500 by none but Spec (its file chips in bold headings) and later by the palette and a terminal's bold text. That preload is gone (in the commit "stop preloading the mono face no first paint uses"; this entry follows it); its `@font-face` stays, so the face still loads when text asks for it. Inter 500 stays preloaded, because without it the buttons of six panes would wait for the style sheet to discover it, and on Docs alone it is unused. Checked: hard reloads of Home, Spec, Docs and Project under 4x CPU, 400 ms and 50 kB/s with a project open, layout shift 0 with and without input.

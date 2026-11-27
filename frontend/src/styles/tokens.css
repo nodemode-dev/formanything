@@ -21,7 +21,7 @@
   --edge-strong: #34333a;
   --ink: #f7f7f7;
   --ink-soft: #a4a4a4;
-  --ink-faint: #717072;
+  --ink-faint: #8e8d90;
   --focus: var(--accent);
 
   --success: #4ade80;
@@ -188,7 +188,7 @@
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --hue-app: #4d9310;
+  --hue-app: #38700a;
   --on-accent: #ffffff;
 
   --ground: #ecebe6;
@@ -204,12 +204,12 @@
   --edge-strong: #beb9aa;
   --ink: #26241d;
   --ink-soft: #4c4a40;
-  --ink-faint: #8b887a;
+  --ink-faint: #666357;
 
-  --success: #15803d;
-  --warning: #a16207;
+  --success: #116b32;
+  --warning: #8a5306;
   --info: #1d4ed8;
-  --error: #c9283a;
+  --error: #b3202f;
 
   --shadow-md: 0 4px 14px rgba(96, 90, 70, 0.16);
   --shadow-window: 0 18px 44px rgba(96, 90, 70, 0.22);
