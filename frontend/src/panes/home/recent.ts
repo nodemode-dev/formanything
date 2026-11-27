@@ -58,18 +58,26 @@ export function mountRecent(box: HTMLElement, ctx: ShellContext): () => void {
       return li;
     },
     update: (li, p) => {
-      setText(qs(li, '.home-row-name'), p.name);
+      const name = qs(li, '.home-row-name');
+      setText(name, p.name);
+      setAttr(name, 'title', p.name);
       const path = qs(li, '.home-row-path');
       setText(path, p.path);
       setAttr(path, 'title', p.path);
-      setText(qs(li, '.home-row-meta'), meta(p));
+      setAttr(path, 'id', `home-row-path-${p.id}`);
+      const about = qs(li, '.home-row-meta');
+      setText(about, meta(p));
+      setAttr(about, 'title', meta(p));
       setAttr(li, 'data-missing', p.exists ? null : '');
       setAttr(li, 'aria-current', ctx.projects.state().currentId === p.id ? 'true' : null);
       const open = qs<HTMLButtonElement>(li, '.home-row-open');
       if (open.disabled === p.exists) open.disabled = !p.exists;
       setAttr(open, 'aria-label', H.openLabel(p.name));
+      setAttr(open, 'aria-describedby', `home-row-path-${p.id}`);
+      setAttr(open, 'title', `${p.path} · ${meta(p)}`);
       const forget = qs(li, '.home-row-forget');
       setAttr(forget, 'aria-label', H.forgetLabel(p.name));
+      setAttr(forget, 'aria-describedby', `home-row-path-${p.id}`);
       setAttr(forget, 'title', H.forget);
     },
   };

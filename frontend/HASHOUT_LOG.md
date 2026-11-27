@@ -35,6 +35,12 @@ frontend/
 
 ---
 
+## Home's recent rows keep a long name readable · 0.6.0 (src/panes/home/recent.ts, src/panes/home/home.css)
+
+Found in the keyboard and reading pass of Home: headings in order (the page's `h1`, then Start, Recent projects and Engine as `h2`), every control a real button or field with a name, the path field labelled with its hint and error as its description, the error lines `role="status"`; but a recent row's name had no full text anywhere (only its path had a title), its Open and Forget buttons said "Open FormProbe" with nothing about which folder, and beside a right-hand dock at 1000 wide the row's fixed 18ch column of version, kind and time left the name two letters wide ("Fo..."). Now the name and the line of facts carry their whole text as their title, Open and Forget are described by the row's path (`aria-describedby`, so a screen reader says which folder) and Open's title gives the path and the facts, and where the main area is 640 px or narrower the facts column is left out and the name takes its room. Checked headless on the built window at 1000 by 700 with the dock open at the right, with a project named FormLongNameProbeWithAVeryLongName1234 in a folder 170 characters deep: both rows end in an ellipsis inside the card, nothing passes the pane's edge; the dock toggled at 1280 wide still shifts nothing without input.
+
+---
+
 ## A command run from the palette leaves the focus somewhere · 0.6.0 (src/palette/palette.ts)
 
 Escape gave the focus back to where the palette was opened, but Enter closed the palette without giving it back, so the focus fell to the page's body when the command did not place it itself (Open Docs, the theme, the dock's side): the next Tab started from the top of the page and a screen reader lost its place. After the command runs, if it left the focus on the body or in the closed palette, the focus goes back to where the palette was opened when that is still shown, or else to the pane now in front. A command that places the focus itself (Open a folder into Home's path field, Claude Code into the dock) keeps its choice. Checked headless on the built window: from Home's path field, Open Docs left the focus on the Docs pane, the theme left it on the pane it was on; Enter with nothing matching did nothing and Escape went back to the field; layout shift 0.
