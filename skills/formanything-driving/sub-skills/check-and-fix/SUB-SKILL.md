@@ -11,11 +11,13 @@ Bring a project to zero failed MUST clauses, and leave the person knowing what t
 
 ## Preconditions
 
-The project is on the list (`make-a-project`), or you have its folder's path. Running a check is a write (it starts work and keeps the report), so it waits for the person's approval like any other write (`connect`).
+The project is on the list (`make-a-project`), or you have its folder's path. Running a check is a write (it starts work and keeps the report) that runs at once; it does not wait for approval.
 
 ## Run the check
 
-- By id: `formanything_check` with the project's id, or `./formanything cli check [id]`.
+- By id: `formanything_check` with the project's `id`, or `./formanything cli check [id]`.
+- The last report kept, without running again: `formanything_check_last`, or `./formanything cli last-check [id]`.
+- A folder not on the list: `formanything_check_folder` with an absolute `folder`.
 - By folder, without adding it to the list: `./formanything cli check [path]`.
 
 The answer is the kit's report, unchanged, the same one the window's Check pane shows and the same checker the registry runs (POLICY check 3). The engine keeps the last report for each project; the window shows it after a reload. The command line exits 1 when a MUST clause failed, so a failing check is an answer, not an error.
@@ -35,9 +37,7 @@ The answer is the kit's report, unchanged, the same one the window's Check pane 
 - Each entry of `problems` is one finding: the clause number, `MUST` or `SHOULD`, the clause's rule in a few words, what was found, and the file and line where there is one.
 - `review` lists the clauses the tool cannot check; the registry's owners read them at review. They are not failures. Tell the person they exist and which ones their app's work touches.
 
-Work clause by clause, MUST first. For each finding, read the clause's full text before touching anything: `formanything_contract` with the clause number, or section N of `kit/CONTRACT.md` in a FormAnything checkout. The rule in the report is a summary; the clause says exactly what is wanted.
-
-Arriving in 0.3.0: `formanything_contract`. Until it lands, read `kit/CONTRACT.md` through the person's checkout.
+Work clause by clause, MUST first. For each finding, read the clause's full text before touching anything: `formanything_contract` with `clause` set to its number (`./formanything cli contract 6.11`). The rule in the report is a summary; the clause says exactly what is wanted. Without `clause`, the tool gives the whole contract by section.
 
 ## Fix in the project, never in FormAnything
 
@@ -62,7 +62,7 @@ Where a fix usually lives, by the clause's section:
 
 How to write the fix itself (a new command, a pane, a manifest field, the laws) belongs to the `form-app-author` pack: load it for anything beyond renaming or regenerating.
 
-Generated files are fixed by regenerating them: after a catalogue or skills change, run the app's own `./[id] agents sync`, then `./[id] agents sync --check`. A hand edit to `agents/manifest.json` or a mirrored skill drifts again on the next sync.
+Generated files are fixed by regenerating them: after a catalogue or skills change, run the app's own `./[id] agents sync`, then `./[id] agents sync --check`, in the app's folder. The sync starts the app's own engine to read its catalogue, so the app must be installed first (`./[id] install --lite`); without it the sync stops with "backend venv missing". A hand edit to `agents/manifest.json` or a mirrored skill drifts again on the next sync.
 
 ## Check again
 
