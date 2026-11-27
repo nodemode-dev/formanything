@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## The manifest example names the four programs' tabs · 0.6.0 (CONTRACT.md)
+
+The example manifest in section 6 gave `"tabs": ["terminal", "claude-code"]`, the shape from before the four programs, so an author who wrote the manifest from the example (instead of letting `agents sync` write it) did not hold 6.19, which asks for `codex`, `cursor`, `antigravity` and `claude` or `claude-code`. The example now lists what the template's `agents sync` writes, minus the outside-agents tab. Only the example changes. Checked: the example, filled with real names, has the shape 6.6 checks and holds 6.19 when put in a made app's manifest.
+
 ## Clause 4.17 says which part the tool can check · 0.6.0 (CONTRACT.md)
 
 4.17 is marked tool, yet most of it (imports the engine, mounts every router, exits non-zero when something is missing) cannot be checked by a tool that never runs the app; the checker finds only the word `--selfcheck` in the frozen entry. A reader could not tell that a self-check printing nothing would pass. The clause now says what the checker reads and that the behaviour is proved by running it in CI, which 3.9 already asks of every pull request. The check is unchanged. Checked: FormAnything, FormBlocks and a made app still hold 4.17.

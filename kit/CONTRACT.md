@@ -129,7 +129,7 @@ An agent reaches a Form app three ways: its MCP server, its skill packs, and the
   "app": "<app>",
   "mcp": {"tools": ["..."], "read_only": ["..."], "approval_gated": ["..."], "transports": ["stdio", "http"]},
   "skills": [{"name": "<id>-harness", "sub_skills": ["..."]}],
-  "dock": {"present": true, "positions": ["bottom", "right"], "tabs": ["terminal", "claude-code"]},
+  "dock": {"present": true, "positions": ["bottom", "right"], "tabs": ["terminal", "chat", "claude-code", "codex", "cursor", "antigravity"]},
   "extensions": null
 }
 ```
