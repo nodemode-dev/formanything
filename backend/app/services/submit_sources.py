@@ -69,6 +69,11 @@ def products_row(root: Path) -> dict | None:
 
 
 def instead_of(root: Path) -> dict | None:
+    row = products_row(root)
+    if row is not None and isinstance(row.get("alt_of"), str):
+        text = read(root, "apps/products-row.json") or ""
+        m = re.search(r'"alt_of"\s*:', text)
+        return {"value": " ".join(row["alt_of"].split()), "file": "apps/products-row.json", "line": text.count("\n", 0, m.start()) + 1 if m else 1}
     for rel in INSTEAD_FILES:
         text = read(root, rel)
         if not text:

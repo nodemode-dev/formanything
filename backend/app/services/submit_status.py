@@ -149,10 +149,12 @@ def _notice(f: dict) -> dict:
 def _instead_of(f: dict) -> dict:
     alt = f["instead_of"]
     if not alt:
-        return item("instead_of", "warn", "", "No \"instead of\" line in spec/SPEC.md, spec/README.md or README.md, so alt_of is left empty, which the registry allows.", "project", "README.md")
+        return item("instead_of", "warn", "", "No instead-of line: neither alt_of in apps/products-row.json (written by the Spec step) nor an \"instead of\" line in spec/SPEC.md, spec/README.md or README.md, so alt_of is left empty, which the registry allows.", "spec", "apps/products-row.json")
     if len(alt["value"]) > rules.ALT_MAX:
-        return item("instead_of", "missing", alt["value"], f"The \"instead of\" words are {len(alt['value'])} characters; alt_of takes at most {rules.ALT_MAX}.", "project", alt["file"], alt["line"])
-    return item("instead_of", "ready", alt["value"], f"From {alt['file']} line {alt['line']}: alt_of, the one field of the submission that may name another product.", "project", alt["file"], alt["line"])
+        return item("instead_of", "missing", alt["value"], f"The \"instead of\" words are {len(alt['value'])} characters; alt_of takes at most {rules.ALT_MAX}.", "spec", alt["file"], alt["line"])
+    if not alt["value"]:
+        return item("instead_of", "ready", "nothing", f"alt_of is empty in {alt['file']}: the app stands in for no other product.", "spec", alt["file"], alt["line"])
+    return item("instead_of", "ready", alt["value"], f"From {alt['file']} line {alt['line']}: alt_of, the one field of the submission that may name another product.", "spec", alt["file"], alt["line"])
 
 
 def _clean_room(f: dict) -> dict:
