@@ -23,7 +23,7 @@
   align-items: start;
 }
 .build-split > .card { min-width: 0; }
-.build-steps-lead { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.build-steps-lead { height: calc(2 * var(--fs-13) * var(--line)); overflow: hidden; }
 
 .steps { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--edge); }
 .step {
