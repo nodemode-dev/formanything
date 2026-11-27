@@ -6,6 +6,12 @@ Current build version: v0.4.0
 
 ---
 
+## agents check fails when a batch file reads a person's words again · 0.5.0 (setup/agents.py)
+
+The fix of this turn (the entry on `%*` below) holds only while every batch file that carries a person's words keeps two habits: delayed expansion off, and `%*` handed to Python once. `agents check`, which `ci.yml` runs, now reads `formanything.bat` and the twins of the four arms, `cli`, `mcp` and `agents`, and names a file without `DisableDelayedExpansion` and any line that holds `%REST%` or gives `%*` to `call`, `set`, `for`, `if`, `shift` or `echo`, the forms that expand or split the words again. A line that runs Python with `%*` passes, whichever Python it names. Checked: this tree reports nothing; the 0.4.0 `formanything.bat`, `claude.bat` and `codex.bat` (from git) in a scratch tree were named for delayed expansion, `set REST=%REST% %1`, `call setup\%SCRIPT%.bat %REST%` and the `if ... launch claude %* & exit` line. The rest of `agents check` currently reports the skill mirrors drifted by another lane's change to `skills/`, which is that lane's sync to run.
+
+---
+
 ## agents status and install tell the truth about Claude Code, copy Antigravity's packs, and say how to start each program · 0.5.0 (setup/agents.py)
 
 Run for real against empty scratch homes (`HOME=/home/claude/w/scratch/A3/fakehome...`), the two commands had three faults. `agents status` said the `formanything` server was "set (user scope)" for Claude Code in a home that had nothing: `claude mcp get formanything` ran in the folder the launcher had moved to, this repository, found the project's `.mcp.json` and answered 0 (its own output said "Scope: Project config"). `agents install --dry-run` left Claude Code's state file and a backup of it in the home, because asking Claude Code anything makes it write that file. And `install antigravity` said Antigravity gets the servers only, while `agy` 1.5.18's own help names `~/.gemini/config/skills/<name>/SKILL.md` as its global skills folder (and `~/.gemini/config/mcp_config.json`, which `agy mcp add` wrote here, as its servers file).
@@ -48,6 +54,12 @@ Python puts the first message where each program reads one, which was looked up 
 
 Checked on Linux, where the Unix twins and the Python side run for real: with stand-ins that record their argv and environment, `./formanything claude --in formodd -- "<message>"`, `FORMANYTHING_MESSAGE=... ./formanything codex --in formodd`, `FORMANYTHING_MESSAGE_FILE=<0600 file> ./formanything cursor|antigravity --in formodd` and `FORMANYTHING_MESSAGE=... ./formanything claude`, with a message holding a leading `--yolo`, quotes, `&`, `|`, `%PATH%`, `^`, `!`, `$(id)` and a newline, in a project under a folder named `weird & 100% !x`: each program started in the project with the message as one argument in its place, byte for byte, and neither variable in its environment; a 0666 message file was refused (exit 1); a message in the variable and after `--` was refused (exit 2).
 `setup/agents.py launcher codex|claude ...` and `launcher agents allowed|status` (what `formanything.bat` runs) did the same. With the real programs, the same message through the arms reached Claude Code after `--`, Codex after `--`, Cursor as `agent -- <message>` and Antigravity as `--prompt-interactive=<message>` (read from `/proc/<pid>/cmdline`), each at its own sign-in or first-run screen. `./formanything agents check` is in step (it looks for each arm's `"%CMD%"=="<arm>"` in `formanything.bat`). Not run: any `.bat` file, since there is no Windows and no Wine here; the reading of the batch files above is reasoned from the interpreter's documented order, not observed. Logged after the change's own commit, which went in while another lane's edit held this file.
+
+---
+
+## The frozen engine carries the manual, and its self-check says so · 0.5.0 (setup/freeze_backend, ../backend/formanything_engine.py)
+
+The first desktop app run (the `.deb` unpacked into a scratch folder, under Xvfb, 27 November 2026) showed the Docs pane's error "The manual could not be read: docs/MANUAL.md is not in this build". `app/services/manual.py` looks for `docs/MANUAL.md` in the frozen engine's resource folder first, and the freeze packed only the built window and the kit. The freeze now adds `docs/MANUAL.md` as `docs/`, and `--selfcheck` reports `manual` and fails without it, so a freeze that loses the manual stops at its own self-check instead of reaching a person. `freeze_backend.bat` hands over to this script, so it needs no change. Checked: `./formanything freeze`, then the frozen engine's and the source engine's `--selfcheck` both exit 0 with `"manual": true`.
 
 ---
 
