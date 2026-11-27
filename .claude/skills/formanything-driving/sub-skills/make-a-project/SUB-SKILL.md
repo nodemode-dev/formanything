@@ -1,0 +1,83 @@
+---
+name: make-a-project
+description: "Making, opening, listing and forgetting FormAnything projects: choosing the app's display name, id, identifier, kind, summary, ports and folder so the kit's template accepts them the first time, then reading what was made. Use when the person wants a new Form app started, an existing app folder added to FormAnything, the recent projects listed, or a project taken off the list."
+---
+
+# make-a-project
+
+## Purpose
+
+Turn the person's idea into a project FormAnything knows: a new app made from the kit's template, or an existing app folder opened. Hands back the project's row (`id`, `name`, `path`, `version`, `licence`, `kind`, `opened_at`, `exists`) and the folder on disk.
+
+## Preconditions
+
+`connect` is done: one call answered from the data folder you meant. Making, opening and forgetting are writes that run at once, so agree the values with the person before the call.
+
+## Choose the names before the first call
+
+The engine passes the values to the kit's tool, and the kit's rules are stricter than the engine's. A value that breaks a rule comes back as `tool_failed` with the kit's own sentence. Agree the values with the person first, against this table:
+
+| Value | Rule | Example |
+| --- | --- | --- |
+| name | One word of letters and digits, starting with a letter, 2 to 40 characters. No spaces. | `TideChart`, not `Tide Chart` |
+| id | Lower-case letters and digits only, starting with a letter, 2 to 32 characters. No hyphen: the template writes the id inside Python, Rust and tool names. | `tidechart` |
+| identifier | Reverse domain, lower case. Default `ai.nodemode.[id]`; an outside author uses their own domain. | `io.example.tidechart` |
+| kind | The catalogue group, 2 to 24 lower-case letters and hyphens. | `charts` |
+| summary | One plain line, at most 160 characters. No quotes, backslashes, angle brackets, `&`, backticks, `$`, long dashes or pictographs. | `Draws tide tables as charts you can print.` |
+| licence | `Apache-2.0`, the only licence the kit can write today. | `Apache-2.0` |
+| window port | 1024 to 65535; the preview takes the next port. | `6300` |
+| engine port | 1024 to 65535, not the window's or the preview's. | `8300` |
+
+Names that are refused whatever the spelling: the template's own id, name and identifier, and any id a family app already uses. Never put another vendor's product or company name in the name, id or summary; the registry refuses it (POLICY check 7).
+
+### Ports
+
+Choose them; do not take the defaults. Left out, the window and engine ports are the template's (6280 and 8280), so a second app made the same way collides with the first. The family keeps its port blocks by tens. Ports already used on this computer by the family include 5620 to 5659, 5330 to 5331 and 8330 (FormBlocks), 6269, 6270 and 8269 (FormAnything itself), and 6280, 6281 and 8280 (the template). Pick a free ten, such as window 6300 with engine 8300, and check neither is listening before the person boots the app.
+
+### The folder
+
+The app is made at `[folder]/[id]`. The parent folder must exist; `[folder]/[id]` must not exist or must be empty. Use a folder the person chose, outside FormAnything's own checkout, so the app gets its own repository. With the command line, `--folder` defaults to the folder the command was typed in, which is rarely what the person meant: always pass it.
+
+## Procedure
+
+1. List first: `formanything_projects_list`, or `./formanything cli projects list` (`--limit N` for the recent ones). An id already on the list is refused as `id_taken`.
+2. Make it, with every value from the table:
+
+   ```bash
+   ./formanything cli projects new TideChart --id tidechart --folder ~/apps \
+     --kind charts --summary "Draws tide tables as charts you can print." \
+     --window-port 6300 --engine-port 8300
+   ```
+
+   Through MCP the same values go to `formanything_projects_new` as `name`, `id`, `folder` (an absolute path), `kind`, `summary`, `window_port` and `engine_port`; `references/tools.md` has every argument. The answer is `{project, files, note}`: the row, every file written, and a sentence about review when the licence is not Apache-2.0.
+3. Read back what was made: `projects show [id]`, `projects tree [id]`, `projects file [id] README.md`. The tree leaves out installs and build output. Reading a file outside the project, a symbolic link or a binary file is refused.
+4. Check it at once (`check-and-fix`). A new app passes every MUST clause the tool checks; anything else means the values or the kit went wrong, and is worth reporting.
+5. Tell the person the app's next step is its own install, in its own folder: `cd [folder]/[id] && ./[id]_oc_install`, then `./[id]` to boot it (`build-the-app`).
+
+### Opening an existing app
+
+`projects open [path]` (or `formanything_projects_open` with an absolute `path`) adds a folder that already holds a Form app. The engine reads the identity from `src-tauri/tauri.conf.json` and `apps/`; a folder without a readable `src-tauri/tauri.conf.json` is `not_a_project`, and a folder given through a symbolic link is refused: open the folder it points to.
+
+### Forgetting
+
+`projects forget [id]` takes the project off the list and answers `files_deleted: 0`. Nothing in FormAnything deletes a project's files. If the person wants the folder gone, they delete it themselves; say so plainly.
+
+## Common issues
+
+| Answer | Meaning | Next step |
+| --- | --- | --- |
+| `tool_failed` naming the name | the name has a space or a symbol | one word: `TideChart` |
+| `tool_failed` naming a hyphen | the id holds a hyphen | `tidechart`, not `tide-chart` |
+| `tool_failed` naming the licence | a licence other than Apache-2.0 | Apache-2.0, or tell the person the kit cannot write that licence yet |
+| `folder_exists` | `[folder]/[id]` holds files | another folder or another id; never empty the folder for them |
+| `invalid_folder` | the parent folder does not exist, or the path is relative over MCP | create it with the person's agreement, or pass an absolute path |
+| `id_taken` | the id is on the list for another folder | another id, or forget the old row if the person agrees |
+| `folder_missing` on a listed project | its folder was moved or deleted | open the new location; forget the stale row |
+
+## Gate
+
+The project is made when `projects show [id]` answers with `exists: true` and its first check reports `must_failed: 0`.
+
+## Hands back
+
+The project's row, its folder, the ports chosen, and the next command the person runs in the new app.
