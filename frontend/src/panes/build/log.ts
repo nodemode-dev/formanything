@@ -12,6 +12,7 @@ export class LogView {
   private next = 0;
   private shown = 0;
   private first = 0;
+  private trimmed = 0;
   onChange: () => void = () => undefined;
 
   constructor(box: HTMLElement, jump: HTMLButtonElement) {
@@ -52,6 +53,8 @@ export class LogView {
     this.next = from;
     this.first = from;
     this.shown = 0;
+    this.trimmed = 0;
+    this.body.style.removeProperty('--log-trimmed');
     this.body.replaceChildren();
     this.box.scrollTop = 0;
     this.paintJump();
@@ -75,6 +78,10 @@ export class LogView {
     this.shown += fresh.length;
     if (this.shown > SCREEN_MAX + SCREEN_DROP) {
       const drop = this.shown - SCREEN_MAX;
+      const head = this.body.firstElementChild as HTMLElement | null;
+      const kept = this.body.children[drop] as HTMLElement | undefined;
+      if (head && kept) this.trimmed += kept.offsetTop - head.offsetTop;
+      this.body.style.setProperty('--log-trimmed', `${this.trimmed}px`);
       for (let i = 0; i < drop && this.body.firstChild; i++) this.body.firstChild.remove();
       this.shown -= drop;
       this.first += drop;

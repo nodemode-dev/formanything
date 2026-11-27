@@ -100,6 +100,7 @@
 .log-lines {
   min-width: max-content;
   padding: var(--sp-2) var(--sp-3);
+  padding-top: calc(var(--sp-2) + var(--log-trimmed, 0px));
   color: var(--ink);
   font-family: var(--font-code);
   font-size: var(--fs-12);
