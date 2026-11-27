@@ -1,13 +1,24 @@
 from app.operations import Op, Param, register
-from app.services import family
+from app.services import family, sources
+
+
+def _with_source(row: dict, held: dict) -> dict:
+    kept = held.get(row["id"])
+    release = row.get("release") or {}
+    if not kept:
+        return {**row, "source": None}
+    return {**row, "source": {"tag": kept["tag"], "commit": kept["commit"], "path": kept["path"], "current": kept["tag"] == release.get("tag")}}
 
 
 def listing(refresh: bool = False) -> dict:
-    return family.family(refresh)
+    found = family.family(refresh)
+    held = {s["app"]: s for s in sources.listing()["sources"] if s["present"]}
+    return {**found, "apps": [_with_source(row, held) for row in found["apps"]]}
 
 
 def one(app: str) -> dict:
-    return {"app": family.app(app)}
+    held = {s["app"]: s for s in sources.listing()["sources"] if s["present"]}
+    return {"app": _with_source(family.app(app), held)}
 
 
 register(

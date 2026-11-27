@@ -44,6 +44,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## Each family row says whether its source is here · 0.3.0 (app/features/family.py)
+
+The Family pane shows an app's source and skills beside it (Phase 4), so `family` and `family_app` now add `source` to each row: null when it was never pulled, else the tag and commit here, the folder, and `current`, whether that tag is the newest release `family.json` names (false means `source_get` would fetch a newer one). It is joined in the feature rather than in the family service because `sources` already reads `family`, and the family service stays a reader of one file. Checked on 8271: formCAD at v0.31.0 marked current, 31 other apps null, and `family_app formvis` null.
+
+---
+
 ## A source without git, from the release's archive · 0.3.0 (app/services/sources.py)
 
 As form.ext does, `source_get` no longer needs git: when git is not on the path it downloads the tag's archive from GitHub (`https://codeload.github.com/<repository>/tar.gz/refs/tags/<tag>`, both parts taken from `family.json` and the tag quoted), at most 512 MB, to a file beside the hidden incoming folder, and unpacks it there with the first folder of every path removed. The unpack uses Python's `data` filter, which refuses absolute paths, paths leaving the folder and links that point outside it, and drops special files and modes; a refusal is `source_failed` and nothing is kept. There is no commit to record, so `commit` is null, and the answer says `by: "archive"` (`"git"` otherwise). Everything after (read only, the index, replacing an older tag) is the same code as for a clone, which now lives in `_clone`.
