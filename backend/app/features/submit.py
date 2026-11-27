@@ -59,15 +59,20 @@ register(
     ], read_only=False, approval=True, precheck=ready, route=("POST", "/api/projects/{id}/submit/choose"), cli=("submit", "choose")),
     Op("submit_prepare", "Prepare submission", "Write the submission folder: submission.json, README.md, PROVENANCE.md and CHANGELOG.md and the app's screenshot, into submissions/<id>/ of the chosen registry clone, or into the project's own dist/submission/<id>/ when none is chosen. "
        "Every word comes from the project's own files (its registry entry, tauri.conf.json, README, spec/PROVENANCE.md, NOTICE.md and CHANGELOG.md); a part with no source is left out and listed in missing with the file that would hold it, never made up. "
-       "Nothing else in the folder is touched; files already there that this did not write are listed in extra, since the registry refuses them. Nothing leaves the computer.",
+       "Nothing else in the folder is touched; files already there that this did not write are listed in extra, since the registry refuses them. "
+       "It also writes the pull request's text, the registry's template filled in from these files, into the data folder. Nothing leaves the computer.",
        prepare, [P_ID], read_only=False, approval=True, precheck=ready, destructive=True, route=("POST", "/api/projects/{id}/submit/prepare"), cli=("submit", "prepare")),
     Op("submit_check", "Check submission", "Run the registry's eight checks (Shape, Repository, The Form App Contract, The proposed registry entry, Dependencies, Refusals, Names, Block list) on the prepared folder: "
        "with a registry clone chosen, its own tools/check.py from that clone, which only reads files, with --source pointing at the project so the commit is read locally and nothing is fetched, "
        "and with formcompiler, formadaptor and formportal when their checkouts sit beside the clone; with no clone, FormAnything's own checks for what it can (Shape, Repository, the contract at the commit, the entry, Dependencies) and NOT RUN for the rest. "
-       "Answers each check's status (PASS, FAIL, NOT RUN) with its errors (rule, file, line, message) and notes. It runs a program, so the person approves it first.",
+       "Answers each check's status (PASS, FAIL, NOT RUN) with its errors (rule, file, line, message) and notes. "
+       "With a clone, once Shape passes, it also runs the clone's tools/handoff.py --preview into a temporary folder and answers handoff: the three files approval would write for formcompiler, FormPortal and formadaptor, read only. "
+       "The pull request's text is written again with the report. It runs a program, so the person approves it first.",
        check, [P_ID], read_only=False, approval=True, precheck=ready, route=("POST", "/api/projects/{id}/submit/check"), cli=("submit", "check")),
     Op("submit_commands", "Pull request commands", "The exact commands that branch, commit and push the prepared submission and open the pull request to formanything-registry, in order, for the person to run themselves: "
-       "When the app's own commit is not pushed yet, its push comes first. FormAnything never pushes, never signs and never opens the pull request. Each step has its command, a sentence and, when the gh program is on the path, its gh one-line form as text; nothing is run.",
+       "When the app's own commit is not pushed yet, its push comes first. FormAnything never pushes, never signs and never opens the pull request. Each step has its command, a sentence and, when the gh program is on the path, its gh one-line form as text; nothing is run. "
+       "The last is the address that opens the pull request with its title and the prepared text (the gh form passes the text's file with --body-file).",
        commands, [P_ID], route=("GET", "/api/projects/{id}/submit/commands"), cli=("submit", "commands")),
-    Op("submit_files", "Prepared files", "The submission files as Prepare last wrote them, read back from their folder, with where and when they were written, what was missing and what else is in the folder.", preview, [P_ID], route=("GET", "/api/projects/{id}/submit/files"), cli=("submit", "files")),
+    Op("submit_files", "Prepared files", "The submission files as Prepare last wrote them, read back from their folder, with where and when they were written, what was missing and what else is in the folder, "
+       "and the pull request's text (body) with the file it is kept in (body_file).", preview, [P_ID], route=("GET", "/api/projects/{id}/submit/files"), cli=("submit", "files")),
 )
