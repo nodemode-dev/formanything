@@ -13,6 +13,7 @@
       "formanything_projects_forget",
       "formanything_build_steps",
       "formanything_build_start",
+      "formanything_build_options",
       "formanything_build_status",
       "formanything_build_cancel",
       "formanything_check",
