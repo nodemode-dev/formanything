@@ -84,8 +84,8 @@ def watch_shell(data) -> None:
     startup.watch(shell, leave)
 
 
-def announce_port(server, data) -> None:
-    from app.services import window_key
+def announce_port(server, data, remember: bool = False) -> None:
+    from app.services import startup, window_key
 
     def run() -> None:
         for _ in range(600):
@@ -99,6 +99,8 @@ def announce_port(server, data) -> None:
             if window_key.stdout_mode():
                 print(f"{window_key.ADDRESS}http://127.0.0.1:{port}", flush=True)
             (data / PORT_NAME).write_text(json.dumps({"pid": os.getpid(), "port": port}), encoding="utf-8")
+            if remember:
+                startup.keep_port(data, port)
         except (OSError, IndexError):
             return
 
@@ -162,10 +164,13 @@ def serve() -> int:
     signal.signal(signal.SIGTERM, leave)
 
     port = int(os.environ.get("FORMANYTHING_PORT", DEFAULT_PORT) or 0)
+    remember = port == 0
+    if remember:
+        port = startup.last_port(data)
     server = uvicorn.Server(uvicorn.Config(fastapi_app, host="127.0.0.1", port=port, log_level="info"))
     runtime.start_logging(data)
     window_key.announce()
-    announce_port(server, data)
+    announce_port(server, data, remember)
     try:
         server.run()
     finally:
