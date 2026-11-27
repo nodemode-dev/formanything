@@ -188,6 +188,16 @@ export const S = {
     noProject: 'No project open. Open one from Home to build it.',
     lead: (name: string) => `${name}, built and run with its own launcher.`,
     steps: 'Steps',
+    titles: {
+      doctor: 'Doctor',
+      install: 'Install',
+      build: 'Window build',
+      'install-desktop': 'Desktop toolchain',
+      freeze: 'Engine freeze',
+      'desktop-build': 'Desktop build',
+      run: 'Run',
+    } as Record<string, string>,
+    needs: { node: 'Node', python: 'Python', rust: 'Rust', webview: 'web view' } as Record<string, string>,
     stepsLead: "Each step runs one command of the app's launcher in its folder. One step runs at a time.",
     state: {
       none: 'Not run',
