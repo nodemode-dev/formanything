@@ -101,6 +101,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setText(qs(el, '.check-lead'), p ? C.lead(p.name) : C.noProject);
     if (changed || !p) paint(p ? ctx.checks.last(p.id) : null);
     else runBtn.disabled = ctx.checks.last(p.id).state === 'running' || !p.exists;
+    if (changed && p && p.exists) void ctx.checks.load(p.id);
   }
 
   gateBtn.addEventListener('click', () => ctx.openPane('build'));
