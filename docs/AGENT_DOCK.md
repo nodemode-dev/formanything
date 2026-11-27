@@ -67,6 +67,10 @@ The family's shared finder, `agent_lookup.py` (1.0.1, held to one SHA-256 across
 
 The engine gives its window key to the first page that asks. While that page is present (one of its live streams is admitted, or it used the key in the last 15 seconds; the window beats every 4 seconds) every other page is told that FormAnything is already open in another window and can only read. When the page has gone (2.5 seconds after its last live stream closed, so a reload of the same tab, which keeps its key, never notices) the next page that asks gets a fresh key and works fully; a page that comes back with the old key is refused and shows the note.
 
+## In the desktop app, 0.6.0
+
+The desktop app's dock is served by the frozen engine, which carries everything a tab needs: the terminal's module (`ptyprocess`, or `winpty` with its helper binaries on Windows) and, since 0.6.0, the skill packs that a Claude Code tab and Chat are given through `--plugin-dir`. The freeze's self-check fails an engine without either (`setup/HASHOUT_LOG.md`). Run on 27 November 2026 (US Eastern) in the `.deb` built by formcompiler's Linux sequence, unpacked into a scratch folder and started under a virtual display: the dock opened from the status bar, a shell tab started in the home folder and echoed what was typed, and a Claude Code tab started the real Claude Code 2.1.332 (not signed in) at its first-run screen with `--mcp-config` on a 0600 file in `AgentTokens/` and `--plugin-dir` on the data folder's `agent-skills/`, which held `form-app-author` and `formanything-driving`. Closing the window ended the tab's program and the engine and emptied `AgentTokens/`. Not run: macOS and Windows; the other three programs in the desktop app.
+
 ## What was run for 0.5.0, 27 November 2026
 
 On Linux, 27 November 2026 (US Eastern), with the engine on a scratch port (9130) and data folder, a project opened from a folder named `weird & 100% !x/formodd` so that every path carried `&`, `%`, `!` and a space, and the engine's `HOME` set to a scratch home where nothing was signed in.
