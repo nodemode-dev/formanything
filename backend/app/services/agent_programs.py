@@ -274,6 +274,25 @@ def claude_signed_in(path: str) -> bool | None:
     return bool(data.get("loggedIn")) if isinstance(data, dict) and "loggedIn" in data else None
 
 
+def codex_signed_in(path: str) -> bool | None:
+    try:
+        out = run([path, "login", "status"], child_env(path))
+    except (OSError, subprocess.SubprocessError):
+        return None
+    said = (out.stdout + "\n" + out.stderr).lower()
+    if out.returncode == 0 and "logged in" in said and "not logged in" not in said:
+        return True
+    return False if "not logged in" in said else None
+
+
+def signed_in(kind: str, path: str) -> bool | None:
+    if kind == "claude":
+        return claude_signed_in(path)
+    if kind == "codex":
+        return codex_signed_in(path)
+    return None
+
+
 def describe(found: Found, signed_in: bool | None = None) -> dict:
     out = {"installed": found.state == "runs", "version": found.version, "install": install(found.kind), "signedIn": signed_in, "label": found.title}
     if found.state == "broken":
@@ -296,7 +315,7 @@ def status(fresh: bool = False) -> dict:
     out: dict = {}
     for kind in KINDS:
         found = located(kind, fresh)
-        signed = claude_signed_in(found.path) if kind == "claude" and found.state == "runs" and found.path else None
+        signed = signed_in(kind, found.path) if found.state == "runs" and found.path else None
         out[kind] = describe(found, signed)
     with _lock:
         _status["value"], _status["at"] = out, time.time()

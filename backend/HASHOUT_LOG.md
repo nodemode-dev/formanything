@@ -64,6 +64,12 @@ With a registry clone chosen, `submit_check` runs that clone's `tools/check.py -
 
 ---
 
+## Codex says whether it is signed in · 0.4.0 (app/services/agent_programs.py)
+
+Clause 10's `signedIn` was read only for Claude Code. Codex answers `codex login status` without a network call: "Not logged in" with exit code 1 here, so that is `false`, a zero exit saying it is logged in is `true`, and anything else is `null`. Cursor and Antigravity stay `null`: Antigravity has no status command (the module's 2.2.0 section), and Cursor's could not be run on this machine, so nothing is read from text that was never seen. Checked on 8291 with the real programs: Claude Code 2.1.332 and Codex 0.172.0 (from npm, a scratch home) both `installed: true, signedIn: false`.
+
+---
+
 ## Codex, Cursor and Antigravity tabs start in the project with the tab's own MCP entry · 0.4.0 (app/services/agent_programs.py)
 
 Clause 11: a tab's program learns the MCP address and its token from its environment or a 0600 file, never its command line. Before this, a Codex or Cursor tab got the variables but no MCP server that would read them, and an Antigravity tab ran in a folder of the data directory instead of the project. Now every tab runs in the open project's folder (the home folder without one) with `FORMANYTHING_TAB_TOKEN`, `FORMANYTHING_MCP_URL` and `FORMANYTHING_URL` in its environment, and the server named `formanything_tab` is the launcher's `mcp` on stdio, which forwards each call to that address with that token:
