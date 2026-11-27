@@ -185,7 +185,7 @@ class Engine:
 def _argument(sp: argparse.ArgumentParser, p) -> None:
     default = p.cli_default if p.cli_default is not None else p.default
     if p.type == "boolean":
-        sp.add_argument(p.flag or f"--{p.name.replace('_', '-')}", dest=p.name, action="store_true", default=None, help=p.help)
+        sp.add_argument(p.flag or f"--{p.name.replace('_', '-')}", dest=p.name, action=argparse.BooleanOptionalAction, default=None, help=p.help)
         return
     kind = int if p.type == "integer" else json.loads if p.type == "object" else str
     needed = p.required and p.cli_default is None

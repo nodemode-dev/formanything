@@ -76,6 +76,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## A boolean can be false on the command line · 0.3.0 (app/cli.py)
+
+Every boolean parameter was a `--flag` switch, so the command line could ask for true or leave it out but never send false, which `family`'s `mcp` needs. Each is now a pair, `--mcp` and `--no-mcp` (Python's `BooleanOptionalAction`); left out, nothing is sent and the operation's default holds, as before. Checked against the engine on 8271: `family --no-mcp` gives 4 apps and `--mcp` 28, and `source search --case` and `--no-case` answer `case` true and false.
+
+---
+
 ## Finding an app in the family · 0.3.0 (app/features/family.py)
 
 An agent looking for "the app that does audio" read all 32 rows. `family` takes `query` (every word must appear in the app's id, registry name, name, kind or summary, case ignored), `kind` (the catalogue kind, exact) and `mcp` (whether the app has an MCP server); `count` is then the rows shown. The command line's `--mcp` can only ask for true, as every boolean switch there; false goes through the route or the tool. Checked on 8271: `audio` gives formWAV, `kind=cad` formCAD, `mcp=false` the four without a server, a query that matches nothing an empty list, and `mcp=maybe` is refused.
