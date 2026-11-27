@@ -294,9 +294,9 @@ function blocks(lines: string[], parent: Node, ctx: Ctx, tight = false): void {
   }
 }
 
-export function render(src: string, links: LinkResolver = defaultLinks): Rendered {
+export function render(src: string, links: LinkResolver = defaultLinks, ids: Map<string, number> = new Map()): Rendered {
   const lines = src.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n');
-  const ctx: Ctx = { headings: [], ids: new Map() };
+  const ctx: Ctx = { headings: [], ids };
   const nodes = document.createDocumentFragment();
   resolve = links;
   try {
