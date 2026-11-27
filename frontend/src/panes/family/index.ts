@@ -174,6 +174,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const lead = qs(el, '.fam-rights-lead');
     if (!project) setText(lead, F.rightsNoProject);
     else if (!rights) setText(lead, F.rightsLoading(project.name));
+    else if (!rights.accepted) setText(lead, rights.note ?? '');
     else if (!family || family.from === 'none') setText(lead, F.rightsNoList(project.name, rights.licence));
     else setText(lead, F.rightsLead(project.name, rights.licence, rights.counts));
   }

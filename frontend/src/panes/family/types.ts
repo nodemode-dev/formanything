@@ -60,6 +60,8 @@ export interface RightRow {
 export interface Rights {
   id: string;
   licence: string | null;
+  accepted: boolean;
+  note: string | null;
   rule: string;
   counts: Record<Verdict, number>;
   apps: RightRow[];
