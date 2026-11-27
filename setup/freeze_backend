@@ -34,5 +34,7 @@ rm -rf build/pyinstaller dist-engine
 mkdir -p "$FORMANYTHING_ROOT/src-tauri/binaries"
 out="$FORMANYTHING_ROOT/src-tauri/binaries/formanything-engine-${triple}${ext}"
 cp "dist-engine/formanything-engine${ext}" "$out"
-FORMANYTHING_HOME="$(mktemp -d)" "$out" --selfcheck || fa_die "the frozen engine failed its self-check"
+check_home="$(mktemp -d)"
+FORMANYTHING_HOME="$check_home" "$out" --selfcheck || { rm -rf "$check_home"; fa_die "the frozen engine failed its self-check"; }
+rm -rf "$check_home"
 fa_say "sidecar ready: $out"

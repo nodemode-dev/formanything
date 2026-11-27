@@ -6,6 +6,12 @@ Current build version: v0.4.0
 
 ---
 
+## The freeze's self-check leaves no folder behind · 0.5.0 (setup/freeze_backend)
+
+The frozen engine's self-check runs on a fresh data folder made with `mktemp -d`, which was never removed, so every freeze left one empty folder in the system's temporary folder (six after this turn's builds). The freeze now names it, removes it after the check and before stopping on a failed check. Checked: `./formanything freeze` exit 0, and the count of `tmp.*` folders in `/tmp` was the same before and after.
+
+---
+
 ## ci.yml type checks the desktop shell on Linux · 0.5.0 (../.github/workflows/ci.yml)
 
 Until this turn no machine of the project could compile the shell, so `ci.yml` had no Rust job and a broken `lib.rs` would first be seen by formcompiler's release build. The first desktop build showed it can be checked on Ubuntu: the new `shell` job installs `libwebkit2gtk-4.1-dev` (which brings GTK, libsoup, JavaScriptCore and D-Bus's development files; the runner has a compiler and `pkg-config`), Rust stable through `dtolnay/rust-toolchain` and the cache through `Swatinem/rust-cache`, both pinned to the commits formcompiler pins, then runs `cargo check --locked` in `src-tauri`. Tauri's build step needs two things a fresh checkout lacks: `frontend/dist` (the bundled window) and the sidecar `src-tauri/binaries/formanything-engine-<host triple>`, refused otherwise with "resource path `binaries/formanything-engine-x86_64-unknown-linux-gnu` doesn't exist"; the job writes an empty page and an empty file in their place, as FormCAD's `shell` job does. It checks; it does not build or bundle (formcompiler does). Checked here on a clean `git archive` of `src-tauri` with the same two stand-ins: without the sidecar stand-in the build step stops with that message, with both `cargo check --locked` passes. The workflow was not run on GitHub.
