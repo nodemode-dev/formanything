@@ -42,6 +42,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Cursor says whether it is signed in · 0.5.0 (app/services/agent_programs.py)
+
+Cursor's sign-in state was reported as not known (null) because 0.4.0 had only stand-ins for it. The real `cursor-agent` 2026.11.22-e9042b2, installed this turn with its own installer into a scratch home, has `status` (also `whoami`), which answered `Not logged in` with exit 0, offline and at once. `cursor_signed_in` runs it through the same `run` as the version check: `not logged in` or `not authenticated` is false, any other answer containing `logged in` with exit 0 is true, anything else stays null; `CURSOR_API_KEY` in the environment counts as signed in. Antigravity still has no status command (`agy` 1.5.18 lists none), so it stays null. A program whose path the command interpreter could not be given (`Unsafe`) is now shown as found but not starting, with the reason, instead of failing the whole status. Checked: `/api/agents/status?fresh=true` on the engine at 9130 with the real four on its PATH answered Cursor `signedIn: false`, Claude Code and Codex false, Antigravity null. The window's More agents row words a Cursor row from `installed` alone, so nothing there changes. (Logged in its own commit: the commit that made the change raced another lane's edit of this file.)
+
+---
+
 ## The pull request commands start with the app's own push when it is missing · 0.5.0 (app/services/submit_commands.py, submit_status.py)
 
 The commands began in the registry clone, though the registry's check fetches the app's commit from its repository first, so a person who ran them in order opened a pull request whose Repository check could not find the commit. When the pushed item is missing and the app is on a branch with a remote, the first command is now `cd <app> && <push>`, the same command the pushed item names (both come from `submit_status.push_step`), with its reason. A detached HEAD or an unknown remote stays in the checklist, whose sentence says how, since its command holds a placeholder. With the fork step the list is at most nine commands, inside the pane's ten slots. Run with `cli submit commands --local` on FormBlocks (the push of its working branch first) and on a scratch clone with a local commit.
