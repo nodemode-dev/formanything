@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -e
 source "$(dirname "$0")/lib.sh"
-command -v claude >/dev/null 2>&1 || fa_die "Claude Code is not installed; see https://claude.com/claude-code"
 py="$(fa_venv_python)" || py="$(fa_python)" || fa_die "Python 3.12 or newer is required; run ./formanything install"
+[ "${1:-}" = "--in" ] && exec "$py" "$FORMANYTHING_ROOT/setup/agents.py" launch claude "$@"
+command -v claude >/dev/null 2>&1 || fa_die "Claude Code is not installed; see https://claude.com/claude-code"
 allowed="$("$py" "$FORMANYTHING_ROOT/setup/agents.py" allowed)" || fa_die "run ./formanything agents sync first"
 cd "$FORMANYTHING_ROOT"
 export CLAUDE_PROJECT_DIR="$FORMANYTHING_ROOT"

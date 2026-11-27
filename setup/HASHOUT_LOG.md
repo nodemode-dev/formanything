@@ -6,6 +6,12 @@ Current build version: v0.3.0
 
 ---
 
+## ./formanything claude --in works on an app being made · 0.4.0 (setup/claude, setup/claude.bat)
+
+With `--in <folder or project id>` first, the Claude Code arm hands over to `agents launch claude`; without it, it opens Claude Code in this repository as before. Python is found before the check for `claude`, since the launch finds Claude Code itself (override, PATH, install folders, the login shell) and says where it looked. The twin keeps the caller's folder in `FORMANYTHING_CALLER_DIR` before moving to the repository, as the other arms do. Checked here: `./formanything claude --in formdemo` with a stand-in listed the projects through the server it was given, and `./formanything claude --version` still reached the real Claude Code 2.1.332 through the old path. The twin was not run.
+
+---
+
 ## agents launch also starts Claude Code in another folder · 0.4.0 (setup/agents.py)
 
 `./formanything claude` opens Claude Code in this repository only, where `.mcp.json` names the server. To work on an app being made, `agents launch claude --in <folder or project id>` starts it there with the `formanything` server given inline to `--mcp-config` (the launcher's path and `["mcp"]`, with `FORMANYTHING_HOME` and `FORMANYTHING_PORT` when set: no secret, the server reads the agent token itself), the read-only tools from the manifest allowed, the packs through `--plugin-dir` on the data folder's `agent-skills`, and a short note that says where it was started and which pack to read first. The note comes last because `--mcp-config` and `--allowedTools` take several values and would swallow a prompt given after them. Checked with a stand-in for `claude` in a scratch project: started there, found the inline entry, listed the projects through it, the plugin folder and the note in its arguments. The real Claude Code was not started this way (not signed in here).
