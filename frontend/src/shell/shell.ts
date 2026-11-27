@@ -11,6 +11,8 @@ import type { PaneArgs } from './bus';
 import { projects } from './projects';
 import { checks } from './checks';
 import { live } from './live';
+import { windowDock } from '../dock-adapter';
+import { qs } from './dom';
 
 const REVEAL_WAIT_MS = 600;
 
@@ -55,6 +57,8 @@ export function boot(): void {
   mountStatusBar();
   onPaneChange(markCurrent);
   mountAll(ctx);
+  const { dock } = windowDock(ctx);
+  dock.mount(qs(document, '.fa-dock-host'));
   const first = initialPane(defs);
   if (first) openPane(first);
   window.addEventListener('hashchange', () => {

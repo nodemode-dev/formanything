@@ -27,6 +27,14 @@ frontend/
 
 ---
 
+## The shell mounts the dock at the bottom · 0.3.0 (src/shell/shell.ts)
+
+`boot` builds the dock with `windowDock(ctx)` after the panes have mounted and puts its root into `.fa-dock-host`, all before the window is revealed, so the head, the tabs, the stage and the ask line exist in their final boxes at the first paint whether the dock is open or closed. The module restores its own open state and focuses itself once when the shell's reveal class lands on `body`, as module 2.1.0 says. Ctrl+J (Cmd+J) opens and closes it.
+
+Looked at headless on the engine's own address (8273, the built window): closed, the window is as before and the dock takes no space; Ctrl+J opened it under the main area with Chat in front, the first-run guide's first step over it, Claude Code's version and sign-in state in the Chat bar and the lead naming the folder. With 4x CPU and the network at 400 ms and 50 kB/s, a hard reload measured a layout shift of 0 with the dock stored closed and stored open, and 0 again when Ctrl+J opened it.
+
+---
+
 ## A list's state sentence keeps its box when its words change · 0.3.0 (src/styles/lists.css)
 
 Measured with 4x CPU and a slow network on a hard reload: Home's recent list moved its state sentence when "Loading" became "No projects yet", a layout shift of 0.00038 whose source was `.list-state-text`. The sentence was a centred inline box, so a longer text started further left. It now fills the state's row (`flex: 1 1 auto`) and the text is centred inside a box that never moves. The same reload then measured 0.
