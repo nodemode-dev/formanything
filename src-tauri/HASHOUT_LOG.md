@@ -29,6 +29,12 @@ Icons: the owner's, in `icons/` since 0.4.0. The first desktop build, its times 
 
 ---
 
+## One window per data folder on Linux, as FormCAD and FormVis have it · 0.6.0 (src/lib.rs)
+
+The second copy of 0.5.0 was asked about: a second launch is handed to the running window by tauri-plugin-single-instance, and when it cannot be (no session bus, so no D-Bus on Linux) the second copy's engine finds the data folder locked, exits 2 and the shell shows the dialog and exits 1. That is the family's behaviour, and raising the first window is what the plugin already does whenever it can; the dialog is the fallback. One fault was found beside it. The plugin keys the hand-over on the bundle identifier, so on Linux a copy started on another data folder (`FORMANYTHING_HOME`) was handed to the running window and exited 0 without ever opening its own; run on 27 November 2026 with a shared bus, `FORMANYTHING_HOME=.../home2 formanything` left after 4.9 s and `home2` was never made. FormCAD and FormVis (1.92.8) key the D-Bus name on a hash of the data folder; FormAnything now does the same, with the folder resolved exactly as the engine resolves it (`engine_start::data_folder`) and made absolute. macOS and Windows keep the plugin's identifier key, as in the family. Checked in the rebuilt `.deb` under Xvfb with one session bus: a copy on `home2` opened its own window and engine beside the first; a copy on the same folder handed over and left in 0.97 s with exit 0 and no new process; a copy on the same folder without the bus showed the busy dialog and left with exit 1; closing each window left no process.
+
+---
+
 ## The desktop build's command line is on the shell's minor line · 0.5.0 (../frontend/package.json, ../NOTICE.md)
 
 The first builds ran `@tauri-apps/cli` 2.11.4 against the `tauri` 2.12.7 crate and printed `STATIC_VCRUNTIME is deprecated` from the shell's build script: the older command line sets that variable, which the 2.12 build crate no longer wants. The command line is now pinned exactly to 2.12.6, the newest 2.12 release on the npm registry (Apache-2.0 OR MIT), the lock rewritten by npm and the NOTICE row changed. Checked: `tauri --version` says 2.12.6, and `tauri build --no-bundle` on Linux finished in 1 min 20 s with no warning at all.
