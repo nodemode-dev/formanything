@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## Clause 8.8: the shell's crate names the app's licence · 0.5.0 (CONTRACT.md, tools/formapp.py)
+
+The template writes the licence into `src-tauri/Cargo.toml` too, and `new` replaces it there, but 8.2 never read that file, so an author who changed the licence by hand after making the app could leave the crate under Apache-2.0 and pass. Adding the file to 8.2 would tighten a MUST inside version 1, so it is a new SHOULD after 8.7, as version 1 allows: `license` of `[package]`, when set, agrees with `LICENSE` by the same rule as 8.2, or with 8.2's first name when the text is not recognised. FormCAD, FormVis, FormSculpt, FormDeck, FormBlocks and FormAnything already agree. Checked: an MIT app whose crate was set back to Apache-2.0 is reported on `src-tauri/Cargo.toml:6`; the same app untouched and the six apps above report nothing under 8.8.
+
 ## validate says which licence it read and which was declared · 0.5.0 (tools/formapp.py, schema/contract-report.schema.json)
 
 With eight licences to choose from, a person reading a report should see in one line what the checker made of the licence, not only a finding when something disagrees. The report gains `licence`: what the checker reads in `LICENSE` (or that it is missing, the kit's placeholder, or a text it does not know), and each place of clause 8.2 with the licence named there and whether it agrees; the printed report ends with that line. The text of the GPL and AGPL does not say "only" or "or later", so the line says that the text is the same for both, and 8.2 accepts either name, as before. The key is optional in the schema, so a report from an older checker still validates; it is `null` when the folder could not be read. Checked: reports on apps made with GPL-3.0-or-later, MIT, MPL-2.0 and EUPL-1.2, on FormAnything and on a missing folder each print the line and validate against the schema with the `jsonschema` package of this machine's Python.

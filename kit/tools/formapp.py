@@ -96,6 +96,7 @@ CLAUSES: list[tuple[str, str, str, str]] = [
     ("8.5", "MUST", "tool", "no shipped window package only under GPL or AGPL"),
     ("8.6", "MUST", "review", "the family's licence law holds for the engine and the shell"),
     ("8.7", "MUST", "review", "an Apache-2.0 app copies only from permissive sources, credited"),
+    ("8.8", "SHOULD", "tool", "the desktop shell's Cargo.toml names the same licence"),
     ("9.1", "MUST", "tool", "the law of hand-made edits is stated"),
     ("9.2", "MUST", "tool", "the law of zero DOM flash is stated"),
     ("9.3", "MUST", "tool", "the law of tokens and z-index is stated"),
@@ -1197,6 +1198,17 @@ def check_licences(app: App, r: Report) -> None:
             agrees = False
             r.fail("8.2", f"names the licence {named!r} but {first_rel} names {first!r}", rel, line)
         declared.append({"file": rel, "line": line, "licence": named if isinstance(named, str) else None, "agrees": agrees})
+    r.check("8.8")
+    cargo = app.text("src-tauri/Cargo.toml")
+    pkg_block = re.search(r"^\[package\]\s*$(.*?)(?=^\[|\Z)", cargo or "", re.MULTILINE | re.DOTALL)
+    crate_lic = re.search(r'^license\s*=\s*"([^"]*)"', pkg_block.group(1), re.MULTILINE) if pkg_block else None
+    if crate_lic:
+        named = crate_lic.group(1)
+        cargo_line = line_of(cargo, r'^license\s*=')
+        if detected and not same_licence(detected, named):
+            r.fail("8.8", f"names the licence {named!r} but LICENSE is {detected}", "src-tauri/Cargo.toml", cargo_line)
+        elif not detected and first is not None and named != first:
+            r.fail("8.8", f"names the licence {named!r} but {first_rel} names {first!r}", "src-tauri/Cargo.toml", cargo_line)
     placeholder = text is not None and text.lstrip().startswith(LICENCE_PLACEHOLDER)
     r.licence = {"file": detected, "present": text is not None, "placeholder": placeholder, "declared": declared}
     marked = set()
