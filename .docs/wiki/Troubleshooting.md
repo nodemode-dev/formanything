@@ -33,6 +33,10 @@ It names the argument that matched nothing, such as `no project has the id nothe
 
 `./formanything doctor` prints ok or warn per line. A `warn` for `pyinstaller` goes when `./formanything install-desktop` has run. A missing `webkit2gtk-4.1`, `javascriptcoregtk-4.1`, `libsoup-3.0`, `gtk+-3.0` or `dbus-1` on Linux means the desktop build cannot run on that computer; the Build pane marks those steps "Cannot run here" with the reason.
 
+## The desktop app says it could not start
+
+The dialog says what to do. A data folder that cannot be written: make it writable or set `FORMANYTHING_HOME` to another. A data folder another copy holds: switch to the running copy or quit it. A copy cannot reach its own engine: allow local connections. Click OK and the app exits with code 1. A second copy started on the same data folder hands over to the first and exits; on another `FORMANYTHING_HOME` it opens its own window. This was seen in the Linux `.deb` under a virtual display; the code 3 case was not brought about, and macOS and Windows were not run.
+
 ## Submit says the project is not ready
 
 Each missing item says what fixes it. A new app has no git repository, so the first items read "The app's folder is not a git repository. Make it one, push it to a public GitHub repository, and come back.", and the screenshot and the credit are missing until you add them. See [[Submitting]].
