@@ -22,6 +22,16 @@ backend/
 
 ---
 
+## The MCP server, made from the table · 0.3.0 (app/mcp.py) {#mcp}
+
+`formanything_engine.py mcp` (and so `./formanything mcp`) serves MCP on standard input and output, newline-delimited JSON-RPC 2.0, as form.ext's `mcp.py` does: `initialize` (answering the client's protocol revision when it is one of 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05, the four form.ext serves, else the newest), `ping`, `tools/list`, `tools/call`, `resources/list` and `resources/read` (the kit's contract as `formanything://kit/contract`), empty prompt and template lists, and `logging/setLevel`. Batches are answered as batches; notifications get no answer; a line that is not JSON is a parse error. Standard output is kept for the protocol alone: a stray `print` goes to standard error.
+
+Each operation of the table is one tool named `formanything_<operation>`, with the operation's title, its summary as the description (plus a sentence when it needs approval), an input schema from its parameters (types, enums, defaults, ranges, required, no other properties), and annotations: `readOnlyHint` is the table's read-only flag, which the setup lane's `agents` script reads; `destructiveHint` is true for an approval-gated write; `idempotentHint` for reads; `openWorldHint` for the operations that reach the network (`family`, `source_get`). `_meta` carries the operation's name and whether it needs approval, for a client that wants to show it. A call runs through `operations.call` with the client's name as the agent, so approval and argument checks are the table's; a refusal is a tool result with `isError` and the `{"error": {code, message, field}}` body as both text and structured content, and an unknown tool is the protocol's -32602. `--list-tools` prints the list and exits.
+
+With an engine running on the same data folder (found as the command line finds it, looked for again at most every five seconds), every tool call is sent to that engine's `/mcp` instead of running here, so the window sees it, can approve it, and holds the one copy of the state. With none, or with `--local`, the tools run in this process, where no window can be open, so an approval-gated tool is refused. Checked over stdio with no engine (`FORMANYTHING_HOME` of its own): `initialize`, 27 tools with their flags, `formanything_contract` with a clause, an unknown tool, a bad limit, and the resource list.
+
+---
+
 ## The person approves in the window · 0.3.0 (app/services/consent.py, app/routers/consent.py, app/routers/live.py) {#consent}
 
 An operation declared with `approval=True` (today `build_start`) runs for an agent only after the person allows it in a FormAnything window; the window's own routes are the person already and never ask. Taken from form.ext's consent service, cut down: form.ext also has a setting for outside agents (ask, allowed, blocked) and an "always" answer that switches it; FormAnything asks every time, and the answers are `allow` and `deny`. A setting can come later without changing the shape.
