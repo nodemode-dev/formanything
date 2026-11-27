@@ -35,6 +35,12 @@ frontend/
 
 ---
 
+## New's clipped lines carry their whole sentence · 0.6.0 (src/panes/new/index.ts)
+
+Found in the keyboard and reading pass of New: the fields are in reading order (Name, Id, Folder, Identifier, Kind, Summary, the licence choice and its id, the ports, Create), each labelled and described by its hint and its error line, Enter in any field submits, a refusal puts the focus in the field it names and the status line (`role="status"`) says to fix the fields; the focus ring is the fields' new one. What was missing was the full text of three lines that are cut to one: the lead under the title, a field's error line (an engine refusal quotes the path it refused, which can be long) and the status line beside Create. Each now carries its text as its title; the error lines and the status get it whenever their text changes (a `MutationObserver` on the status, which several paths write). Checked headless on the built window under 4x CPU and the slow network: a Create into a 230-character folder that does not exist put the engine's sentence under Folder with the whole of it in the title and the focus in the field; layout shift 0.
+
+---
+
 ## Home's recent rows keep a long name readable · 0.6.0 (src/panes/home/recent.ts, src/panes/home/home.css)
 
 Found in the keyboard and reading pass of Home: headings in order (the page's `h1`, then Start, Recent projects and Engine as `h2`), every control a real button or field with a name, the path field labelled with its hint and error as its description, the error lines `role="status"`; but a recent row's name had no full text anywhere (only its path had a title), its Open and Forget buttons said "Open FormProbe" with nothing about which folder, and beside a right-hand dock at 1000 wide the row's fixed 18ch column of version, kind and time left the name two letters wide ("Fo..."). Now the name and the line of facts carry their whole text as their title, Open and Forget are described by the row's path (`aria-describedby`, so a screen reader says which folder) and Open's title gives the path and the facts, and where the main area is 640 px or narrower the facts column is left out and the name takes its room. Checked headless on the built window at 1000 by 700 with the dock open at the right, with a project named FormLongNameProbeWithAVeryLongName1234 in a folder 170 characters deep: both rows end in an ellipsis inside the card, nothing passes the pane's edge; the dock toggled at 1280 wide still shifts nothing without input.
