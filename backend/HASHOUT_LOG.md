@@ -40,6 +40,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Cancel ends the whole step, even after its first process has gone · 0.3.0 (app/services/build.py)
+
+Reviewing `build` for the join: the launcher is the project's own root script (not a link, executable), run with a fixed argument list, no shell and an environment without FormAnything's own names, in a process group of its own. But `_stop` returned as soon as the step's first process had ended, so after the polite signal killed the launcher, the hard signal five seconds later was never sent to the rest of its group, and a child that ignores the polite one (as package managers and build tools may) kept running with nobody to read it. On Linux and macOS the group is now signalled whether or not its first process is still there (a group's id is not given to anyone else while any member lives); on Windows `taskkill /T` still needs the first process to find the tree. Checked on 8275 with a project whose launcher starts a child that ignores SIGTERM and then sleeps: before, cancel left that child running; after, cancel left no process of the step, and the kept log ended `build cancelled`.
+
+---
+
 ## A family app's id must be a plain name before it names a folder · 0.3.0 (app/services/family.py)
 
 Reviewing `source_get` for the join: git runs with a fixed argument list and no shell, the URL comes after `--`, the repository must match `nodemode-dev/<name>` and the tag `[A-Za-z0-9._+-]{1,64}` (no slash, no space, no `=`), the archive path unpacks with the `data` filter, and the copy lands in the data folder's `sources/` and is never written into a project. One hole: the app's id from `family.json` was taken as any string, and it names the folders `sources/<id>@<tag>` and `.incoming-<id>-*` (also a glob pattern), so an id such as `../../x` in a hostile or broken family file would have put a clone outside the data folder. A row is now kept only when its id is lower-case letters, digits and hyphens, 2 to 64 characters, starting with a letter; all 37 ids of today's family file pass. Checked in-process: `formcad` kept, `../../evil`, `a/b`, `Form CAD` and `x;rm -rf /` dropped; tags `../x`, `--upload-pack=x`, `a b` and `$(id)` dropped as before.

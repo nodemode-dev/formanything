@@ -115,11 +115,10 @@ def _env() -> dict:
 
 
 def _stop(proc: subprocess.Popen, hard: bool) -> None:
-    if proc.poll() is not None:
-        return
     try:
         if os.name == "nt":
-            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True, check=False, timeout=30)
+            if proc.poll() is None:
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True, check=False, timeout=30)
         else:
             os.killpg(proc.pid, signal.SIGKILL if hard else signal.SIGTERM)
     except (OSError, subprocess.SubprocessError):
