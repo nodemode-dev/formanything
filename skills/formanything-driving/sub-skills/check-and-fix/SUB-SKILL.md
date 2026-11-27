@@ -18,7 +18,7 @@ The project is on the list (`make-a-project`), or you have its folder's path. Ru
 - By id: `formanything_check` with the project's `id`, or `./formanything cli check [id]`.
 - The last report kept, without running again: `formanything_check_last`, or `./formanything cli last-check [id]`.
 - A folder not on the list: `formanything_check_folder` with an absolute `folder`.
-- By folder, without adding it to the list: `./formanything cli check [path]`.
+- By folder, without adding it to the list: `./formanything cli check [path]`. On the command line an id that is not on the list is read as a path, so a misspelt id is refused as `not_found` with `field` `path` and a message naming a folder under where the command was typed (`there is no folder at .../nonexist`): look at the id before the folder.
 
 The answer is the kit's report, unchanged, the same one the window's Check pane shows and the same checker the registry runs (POLICY check 3). The engine keeps the last report for each project; the window shows it after a reload. The command line exits 1 when a MUST clause failed, so a failing check is an answer, not an error.
 
@@ -27,11 +27,16 @@ The answer is the kit's report, unchanged, the same one the window's Check pane 
 ```json
 {
   "format": "form-app-contract-report", "contract": 1, "app": "tidechart", "version": "0.1.0", "ok": false,
-  "counts": {"checked": 78, "must_failed": 1, "should_failed": 2, "review": 26},
+  "counts": {"checked": 83, "must_failed": 1, "should_failed": 2, "review": 27},
   "problems": [{"clause": "6.11", "level": "MUST", "rule": "...", "message": "...", "file": "agents/manifest.json", "line": 14}],
-  "review": [{"clause": "4.13", "rule": "zero DOM flash under 4x CPU and network throttling"}]
+  "review": [{"clause": "4.13", "rule": "zero DOM flash under 4x CPU and network throttling"}],
+  "marked": [], "licence": {"file": "Apache-2.0", "present": true, "placeholder": false},
+  "explain": {"6.11": {"text": "...", "looked_at": "...", "change": "Run ./[id] agents sync so the manifest lists the packs and sub-skills as they are."}}
 }
 ```
+
+- `explain` has one entry for each clause that has a finding: the clause's text, what the checker looked at, and `change`, one sentence on what to do. Read `change` before reading the clause in full; it is usually enough. For a clause with no finding, ask for it with `formanything_contract` or, in a terminal, `python3 -I kit/tools/formapp.py validate [folder] --explain [clause]`, which also says what the checker found in that folder.
+- `marked` lists the places where the checker found something it leaves to the owners' decision, such as a licence outside the registry's eight; they never fail the check. `licence` says what `LICENSE` reads as and where else the licence is declared.
 
 - `ok` is true exactly when `must_failed` is 0. Only that counts as passing.
 - Each entry of `problems` is one finding: the clause number, `MUST` or `SHOULD`, the clause's rule in a few words, what was found, and the file and line where there is one.
