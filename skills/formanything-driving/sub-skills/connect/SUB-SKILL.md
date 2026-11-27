@@ -42,6 +42,8 @@ The repository carries the wiring; nothing needs writing by hand.
 - Claude Code: `.mcp.json` at the repository root runs `./formanything mcp`. Open the session in the checkout.
 - Codex: `.codex/config.toml`. Cursor: `.cursor/mcp.json`. Both run the same command.
 - Any other client: the command is `[checkout]/formanything mcp`, stdio.
+- `./formanything claude` starts Claude Code in the checkout already connected to the tools.
+- For use outside the checkout, `./formanything agents install` registers the server with Claude Code, Codex, Cursor and Antigravity for the person's account (`--dry-run` shows what it would change first) and copies this pack and `form-app-author` to their skills folders; `./formanything agents status` says what is set up. It changes the person's settings, so ask before running it.
 - A tab of FormAnything's own agent dock is already connected, in the open project's folder.
 
 The same files also wire `formmcp`, the family's general server. This pack covers only `formanything`.
