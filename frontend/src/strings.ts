@@ -186,6 +186,8 @@ export const S = {
     reviewMessage: 'An owner checks this clause at review.',
     markedRule: "For the owners' decision",
     folderWide: 'the folder',
+    why: (clause: string) => `Why clause ${clause} failed and what to change`,
+    whyRows: { text: 'The clause', looked: 'What the checker read', change: 'To change' },
     openAt: (file: string, line: number | null) => (line ? `Open ${file} at line ${line}` : `Open ${file}`),
     badReport: 'The engine answered with something that is not a contract report.',
     fix: 'Ask Claude Code',

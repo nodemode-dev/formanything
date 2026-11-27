@@ -2,7 +2,7 @@ export type { DockSide, PaneDef, PaneGroup, ShellContext } from './types';
 export type { PaneArgs } from './bus';
 export type { Project, NewProject, ProjectsState, ProjectsApi } from './projects';
 export { S } from '../strings';
-export type { ContractReport, Finding, ReviewItem, CheckRun, CheckState, ChecksApi } from './checks';
+export type { ContractReport, Explained, Finding, ReviewItem, CheckRun, CheckState, ChecksApi } from './checks';
 export { CONTRACT, sectionOf, watchContract } from './contract';
 export { chooseFolder, inDesktop } from './folder';
 export { openOutside } from './outside';

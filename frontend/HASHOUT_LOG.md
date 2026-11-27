@@ -37,6 +37,10 @@ frontend/
 
 ---
 
+## A failed clause opens to say why and what to change · 0.6.0 (src/panes/check/findings.ts, src/panes/check/check.css, src/shell/checks.ts, src/shell/index.ts, src/strings.ts)
+
+The kit's report now carries `explain`: for each clause that failed or did not hold, its text from CONTRACT.md, what the checker read and one sentence on what to change; the engine already passed it on and the window dropped it. Each MUST or SHOULD finding row now ends in a small button (a chevron, `aria-expanded`, `aria-controls`) that opens a three-row list under the row: The clause, What the checker read, To change, written with `textContent` only. The list exists in every row from its creation and is hidden until opened, so opening adds space inside the findings box, which scrolls, and nothing outside it moves. Rows without an explanation (review rows, an older kit) keep the button's column but not the button (`visibility: hidden`), so the columns stay aligned. The row's border moved from its button to the row, since the row is now a grid of the button that opens the file and the one that explains. Checked on 9170 with an app made in New with its LICENSE removed, at 1280 by 800 and 1000 by 700 under 4x CPU and a slow network: Enter on the chevron opened clause 3.1's three lines; layout shift 0 without input.
+
 ## Submit says before Check that uncommitted files will fail Repository · 0.6.0 (src/panes/submit/index.ts, src/strings.ts)
 
 The Clean tree item already listed changed files, but nothing near Check said that the registry's checker now refuses such a folder, so the person learned it from a failed check 2. The first line under the checks now reads "Before Check:" with the Clean tree item's own sentence and why Repository will fail, whenever that item is missing and the last check did not already fail Repository (its own notes then say it). It is one more line in the list that already holds the check's sentences, patched in place. Checked on 9170 with a scratch FormBlocks clone: with README.md changed the line named it above an earlier passing result, under 4x CPU and a slow network, layout shift 0.
