@@ -22,6 +22,12 @@ backend/
 
 ---
 
+## Pseudo-terminals for the dock · 0.3.0 (requirements.txt)
+
+The dock's terminal tabs are programs the engine runs on a pseudo-terminal: `ptyprocess` 0.7.0 (ISC) on macOS and Linux and `pywinpty` 3.0.5 (MIT, ConPTY) on Windows, each behind its platform marker, the pins form.ext carries for the same tabs. Installed here into a venv under `/tmp` with `pip install -r requirements.txt`.
+
+---
+
 ## Each value goes to the kit's tool joined to its option · 0.2.0 (app/services/projects.py)
 
 `projects new` passed the name, summary and other values as separate arguments after their options, so a value that began with a dash (`--json`, `--family-ids=...`) was read by the tool's parser as an option. Nothing could run or be written outside the chosen folder (the list is fixed, there is no shell, the id is checked before the path is made), but the person got the parser's message instead of the rule they broke. Each value is now written `--name=<value>`, so the tool always reads it as the value. Checked with curl on 8269: a name `--json` is refused by the tool's name rule, a summary `--family-ids=/etc/passwd` is kept as text, an id `../evil` and a relative folder are refused before the tool runs.
