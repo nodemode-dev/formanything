@@ -27,7 +27,7 @@ rm -rf build/pyinstaller dist-engine
   --distpath dist-engine --workpath build/pyinstaller --specpath build/pyinstaller \
   "${data[@]}" \
   --paths "$src/backend" \
-  --collect-submodules app --collect-submodules uvicorn --collect-submodules websockets \
+  --collect-submodules app --collect-data app --collect-submodules uvicorn --collect-submodules websockets \
   --exclude-module tkinter \
   ${extra[@]+"${extra[@]}"} \
   "$src/backend/formanything_engine.py"

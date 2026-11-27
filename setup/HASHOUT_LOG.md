@@ -6,6 +6,12 @@ Current build version: v0.2.0
 
 ---
 
+## The frozen engine carries the spec templates · 0.3.0 (setup/freeze_backend)
+
+`--collect-submodules app` takes the engine's Python modules only, and `spec_init` reads `app/templates/spec/SPEC.md` and `PROVENANCE.md` beside its module, so a frozen engine would have had no papers to write. The freeze now adds `--collect-data app`, which takes every file of the package that is not code (today those two). To find what the engine reads at run time, an engine from source was started under an audit hook that wrote down each file it opened inside the repository (outside the venv), then made a project, started its spec, ran a check, and read the contract, the family, a family app's skills, the spec, the tree, a file, the MCP state and the contract resource: it opened the two templates, `kit/CONTRACT.md` and `frontend/dist/index.html`, and the kit and the window are already bundled whole. Then `./formanything freeze` ran here (PyInstaller 6.22.3, self-check passed); the archive lists both templates, and the frozen engine, started on its own with a scratch data folder, made a project and wrote `spec/SPEC.md` and `spec/PROVENANCE.md` into it.
+
+---
+
 ## The tool reference's table of contents is named Contents · 0.3.0 (setup/agents.py)
 
 The skill validator of god-tier-skill-creator asks a reference file over 100 lines to carry a table of contents and recognises it by its heading; `## Index` was not recognised, so the driving pack carried a warning (D4) on its 400-line `references/tools.md`. The generator now writes `## Contents`; `agents sync` rewrote the reference and its two mirrors, and the validator passes the pack with no warning.
