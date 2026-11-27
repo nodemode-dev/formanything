@@ -16,11 +16,19 @@ export interface PaneDef {
   mount(el: HTMLElement, ctx: ShellContext): void | (() => void);
 }
 
+export type DockSide = 'bottom' | 'right';
+
 export interface DockApi {
   open(): void;
   toggle(): void;
   isOpen(): boolean;
   claude(prompt?: string): Promise<boolean>;
+  side(): DockSide;
+  storedSide(): DockSide;
+  canRight(): boolean;
+  setSide(side: DockSide): void;
+  chord(): string;
+  watch(cb: () => void): () => void;
 }
 
 export interface ShellContext {

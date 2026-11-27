@@ -12,7 +12,7 @@ import { projects } from './projects';
 import { checks } from './checks';
 import { live } from './live';
 import { settings } from './settings';
-import { dockChord, windowDock } from '../dock-adapter';
+import { DOCK_RIGHT_MIN, dockChord, windowDock } from '../dock-adapter';
 import type { WindowDock } from '../dock-adapter';
 import type { DockApi } from './types';
 import { mountDockItem } from './dockbar';
@@ -23,12 +23,22 @@ import { holdWindow } from './hold';
 const REVEAL_WAIT_MS = 600;
 
 let theDock: WindowDock['dock'] | null = null;
+const dockWatchers = new Set<() => void>();
 
 const dockApi: DockApi = {
   open: () => theDock?.toggle(true),
   toggle: () => theDock?.toggle(),
   isOpen: () => theDock?.isOpen() ?? false,
   claude: (prompt) => (theDock ? theDock.claude(prompt) : Promise.resolve(false)),
+  side: () => theDock?.side() ?? 'bottom',
+  storedSide: () => theDock?.storedSide() ?? 'bottom',
+  canRight: () => window.innerWidth >= DOCK_RIGHT_MIN,
+  setSide: (side) => theDock?.setSide(side),
+  chord: dockChord,
+  watch: (cb) => {
+    dockWatchers.add(cb);
+    return () => dockWatchers.delete(cb);
+  },
 };
 
 export function openPane(id: string, args?: PaneArgs): void {
@@ -79,6 +89,7 @@ export function boot(): void {
   made.dock.onChange = () => {
     paintDock();
     made.prime();
+    for (const cb of dockWatchers) cb();
   };
   made.dock.onTab = paintDock;
   mountAll(ctx);

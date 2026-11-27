@@ -1,4 +1,4 @@
-export type { PaneDef, PaneGroup, ShellContext } from './types';
+export type { DockSide, PaneDef, PaneGroup, ShellContext } from './types';
 export type { PaneArgs } from './bus';
 export type { Project, NewProject, ProjectsState, ProjectsApi } from './projects';
 export { S } from '../strings';
