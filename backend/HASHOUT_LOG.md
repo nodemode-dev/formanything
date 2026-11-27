@@ -40,6 +40,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## The licence list is the registry's eight · 0.4.0 (app/services/licences.py)
+
+The owner settled the accepted licences on 26 November 2026: Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, GPL-3.0-only and GPL-3.0-or-later. The engine's list still held the two AGPL licences, so New and the settings would have made an app the registry refuses at its first check. They are gone from `LICENCES`; an app already made under AGPL still opens, since `identity` reads whatever its files say. Checked in-process: `settings.update({"licence": "AGPL-3.0-only"})` is refused, `GPL-3.0-or-later` is kept.
+
+---
+
 ## One rule says where a project may take family code from · 0.4.0 (app/services/licences.py)
 
 `licences.rights(project, repository)` is the one place the family's rule is written, so the Family pane, the `family_rights` operation and the spec's check of borrowed parts all answer the same way. An Apache-2.0 project takes code only from Apache-2.0 family repositories and only reads the rest; a GPL-3.0-only project may take from any family repository, keeping each part's attribution and notice. Everything else is `review`: a project under any other licence, and a repository whose licence the family file does not state, because guessing there would put the decision in code instead of with the owners. Checked in-process over the seven combinations that matter (both Apache, Apache and GPL, GPL and either, MIT, a missing licence on each side).
