@@ -111,6 +111,10 @@ The kit (`kit/`) stays under the Apache License 2.0 ([kit/LICENSE](kit/LICENSE))
 with FormAnything are theirs to license as they choose. A contribution to `kit/` is licensed under Apache-2.0. Never
 move or copy code from the GPL part of this repository, or from any GPL-licensed repository, into `kit/`.
 
+The skill pack `skills/form-app-author` carries the same Apache License 2.0 text in its own folder, because authors
+copy its knowledge into their own apps; a contribution to it is licensed under Apache-2.0, and the same rule holds:
+nothing from the GPL part of this repository goes into it. The other packs are GPL-3.0-only with the rest.
+
 Only add code you have the right to contribute, and name any third-party code and its licence in the pull request.
 
 ## Other people's names and work
