@@ -14,7 +14,7 @@ The knowledge of how a Form app is made, so a person and their agent can turn an
 
 The premise: never assemble an app. FormAnything's kit carries a template, FormStarter, that is already a whole app keeping every clause the checker reads; a new app is that template renamed by `formapp.py new`, and from then on every change is to a working app, checked after each step. The contract says what an app must be, the checker proves what it can, and this pack says how, with the template's real files.
 
-This pack is licensed under the Apache License 2.0 (`LICENSE` in this folder), although FormAnything around it is GPL-3.0-only: what it teaches may go into an app under that app's own licence. It was written from FormAnything's Apache-2.0 kit and from the family's Apache-2.0 apps only.
+This pack is licensed under the Apache License 2.0 (`LICENSE` in this folder), although FormAnything around it is GPL-3.0-only: what it teaches may go into an app under that app's own licence. It was written from FormAnything's Apache-2.0 kit and from the family's Apache-2.0 apps only. Use it from FormAnything (or installed for the agent program) rather than copying it into an app's `skills/`: an app's packs describe that app, and the checker's clause 1.5 reports every mention of FormStarter this pack makes.
 
 ## Layout
 
