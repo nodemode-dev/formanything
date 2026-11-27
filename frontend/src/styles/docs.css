@@ -80,6 +80,7 @@
   overflow-anchor: none;
 }
 .docs-read:focus { outline: none; }
+.docs-read:focus-visible { outline: var(--sp-hair) solid var(--focus); outline-offset: calc(-1 * var(--sp-hair)); }
 
 .docs-page {
   --col: var(--docs-read-max);
