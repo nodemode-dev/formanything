@@ -212,6 +212,8 @@ export const S = {
       absent: 'Not offered',
     } as Record<string, string>,
     start: 'Start',
+    all: 'Build all',
+    allTitle: 'Run every step up to the desktop build that this computer can run, in order, stopping at the first that fails',
     cancel: 'Cancel',
     stop: 'Stop',
     startLabel: (title: string) => `Start ${title}`,
