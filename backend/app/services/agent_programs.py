@@ -34,7 +34,7 @@ RETRY = 60.0
 _lock = threading.RLock()
 _shell: dict = {}
 _checked: dict = {}
-_status: dict = {"at": 0.0, "value": None}
+_status: dict = {"at": 0.0, "value": None, "warming": False}
 
 
 @dataclass
@@ -279,6 +279,14 @@ def describe(found: Found, signed_in: bool | None = None) -> dict:
     if found.state == "broken":
         out["note"] = sentence(found)
     return out
+
+
+def warm() -> None:
+    with _lock:
+        if _status["warming"]:
+            return
+        _status["warming"] = True
+    threading.Thread(target=status, name="agent-programs-warm", daemon=True).start()
 
 
 def status(fresh: bool = False) -> dict:

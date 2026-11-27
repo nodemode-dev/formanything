@@ -32,6 +32,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## The programs' status is warmed when the dock first lists its tabs · 0.3.0 (app/services/agent_programs.py, app/routers/terminal.py)
+
+The first status answer asks the person's login shell for its PATH and each found program for its version, which takes a quarter of a second here and up to ten seconds on a machine with a slow shell profile, and the dock asks for it each time it opens (clause 10 wants that cheap). The window lists the tabs when the dock mounts, at boot, so the terminal list now starts `agent_programs.warm()`, a one-time background run of `status()` that fills the cache. Measured on 8273: a cold status call took 0.24 s; with the list asked first, the status call two seconds later took 0.002 s.
+
+---
+
 ## A tab's program says how it ended · 0.3.0 (app/services/terminal.py, app/routers/terminal.py)
 
 Module 2.2.0 lets a tab carry a status line. When a tab's program ends, the reader thread now waits for it and keeps its exit code and the signal that stopped it, if any; the stream's binary `exit` frame carries them (`{"type":"exit","code","signal"}`), on the live end and again on every later attach, and the terminal list gives `code` and `signal` for a tab that is no longer alive. A restart clears both. The engine sends numbers only; the window words them. Checked on 8273: `exit 3` in a shell gave the frame with code 3, the list showed `alive: false, code: 3`, and after a restart the tab was alive with neither.

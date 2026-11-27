@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSo
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from app.services import terminal, window_key
+from app.services import agent_programs, terminal, window_key
 
 MAX_SOCKETS = 24
 CLOSE_REFUSED = 4403
@@ -82,6 +82,7 @@ class SizeBody(BaseModel):
 
 @router.get("", dependencies=WINDOW)
 def list_terminals() -> dict:
+    agent_programs.warm()
     return {"terminals": terminal.listing(), "contract": terminal.DOCK_CONTRACT, "pty": terminal.available()}
 
 
