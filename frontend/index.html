@@ -31,7 +31,7 @@
   root.setAttribute('data-theme', mode);
   root.style.colorScheme = mode;
   if (window.__TAURI_INTERNALS__ && /Mac/.test(navigator.platform)) root.classList.add('has-overlay-titlebar');
-  var open = false, h = 300, w = 440, side = 'bottom';
+  var open = false, h = 300, w = 560, side = 'bottom';
   try {
     var dock = JSON.parse(localStorage.getItem('formanything.dock') || '{}');
     open = dock.open === true;
