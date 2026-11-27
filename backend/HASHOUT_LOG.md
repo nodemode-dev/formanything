@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## The pull request's report is headed by who ran it · 0.6.0 (app/services/submit_body.py)
+
+Without a registry clone Submit runs FormAnything's own checks, four of which cannot run, and the pull request's text still headed them "The registry's checks". A reviewer must not read FormAnything's partial checks as the registry's judgement, so that section is now "The checks run before this pull request" unless the registry's own checker ran; the sentence under it already named which. Run in-process with no clone on a scratch FormBlocks clone: Shape, Repository, the contract and Dependencies passed, four not run, under the new heading.
+
+---
+
 ## The registry's own report goes to the pull request, not a copy made here · 0.6.0 (app/services/submit_check.py, submit_body.py, submit_commands.py)
 
 The registry's checker now writes its report as markdown (`--markdown FILE`), the form `docs/REVIEWING.md` asks an owner to post while an app's repository is private: the registry's commit and whether its tools were changed, the kit copy, the three family commits, where the app was read from and the eight results with every note. Check passes `--markdown` into the data folder (`submit/<id>.report.md`) whenever the clone's `check.py` knows the option, and keeps the text with the result, so the pull request carries the registry's own words rather than FormAnything's reformatting of them. The report with every note was about 9000 characters, too long for the compare address once encoded, so it does not go into the pull request's text: that keeps the eight results and says the report follows as a comment, and a new last command shows it (`cat`) for pasting, with its `gh pr comment <branch> --body-file` form. The copy for posting (`submit/<id>.pull-request-report.md`) has this computer's folders taken out, since the checker names the local checkout and the family checkouts by path; Prepare removes it, so a report from an older check is never offered. The text also starts with an HTML comment, which GitHub keeps out of the rendered pull request, saying what is the person's to add and tick. Run in-process on the day's scratch layout with a fresh copy of the registry: the check passed, the address was 4006 characters, eight commands, and neither file held a path of this computer.

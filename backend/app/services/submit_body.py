@@ -71,7 +71,8 @@ def report(found: dict, check: dict | None) -> list[str]:
     if not check or check.get("commit") != commit:
         return []
     by = "the registry's own `tools/check.py` from a clone, reading the app from a clean local checkout with `--source`" if check.get("by") == "registry" else "FormAnything's own checks, without a registry clone"
-    lines = ["## The registry's checks, run before this pull request", "", f"Run by FormAnything's Submit step with {by}, at `{commit}`:", ""]
+    head = "## The registry's checks, run before this pull request" if check.get("by") == "registry" else "## The checks run before this pull request"
+    lines = [head, "", f"Run by FormAnything's Submit step with {by}, at `{commit}`:", ""]
     for c in check.get("checks") or []:
         why = f": {local(c['reason'], found)}" if c.get("status") != "PASS" and c.get("reason") else ""
         lines.append(f"- {c.get('number')} {c.get('name')}: {c.get('status')}{why}")
