@@ -9,6 +9,7 @@ FormAnything prepares and checks the submission and prints the commands. It neve
 - [Who does what](#who-does-what)
 - [What must be true first](#what-must-be-true-first)
 - [On the day: the submission](#on-the-day-the-submission)
+- [The review and the hand-off](#the-review-and-the-hand-off)
 
 ## Who does what
 
@@ -96,3 +97,53 @@ The branch is pushed to the registry itself, not to a fork, because `nodemode-ai
 - add, after **Licence**, why Apache-2.0 was chosen (it is the family's default and lets FormBlocks share code with the Apache-2.0 apps both ways);
 - tick the two boxes that are yours to tick: that `PROVENANCE.md` names the public sources and nothing of another product was used, and that you have read `POLICY.md`;
 - leave the report section as it is.
+
+Then the last row, **Copy** or **Copy gh**: the registry's whole report from Submit's check, with this computer's folders left out, posted as a comment on the pull request (`gh pr comment submit/formblocks-x.y.z --repo nodemode-dev/formanything-registry --body-file <file>`, or paste what `cat` prints). While FormBlocks is private this comment is the record of the checks.
+
+`verify` then runs on the pull request. While FormBlocks is private it shows check 1, 7 and 8 passing, check 2 failing with `repository.access` (the repository does not exist or is private to this run) and checks 3 to 6 not run. That is expected and is said in the pull request's text; nothing in the submission is changed for it.
+
+## The review and the hand-off
+
+`gbarnai` does this. GitHub does not let the author of a pull request approve it, so the owner who did not open it reviews and approves. The registry's `docs/REVIEWING.md` is the checklist; its sections "A private app" and "The first submission" give the registry's side of this day in the same order.
+
+### 1. Check it yourself
+
+From your own clones, laid out as above, with the pull request's branch and a fresh clone of FormBlocks at the submitted commit:
+
+```sh
+cd formanything-registry
+gh pr checkout <number>
+C=$(python3 -c "import json; print(json.load(open('submissions/formblocks/submission.json'))['commit'])")
+git clone -q https://github.com/nodemode-dev/formblocks.git ../formblocks-check && git -C ../formblocks-check checkout -q "$C"
+python3 tools/check.py submissions/formblocks --source ../formblocks-check \
+  --formcompiler ../formcompiler --formadaptor ../formadaptor --formportal ../formportal --markdown ../formblocks-report.md
+```
+
+All eight must pass, and the report's first lines must say the registry's tools have no local change and that the checkout's `HEAD` is the commit in `submission.json`. Post it with `gh pr comment <number> --body-file ../formblocks-report.md` beside the submitter's.
+
+### 2. Review
+
+Work through `docs/REVIEWING.md`, sections 1 to 4: the notes of check 3 and the points left to the owners' review, `PROVENANCE.md` and the history, the README and the app, the licence. `candidate` is not started while FormBlocks is private (it cannot check the app out); the drafts of 9 to 11 December are where the app is tried on macOS, Windows and Linux. Ask for changes in the pull request; a change to FormBlocks is a pull request to `nodemode-dev/formblocks`, after which the submitter runs Submit again on the new commit and pushes the new `submissions/formblocks/` to the same branch.
+
+### 3. The hand-off, before merging
+
+On the pull request's branch, in the same clone:
+
+```sh
+python3 tools/handoff.py formblocks --source ../formblocks-check --formcompiler ../formcompiler
+```
+
+It writes `dist/handoff/formblocks/`: formcompiler's `apps/formblocks.json`, FormPortal's row, formadaptor's row, `registry/approved-row.json` and a `PR_BODY_<repo>.md` for each family repository, and says formcompiler's registry check accepts the entry. The three family files are the ones Submit showed under **What approval writes**. Then:
+
+1. Paste `dist/handoff/formblocks/registry/approved-row.json` into the `approved` list of `registry/approved.json`, with `approved_by` set to `gbarnai`. The row says `forked: false`.
+2. Commit it on the branch and push: `git commit -m 'feat(registry): approve formblocks x.y.z' -- registry/approved.json` and `git push`.
+3. Run the hand-off again: it says `registry/approved.json` already holds this hand-off's row.
+4. `python3 tools/registry.py check` passes.
+
+`dist/` is never committed.
+
+### 4. Approve and merge
+
+Approve, then merge with a merge commit. If the ruleset wants an approval after the last push, the owner who did not push the approved row's commit gives it. While FormBlocks is private, the registry's `self-check` on `main` then shows FormBlocks red at check 2 until 13 December; that is expected, and it is run again once the repository is public.
+
+Nothing is forked: FormBlocks is already `nodemode-dev/formblocks`. Confirm its README and `NOTICE.md` name NodeAgentc, Inc., the author in `origin`, and that `nodemode-ai` can maintain it.
