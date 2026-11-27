@@ -2,7 +2,7 @@
 
 Written by `./formanything agents sync` from the answer of FormAnything's own MCP server (`./formanything mcp`, `tools/list`). Never edit it by hand: change the engine, then run the sync; `./formanything agents check` fails while this file and the server differ.
 
-40 tools: 24 only read, 16 can change something, 12 of which wait for the person's approval in the window.
+41 tools: 25 only read, 16 can change something, 12 of which wait for the person's approval in the window.
 
 ## What the server tells an agent first
 
@@ -13,8 +13,9 @@ FormAnything is the Form family's app studio: it makes a new Form app from the k
 | Tool | Reads only | What it does |
 | --- | --- | --- |
 | `formanything_projects_list` | yes | The projects FormAnything remembers, newest opened first, each with its folder, version, licence and kind, and whether the folder is still there. limit gives only the newest few (the recent projects). |
-| `formanything_projects_new` | no | Make a new Form app from the kit's template in [folder]/[id] and add it to the projects. The app starts Apache-2.0 unless another licence from the registry's list is chosen; any other licence is weighed by the owners at review. Needs the person's approval in the FormAnything window. |
+| `formanything_projects_new` | no | Make a new Form app from the kit's template in [folder]/[id] and add it to the projects. The app starts Apache-2.0 unless another licence is chosen: one of the registry's eight (projects_licences lists them) or any other SPDX id, which is allowed and marked for the owners' decision, never refused. The kit writes the chosen licence into LICENSE and everywhere the app names it. Answers the project, the licence written, whether it is copyleft, the note on review and the kit's own notes. Needs the person's approval in the FormAnything window. |
 | `formanything_projects_ports` | yes | The window, preview and engine ports New gives an app when none are named: the first block from 6300 and 8300, in steps of ten, that no family app or known project uses and nothing on this computer listens on, so two made apps never share ports. |
+| `formanything_projects_licences` | yes | The licences New offers, from the one list the engine keeps: the registry's eight accepted SPDX ids with Apache-2.0 the default, each with whether it is copyleft (such an app cannot share code with the family's Apache-2.0 apps) and the sentence on review shown when it is chosen. Any other SPDX id may be typed instead: with licence, the answer also says of that id whether it is well formed, listed and copyleft, and its sentence. |
 | `formanything_projects_open` | no | Add an existing Form app folder to the projects. A symbolic link is refused; open the folder it points to. A folder FormAnything does not list yet needs the person's approval in the FormAnything window, because its files become readable through these tools; a listed one is opened again at once. |
 | `formanything_projects_show` | yes | One project's row: id, name, folder, version, licence, kind, bundle identifier, the window, preview and engine ports its files set, when it was opened and whether its folder is still there. |
 | `formanything_projects_forget` | no | Remove a project from the list. No file is deleted or moved. |
@@ -69,7 +70,7 @@ This tool reads only, the same call twice has the effect of one.
 
 **New app**
 
-Make a new Form app from the kit's template in [folder]/[id] and add it to the projects. The app starts Apache-2.0 unless another licence from the registry's list is chosen; any other licence is weighed by the owners at review. Needs the person's approval in the FormAnything window.
+Make a new Form app from the kit's template in [folder]/[id] and add it to the projects. The app starts Apache-2.0 unless another licence is chosen: one of the registry's eight (projects_licences lists them) or any other SPDX id, which is allowed and marked for the owners' decision, never refused. The kit writes the chosen licence into LICENSE and everywhere the app names it. Answers the project, the licence written, whether it is copyleft, the note on review and the kit's own notes. Needs the person's approval in the FormAnything window.
 
 This tool can change something, waits for the person's approval in the window.
 
@@ -81,7 +82,7 @@ This tool can change something, waits for the person's approval in the window.
 | `identifier` | string | no | The reverse-domain identifier, such as ai.nodemode.formdemo (default: the kit's). |
 | `kind` | string | no | The catalogue kind, 2 to 24 lower-case letters and hyphens. |
 | `summary` | string | no | One sentence on what the app does. |
-| `licence` | string | no | The SPDX licence (default Apache-2.0). |
+| `licence` | string | no | The SPDX licence id: Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, GPL-3.0-only, GPL-3.0-or-later (default Apache-2.0), or any other SPDX id, marked for the owners' decision. |
 | `window_port` | integer | no | The window's development port, 1024 to 65535 (default, with engine_port: the block projects_ports proposes). |
 | `engine_port` | integer | no | The engine's port, 1024 to 65535. |
 
@@ -94,6 +95,18 @@ The window, preview and engine ports New gives an app when none are named: the f
 This tool reads only, the same call twice has the effect of one.
 
 No arguments.
+
+## formanything_projects_licences
+
+**Licences for a new app**
+
+The licences New offers, from the one list the engine keeps: the registry's eight accepted SPDX ids with Apache-2.0 the default, each with whether it is copyleft (such an app cannot share code with the family's Apache-2.0 apps) and the sentence on review shown when it is chosen. Any other SPDX id may be typed instead: with licence, the answer also says of that id whether it is well formed, listed and copyleft, and its sentence.
+
+This tool reads only, the same call twice has the effect of one.
+
+| Argument | Type | Required | What it is |
+| --- | --- | --- | --- |
+| `licence` | string | no | An SPDX id to judge, such as EUPL-1.2. |
 
 ## formanything_projects_open
 
