@@ -167,6 +167,47 @@ interface Rule {
   make(m: RegExpExecArray, parent: Node): void;
 }
 
+export type LinkTarget = { kind: 'anchor'; id: string } | { kind: 'outside'; href: string } | { kind: 'pane'; pane: string } | null;
+export type LinkResolver = (href: string) => LinkTarget;
+
+const UNSAFE = /^\s*(javascript|data|vbscript|file):/i;
+const OUTSIDE = /^(https?:|mailto:)/i;
+
+export const defaultLinks: LinkResolver = (href) => {
+  if (href.startsWith('#') && href.length > 1) return { kind: 'anchor', id: decodeURIComponent(href.slice(1)) };
+  if (OUTSIDE.test(href)) return { kind: 'outside', href };
+  return null;
+};
+
+let resolve: LinkResolver = defaultLinks;
+
+function anchor(href: string, label: string, parent: Node, title?: string, plain = false): void {
+  const target = UNSAFE.test(href) ? null : resolve(href);
+  if (!target) {
+    const span = el('span', parent, 'md-deadlink');
+    span.title = href;
+    if (plain) span.textContent = label;
+    else inline(label, span);
+    return;
+  }
+  const a = el('a', parent, 'md-link');
+  a.dataset.kind = target.kind;
+  if (target.kind === 'anchor') {
+    a.href = `#${target.id}`;
+    a.dataset.target = target.id;
+  } else if (target.kind === 'outside') {
+    a.href = target.href;
+    a.rel = 'noopener noreferrer';
+    a.target = '_blank';
+  } else {
+    a.href = `#/${target.pane}`;
+    a.dataset.target = target.pane;
+  }
+  if (title) a.title = title;
+  if (plain) a.textContent = label;
+  else inline(label, a);
+}
+
 const RULES: Rule[] = [
   { re: /\\([!-/:-@[-`{-~])/gu, make: (m, parent) => void parent.appendChild(document.createTextNode(m[1])) },
   {
@@ -176,6 +217,9 @@ const RULES: Rule[] = [
       el('code', parent, 'md-code').textContent = /^ .* $/.test(body) && body.trim() ? body.slice(1, -1) : body;
     },
   },
+  { re: /!?\[((?:[^[\]]|\[[^\]]*\])*)\]\(\s*<?([^\s)>]*)>?(?:\s+"([^"]*)")?\s*\)/gu, make: (m, parent) => anchor(m[2], m[1], parent, m[3]) },
+  { re: /<(https?:\/\/[^\s<>]+)>/gu, make: (m, parent) => anchor(m[1], m[1], parent, undefined, true) },
+  { re: /(?<![\p{L}\p{N}/.])(https?:\/\/[^\s<>()]*[^\s<>().,;:!?'"])/gu, make: (m, parent) => anchor(m[1], m[1], parent, undefined, true) },
   { re: /\*\*(?=\S)([\s\S]*?\S)\*\*/gu, make: (m, parent) => inline(m[1], el('strong', parent)) },
   { re: /(?<![\p{L}\p{N}_*\\])\*(?=[^\s*])([\s\S]*?[^\s*\\])\*(?!\*)/gu, make: (m, parent) => inline(m[1], el('em', parent)) },
   { re: /(?<![\p{L}\p{N}_\\])_(?=[^\s_])([\s\S]*?[^\s_])_(?![\p{L}\p{N}_])/gu, make: (m, parent) => inline(m[1], el('em', parent)) },
@@ -250,10 +294,15 @@ function blocks(lines: string[], parent: Node, ctx: Ctx, tight = false): void {
   }
 }
 
-export function render(src: string): Rendered {
+export function render(src: string, links: LinkResolver = defaultLinks): Rendered {
   const lines = src.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n');
   const ctx: Ctx = { headings: [], ids: new Map() };
   const nodes = document.createDocumentFragment();
-  blocks(lines, nodes, ctx);
+  resolve = links;
+  try {
+    blocks(lines, nodes, ctx);
+  } finally {
+    resolve = defaultLinks;
+  }
   return { nodes, headings: ctx.headings };
 }
