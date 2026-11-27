@@ -327,6 +327,8 @@ export const S = {
     rows: { target: 'Writes into', prepared: 'Prepared', missing: 'Left out', checker: 'Checks with' },
     preparedAt: (files: number, when: string, commit: string) => `${files} files, ${when}, at ${commit || 'no commit'}`,
     nothingMissing: 'Nothing: every part had a source',
+    stalePrepared: 'HEAD or the folder has changed since: prepare again',
+    staleCheck: 'HEAD has moved since this check: prepare and check again',
     extra: (names: string) => `Nothing left out, but the folder also holds ${names}, which the registry refuses`,
     checkerRegistry: (family: string) => `The clone's tools/check.py${family ? `, with ${family}` : ', with no family checkouts beside it'}`,
     checkerOwn: 'FormAnything\'s own checks (no clone chosen)',
