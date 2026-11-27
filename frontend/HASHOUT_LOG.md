@@ -31,6 +31,14 @@ frontend/
 
 ---
 
+## The top bar shows the owner's mark · 0.4.0 (index.html, src/shell/topbar.ts, src/styles/topbar.css)
+
+The brand button held an empty span that topbar.ts filled with a drawn letter mark. It is now an `img` in index.html with `width` and `height` 24 (the same number as `--mark-s`), `decoding="sync"` and a preload in the head, so the box is reserved and the picture is there at first paint. The head also carries the favicon, the .ico and the touch icon from `public/`. The image is the owner's `mark.png`, used as sent. topbar.ts no longer touches the brand.
+
+Checked headless on 6295 at 1x and 2x, dark theme, and with 4x CPU and the network at 400 ms and 50 kB/s on a hard reload of Home, New and Check: layout shift 0 on each.
+
+---
+
 ## Create keeps its icon still · 0.3.0 (src/panes/new/new.css)
 
 The release run measured one shift on the New pane (0.00002, flagged as after input): Create's label becomes "Writing the app" inside the button's fixed minimum width, and since the content was centred, the plus icon moved. As with Run the check, the content now starts at the button's left. Checked headless on 8275 under 4x CPU and the network at 400 ms and 50 kB/s: making ShiftDemo through the pane recorded no layout shift.

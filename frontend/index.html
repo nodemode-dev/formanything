@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark light">
   <title>FormAnything</title>
+  <link rel="icon" type="image/png" sizes="256x256" href="/favicon.png">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="preload" href="/mark.png" as="image">
   <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/inter-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -48,7 +52,7 @@
 <body>
   <div id="app">
     <header class="fa-top" data-tauri-drag-region>
-      <button class="fa-brand" type="button" data-action="home" title="Home"><span class="fa-brand-mark"></span><span>FormAnything</span></button>
+      <button class="fa-brand" type="button" data-action="home" title="Home"><img class="fa-brand-mark" src="/mark.png" width="24" height="24" alt="" decoding="sync"><span>FormAnything</span></button>
       <div class="fa-top-drag" data-tauri-drag-region><span class="fa-top-note" role="status"></span></div>
       <div class="fa-top-r">
         <button class="fa-top-btn" type="button" data-action="theme" aria-label="Theme"></button>
