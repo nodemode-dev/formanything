@@ -24,6 +24,9 @@ _swept = {"done": False}
 def own_command() -> list[str]:
     if paths.frozen():
         return [sys.executable, "mcp"]
+    venv = paths.backend_dir() / "venv" / "Scripts" / "python.exe"
+    if os.name == "nt" and venv.is_file():
+        return [str(venv), str(paths.backend_dir() / "formanything_engine.py"), "mcp"]
     launcher = paths.repo_root() / ("formanything.bat" if os.name == "nt" else "formanything")
     return [str(launcher), "mcp"]
 

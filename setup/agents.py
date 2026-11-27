@@ -552,8 +552,15 @@ def hub_command() -> list[str] | None:
     return None
 
 
+def own_server() -> list:
+    venv = ROOT / "backend" / "venv" / "Scripts" / "python.exe"
+    if os.name == "nt" and venv.is_file():
+        return [str(venv), [str(ENGINE), "mcp"]]
+    return [LAUNCH, ["mcp"]]
+
+
 def servers() -> dict:
-    out = {APP: [LAUNCH, ["mcp"]]}
+    out = {APP: own_server()}
     hub = hub_command()
     if hub:
         out[HUB] = [hub[0], hub[1:]]
@@ -618,7 +625,7 @@ def install_claude(home: Path, dry: bool, said: list) -> None:
                 if done.returncode != 0:
                     said.append(f"  that failed: {(done.stderr or done.stdout).strip()[:200]}")
     else:
-        said.append(f"  the claude command is not installed (https://claude.com/claude-code); once it is: claude mcp add --scope user {APP} -- {LAUNCH} mcp")
+        said.append(f"  the claude command is not installed (https://claude.com/claude-code); once it is: claude mcp add --scope user {APP} -- {subprocess.list2cmdline([own_server()[0], *own_server()[1]])}")
     copy_packs(home / ".claude" / "skills", dry, said)
 
 
@@ -698,7 +705,7 @@ def status() -> int:
     hub = hub_command()
     count = len(user_packs())
     print(f"FormAnything at {ROOT}")
-    print(f"MCP server: {LAUNCH} mcp")
+    print(f"MCP server: {subprocess.list2cmdline([own_server()[0], *own_server()[1]])}")
     print(f"formMCP: {' '.join(hub) if hub else 'not installed (the family hub that reaches every installed Form app)'}")
     print(f"skill packs in skills/: {len(packs())}, of which {count} are copied to an agent program ({', '.join(user_packs()) or 'none'})")
     try:
@@ -839,7 +846,8 @@ def launch(rest: list[str]) -> int:
     passed = [n for n in PASSED if os.environ.get(n)]
     extra: list[str] = []
     lent = None
-    entry = {"command": LAUNCH, "args": ["mcp"]}
+    command, command_args = own_server()
+    entry = {"command": command, "args": command_args}
     if kind == "claude":
         if passed:
             entry["env"] = {n: os.environ[n] for n in passed}
@@ -852,7 +860,7 @@ def launch(rest: list[str]) -> int:
                  *(["--plugin-dir", str(skills)] if skills else []), "--append-system-prompt", note]
     elif kind == "codex":
         key = f"mcp_servers.{APP}"
-        extra = ["-c", f"{key}.command={json.dumps(LAUNCH)}", "-c", f'{key}.args=["mcp"]', "-c", f"{key}.env_vars={json.dumps(passed)}",
+        extra = ["-c", f"{key}.command={json.dumps(command)}", "-c", f"{key}.args={json.dumps(command_args)}", "-c", f"{key}.env_vars={json.dumps(passed)}",
                  "-c", f"{key}.startup_timeout_sec=90", "-c", f"{key}.tool_timeout_sec=600"]
     else:
         if passed:

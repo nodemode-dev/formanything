@@ -42,6 +42,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## On Windows the formanything server is the engine's own Python, not the batch launcher · 0.5.0 (app/services/claude_code.py, ../setup/agents.py)
+
+A dock tab's `formanything_tab` entry, the arms' `formanything` entry and what `agents install` registers named `formanything.bat mcp` on Windows. Claude Code and Cursor are Node programs, and Node refuses to start a `.bat` or `.cmd` without a shell (the change made for the batch file argument advisory of April 2024: the call fails with EINVAL), so on Windows those two could not have started the server at all; Codex and Antigravity would have reached it through the interpreter. `claude_code.own_command` and `agents.own_server` now give `backend\venv\Scripts\python.exe backend\formanything_engine.py mcp` when that venv exists: an executable that takes its arguments without any interpreter, and the same entry the launcher's `mcp` arm ends in (the script puts `backend` on its own import path, so the folder it starts in does not matter). Without the venv the launcher stays, as before; the frozen engine was already its own executable. macOS and Linux are unchanged. Checked here: `agents.own_server` with the platform set to Windows against a scratch tree holding the venv's `python.exe` gave the Python and the engine script, and on Linux the launcher; the tab path reads the same two lines. Not run on Windows.
+
+---
+
 ## A program is started with the person's words exactly, and never through the command interpreter with them · 0.5.0 (app/services/agent_programs.py, claude_code.py, chat.py, terminal.py)
 
 The 0.4.0 start put `cmd.exe /c` in front of a `.cmd` or `.bat` program on Windows and gave it every word, so a first message, the tab note (which names the folder) or a Codex `-c` value holding `&`, `|`, `%`, `^`, `"` or `!` was read by the interpreter: run as a second command, expanded or mangled. pywinpty joins the words with `subprocess.list2cmdline`, which quotes for a program's own parser and writes an inner quote as `\"`, a sequence the interpreter does not know, so a quote in the text turned the rest of it into the interpreter's syntax. What a program receives is now decided in `start_argv`:
