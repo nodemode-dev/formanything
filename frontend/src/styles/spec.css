@@ -82,3 +82,7 @@
   .spec-item { grid-template-columns: var(--icon-s) minmax(0, 1fr) minmax(0, 1fr) auto auto; }
   .spec-add-grid, .spec-borrow .spec-add-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+@container main (max-width: 640px) {
+  .spec-item { grid-template-columns: var(--icon-s) minmax(0, 3fr) minmax(0, 2fr) auto; }
+  .spec-item-tag { display: none; }
+}

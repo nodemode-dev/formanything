@@ -35,6 +35,12 @@ frontend/
 
 ---
 
+## Spec's checklist gives up its tag column beside a narrow main area · 0.6.0 (src/styles/spec.css, src/panes/spec/index.ts)
+
+At 1280 wide with the dock at the right the checklist's rows held the glyph, label, detail, the Registry tag (9ch) and Open in 464 px of card, which cut the label and detail to two or three words each. Where the main area is 640 px or narrower the Registry tag is left out (which items the registry asks for is said in the card's lead and by the detail) and the label and detail share the row three to two. Each label carries its full text as a title. Checked headless at 1280 by 800 with the dock open at the right (screenshot read: every label whole but one, ellipsised with its title), and Ctrl+J with the side at the right still 0 without input.
+
+---
+
 ## Check's findings keep their text beside a narrow main area · 0.6.0 (src/panes/check/check.css, src/panes/check/findings.ts)
 
 Seen in the walk at 1280 by 800 with the dock open at the right (a main area of 560 px): each finding row gave its place column a fixed 32ch before the text column got any room, so the rule and message were cut to one letter ("o..", "A.."), and the sections list did the same to its titles. Both last columns are now `minmax(0, min(32ch, 30%))` (40% for the sections' state), the same 32ch where there is room and a share where there is not, so the text keeps most of the row. A finding's rule carries its whole text as its title, as its message already did. Checked headless on the built window: the findings and sections readable beside the right dock at 1280 wide (screenshot read), and Ctrl+J at 1280 with the side at the right still shifts nothing without input.

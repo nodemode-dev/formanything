@@ -102,7 +102,7 @@ function render(el: HTMLElement): void {
         <ol class="spec-items">${CHECK_KEYS.map(
           (k) => `<li class="spec-item" data-item="${k}" data-state="none">
             <span class="spec-item-glyph">${icon('wait')}</span>
-            <span class="spec-item-label" id="spec-item-${k}">${esc(P.items[k])}</span>
+            <span class="spec-item-label" id="spec-item-${k}" title="${esc(P.items[k])}">${esc(P.items[k])}</span>
             <span class="spec-item-detail">${esc(P.itemNone)}</span>
             <span class="chip spec-item-tag"${['instead_of', 'statement', 'borrowed', 'sources'].includes(k) ? '' : ' data-off'}>${esc(P.registry)}</span>
             <button class="btn ghost spec-item-go" type="button" id="spec-go-${k}" aria-labelledby="spec-go-${k} spec-item-${k}" data-go="${k}" disabled>${esc(P.open)}</button>
