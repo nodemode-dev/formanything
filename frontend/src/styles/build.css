@@ -110,8 +110,9 @@
 .log-line { min-height: var(--log-line-h); }
 .build-said, .build-machine { height: var(--build-note-h); overflow-x: hidden; overflow-y: auto; overflow-anchor: none; }
 .build-capped { min-width: 0; margin-left: auto; overflow: hidden; color: var(--ink-faint); font-size: var(--fs-11); text-overflow: ellipsis; }
-.build .gate { min-height: calc(2 * var(--fs-13) * var(--line)); }
-.build .gate-text { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.build .gate { align-items: start; min-height: calc(2 * var(--fs-13) * var(--line) + (var(--ctl) - var(--fs-13) * var(--line)) / 2); }
+.build .gate-text { display: -webkit-box; padding-top: calc((var(--ctl) - var(--fs-13) * var(--line)) / 2); white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.build .gate-glyph { margin-top: calc((var(--ctl) - var(--icon-s)) / 2); }
 
 .build-bundles .card-head h2, .build-limits .card-head h2 { flex: 1; }
 .build-bundles-count { min-width: 11ch; }

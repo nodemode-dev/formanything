@@ -37,6 +37,10 @@ frontend/
 
 ---
 
+## Build's gate line keeps its first line where it is when the check's answer is shorter · 0.6.0 (src/styles/build.css)
+
+Build's gate reserves two lines, and its text was centred in them, so at 1000 by 700 the two-line "not checked yet" text gave way to a one-line verdict half a line lower: a layout shift of 0.0002 on every load without input. The gate's text, glyph and button now start at the top: the text has padding that centres its first line on the button, and the box keeps that padding and two lines. Checked on 9170 at 1000 by 700 under 4x CPU and a slow network on a hard reload of Build: 0.
+
 ## Chat no longer says the engine is not reachable while its first answer is on the way · 0.6.0 (src/dock-adapter.ts)
 
 At the dock's first open, Chat said "The FormAnything engine is not reachable" and then, a moment later (0.1 s here, about 2 s in the desktop app), its real status. The cause was an order, not the engine: the module opens the chat stream and asks for the status together, the stream's first message (the current state) arrived before the status answer, and the module paints on every state event, with no status yet, which it shows as offline. The module is the family's and is not edited, so the adapter now hands stream events to the module only after the status read in flight has answered, in their order (a queue that waits on the latest status promise). A status that really fails still shows offline at once, so the engine-lost wording is unchanged and nothing waits on a timer. Checked on 9170 in a fresh profile, with and without 4x CPU and a slow network, the status line polled every 100 ms from Ctrl+J: before, the offline sentence for one poll; after, empty, then Claude Code's status.
