@@ -10,6 +10,8 @@ FormAnything prepares and checks the submission and prints the commands. It neve
 - [What must be true first](#what-must-be-true-first)
 - [On the day: the submission](#on-the-day-the-submission)
 - [The review and the hand-off](#the-review-and-the-hand-off)
+- [The three family pull requests](#the-three-family-pull-requests)
+- [9 to 11 December: the first builds](#9-to-11-december-the-first-builds)
 
 ## Who does what
 
@@ -147,3 +149,27 @@ It writes `dist/handoff/formblocks/`: formcompiler's `apps/formblocks.json`, For
 Approve, then merge with a merge commit. If the ruleset wants an approval after the last push, the owner who did not push the approved row's commit gives it. While FormBlocks is private, the registry's `self-check` on `main` then shows FormBlocks red at check 2 until 13 December; that is expected, and it is run again once the repository is public.
 
 Nothing is forked: FormBlocks is already `nodemode-dev/formblocks`. Confirm its README and `NOTICE.md` name NodeAgentc, Inc., the author in `origin`, and that `nodemode-ai` can maintain it.
+
+## The three family pull requests
+
+The hand-off's folder, `dist/handoff/formblocks/`, holds one change and one pull request text for each repository that lists an app. They are made the way every change to those public repositories is made: a working branch on a fresh clone of each repository's `main`, the file put in place by hand, the text from `PR_BODY_<repo>.md` (its first line is the title), handed back with the push card, pushed with `fpush` and opened with `formpr`. Each is reviewed by the owner who did not push it and merged with a merge commit; none is squashed and nothing is force pushed.
+
+| Order | Repository | The change | Its check |
+| --- | --- | --- | --- |
+| 1 | formcompiler | `apps/formblocks.json`, the hand-off's file as it is: `repository` `nodemode-dev/formblocks`, `release` `draft` | `python3 scripts/registry.py check` passes with the file in place (here: "38 entries, 38 valid") |
+| 2 | formadaptor | the row `{"app": "formblocks", "repo": "formblocks", "catalog": "formblocks", "site": "formblocks"}` in `spec/ids.json`, in its place by app name (after `formbench`) | `python3 -I scripts/registry.py ids --compiler ../formcompiler --check` is in step only once formcompiler's entry is on its `main`; before that it says `formblocks: in spec/ids.json, not in the registry` |
+| 3 | FormPortal | the row in `catalog/products.json`'s `products` list | `catalog/products.json` still validates against `catalog/schema/products.schema.json` |
+
+formcompiler's goes first because formadaptor's check reads formcompiler's registry. FormPortal's row carries `alt_of`, the one field that names the product FormBlocks stands in for, and no forked build's `note`, since nothing is forked.
+
+FormAnything's own three entries (its `apps/formanything.json` and `apps/products-row.json`) go to the same repositories the same day in the same way; FormAnything is the programme's own app and is not submitted through the registry.
+
+## 9 to 11 December: the first builds
+
+When formcompiler's entry is merged and `ci.yml` is green on FormBlocks' `main`, the maintainer runs `formai-build` from any folder, picks FormBlocks by its number, confirms it and types `BUILD`. The tool creates `compile_vx.y.z` at `main` itself and starts the release; nobody creates that branch, moves it, pushes it or starts the release workflow by hand.
+
+formcompiler builds the entry's four platforms and leaves a draft release on `nodemode-dev/formblocks` with its tag `vx.y.z` at the built commit. While the repository is private the draft stays a draft and the catalogue leaves it out. The owners install each installer on macOS, Windows and Linux and use the app: it starts, fetches or finds the parts library after consent, places and snaps parts, saves and opens files, and closes with nothing left running.
+
+A fault found here is fixed in FormBlocks by a pull request to `nodemode-dev/formblocks`, merged with a merge commit, with a new version at every version site; then `formai-build` again. The submission is not changed for a build fix: the registry approved one commit, and later versions are pull requests to the repository, as `SUBMITTING.md` says under "Updating an app".
+
+On 13 December the repositories go public, the owners publish the drafts, re-run `verify` on the submission's pull request and `self-check` on the registry's `main` so the registry's own run is on record, and run `fship`.
