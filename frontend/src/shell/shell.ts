@@ -15,6 +15,7 @@ import { settings } from './settings';
 import { commands } from './commands';
 import { paneCommands, projectCommands, windowCommands } from './command-sets';
 import { palette } from '../palette/palette';
+import { mountKeys } from './keys';
 import { DOCK_RIGHT_MIN, dockChord, windowDock } from '../dock-adapter';
 import type { WindowDock } from '../dock-adapter';
 import type { DockApi } from './types';
@@ -87,6 +88,7 @@ export function boot(): void {
   buildPaneHost(defs);
   buildSidebar(defs, openPane);
   palette.mount();
+  mountKeys({ paletteOpen: palette.isOpen, togglePalette: palette.open });
   mountTopBar(goHome);
   mountThemeSwitch();
   mountStatusBar();

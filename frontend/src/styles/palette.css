@@ -48,7 +48,7 @@
 
 .fa-palette-row {
   display: grid;
-  grid-template-columns: var(--icon-s) minmax(0, 1fr) auto;
+  grid-template-columns: var(--icon-s) minmax(0, 1fr) var(--keys-w);
   align-items: center;
   column-gap: var(--sp-3);
   height: var(--palette-row-h);
@@ -63,10 +63,11 @@
 .fa-palette-row .glyph { display: inline-grid; width: var(--icon-s); height: var(--icon-s); color: var(--ink-faint); }
 .fa-palette-row .glyph svg { width: var(--icon-s); height: var(--icon-s); }
 .fa-palette-row[aria-selected="true"] .glyph { color: var(--accent); }
-.fa-palette-row .text { display: flex; align-items: baseline; gap: var(--sp-2); min-width: 0; overflow: hidden; white-space: nowrap; }
-.fa-palette-row .title { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.fa-palette-row .detail { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink-faint); font-size: var(--fs-12); }
-.fa-palette-row .keys { display: inline-flex; gap: var(--sp-1); }
+.fa-palette-row .text { display: flex; flex-direction: column; justify-content: center; min-width: 0; line-height: 1.25; white-space: nowrap; }
+.fa-palette-row .title, .fa-palette-row .detail { overflow: hidden; text-overflow: ellipsis; }
+.fa-palette-row .detail { color: var(--ink-faint); font-size: var(--fs-11); }
+.fa-palette-row .keys { display: flex; min-width: 0; }
+.fa-palette kbd[hidden], .fa-keys kbd[hidden] { display: none; }
 
 .fa-palette kbd, .fa-keys kbd {
   display: inline-grid;
@@ -95,4 +96,5 @@
   line-height: var(--ctl-md);
   white-space: nowrap;
 }
-.fa-palette-hint { overflow: hidden; text-overflow: ellipsis; }
+.fa-palette-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fa-palette-count { order: -1; flex: none; }

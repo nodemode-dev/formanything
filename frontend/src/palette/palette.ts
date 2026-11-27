@@ -1,7 +1,7 @@
 import { icon } from '../icons';
 import { S } from '../strings';
 import { qs, setAttr, setHtml, setText } from '../shell/dom';
-import { all, keyParts, run } from '../shell/commands';
+import { all, keyText, run } from '../shell/commands';
 import type { Command } from '../shell/commands';
 
 const P = S.palette;
@@ -43,20 +43,16 @@ function slot(): HTMLElement {
   li.setAttribute('role', 'option');
   li.id = `fa-palette-opt-${slots.length}`;
   li.dataset.index = String(slots.length);
-  li.innerHTML = '<span class="glyph"></span><span class="text"><span class="title"></span><span class="detail"></span></span><span class="keys"></span>';
+  li.innerHTML = '<span class="glyph"></span><span class="text"><span class="title"></span><span class="detail"></span></span><span class="keys"><kbd hidden></kbd></span>';
   list.append(li);
   slots.push(li);
   return li;
 }
 
-function paintKeys(box: Element, cmd: Command): void {
-  const parts = cmd.keys ? keyParts(cmd.keys) : [];
-  const have = box.children;
-  for (let i = 0; i < parts.length; i++) {
-    const kbd = (have[i] as HTMLElement | undefined) ?? box.appendChild(document.createElement('kbd'));
-    setText(kbd, parts[i]);
-  }
-  while (box.children.length > parts.length) box.lastElementChild?.remove();
+function paintKeys(box: HTMLElement, cmd: Command): void {
+  const kbd = qs(box, 'kbd');
+  setText(kbd, cmd.keys ? keyText(cmd.keys) : '');
+  setAttr(kbd, 'hidden', cmd.keys ? null : '');
 }
 
 function paint(): void {
