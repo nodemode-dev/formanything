@@ -106,9 +106,9 @@ Tools that only read say so (`readOnlyHint`) and run at once. The twelve that ru
 
 ## What is not there yet
 
-These are planned; none of them is in 0.4.0:
+These are planned, and none of them is done:
 
-- release builds for macOS, Windows and Linux, and installers. The desktop shell is configured and its icons are in the tree, but no desktop build of FormAnything has been made yet.
+- a desktop build of FormAnything for macOS and Windows, and a published release with installers. A first Linux desktop build was made on 27 November 2026 (a `.deb`, an `.rpm` and an AppImage, each started once under a virtual display, nothing signed; `src-tauri/HASHOUT_LOG.md` records the run); it was not run on macOS or Windows, and no release has been published.
 
 Not planned, by design: FormAnything pushing, signing or opening the registry pull request for you. The Submit step gives the commands and you run them.
 
