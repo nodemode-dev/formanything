@@ -111,7 +111,7 @@ def registry_info(raw: str | None) -> dict | None:
     return info
 
 
-def choose(pid: str, registry: str | None = None, author: str | None = None, contact: str | None = None, login: str | None = None) -> dict:
+def choose(pid: str, registry: str | None = None, author: str | None = None, contact: str | None = None, login: str | None = None, repository: str | None = None, origin: str | None = None) -> dict:
     projects.folder(pid)
     changes: dict = {}
     if registry is not None:
@@ -130,11 +130,24 @@ def choose(pid: str, registry: str | None = None, author: str | None = None, con
         text = " ".join(value.split())
         if text and (len(text) > limits[key] or re.search(r"[\x00-\x1f\x7f]", text)):
             raise OpError("bad_request", f"{key} is one line of at most {limits[key]} characters", key)
+        if key == "login":
+            text = text.removeprefix("@")
         if key == "login" and text and not rules.LOGIN_RE.match(text):
             raise OpError("bad_request", "login is a GitHub login: letters, digits and hyphens, up to 39 characters", key)
+        if key == "login" and text.lower() == rules.FORK_OWNER.lower():
+            raise OpError("bad_request", f"login is a person's GitHub login: {rules.FORK_OWNER} is the family's organisation, which cannot be made a maintainer; give the login of the person who speaks for the app", key)
         if key == "contact" and text and len(text) < 3:
             raise OpError("bad_request", "contact is an email address or a URL of 3 to 200 characters", key)
         changes[key] = text or None
+    for key, value in (("repository", repository), ("origin", origin)):
+        if value is None:
+            continue
+        if re.search(r"[\x00-\x1f\x7f]", value):
+            raise OpError("bad_request", f"{key} is one line", key)
+        given = rules.address(value) if value.strip() else None
+        if value.strip() and not given:
+            raise OpError("bad_request", f"{key} is a GitHub repository's address, https://github.com/<owner>/<repo>", key)
+        changes[key] = given
     update_state(pid, **changes)
     bus.emit("submit.changed", {"id": pid, "what": "chosen"})
     return status(pid)
@@ -185,7 +198,10 @@ def _taken(info: dict | None, app_id: str) -> tuple[list[dict], list[str]]:
 def credit(pid: str, facts: dict) -> dict:
     kept = state(pid)
     out: dict = {}
-    owner = (rules.parse_repository(facts.get("repository") or "") or (None, None))[0]
+    repository = facts.get("repository")
+    owner = (rules.parse_repository(repository or "") or (None, None))[0]
+    if rules.in_organisation(repository):
+        owner = None
     root = Path(facts["path"])
     holder = sources.copyright_holder(root)
     derived = {
@@ -203,6 +219,12 @@ def credit(pid: str, facts: dict) -> dict:
             continue
         value, source = derived[key]
         out[key] = {"value": value, "source": source}
+    given_origin = kept.get("origin")
+    fork = rules.fork_of(repository or "")
+    in_org = rules.in_organisation(repository)
+    out["repository"] = {"value": repository, "source": "given in the Submit step" if facts.get("repository_given") else (f"the remote {facts.get('remote')}" if repository else None)}
+    out["origin"] = {"value": given_origin or repository, "source": "given in the Submit step" if given_origin else ("the submitted repository" if repository else None)}
+    out["fork"] = {"value": fork, "source": (f"the repository itself: it is already in {rules.FORK_OWNER}, so no fork is made" if in_org else f"{rules.FORK_OWNER}/<repo>, named after the submitted repository") if fork else None}
     return out
 
 
@@ -237,10 +259,11 @@ def submission(pid: str, root: Path, facts: dict, found: dict) -> tuple[dict, li
     mos = catalog.get("minimum_os")
     if isinstance(mos, dict):
         values["minimum_os"] = ({k: str(mos.get(k) or "") for k in ("macos", "windows", "linux")}, values["minimum_os"][1])
-    fork = rules.fork_of(repository or "")
+    fork = who["fork"]["value"]
     login = who["login"]["value"]
-    origin_ok = repository and fork and login and who["author"]["value"]
-    values["origin"] = ({"repository": repository, "author": who["author"]["value"], "login": login, "fork": fork} if origin_ok else None, "the repository and the credit")
+    credited = who["origin"]["value"]
+    origin_ok = repository and credited and fork and login and who["author"]["value"]
+    values["origin"] = ({"repository": credited, "author": who["author"]["value"], "login": login, "fork": fork} if origin_ok else None, "the repository and the credit")
     doc: dict = {}
     missing: list[dict] = []
     fixes = {"repository": None, "commit": None, "version": sources.CONF, "identifier": sources.CONF, "author": "NOTICE.md", "contact": None, "origin": None}
@@ -255,11 +278,33 @@ def submission(pid: str, root: Path, facts: dict, found: dict) -> tuple[dict, li
     return doc, missing
 
 
+def given(facts: dict, root: Path, repository: str | None) -> None:
+    facts["remote_repository"] = facts.get("repository")
+    facts["repository_given"] = bool(repository)
+    facts["given_remote"] = None
+    if not repository:
+        return
+    facts["repository"] = repository
+    if not facts.get("repo"):
+        return
+    for name in (gitfacts.text(root, "remote") or "").split():
+        url = gitfacts.text(root, "remote", "get-url", name)
+        if (gitfacts.https_address(url) or "").lower() == repository.lower():
+            facts.update(given_remote=name, remote=name, remote_url=url)
+            break
+    if facts["given_remote"]:
+        facts["pushed_on"] = [b for b in facts.get("pushed_on") or [] if b.startswith(facts["given_remote"] + "/")]
+        facts["pushed"] = bool(facts["pushed_on"]) if facts.get("head") else facts.get("pushed")
+    else:
+        facts["pushed"] = None
+
+
 def gather(pid: str) -> dict:
     row = projects.find(pid)
     root = projects.folder(pid)
     facts = gitfacts.facts(root)
     facts["path"] = str(root)
+    given(facts, root, state(pid).get("repository"))
     conf = sources.conf(root)
     entry_rel, entry = sources.entry(root, pid)
     found = {
