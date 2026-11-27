@@ -36,13 +36,18 @@ The shell in `src-tauri/` starts the frozen sidecar, shows a splash, and reveals
 
 ### The icons
 
-`src-tauri/tauri.conf.json` names five files that are not in the tree, so every desktop bundle stops at the icon step until the owner supplies them: `icons/32x32.png`, `icons/128x128.png`, `icons/128x128@2x.png`, `icons/icon.icns`, `icons/icon.ico`. All five come from one square 1024 px PNG with alpha:
+`src-tauri/tauri.conf.json` names five files, `icons/32x32.png`, `icons/128x128.png`, `icons/128x128@2x.png`, `icons/icon.icns` and `icons/icon.ico`. They are the owner's art and have been in the tree since 0.4.0 (the originals are in `assets/app-icon/`); `./formanything doctor` says `ok` for them. Never draw, generate or borrow icon art, and never replace these files: only the owner supplies art. An app made from the template starts with none, and its desktop build stops at the icon step until its author's own art is in its `src-tauri/icons/`.
 
-```bash
-frontend/node_modules/.bin/tauri icon [path to the 1024 px png] -o src-tauri/icons
-```
+### The first Linux build and what it taught
 
-Never draw, generate or borrow icon art. Only the owner supplies it. Until then say plainly that no desktop build can complete.
+A first desktop build was made on Linux on 27 November 2026, as formcompiler runs it (`install --lite`, `install-desktop`, `desktop build --config <file>` with only this app's `tauri_config` and the updater off, nothing signed): a `.deb`, an `.rpm` and an AppImage, started once each under a virtual display. `src-tauri/HASHOUT_LOG.md` (`#first-build`) has the times and the faults it found. What to keep from it:
+
+- The window's `@tauri-apps/api` must stay on the same minor line as the shell's `tauri` crate, or the build stops at once.
+- `FORMANYTHING_CARGO_TARGET` names the Rust build folder for `desktop build` and `build_app`, so a shared machine can keep it outside the checkout.
+- The freeze packs `docs/MANUAL.md` into the engine, and the frozen engine's `--selfcheck` fails without it; a frozen engine that cannot show the Docs pane's manual is a failed freeze.
+- The engine sends a `Content-Security-Policy` header with every built page (`backend/app/services/origin.py`); a new inline script in the built page needs its hash in the policy, which the engine reads from the files on disk. The desktop window stays on the engine's address and hands `http`, `https` and `mailto` addresses to the system.
+- A start that fails ends the shell with exit code 1, and the deb, rpm and AppImage carry the licence and the notices.
+- `./formanything doctor` checks Rust, a C compiler, `webkit2gtk-4.1`, `javascriptcoregtk-4.1`, `libsoup-3.0`, `gtk+-3.0` and `dbus-1` on Linux and names only what is missing.
 
 ## How the family builds it
 
@@ -64,7 +69,7 @@ No workflow in this repository signs, notarises or publishes anything, and none 
 
 ## What cannot run here
 
-On a machine without WebKitGTK no Tauri build runs, and without the icons no bundle completes anywhere; a freeze needs Rust's target triple or `FORMANYTHING_TARGET`. Report each of these as not run, with its reason. Never describe a desktop build as working unless one finished and started on this machine.
+On a machine without WebKitGTK no Tauri build runs; a freeze needs Rust's target triple or `FORMANYTHING_TARGET`. Report each of these as not run, with its reason. No macOS or Windows desktop build has ever been made, and no `.bat` script has been run. Never describe a desktop build as working unless one finished and started on this machine.
 
 ## Gate
 
