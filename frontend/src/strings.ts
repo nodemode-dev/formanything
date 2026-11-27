@@ -142,6 +142,7 @@ export const S = {
   },
   check: {
     title: 'Check',
+    result: 'Result',
     noProject: 'No project open. Open one from Home to check it.',
     lead: (name: string) => `${name} against the Form App Contract.`,
     run: 'Run the check',
