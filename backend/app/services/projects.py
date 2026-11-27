@@ -367,7 +367,10 @@ def create(body) -> dict:
     files = made.get("files")
     written = made.get("licence") if isinstance(made.get("licence"), str) else spec["licence"]
     kit_notes = [n for n in made.get("notes") or [] if isinstance(n, str)] if isinstance(made.get("notes"), list) else []
-    return {"project": project, "files": files, "licence": written, "copyleft": licences.copyleft(written), "note": licences.note(written), "kit_notes": kit_notes}
+    said = licences.notes(written)
+    if licences.copyleft(written) and any("copyleft" in n for n in kit_notes):
+        said = said[:1]
+    return {"project": project, "files": files, "licence": written, "copyleft": licences.copyleft(written), "note": " ".join(said) or None, "kit_notes": kit_notes}
 
 
 def _report_file(pid: str) -> Path:

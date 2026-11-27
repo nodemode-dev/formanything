@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## A new copyleft app is told it is copyleft once · 0.5.0 (app/services/projects.py)
+
+`projects_new` answers the engine's licence note and the kit's own notes, and the Project pane lists both. For a copyleft licence both said that the app cannot share code with the family's Apache-2.0 apps, so a GPL-3.0-only or EUPL-1.2 app showed the sentence twice, once in each wording. When the kit's notes already carry the copyleft sentence the engine's note keeps only its first sentence (on the list and weighed at review, or outside the list and marked); with no kit note it still says both. Checked in the built window on 9170: GPL-3.0-only, EUPL-1.2 and Apache-2.0 apps made in New, each Project pane read.
+
+---
+
 ## The built window is served with a content security policy · 0.5.0 (app/main.py, app/services/origin.py)
 
 The review item open since 0.1.0 (`src-tauri/HASHOUT_LOG.md`, `#csp`) asked for a policy on the main window. The desktop shell loads that window from the engine's own address, so Tauri's `app.security.csp` never reaches it; the engine sends the policy as a header with every page of the built window (`index.html`, the fallback for any path, and any other `.html` at the top of `frontend/dist`). `origin.window_policy` builds it once at start: scripts from the engine only, plus the SHA-256 of each inline script in the built pages (the pre-paint theme script and the splash's), so no `'unsafe-inline'` for scripts and no `eval`; styles from the engine and inline (the panes set `style` attributes); images and fonts from the engine and `data:` (and `blob:` for images); connections to the engine itself, which covers `/api/live` and the terminal sockets, and to `ipc:` and `http://ipc.localhost`, Tauri 2's command channel; workers from the engine or `blob:`; no plugins, frames, `<base>` or embedding in another page; forms post only to the engine. Hashes are computed from the bytes on disk, so a rebuilt window gets a matching policy at the next start.
