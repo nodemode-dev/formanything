@@ -30,6 +30,8 @@ STATUS = {
     "no_release": 404,
     "source_busy": 409,
     "no_spec": 409,
+    "build_busy": 409,
+    "no_launcher": 422,
     "source_failed": 502,
     "tool_failed": 502,
     "tool_timeout": 504,
