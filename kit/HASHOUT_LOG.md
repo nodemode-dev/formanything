@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## Clauses 6.17 to 6.20: what the dock offers each of the four programs · 0.4.0 (CONTRACT.md, tools/formapp.py, kit.sha256)
+
+The owner's instruction for 0.4.0 is that every app carries the proper dock for Claude Code, Codex, Cursor and Antigravity, and the contract said only that the dock module is present and unedited. The four new clauses are SHOULDs, as version 1 allows: the repository files each program reads (Antigravity's `.agents/mcp_config.json`, `AGENTS.md`, an always-applied Cursor rule), the four launcher arms and `agents status`, the dock's tabs in the manifest and the adapter, and (for review) how a tab gets its address and token without touching the repository. They are what FormBlocks and the template now do. The manifest may say `claude` or `claude-code`, since FormAnything names the tab by its kind and the template by the program. Checked: the template, an app made from it and FormBlocks hold all three tool clauses; FormAnything lacked only Antigravity's file.
+
 ## The template's launcher starts each agent program with the app attached · 0.4.0 (template/formstarter, formstarter.bat, setup/agent_launch.py, setup/claude, codex, cursor, antigravity and their batch twins)
 
 Taken from FormBlocks 0.4.0. `./formstarter claude|codex|cursor|antigravity` starts that program in the folder it was called from (the launcher keeps it in `FORMSTARTER_CALLER_DIR` before moving to the repository) with the app's stdio server attached: Claude Code by `--mcp-config`, `--allowedTools` and a note naming the driving pack; Codex by `-c mcp_servers.<id>.*` and `developer_instructions`, changing no file; Cursor and Antigravity by adding the server to `.cursor/mcp.json` or `.agents/mcp_config.json` of that folder when it is missing, every other entry kept and a file it cannot read left alone. `--print-config` says what it would do and starts nothing. The engine's own secrets and a tab's token are taken out of the program's environment, and the program is found by the same finder as the dock.

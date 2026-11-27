@@ -79,6 +79,10 @@ CLAUSES: list[tuple[str, str, str, str]] = [
     ("6.14", "MUST", "tool", "the dock module matches its MANIFEST.json"),
     ("6.15", "SHOULD", "tool", "dock module 2.2.1 or later, reached through frontend/src/dock-adapter.ts"),
     ("6.16", "MUST", "review", "the engine meets the dock's sixteen engine clauses"),
+    ("6.17", "SHOULD", "tool", "Antigravity's server file, AGENTS.md and an always-applied Cursor rule"),
+    ("6.18", "SHOULD", "tool", "launcher arms for the four agent programs and agents status"),
+    ("6.19", "SHOULD", "tool", "the dock offers Claude Code, Codex, Cursor and Antigravity"),
+    ("6.20", "SHOULD", "review", "each program's tab gets the address and its own token without touching the repository"),
     ("7.1", "MUST", "tool", "the version keeps x.yy.z"),
     ("7.2", "MUST", "tool", "every version site holds the same version"),
     ("7.3", "SHOULD", "tool", "CHANGELOG.md has a section for the current version"),
@@ -985,6 +989,53 @@ def check_skills_dock(app: App, r: Report) -> None:
             r.fail("6.15", "the dock is not reached through frontend/src/dock-adapter.ts", "frontend/src/dock-adapter.ts")
 
 
+PROGRAM_ARMS = ("claude", "codex", "cursor", "antigravity")
+
+
+def check_programs(app: App, r: Report) -> None:
+    r.check("6.17", "6.18", "6.19")
+    lid = (app.name or "").lower()
+    gravity = app.json(".agents/mcp_config.json")
+    servers = gravity.get("mcpServers") if isinstance(gravity, dict) else None
+    if not isinstance(servers, dict) or lid not in servers:
+        r.fail("6.17", f".agents/mcp_config.json does not register the {lid} server for Antigravity", ".agents/mcp_config.json")
+    agents_md = app.text("AGENTS.md") or ""
+    for word in ("CLAUDE.md", f"./{app.name} mcp" if app.name else ""):
+        if word and word not in agents_md:
+            r.fail("6.17", f"AGENTS.md does not name {word}", "AGENTS.md")
+    rules = [p for p in sorted(app.path(".cursor/rules").glob("*.mdc")) if app.inside(p)] if app.is_dir(".cursor/rules") else []
+    good = False
+    for p in rules:
+        text = app.text(p.relative_to(app.root).as_posix()) or ""
+        meta = front_matter(text) or {}
+        good = good or (meta.get("alwaysApply") == "true" and "AGENTS.md" in text)
+    if not good:
+        r.fail("6.17", "no .mdc rule under .cursor/rules applies always and sends Cursor to AGENTS.md", ".cursor/rules")
+    if app.name:
+        launcher = app.text(app.name) or ""
+        arms = launcher_arms(launcher)
+        twin = app.text(f"{app.name}.bat")
+        for arm in PROGRAM_ARMS:
+            if arm not in arms:
+                r.fail("6.18", f"the launcher has no {arm} arm that starts that program with the app attached", app.name)
+            if twin is not None and not re.search(r'"%CMD%"=="' + arm + r'"', twin, re.IGNORECASE):
+                r.fail("6.18", f"the batch twin has no {arm} arm", f"{app.name}.bat")
+        script = app.text("setup/agents.py") or ""
+        if not re.search(r"""["']status["']""", script):
+            r.fail("6.18", "the agents script has no status command", "setup/agents.py")
+    man = app.json("agents/manifest.json")
+    dock = man.get("dock") if isinstance(man, dict) else None
+    if isinstance(dock, dict) and dock.get("present") is True:
+        tabs = set(t for t in dock.get("tabs") or [] if isinstance(t, str))
+        missing = [p for p in PROGRAM_ARMS if p not in tabs and not (p == "claude" and "claude-code" in tabs)]
+        if missing:
+            r.fail("6.19", f"the manifest's dock tabs do not name {', '.join(missing)}", "agents/manifest.json", json_line(app.text("agents/manifest.json"), "tabs"))
+        adapter = app.text("frontend/src/dock-adapter.ts") or ""
+        absent = [p for p in PROGRAM_ARMS if f"'{p}'" not in adapter and f'"{p}"' not in adapter]
+        if absent:
+            r.fail("6.19", f"frontend/src/dock-adapter.ts does not offer {', '.join(absent)}", "frontend/src/dock-adapter.ts")
+
+
 FAMILY_VERSION_RE = re.compile(r"^[0-9]\.(?:0|[1-9][0-9]?)\.[0-9](?:-(?:beta|rc)\.[0-9]+)?\Z")
 
 
@@ -1404,7 +1455,7 @@ def check_entry(app: App, r: Report) -> None:
         r.fail("12.2", f"version is {fa.get('version')!r}, not {r.version}", "apps/form-app.json", json_line(app.text("apps/form-app.json"), "version"))
 
 
-CHECKS = [check_name, check_template_names, check_launcher, check_layout, check_engine_window, check_agents, check_skills_dock, check_versions, check_licences, check_laws, check_entry]
+CHECKS = [check_name, check_template_names, check_launcher, check_layout, check_engine_window, check_agents, check_skills_dock, check_programs, check_versions, check_licences, check_laws, check_entry]
 
 
 def validate(folder: Path, shown: str) -> dict:
