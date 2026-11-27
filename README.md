@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="#what-it-is">What it is</a> · <a href="#what-works-in-010">What works</a> · <a href="#what-is-not-there-yet">Not there yet</a> · <a href="#under-the-hood">Under the hood</a> · <a href="#run-it-from-source">Run from source</a>
+  <a href="#what-it-is">What it is</a> · <a href="#what-works-in-030">What works</a> · <a href="#agents">Agents</a> · <a href="#what-is-not-there-yet">Not there yet</a> · <a href="#under-the-hood">Under the hood</a> · <a href="#run-it-from-source">Run from source</a>
 </p>
 
 <br>
@@ -144,7 +144,7 @@ On Windows use `formanything_oc_install.bat` and `formanything.bat`. `./formanyt
 All five come from one square 1024 by 1024 px PNG with alpha: from the repository root, `frontend/node_modules/.bin/tauri icon path/to/app-icon-1024.png -o src-tauri/icons` writes them (and other sizes, which may stay out of the commit).
 
 > [!IMPORTANT]
-> **Status:** in development. FormAnything 0.2.0 runs from source, makes a new app from the template and checks it; building and submitting arrive in the next versions. There is no release yet.
+> **Status:** in development. FormAnything 0.3.0 runs from source, makes a new app from the template, checks it and builds it, from the window, the command line or an agent; submitting arrives in a next version. There is no release yet.
 
 **Contributing:** changes to the studio and the kit come here as pull requests into `main`; apps you made go to [formanything-registry](https://github.com/nodemode-dev/formanything-registry). See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 
