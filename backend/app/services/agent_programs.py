@@ -285,6 +285,8 @@ def check(found: Found, fresh: bool = False) -> Found:
             kept = ("broken", None, f"it gave no answer to --version in {CHECK_WAIT:g} seconds", time.monotonic())
         except OSError as exc:
             kept = ("broken", None, exc.strerror or str(exc), time.monotonic())
+        except Unsafe as exc:
+            kept = ("broken", None, str(exc), time.monotonic())
         with _lock:
             _checked[key] = kept
     found.state, found.version, found.error = kept[0], kept[1], kept[2]
@@ -333,11 +335,26 @@ def codex_signed_in(path: str) -> bool | None:
     return False if "not logged in" in said else None
 
 
+def cursor_signed_in(path: str) -> bool | None:
+    if os.environ.get("CURSOR_API_KEY"):
+        return True
+    try:
+        out = run([path, "status"], child_env(path))
+    except (OSError, subprocess.SubprocessError, Unsafe):
+        return None
+    said = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", out.stdout + "\n" + out.stderr).lower()
+    if "not logged in" in said or "not authenticated" in said:
+        return False
+    return True if out.returncode == 0 and "logged in" in said else None
+
+
 def signed_in(kind: str, path: str) -> bool | None:
     if kind == "claude":
         return claude_signed_in(path)
     if kind == "codex":
         return codex_signed_in(path)
+    if kind == "cursor":
+        return cursor_signed_in(path)
     return None
 
 
