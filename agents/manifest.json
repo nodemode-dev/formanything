@@ -130,6 +130,7 @@
       "sub_skills": [
         "add-a-pane",
         "add-an-operation",
+        "build-and-submit-layout",
         "change-the-kit",
         "freeze-and-ship",
         "install-and-boot",
