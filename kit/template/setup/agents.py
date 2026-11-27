@@ -764,7 +764,8 @@ def main():
     inst.add_argument("--dry-run", action="store_true", help="say what would change and change nothing")
     stat = sub.add_parser("status", help=f"for each agent program: found or not, its version, and where {DISPLAY}'s server, skills and instructions are for it")
     stat.add_argument("--json", action="store_true", help="print one JSON object")
-    args = parser.parse_args()
+    words = sys.argv[1:]
+    args = parser.parse_args(words[1:] if words[:1] == ["agents"] else words)
     if args.action == "status":
         return status(args.json)
     if args.action == "install":
