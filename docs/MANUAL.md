@@ -46,7 +46,7 @@ New writes a working Form app from the template: it boots, and it keeps the Form
 | Kind | One word or two for the kind of work, such as charts. |
 | Summary | One line that says what the app does. |
 | Licence | Apache-2.0. The template writes this licence; the owners weigh the licence at review. |
-| Window port, Engine port | Left empty, the template's own ports are used (window 6280, engine 8280). Choose your own pair, such as 6300 and 8300, so two apps you make do not collide. |
+| Window port, Engine port | Filled in for you: the first block from 6300 and 8300 that no family app, no other project and nothing running on this computer uses. The preview takes the window's next port. Change the pair if you like; a port outside 1024 to 65535 is refused. |
 
 Each field says under it what it wants, and a value the template would refuse is named there before anything is written. While the app is written the button says "Writing the app"; then FormAnything opens the new app in Project.
 
