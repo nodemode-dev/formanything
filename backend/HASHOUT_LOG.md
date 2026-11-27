@@ -42,6 +42,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## New offers the licence from the one list, and says what a choice means · 0.5.0 (app/services/licences.py, projects.py, app/features/projects.py)
+
+The kit's `new` now writes any of the eight accepted licences, and a placeholder LICENSE for another SPDX id, so the engine had to offer the choice everywhere it makes an app, from `licences.LICENCES` alone. `projects_licences` (GET `/api/new/licences`, `cli projects licences`) answers the eight with the default, whether each is copyleft and its sentence, and with `licence` judges a typed id the same way, so the window never keeps a list or a sentence of its own. `licences.notes` gives the sentences in order: the review sentence for a listed licence that is not Apache-2.0 (naming it), the outside sentence for an unlisted one, and for a copyleft licence a second sentence that the app cannot share code with the family's Apache-2.0 apps. Copyleft is the three listed ones (MPL-2.0 counts: a file under it cannot go into an Apache-2.0 app as Apache-2.0) and, for typed ids, the GPL, LGPL, AGPL, MPL, EPL, EUPL, CDDL, OSL and CC-BY-SA families by prefix; anything else is not called copyleft, which errs toward the owners' review sentence rather than a wrong claim. `projects_new` names the eight in its `licence` help, trims the value, and answers the licence the kit says it wrote, `copyleft`, the engine's `note` and the kit's own `kit_notes` (such as that LICENSE is a placeholder to replace). `note` keeps its old shape, a string or null, for the settings route and Family.
+
+---
+
 ## No source line of a feature module is over 400 characters · 0.5.0 (app/features/build.py, family.py, spec.py, submit.py)
 
 Eleven operation summaries were single source lines of 429 to 948 characters. The registry treats a line over 1000 characters as generated, and the family's rule for code written by hand is under 400, so each summary is now adjacent string pieces inside the call, broken at a sentence or a clause, with the rest of the declaration on its own line where the last piece would have pushed it over. Python joins adjacent strings at compile time, so the text is the same: a SHA-256 over every operation's title, summary and parameters, taken from the loaded table, was unchanged after each module, and `./formanything agents check` stayed in step with the generated tool reference and manifest. A new summary is written this way from the start.

@@ -327,7 +327,8 @@ def validate_new(body) -> dict:
     if kind not in (None, "") and (not isinstance(kind, str) or not KIND_RE.match(kind)):
         raise OpError("invalid_kind", "kind must be 2 to 24 lower-case letters and hyphens", "kind")
     summary = _plain(body, "summary", "invalid_summary", SUMMARY_MAX, False)
-    licence = body.get("licence") or settings.get().get("licence") or licences.DEFAULT
+    given = body.get("licence")
+    licence = (given.strip() if isinstance(given, str) else given) or settings.get().get("licence") or licences.DEFAULT
     if not licences.well_formed(licence):
         raise OpError("invalid_licence", licences.SHAPE, "licence")
     window_port = _port(body, "window_port")
@@ -364,7 +365,9 @@ def create(body) -> dict:
     project = _record({**identity(path), "id": pid, "path": str(path), "opened_at": _now()})
     _changed("created", pid)
     files = made.get("files")
-    return {"project": project, "files": files, "note": licences.note(spec["licence"])}
+    written = made.get("licence") if isinstance(made.get("licence"), str) else spec["licence"]
+    kit_notes = [n for n in made.get("notes") or [] if isinstance(n, str)] if isinstance(made.get("notes"), list) else []
+    return {"project": project, "files": files, "licence": written, "copyleft": licences.copyleft(written), "note": licences.note(written), "kit_notes": kit_notes}
 
 
 def _report_file(pid: str) -> Path:
