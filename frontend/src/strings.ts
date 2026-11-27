@@ -349,6 +349,7 @@ export const S = {
     noteWord: 'Note',
     passed: 'Passed.',
     sentencesLabel: 'What the chosen check said',
+    openAt: (file: string, line: number) => `Open ${file}${line ? ` at line ${line}` : ''} in Project`,
     filesTitle: 'Submission files',
     notPrepared: 'Nothing prepared yet. Prepare writes the four files and the screenshot.',
     fileMissing: (name: string) => `${name} was not written: its source in the project is missing. The row Left out says which.`,
