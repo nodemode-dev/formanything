@@ -2,8 +2,6 @@
 import importlib.util
 import json
 import os
-import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -21,9 +19,7 @@ FILES = {"cursor": (".cursor", "mcp.json"), "antigravity": (".agents", "mcp_conf
 SKILL = agents.USE_SKILLS[0]
 MESSAGE_VAR = "FORMSTARTER_MESSAGE"
 MESSAGE_FILE_VAR = "FORMSTARTER_MESSAGE_FILE"
-BATCH_ENDINGS = (".cmd", ".bat")
-INTERPRETER_SIGNS = re.compile(r'[&|<>^()%!"\x00-\x1f]')
-SHIM_SCRIPT = re.compile(r'"%~?dp0%?\\?([^"%]+\.[cm]?js)"\s+%\*')
+BATCH_WORDS = os.path.join(ROOT, "backend", "app", "services", "batch_words.py")
 
 
 class Refused(Exception):
@@ -55,33 +51,11 @@ def with_message(kind: str, message: str | None) -> list[str]:
     return ["--", message]
 
 
-def shim_target(path: str, env: dict) -> list[str] | None:
-    try:
-        text = Path(path).read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        return None
-    found = SHIM_SCRIPT.search(text)
-    if not found:
-        return None
-    folder = Path(path).parent
-    script = folder / found.group(1).replace("\\", os.sep)
-    if not script.is_file():
-        return None
-    beside = folder / "node.exe"
-    node = str(beside) if beside.is_file() else shutil.which("node", path=env.get("PATH"))
-    return [node, str(script)] if node else None
-
-
-def windows_words(words: list[str], env: dict) -> list[str]:
-    if not words[0].lower().endswith(BATCH_ENDINGS):
-        return words
-    direct = shim_target(words[0], env)
-    if direct:
-        return [*direct, *words[1:]]
-    for word in words[1:]:
-        if INTERPRETER_SIGNS.search(word):
-            raise Refused(f"{Path(words[0]).name} is a batch file, and the command interpreter would read part of {word[:60]!r} as its own syntax, so it was not started; install the program so that it is not a batch file, or start it from its own folder")
-    return words
+def batch_words():
+    spec = importlib.util.spec_from_file_location("formstarter_batch_words", BATCH_WORDS)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def say(text: str) -> None:
@@ -190,9 +164,10 @@ def main(argv: list[str]) -> int:
         env.pop(name, None)
     words = [found.path, *extra, *rest, *placed]
     if os.name == "nt":
+        words_for = batch_words()
         try:
-            words = windows_words(words, env)
-        except Refused as err:
+            words = words_for.windows_words(words, env)
+        except words_for.Unsafe as err:
             say(f"{err}. A first message is safest in a file named by {MESSAGE_FILE_VAR}.")
             return 1
     return subprocess.call(words, cwd=str(folder), env=env)
