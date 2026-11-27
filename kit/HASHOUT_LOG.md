@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## Section 8 says plainly what a copyleft choice means and what new writes · 0.5.0 (CONTRACT.md)
+
+The sentence "An app under a copyleft licence cannot take code from the family's Apache-2.0 apps into an Apache-2.0 app, nor give code to one" could not be followed: taking code into an Apache-2.0 app is not something a copyleft app does. What the family needs said is the sentence `new` and FormAnything print: such an app cannot share code with the Apache-2.0 apps, since none of its code may go into them, and the owners weigh the licence at review. The paragraph now says that, names the copyleft licences on the list, says that the template's files stay Apache-2.0 whatever the app's licence (with 8.9), and says what `new --licence` writes, so an author reads the whole licence story in one place.
+
 ## Clause 8.9: the Apache License travels with the dock module · 0.5.0 (CONTRACT.md, tools/formapp.py)
 
 `new` keeps the Apache License's text in `LICENSES/Apache-2.0.txt` for an app under another licence, and nothing would notice if an author deleted it, or if an app not made by `new` (FormAnything is GPL-3.0-only) carried the dock module without it. Every Form app carries the dock module unchanged and the module is Apache-2.0, so the clause keys on the module, which the checker can see, rather than on whether the app came from the template, which it cannot. It is a SHOULD after 8.8, as version 1 takes new clauses. Any licence file other than the root `LICENSE` counts (a `LICENSE*` or `COPYING*` file anywhere outside the skipped folders, or a file under a `LICENSES/` folder) when its text reads as Apache-2.0, so FormAnything passes by `kit/LICENSE`. Checked: an MIT app with `LICENSES/` moved away is reported; the same app as made, an Apache-2.0 app, an EUPL-1.2 app, FormAnything, FormBlocks and FormCAD are not.
@@ -16,7 +20,7 @@ With eight licences to choose from, a person reading a report should see in one 
 
 ## Clause 8.1 fails the kit's own placeholder · 0.5.0 (CONTRACT.md, tools/formapp.py)
 
-An app made with an unlisted licence gets a `LICENSE` that only says to replace it. Read as an unrecognised text it would have been marked and passed, so an app could reach the registry granting nothing at all. 8.1 already says `LICENSE` holds the text of the app's licence; the tool now fails a `LICENSE` whose first line is `LICENSE PLACEHOLDER`, the line `licences/UNLISTED.txt` starts with, and says to put the licence's full text there. The licence itself is still marked, never refused: the same app with the EUPL text in `LICENSE` passes 8.1 with both marks. This narrows the one failure 8.1 has (an empty file) by a file that is empty of any grant, so the contract stays version 1. Checked: an app made with EUPL-1.2 fails 8.1 on `LICENSE:1` and keeps its mark for the name.
+An app made with an unlisted licence gets a `LICENSE` that only says to replace it. Read as an unrecognised text it would have been marked and passed, so an app could reach the registry granting nothing at all. 8.1 already says `LICENSE` holds the text of the app's licence; the tool now fails a `LICENSE` whose first line is `LICENSE PLACEHOLDER`, the line `licences/UNLISTED.txt` starts with, and says to put the licence's full text there. The licence itself is still marked, never refused: the same app with the EUPL text in `LICENSE` passes 8.1 with both marks. This is the check 8.1's first sentence already describes (a placeholder holds no licence's text, as an empty file holds none), and no app could hold the placeholder before 0.5.0 wrote it, so no app that passed before fails now and the contract stays version 1. Checked: an app made with EUPL-1.2 fails 8.1 on `LICENSE:1` and keeps its mark for the name.
 
 ## The places the template states its licence are named in TEMPLATE.json · 0.5.0 (tools/formapp.py, template/TEMPLATE.json)
 
