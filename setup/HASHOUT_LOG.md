@@ -6,6 +6,12 @@ Current build version: v0.2.0
 
 ---
 
+## The tool reference's table of contents is named Contents · 0.3.0 (setup/agents.py)
+
+The skill validator of god-tier-skill-creator asks a reference file over 100 lines to carry a table of contents and recognises it by its heading; `## Index` was not recognised, so the driving pack carried a warning (D4) on its 400-line `references/tools.md`. The generator now writes `## Contents`; `agents sync` rewrote the reference and its two mirrors, and the validator passes the pack with no warning.
+
+---
+
 ## agents sync and check never reach a running engine · 0.3.0 (setup/agents.py)
 
 `sync` and `check` ask the MCP server for `initialize` and `tools/list` only, which are the same in every process, yet they started it as an agent would, so it looked for a running engine and could forward to one. The review of the joined lanes reported 401 from that path while the app ran from another data folder. The server is now started with `--local`: the answers come from this checkout's table alone, whatever runs on the ports, and no token is read. The 401 itself was not reproduced here (the server forwards only to an engine of its own data folder, and `tools/list` is never forwarded); with an engine on 8275 and the data folder `/tmp/fa-data-join`, `agents sync` and `agents check` were run from the default data folder, with `FORMANYTHING_PORT=8275`, and with both set: in step, exit 0 each time.

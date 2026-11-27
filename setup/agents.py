@@ -292,7 +292,7 @@ def reference(hello: dict, tools: list[dict]) -> str:
     said = plain(hello.get("instructions"))
     if said:
         out += ["## What the server tells an agent first", "", said, ""]
-    out += ["## Index", "", "| Tool | Reads only | What it does |", "| --- | --- | --- |"]
+    out += ["## Contents", "", "| Tool | Reads only | What it does |", "| --- | --- | --- |"]
     for t in tools:
         first = plain(t.get("description")).split("\n")[0]
         out.append(f"| `{t['name']}` | {'yes' if read_only(t) else 'no'} | {cell(first)} |")

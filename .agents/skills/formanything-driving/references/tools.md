@@ -8,7 +8,7 @@ Written by `./formanything agents sync` from the answer of FormAnything's own MC
 
 FormAnything is the Form family's app studio: it makes a new Form app from the kit's template, checks it against the Form App Contract, keeps its clean-room papers, builds it with the app's own launcher, and reads how the family's released apps do things. The loop: formanything_contract once; formanything_projects_new (or formanything_projects_open) for the app; formanything_spec_init, then formanything_spec_cite for every public source you read; write the app's code in its folder with your own tools; formanything_check until ok is true; formanything_build_start and formanything_build_status to install and build it. To learn how a real Form app does something, formanything_family lists the public apps, formanything_source_get pulls one at its released tag into FormAnything's data folder (read only, never into the project), and formanything_source_search, formanything_source_read and formanything_skills_list read it. Never copy another vendor's product; cite only public pages, documents, standards, videos or the author's own use. Tools marked read-only change nothing. formanything_build_start waits for the person to allow it in the FormAnything window, and is refused when no window is open or the person declines: say so and do not retry on your own.
 
-## Index
+## Contents
 
 | Tool | Reads only | What it does |
 | --- | --- | --- |
