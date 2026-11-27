@@ -35,6 +35,16 @@ frontend/
 
 ---
 
+## A dock on the right no longer moves the panes' column · 0.6.0 (src/styles/layout.css, src/styles/components.css, src/styles/docs.css)
+
+The family apps that hold a dock at the right (FormVis, FormCAD) give its width to a grid column and the main area shrinks; their main area is a canvas, so that is all they need. FormAnything's panes are a centred column (`.pane-page`, 880 px or 1180 px; Docs' page 76ch), so opening the dock at the right re-centred the column in the narrower area and every line moved sideways, and back on closing: 0.23 of shift on Home and 0.17 on Docs at 1280 by 800, with recent input. The dock module is not ours, and its contract leaves placement to the app.
+
+The column now knows where the dock would stand. `--fa-dock-right` is the right-hand dock's width whenever the side is right, open or closed (the same clamp as the grid column, which now reads it), and the column's left edge is `max(0, min(centred in the area without the dock, the area beside the open dock less the column))`, the same number in both states. Each pane is a size container (`pane`, and Docs' reading column `read`), so `100cqi` is the width inside its scroll gutter, and the area without the dock is that plus the open column. Where the window is wide enough for the column beside the open dock (1920 wide: Home and Docs), toggling moves nothing at all. Where it is not, the left edge still stays put and only the right edge comes in, in the one frame the module's attributes change: one layout-shift entry per toggle, the text rewrapped once, nothing sliding sideways. With the dock at the bottom the column is centred as before.
+
+Checked headless on the built window, 4x CPU, 400 ms and 50 kB/s, Ctrl+J open and closed with the side at the right on every pane of lane A3: 1920 by 1000 Home and Docs 0 with and without input, Project 0.0003 with input (the 1180 px column loses 46 px); 1280 by 800 and 1000 by 700 0 without input, one entry each with input (largest Spec closing at 1280, 0.18, the rewrap of its cards). Docs' contents column still narrows below a 760 px main area, which moves its reading column in the same frame.
+
+---
+
 ## The Docs contents column keeps its rows when the dock opens · 0.5.0 (src/styles/docs.css)
 
 The contents column is a flex column that scrolls. Opening the dock at the bottom made it shorter than its rows, and flex items shrink by default, so the state lines under the title gave up their reserved height and the whole list moved up 32 px, and back down on closing: a layout shift of 0.0019 and 0.0026 each time. The column's children no longer shrink; the column scrolls instead. Checked in the built window at 1280 by 800 and 1000 by 700: Ctrl+J open and closed on Docs, the list stays at the same place and layout shift is 0, with or without recent input; the same toggle on every other pane with the dock at the bottom is 0 too.

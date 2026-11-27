@@ -1,13 +1,14 @@
 .pane-page {
+  --col: var(--page-max);
   display: flex;
   flex-direction: column;
   gap: var(--sp-5);
-  max-width: var(--page-max);
-  margin: 0 auto;
+  max-width: var(--col);
+  margin: 0 auto 0 max(0px, min((100cqi + var(--fa-dock-col) - var(--col)) / 2, 100cqi + var(--fa-dock-col) - var(--fa-dock-right) - var(--col)));
   padding: var(--sp-7) var(--sp-6) var(--sp-8);
 }
 
-.pane-page.wide { max-width: var(--page-wide); }
+.pane-page.wide { --col: var(--page-wide); }
 
 .pane-head {
   display: grid;
