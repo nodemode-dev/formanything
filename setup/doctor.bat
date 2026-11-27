@@ -11,6 +11,8 @@ for %%f in (backend\boot_backend.bat backend\requirements.txt backend\formanythi
 )
 if exist backend\venv\Scripts\python.exe ( echo   ok     engine venv ) else ( echo   warn   engine venv, run formanything.bat install )
 if exist frontend\node_modules ( echo   ok     window packages ) else ( echo   warn   window packages, run formanything.bat install )
+if exist backend\venv\Scripts\python.exe ( backend\venv\Scripts\python.exe setup\agents.py check >nul 2>nul && ( echo   ok     agents in step ) || ( echo   warn   agents, run formanything.bat agents check to see what drifted ) )
+where claude >nul 2>nul && ( echo   ok     claude ) || ( echo   warn   claude, Claude Code is not installed; the MCP server works without it )
 where cargo >nul 2>nul && ( echo   ok     rust for desktop builds ) || ( echo   warn   rust, desktop builds need https://rustup.rs )
 set "ICONS="
 for %%i in (32x32.png 128x128.png 128x128@2x.png icon.icns icon.ico) do if not exist src-tauri\icons\%%i call set "ICONS=%%ICONS%% icons/%%i"

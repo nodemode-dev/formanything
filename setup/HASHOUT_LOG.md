@@ -6,6 +6,12 @@ Current build version: v0.2.0
 
 ---
 
+## The doctor checks the agent kit · 0.3.0 (setup/doctor, setup/doctor.bat)
+
+With the venv present the doctor runs `setup/agents.py check` quietly and prints `ok agents` when the server answers and the manifest, the tool reference and the mirrors match it, or a warning that names `./formanything agents check`, which says what drifted. It is a warning, not a failure: the window and the engine run without an agent. It also says whether the `claude` command is on the path, which `./formanything claude` and the dock's Claude Code tab need. `doctor.bat` does both the same way. Checked with `bash -n setup/doctor` and `./formanything doctor` (exit 0). `doctor.bat` was not run (no Windows here).
+
+---
+
 ## ./formanything claude · 0.3.0 (setup/claude, setup/claude.bat, setup/agents.py, ../formanything, ../formanything.bat)
 
 form.ext's `claude` command, with one change of source. It starts Claude Code in the repository with `--mcp-config .mcp.json` and `CLAUDE_PROJECT_DIR` set, so the `formanything` server (and `formmcp`) are there without an install, and passes `--allowedTools` with the tools that only read, so an agent reads without a question while every tool that can change something still asks. form.ext asks its engine for that list; here `agents.py allowed` reads it from `agents/manifest.json` (`mcp.read_only`, as `mcp__formanything__<tool>`), the file the sync wrote from the server's own annotations, and adds formMCP's read tools only when formMCP is found. With no manifest it stops and says to run the sync. Every further argument goes to `claude`. Checked with `bash -n`, `agents allowed` and `./formanything claude --version`. The batch file was not run (no Windows here).
