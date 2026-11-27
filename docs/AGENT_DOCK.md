@@ -46,7 +46,7 @@ Every tab gets `FORMANYTHING_URL`, `FORMANYTHING_MCP_URL` and its own `FORMANYTH
 | A first message from the arm | `-- <text>` on the line, or `FORMANYTHING_MESSAGE` / `FORMANYTHING_MESSAGE_FILE`; given as `-- <text>` | the same; given as `-- <text>` | the same; given as `agent -- <text>` (`cursor-agent -- status` would run its status command) | the same; given as `--prompt-interactive=<text>` (agy reads a prompt only from a flag or stdin) |
 | For the person's account | `agents install claude`: `claude mcp add --scope user` (read back from `~/.claude.json`), packs in `~/.claude/skills` | `agents install codex`: `~/.codex/config.toml`, packs in `~/.agents/skills` | `agents install cursor`: `~/.cursor/mcp.json`, packs in `~/.agents/skills` | `agents install antigravity`: `~/.gemini/config/mcp_config.json`, packs in `~/.gemini/config/skills` |
 
-`./formanything agents check` fails when one of this repository's files above is missing or stops naming what an agent needs, when an arm or its `.bat` twin is missing or not dispatched, when the adapter stops offering one of the four, or when a tab's entry was left in this repository's `.agents/mcp_config.json`.
+`./formanything agents check` fails when one of this repository's files above is missing or stops naming what an agent needs, when an arm or its `.bat` twin is missing or not dispatched, when the adapter stops offering one of the four, when a tab's entry was left in this repository's `.agents/mcp_config.json`, or when a launcher or twin batch file leaves delayed expansion on or reads a person's words again (`call`, `set`, `for`, `if`, `shift` or `echo` given `%*`, or the old `%REST%`) instead of handing `%*` to Python once.
 
 ## On Windows: a person's words and the command interpreter
 
