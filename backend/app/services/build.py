@@ -377,6 +377,8 @@ def _step(job: Job, name: str) -> str:
             summary = f"{step.title} was stopped after {took(seconds)}, with every process it started."
         elif step.serves and job.up:
             summary = f"Ran at {job.address} for {took(seconds)}, then stopped."
+        elif name == "freeze" and state == "passed":
+            summary = f"Frozen in {took(seconds)}, and the frozen engine answered its own self-check."
         elif made:
             summary = f"Made {len(made)} unsigned {'bundle' if len(made) == 1 else 'bundles'} in {took(seconds)}: {', '.join(b['name'] for b in made)}."
         job.add(f"{OWN}{step.title} {state} after {took(seconds)}" + (f", exit code {code}" if code is not None else ""))
