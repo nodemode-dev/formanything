@@ -78,6 +78,12 @@ Walk the person through it and report each line as met or not:
 - [ ] no other vendor's name in the id, name, identifier or summary
 - [ ] a screenshot of the app at that commit
 
+## Writing the folder
+
+To write the files themselves, load the `form-app-author` pack's `registry-and-release` sub-skill: it carries a `submission.json` template with every required field, a template for the submission's `README.md` (what the app does, one screenshot, what it sends over the network, first run), and a submission checklist. Draft the folder outside the app's repository, in the person's fork of formanything-registry, never inside FormAnything's checkout.
+
+Two checks can run on this computer before the pull request: `formanything_check_folder` (or `./formanything cli check [path]`) on a clean checkout of the exact commit to submit, which is the registry's check 3; and `python3 -I kit/tools/formapp.py entry [app folder]` in a FormAnything checkout, which prints the proposed registry entry the checker reads, for comparing with `apps/[id].json` (check 4).
+
 ## Gate
 
 Done when every line of the readiness list is marked, with the unmet lines named and their fixes given, and the person knows the Submit step itself is still to come.
