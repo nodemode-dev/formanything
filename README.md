@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="#what-it-is">What it is</a> · <a href="#what-works-in-050">What works</a> · <a href="#agents">Agents</a> · <a href="#what-is-not-there-yet">Not there yet</a> · <a href="#under-the-hood">Under the hood</a> · <a href="#run-it-from-source">Run from source</a>
+  <a href="#what-it-is">What it is</a> · <a href="#who-it-is-for">Who it is for</a> · <a href="#what-it-will-not-do">What it will not do</a> · <a href="#what-works-in-050">What works</a> · <a href="#agents">Agents</a> · <a href="#what-is-not-there-yet">Not there yet</a> · <a href="#under-the-hood">Under the hood</a> · <a href="#run-it-from-source">Run from source</a>
 </p>
 
 <br>
@@ -38,7 +38,7 @@ It is not a code generator and not a code editor. It gives a working app shell a
 
 ## The family it belongs to
 
-The Form family is a set of desktop apps that run on your own machine, each for one kind of work: images, video, audio, documents, CAD, notes and more. Every one has the same shape (a window, a local engine, an MCP server and an agent dock) and keeps the same contract. [FormPortal](https://github.com/nodemode-dev/formportal) installs and updates them, formcompiler builds them, and [formanything-registry](https://github.com/nodemode-dev/formanything-registry) takes in new ones. FormAnything is where a new one is made. Its Family pane lists the public apps with their licences and says which of them your app may take code from.
+The Form family is a set of desktop apps that run on your own machine, each for one kind of work: images, video, audio, documents, CAD, notes and more. Each is meant to have the same shape (a window, a local engine, an MCP server and an agent dock) and to keep the same contract. [FormPortal](https://github.com/nodemode-dev/formportal) installs and updates them, formcompiler builds them, and [formanything-registry](https://github.com/nodemode-dev/formanything-registry) takes in new ones. FormAnything is where a new one is made. Its Family pane lists the public apps with their licences and says which of them your app may take code from.
 
 ## What it will not do
 
@@ -181,7 +181,8 @@ An app you make starts with no icons: its Build step marks the desktop build not
 | `src-tauri/` | the Tauri 2 desktop shell |
 | `kit/` | the Form App Contract kit (Apache-2.0) |
 | `setup/` | the install, boot, build, serve, freeze, doctor, clean, `mcp`, `agents` scripts and the `claude`, `codex`, `cursor` and `antigravity` arms behind `./formanything` |
-| `docs/` | [`MANUAL.md`](docs/MANUAL.md), the studio pane by pane, [`AGENT_DOCK.md`](docs/AGENT_DOCK.md), the dock and its four programs, and [`RELEASE.md`](docs/RELEASE.md), how a release is made |
+| `docs/` | [`MANUAL.md`](docs/MANUAL.md), the studio pane by pane, [`AGENT_DOCK.md`](docs/AGENT_DOCK.md), the dock and its four programs, [`RELEASE.md`](docs/RELEASE.md), how a release is made, and [`FIRST_SUBMISSION.md`](docs/FIRST_SUBMISSION.md), a runbook for the first submission to the registry |
+| `.docs/` | [`wiki/`](.docs/wiki/Home.md), short pages on getting started, the steps, agents, building, submitting and what to do when something fails, and [`BRANCHING.md`](.docs/BRANCHING.md), how branches and releases work here |
 | `skills/` | the three skill packs, mirrored into `.claude/skills` and `.agents/skills` |
 | `agents/` | `manifest.json`, what FormAnything offers agents, written by `./formanything agents sync` |
 | `apps/` | `formanything.json` and `products-row.json`, the proposed formcompiler entry and FormPortal row |
