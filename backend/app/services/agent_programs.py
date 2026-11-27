@@ -366,9 +366,8 @@ def lend(path: Path, name: str, entry: dict) -> None:
         held = _lent.get(str(path))
         if held is None:
             before = path.read_bytes() if path.exists() else None
-            clean = before is not None and name not in data.get("mcpServers", {})
-            made = [p for p in (path.parent,) if not p.exists()]
-            held = {"before": before, "clean": clean, "mode": path.stat().st_mode & 0o777 if before is not None else None, "made": made, "users": 0}
+            held = {"before": before, "data": json.loads(json.dumps(data)), "mode": path.stat().st_mode & 0o777 if before is not None else None,
+                    "made": [p for p in (path.parent,) if not p.exists()], "users": 0}
             _lent[str(path)] = held
         data.setdefault("mcpServers", {})[name] = entry
         _replace(path, data)
@@ -378,33 +377,37 @@ def lend(path: Path, name: str, entry: dict) -> None:
 def give_back(path: Path, name: str, entry: dict) -> None:
     with _files_lock:
         held = _lent.get(str(path))
+        if held is not None:
+            held["users"] -= 1
+            if held["users"] > 0:
+                return
+            _lent.pop(str(path), None)
         try:
             data = _read_servers(path)
         except (OSError, ValueError):
-            data = None
-        if held is not None:
-            held["users"] -= 1
-        last = held is None or held["users"] <= 0
-        if last:
-            _lent.pop(str(path), None)
-        if data is None:
             return
         servers = data.get("mcpServers", {})
-        if servers.get(name) == entry:
-            del servers[name]
-        elif not last:
+        if name not in servers or (held is None and servers.get(name) != entry):
             return
+        prior = (held["data"].get("mcpServers", {}) if held else {}).get(name)
+        expected = json.loads(json.dumps(held["data"])) if held else None
+        if expected is not None:
+            expected.setdefault("mcpServers", {})[name] = servers[name]
         try:
-            if last and held is not None and held["before"] is None and not servers and set(data) <= {"mcpServers"}:
+            if held is not None and data == expected and held["before"] is None:
                 path.unlink()
                 for folder in held["made"]:
                     folder.rmdir()
-            elif last and held is not None and held["clean"] and data == json.loads(held["before"] or b"{}"):
+            elif held is not None and data == expected:
                 part = path.with_name(path.name + f".part-{os.getpid()}")
                 part.write_bytes(held["before"])
                 os.chmod(part, held["mode"] or 0o644)
                 os.replace(part, path)
             else:
+                if prior is None:
+                    del servers[name]
+                else:
+                    servers[name] = prior
                 _replace(path, data)
         except (OSError, ValueError):
             return

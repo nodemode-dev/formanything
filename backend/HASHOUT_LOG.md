@@ -64,6 +64,12 @@ With a registry clone chosen, `submit_check` runs that clone's `tools/check.py -
 
 ---
 
+## A lent MCP entry is given back whatever order its users end in · 0.4.0 (app/services/agent_programs.py, app/main.py)
+
+The first lending kept a "clean" flag and gave back only the closing tab's own entry, which failed two ways: two Antigravity tabs in one folder closed newest first left the older tab's revoked token in the file, and lending a name the file already held (the `formanything` entry the launcher's arms lend, in a folder whose file has its own `formanything`) took that entry away for good. Now the engine keeps the file's bytes and its parsed servers from before the first lending and counts the users; nothing is written until the last one ends, and then, when the file is what was there plus the lent name, the original bytes go back (or the file and the folder made for it are removed); when something else changed meanwhile, only the lent name is put back to what it was, or removed. `close_all` now also runs from the engine's lifespan after shutdown, because uvicorn re-raises the SIGTERM it caught and `atexit` never ran, which left entries behind when the engine stopped with tabs open. Checked on 8291 in a scratch project under git: two Antigravity tabs closed newest first, a Cursor arm over an existing `formanything` entry, and SIGTERM with two tabs open each left `git status` clean.
+
+---
+
 ## Codex says whether it is signed in · 0.4.0 (app/services/agent_programs.py)
 
 Clause 10's `signedIn` was read only for Claude Code. Codex answers `codex login status` without a network call: "Not logged in" with exit code 1 here, so that is `false`, a zero exit saying it is logged in is `true`, and anything else is `null`. Cursor and Antigravity stay `null`: Antigravity has no status command (the module's 2.2.0 section), and Cursor's could not be run on this machine, so nothing is read from text that was never seen. Checked on 8291 with the real programs: Claude Code 2.1.332 and Codex 0.172.0 (from npm, a scratch home) both `installed: true, signedIn: false`.
