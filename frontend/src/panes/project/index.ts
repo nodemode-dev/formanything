@@ -26,6 +26,7 @@ function render(el: HTMLElement): void {
       </header>
       <section class="card project-identity" aria-label="${esc(P.title)}">
         <dl class="kv project-kv">${ROWS.map((key) => `<dt>${esc(LABELS[key])}</dt><dd data-row="${key}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
+        <div class="note project-made" data-tone="wait" hidden><span class="note-glyph">${icon('review')}</span><ul class="note-text"></ul></div>
         ${gateHtml('build', S.build.toBuild)}
       </section>
       <section class="card project-browser" aria-labelledby="project-files">
@@ -172,6 +173,14 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const changed = (p?.id ?? '') !== (shown?.id ?? '');
     shown = p;
     identity(p);
+    const made = p ? ctx.projects.notes(p.id) : [];
+    const box = qs(el, '.project-made');
+    const list = qs(box, '.note-text');
+    if (list.dataset.for !== (p?.id ?? '') || list.childElementCount !== made.length) {
+      list.dataset.for = p?.id ?? '';
+      list.replaceChildren(...made.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
+    }
+    setAttr(box, 'hidden', made.length ? null : '');
     if (!changed) return;
     treeToken++;
     fileToken++;

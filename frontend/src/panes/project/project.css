@@ -104,3 +104,6 @@
 .clause-how { color: var(--ink-faint); font-size: var(--fs-11); }
 .clause-state { width: 13ch; }
 .clause[data-state="fail"] .clause-text { color: var(--ink); }
+
+.project-made[hidden] { display: none; }
+.project-made .note-text { display: flex; flex-direction: column; gap: var(--sp-1); margin: 0; padding-left: var(--sp-4); }

@@ -87,8 +87,18 @@ async function open(path: string): Promise<Project> {
   return project;
 }
 
+const madeNotes = new Map<string, string[]>();
+
+function notes(id: string): string[] {
+  return madeNotes.get(id) ?? [];
+}
+
 async function create(body: NewProject): Promise<Project> {
-  const project = readProject(await engine.post<unknown>('/api/projects/new', body, MAKE_WAIT_MS));
+  const raw = await engine.post<unknown>('/api/projects/new', body, MAKE_WAIT_MS);
+  const project = readProject(raw);
+  const r = raw as { note?: unknown; kit_notes?: unknown };
+  const kit = Array.isArray(r.kit_notes) ? r.kit_notes : [];
+  madeNotes.set(project.id, [r.note, ...kit].filter((n): n is string => typeof n === 'string' && n.trim() !== ''));
   setCurrent(project.id);
   await refresh();
   return project;
@@ -123,5 +133,5 @@ function start(): void {
   });
 }
 
-export const projects = { refresh, open, create, forget, current, watch, start, state: () => st };
+export const projects = { refresh, open, create, forget, current, watch, start, notes, state: () => st };
 export type ProjectsApi = typeof projects;
