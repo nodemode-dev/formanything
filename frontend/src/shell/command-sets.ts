@@ -1,6 +1,12 @@
 import { S } from '../strings';
 import { paneGroup } from './sidebar';
 import { chooseFolder, inDesktop } from './folder';
+import { themeMode, toggleTheme } from './theme';
+import { hashPane } from './panes';
+import { checkEngine } from '../engine';
+import { DOCK_RIGHT_MIN } from '../dock-adapter';
+
+const slug = (text: string): string => text.toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
 import type { Command, Keys } from './commands';
 import type { PaneDef, PaneGroup, ShellContext } from './types';
 
@@ -76,6 +82,72 @@ export function projectCommands(ctx: ShellContext): Command[] {
       detail: () => C.claudeDetail,
       blocked: needProject,
       run: () => void ctx.dock.claude(),
+    },
+  ];
+}
+
+export function windowCommands(ctx: ShellContext, defs: PaneDef[], palette: () => void): Command[] {
+  const C = S.commands;
+  const titleOf = (id: string) => defs.find((d) => d.id === id)?.title ?? '';
+  return [
+    {
+      id: 'window.palette',
+      group: 'window',
+      icon: 'command',
+      title: () => C.palette,
+      keys: { mod: true, code: 'KeyK', label: 'K' },
+      palette: false,
+      run: palette,
+    },
+    {
+      id: 'window.dock',
+      group: 'window',
+      icon: 'terminal',
+      title: () => C.dock,
+      detail: () => C.dockDetail,
+      keys: { mod: true, code: 'KeyJ', label: 'J' },
+      owner: 'dock',
+      run: () => ctx.dock.toggle(),
+    },
+    {
+      id: 'window.dockSide',
+      group: 'window',
+      icon: 'dock-right',
+      title: () => (ctx.dock.side() === 'right' ? C.dockBottom : C.dockRight),
+      keys: { alt: true, shift: true, code: 'KeyD', label: 'D' },
+      blocked: () => (ctx.dock.side() === 'bottom' && !ctx.dock.canRight() ? C.dockNarrow(DOCK_RIGHT_MIN) : ''),
+      run: () => {
+        ctx.dock.setSide(ctx.dock.side() === 'right' ? 'bottom' : 'right');
+        if (!ctx.dock.isOpen()) ctx.dock.open();
+      },
+    },
+    {
+      id: 'window.theme',
+      group: 'window',
+      icon: 'sun',
+      title: () => (themeMode() === 'dark' ? C.toLight : C.toDark),
+      keys: { alt: true, shift: true, code: 'KeyT', label: 'T' },
+      run: toggleTheme,
+    },
+    {
+      id: 'window.help',
+      group: 'window',
+      icon: 'docs',
+      title: () => C.help,
+      detail: () => C.helpDetail,
+      keys: { alt: true, shift: true, code: 'KeyH', label: 'H' },
+      run: () => {
+        const here = hashPane();
+        ctx.openPane('docs', here && here !== 'docs' ? { section: slug(titleOf(here)) } : undefined);
+      },
+    },
+    {
+      id: 'window.engine',
+      group: 'window',
+      icon: 'engine',
+      title: () => C.engine,
+      detail: () => C.engineDetail,
+      run: () => void checkEngine(),
     },
   ];
 }
