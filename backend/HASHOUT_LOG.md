@@ -58,6 +58,12 @@ The Submit step needs the address of the public repository, the exact commit and
 
 ---
 
+## A pulled source's folders can carry their own licence · 0.4.0 (app/services/licences.py, app/services/sources.py, app/features/family.py)
+
+form.ext is GPL-3.0-only, but its `sdk/` and `templates/` carry Apache-2.0 licence files and may go into an Apache-2.0 app, which the family file's one licence per repository cannot say. At pull time the copy is walked four folders deep (no hidden, installed or built folders) for the first `LICENSE`, `LICENCE` or `COPYING` in each folder, and its first 6000 characters are named by marker phrases (`licences.identify`: the GNU licences by their titles and version line, Apache by its title and version, MPL, the two BSD forms, ISC and MIT by their grant sentences). A text no marker matches is kept with `licence: null`. The GPL title does not say "only" or "or later", so the name found is `GPL-3.0`, which the rule treats like either. `family_rights` then gives each pulled app's differing folders a verdict of their own; a folder that says the same as the repository is not listed. form.ext's `contract/` has no licence file of its own and so is not found: the folder's README is not read, because prose is not a licence. Checked on 8292: form.ext pulled again lists `sdk` and `templates` as Apache-2.0 and take for the Apache-2.0 template project while the repository stays read; FormCAD lists none.
+
+---
+
 ## Search reads every pulled source at once, with context · 0.4.0 (app/services/source_read.py, app/features/source.py)
 
 The Family pane searches for a symbol across everything pulled, and a hit is only useful with the lines around it, so `source_search` takes `context` (0 to 5 lines before and after; the match line itself is then also given with its indentation kept, as `shown`) and answers `files`, the matches grouped by file, beside the flat `matches` it already gave. `source_search_all` (`GET /api/source-search`, `cli source search-all`) runs the same scan over every pulled source, or over those named in `apps`, grouped by app and file, each group with the tag and commit it was read at, and one cap over all of them; `truncated` is set only when a match was left out or a source was not reached. It reads only what is already in the data folder, so it never asks. Checked on 8292 over FormCAD, form.ext and FormVis: `window_key` with two lines of context in about two seconds over 1952 files, an unknown app refused on `app`, an unbalanced regular expression refused on `query`.

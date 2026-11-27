@@ -5,6 +5,28 @@ REVIEW_NOTE = "Apache-2.0 is the family's default. Any other licence on the regi
 TAKE, READ, REVIEW = "take", "read", "review"
 
 
+MARKERS = (
+    ("AGPL-3.0", ("GNU AFFERO GENERAL PUBLIC LICENSE",)),
+    ("LGPL", ("GNU LESSER GENERAL PUBLIC LICENSE",)),
+    ("GPL-3.0", ("GNU GENERAL PUBLIC LICENSE", "Version 3")),
+    ("GPL-2.0", ("GNU GENERAL PUBLIC LICENSE", "Version 2")),
+    ("Apache-2.0", ("Apache License", "Version 2.0")),
+    ("MPL-2.0", ("Mozilla Public License", "2.0")),
+    ("BSD-3-Clause", ("Redistribution and use in source and binary forms", "Neither the name")),
+    ("BSD-2-Clause", ("Redistribution and use in source and binary forms",)),
+    ("ISC", ("Permission to use, copy, modify, and/or distribute",)),
+    ("MIT", ("Permission is hereby granted, free of charge",)),
+)
+
+
+def identify(text: str) -> str | None:
+    head = " ".join(text[:6000].split())
+    for name, marks in MARKERS:
+        if all(mark in head for mark in marks):
+            return name
+    return None
+
+
 def note(licence: str) -> str | None:
     return None if licence == DEFAULT else REVIEW_NOTE
 

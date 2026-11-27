@@ -40,11 +40,17 @@ def rights(id: str) -> dict:
     project = projects.find(id)
     mine = project.get("licence")
     found = family.family(cached=True)
+    held = {s["app"]: s for s in sources.listing()["sources"] if s["present"]}
     rows, counts = [], {licences.TAKE: 0, licences.READ: 0, licences.REVIEW: 0}
     for row in found["apps"]:
         verdict = licences.rights(mine, row.get("licence"))
         counts[verdict["verdict"]] += 1
-        rows.append({"app": row["id"], "name": row.get("name"), "repository": row.get("repository"), "licence": row.get("licence"), **verdict})
+        folders = []
+        for part in (held.get(row["id"]) or {}).get("licences") or []:
+            if not part.get("path") or not part.get("licence") or str(row.get("licence") or "").startswith(part["licence"]):
+                continue
+            folders.append({"path": part["path"], "file": part.get("file"), "licence": part["licence"], **licences.rights(mine, part["licence"])})
+        rows.append({"app": row["id"], "name": row.get("name"), "repository": row.get("repository"), "licence": row.get("licence"), **verdict, "folders": folders})
     return {
         "id": id,
         "licence": mine,
@@ -67,5 +73,5 @@ register(
     Op("family_app", "Family app", "One public Form app from family.json, found by its id, registry name, repository name or launcher, such as formcad or formCAD.", one, [
         Param("app", help="The app's id, registry name or repository name.", required=True, positional=True),
     ], open_world=True, route=("GET", "/api/family/{app}"), cli=("family-app",)),
-    Op("family_rights", "Where code may come from", "For one project, every family app from the kept family list with its licence and a verdict by the family's licence rule: take (its code may be copied and adapted, keeping attribution), read (read it and describe it in your own words; copy nothing) or review (the owners decide). The rule: an Apache-2.0 project takes code only from Apache-2.0 repositories; a GPL-3.0-only project may take from any; anything else is for review. Never reaches the network; fetch the list with family first.", rights, [P_ID], route=("GET", "/api/projects/{id}/family"), cli=("family-rights",)),
+    Op("family_rights", "Where code may come from", "For one project, every family app from the kept family list with its licence and a verdict by the family's licence rule: take (its code may be copied and adapted, keeping attribution), read (read it and describe it in your own words; copy nothing) or review (the owners decide). The rule: an Apache-2.0 project takes code only from Apache-2.0 repositories; a GPL-3.0-only project may take from any; anything else is for review. Where an app's source has been pulled, folders whose own licence file names another licence (such as form.ext's Apache-2.0 sdk/ and templates/) get a verdict of their own in folders. Never reaches the network; fetch the list with family first.", rights, [P_ID], route=("GET", "/api/projects/{id}/family"), cli=("family-rights",)),
 )

@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from app import __version__
-from app.services import family, paths
+from app.services import family, licences, paths
 from app.services.bus import bus
 from app.services.errors import OpError
 
@@ -22,7 +22,10 @@ CLONE_WAIT = 900
 ARCHIVE_WAIT = 120
 ARCHIVE_MAX = 512 * 1024 * 1024
 CLONES_ENV = "FORMANYTHING_SOURCES_FROM"
-VIEWED = ("name", "repository", "version", "tag", "release_tag", "commit", "by", "origin", "files", "bytes", "fetched_at", "skills_folder", "licence")
+VIEWED = ("name", "repository", "version", "tag", "release_tag", "commit", "by", "origin", "files", "bytes", "fetched_at", "skills_folder", "licence", "licences")
+LICENCE_NAMES = frozenset({"LICENSE", "LICENSE.MD", "LICENSE.TXT", "LICENCE", "LICENCE.MD", "COPYING"})
+LICENCE_SKIPPED = frozenset({"node_modules", "venv", "target", "dist", "build", "__pycache__"})
+LICENCE_DEPTH = 4
 _lock = threading.RLock()
 _busy: set[str] = set()
 
@@ -133,6 +136,28 @@ def _measure(folder: Path) -> tuple[int, int]:
                 files += 1
                 size += info.st_size
     return files, size
+
+
+def _licence_files(folder: Path) -> list[dict]:
+    found = []
+    for current, dirs, names in os.walk(folder, followlinks=False):
+        here = Path(current)
+        rel = here.relative_to(folder)
+        dirs[:] = sorted(d for d in dirs if d not in LICENCE_SKIPPED and not d.startswith(".") and len(rel.parts) < LICENCE_DEPTH)
+        for name in sorted(names):
+            if name.upper() not in LICENCE_NAMES:
+                continue
+            full = here / name
+            if full.is_symlink() or not full.is_file():
+                continue
+            try:
+                with open(full, "rb") as handle:
+                    text = handle.read(65536).decode("utf-8", "replace")
+            except OSError:
+                continue
+            found.append({"path": rel.as_posix() if rel.parts else "", "file": (rel / name).as_posix(), "licence": licences.identify(text)})
+            break
+    return found
 
 
 def listing() -> dict:
@@ -272,6 +297,7 @@ def get(app: str) -> dict:
         if got["ref"] != tag:
             folder_name = f"{key}@{commit[:12]}"
         files, size = _measure(incoming)
+        found_licences = _licence_files(incoming)
         _read_only(incoming)
         target = root() / folder_name
         with _lock:
@@ -294,6 +320,7 @@ def get(app: str) -> dict:
                 "files": files,
                 "bytes": size,
                 "licence": row.get("licence"),
+                "licences": found_licences,
                 "skills_folder": (row.get("agents") or {}).get("skills") or "",
                 "release_skills": release.get("skills") or [],
                 "fetched_at": _now(),
