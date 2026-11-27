@@ -204,6 +204,10 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"{APP} {__version__}")
     subs = parser.add_subparsers(dest="command", metavar="command")
     groups: dict[str, argparse._SubParsersAction] = {}
+    actions: dict[str, list[str]] = {}
+    for op in operations.table():
+        if len(op.words()) == 2:
+            actions.setdefault(op.words()[0], []).append(op.words()[1])
     for op in operations.table():
         words = op.words()
         if not words:
@@ -212,7 +216,8 @@ def _parser() -> argparse.ArgumentParser:
             sp = subs.add_parser(words[0], help=op.title, description=op.summary, parents=[common])
         else:
             if words[0] not in groups:
-                group = subs.add_parser(words[0], help=f"{words[0]}: see its actions", parents=[common])
+                listed = ", ".join(actions[words[0]])
+                group = subs.add_parser(words[0], help=listed, description=f"{APP} cli {words[0]} <action>: {listed}", parents=[common])
                 groups[words[0]] = group.add_subparsers(dest="action", metavar="action")
             sp = groups[words[0]].add_parser(words[1], help=op.title, description=op.summary, parents=[common])
         sp.set_defaults(op=op.name)

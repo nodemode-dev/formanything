@@ -56,6 +56,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## The command line's help lists each group's actions · 0.3.0 (app/cli.py)
+
+A group such as `source` showed "source: see its actions" in `cli --help`, so a person had to ask again to learn its words. The help line of a group is now its actions in table order (`source  get, list, remove, files, read, search`), and the group's own help says `formanything cli source <action>: ...`. Checked with `cli --help` and `cli source --help`.
+
+---
+
 ## Health names the operations and the open windows · 0.3.0 (app/routers/health.py)
 
 `GET /api/health` adds `operations` (how many the table holds), `feature_errors` (each feature module that failed to import, beside `router_errors`) and `windows` (how many keyed windows are open, the number consent asks). The doctor and an agent read one route to see that the engine's operations all loaded and whether a gated tool can be approved now. Checked on 8271: 28, none, 0.
