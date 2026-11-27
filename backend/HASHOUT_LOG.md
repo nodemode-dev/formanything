@@ -34,6 +34,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## A call that cannot run is refused before the person is asked · 0.3.0 (app/operations.py, app/services/build.py, app/features/build.py)
+
+An agent's `build_start` for an unknown project waited two minutes on a question in the window and only then failed, so the person was asked to allow something that could not happen. An operation may now declare `precheck`, run with the same arguments after they are checked and before consent is asked; `build_start`'s is `build.ready`, which refuses an unknown or missing project, a missing launcher and a build already running, with the same codes `start` gives. `start` still checks all of it again, since the state can change while the person decides. Checked over stdio with the engine on 8271 and a window client open: an unknown project and an unknown step were refused at once and no `consent.asked` was sent.
+
+---
+
 ## What agents do, for the window to show · 0.3.0 (app/services/agent_feed.py, app/routers/mcp.py)
 
 form.ext's agent feed, on the live channel instead of a stream of its own: each `tools/call` that reaches `/mcp` is announced as `agents.call` (the agent's name, the tool, its title, the project, whether it only reads and whether it needs approval, and a line to show such as `stdio-check: Last check in formdemo`) and, when it ends, `agents.done` (whether it worked, and the refusal's code when it did not). Arguments and results are not kept or sent: the feed says which tool ran, never what was written. The last 300 are kept for a window that opens late, at `GET /api/mcp/calls`. Calls made in-process by the stdio server or the command line without an engine are not in it, since no window can be watching them. Checked on 8271 with the websocket client: a read tool's call and done, and an approval-gated call followed by its `consent.asked`.

@@ -170,6 +170,16 @@ def _run(job: Job) -> None:
     bus.emit("build.ended", {"id": job.pid, "job": job.id, "state": final})
 
 
+def ready(pid: str, steps: str = "all") -> None:
+    if steps not in CHOICES:
+        raise OpError("bad_request", f"steps is one of {', '.join(CHOICES)}", "steps")
+    launcher(projects.folder(pid), pid)
+    with _lock:
+        held = _jobs.get(pid)
+        if held and held.state == "running":
+            raise OpError("build_busy", f"{pid} is already building (job {held.id}); cancel it or wait", "id")
+
+
 def start(pid: str, steps: str = "all") -> dict:
     if steps not in CHOICES:
         raise OpError("bad_request", f"steps is one of {', '.join(CHOICES)}", "steps")

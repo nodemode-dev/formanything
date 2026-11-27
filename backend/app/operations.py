@@ -43,6 +43,7 @@ class Op:
     mcp: bool = True
     checks: bool = True
     resolve: Callable[..., tuple[str, dict]] | None = None
+    precheck: Callable[..., Any] | None = None
     feature: str = ""
 
     def words(self) -> tuple[str, ...]:
@@ -171,5 +172,7 @@ def call(name: str, raw: dict, agent: str | None = None, text: bool = False) -> 
     if agent is not None and op.approval:
         from app.services import consent
 
+        if op.precheck is not None:
+            op.precheck(**args)
         consent.ask(op, args, agent)
     return op.run(**args)
