@@ -5,6 +5,7 @@ import { paintSections, sectionsHtml } from './findings';
 
 const C = S.check;
 const ROWS = ['contract', 'app', 'version', 'checked', 'must', 'should', 'review', 'when'] as const;
+const FIX_MAX = 20;
 
 function render(el: HTMLElement): void {
   el.innerHTML = `
@@ -15,7 +16,9 @@ function render(el: HTMLElement): void {
         <button class="btn primary lg check-run" type="button" disabled>${icon('play')}<span class="check-run-label">${esc(C.run)}</span></button>
       </header>
       <section class="card check-summary" aria-labelledby="check-summary">
-        <div class="card-head">${icon('shield')}<h2 id="check-summary">${esc(C.title)}</h2><span class="chip check-status">${esc(C.status.idle)}</span></div>
+        <div class="card-head">${icon('shield')}<h2 id="check-summary">${esc(C.title)}</h2>
+          <button class="btn ghost check-fix" type="button" title="${esc(C.fixTitle)}" disabled>${icon('terminal')}<span>${esc(C.fix)}</span></button>
+          <span class="chip check-status">${esc(C.status.idle)}</span></div>
         <dl class="kv check-kv">${ROWS.map((k) => `<dt>${esc(C.rows[k])}</dt><dd data-row="${k}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
         <p class="note check-note" data-tone="wait"><span class="note-glyph">${icon('wait')}</span><span class="note-text">${esc(C.idleNote)}</span></p>
       </section>
@@ -26,6 +29,7 @@ function render(el: HTMLElement): void {
 function mount(el: HTMLElement, ctx: ShellContext): () => void {
   render(el);
   const runBtn = qs<HTMLButtonElement>(el, '.check-run');
+  const fixBtn = qs<HTMLButtonElement>(el, '.check-fix');
   const sections = qs(el, '.check-sections');
   let shown: Project | null = null;
 
@@ -65,6 +69,16 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     else if (report.ok) note('up', 'check', C.passNote);
     else note('down', 'error', C.failNote);
     paintSections(sections, report);
+    fixBtn.disabled = running || !report || report.ok || !shown || !shown.exists;
+  }
+
+  function fixPrompt(): string {
+    const report = shown ? ctx.checks.last(shown.id).report : null;
+    if (!report) return '';
+    const lines = report.problems
+      .slice(0, FIX_MAX)
+      .map((p) => `${p.level} ${p.clause}${p.file ? ` (${p.file}${p.line ? `:${p.line}` : ''})` : ''}: ${p.message}`);
+    return C.fixPrompt(report.app ?? shown?.name ?? '', lines, report.problems.length);
   }
 
   function show(p: Project | null): void {
@@ -77,6 +91,10 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
 
   runBtn.addEventListener('click', () => {
     if (shown) void ctx.checks.run(shown.id);
+  });
+  fixBtn.addEventListener('click', () => {
+    const prompt = fixPrompt();
+    if (prompt) void ctx.dock.claude(prompt);
   });
 
   sections.addEventListener('click', (ev) => {

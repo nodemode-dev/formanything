@@ -27,6 +27,14 @@ frontend/
 
 ---
 
+## Check hands its findings to Claude Code · 0.3.0 (src/panes/check/index.ts, src/strings.ts)
+
+When a check fails, the next step is usually an agent fixing the app. The summary card's head now has Ask Claude Code, in the markup from the first render and disabled until the shown project's last run is a finished report that fails; it calls `ctx.dock.claude(prompt)` with a message made from the report: how many problems, the first twenty as `LEVEL clause (file:line): message`, and one sentence asking Claude to read each clause with the formanything contract tool, fix the app in its folder and check again. The engine passes that message as Claude Code's first prompt (an argument, which clause 4 allows; never a token), or types it into the live Claude Code tab in that folder.
+
+Checked headless on 8273 with the `dockdemo` project and its LICENSE removed: the button was disabled before the run, enabled once the check said Fails (one MUST), and opened a Claude Code tab in the project's folder whose command line carried the findings. Enabling it moved nothing. The same run recorded two shifts after the click that started it, both from 0.2.0 parts of the pane and both flagged as following input (so outside the shift score): the Run button's label narrowing to "Checking" inside its fixed width, and the findings filling their sections below the summary. The first is fixed in the next entry; the second is content the person asked for, arriving below what they are looking at.
+
+---
+
 ## New follows the kit's name and id rules · 0.3.0 (src/panes/new/rules.ts, src/strings.ts)
 
 Making a project for the dock's checks, the engine refused "Dock Demo" and `dock-demo`: the kit's `new` now takes a display name of one word of letters and digits (`^[A-Za-z][A-Za-z0-9]{1,39}$`) and an id of lower case letters and digits with no hyphen (`^[a-z][a-z0-9]{1,31}$`), since the template writes the id into Python, Rust and tool names. The New pane still derived `form-demo` and let a spaced name through, so a person met the refusal only after Create, in the status line. The window now checks the name against the kit's pattern, derives the id by dropping every character that is not a letter or digit (`Form Demo` becomes `formdemo`), and checks the id without hyphens; both sentences say why. Checked headless on 8273: typing "Form Demo" filled the id `formdemo`, Create put the name rule under Name, and with "FormDemo" and a folder the app was written and the Project pane opened on it.
