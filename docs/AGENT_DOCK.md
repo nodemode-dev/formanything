@@ -52,7 +52,7 @@ The engine gives its window key to the first page that asks. While that page is 
 
 ## What was run here, and what was not
 
-On Linux, 27 November 2026, with the window built by Vite and served by the engine on a scratch port and data folder, opened in headless Chrome through Playwright at 1280 by 800 with the processor slowed four times and the network at 400 ms and 50 kB/s, layout shift recorded with a `PerformanceObserver`, every step screenshotted and looked at.
+On Linux, 26 November 2026 (US Eastern), with the window built by Vite and served by the engine on a scratch port and data folder, opened in headless Chrome through Playwright at 1280 by 800 with the processor slowed four times and the network at 400 ms and 50 kB/s, layout shift recorded with a `PerformanceObserver`, every step screenshotted and looked at.
 
 Real programs: Claude Code 2.1.332 (installed, not signed in) and Codex 0.172.0 installed from npm into a scratch folder (not signed in). Stand-ins: Cursor and Antigravity are not installable here, so a small script named `cursor-agent` or `agy`, put in place through the override variable, recorded its arguments, folder and variable names, read the MCP entry it was given, started that server and called `formanything_projects_list` through it. The same script stood in for `claude` and `codex` where a signed-in session would have been needed.
 
