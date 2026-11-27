@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## The help names the app by its own summary · 0.6.0 (../formstarter)
+
+`./<app> help` began every made app's help with "the smallest Form app", the template's own description, which no rename touched because it was not the summary. The line now prints the catalogue summary, which `new --summary` replaces, as a second argument of `printf`, so a quote or a percent sign in it is printed as written (the summary can hold neither a double quote, a backslash nor a `$`). Checked: an app made with the summary "Ann's notes, 100% kept: plain and quick." and one made with the default each print their own line; `bash -n` passes.
+
 ## The doctor reads the Linux libraries from a list of its own · 0.5.0 (doctor, doctor.bat)
 
 The doctor's library check is now a list of module and package pairs read one line at a time, each asked for its version with `pkg-config --modversion`, which answers the version or fails when the module is absent; a missing `pkg-config` is named first. The Windows twin asks the engine's Python for `PyInstaller --version` and says the same two sentences as before. Same checks, same packages, written in the template's own form. Checked on Linux in an app made by `new`: every library found with its version, and with `PKG_CONFIG_LIBDIR` pointed at an empty place each of the five named with its package. `doctor.bat` was not run (no Windows).
