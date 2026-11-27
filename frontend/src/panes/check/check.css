@@ -1,4 +1,4 @@
-.check-run { min-width: 22ch; }
+.check-run { min-width: 22ch; justify-content: flex-start; }
 .check-status { min-width: 13ch; }
 .check-kv { grid-template-columns: 18ch minmax(0, 1fr); }
 

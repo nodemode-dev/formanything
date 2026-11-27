@@ -27,6 +27,12 @@ frontend/
 
 ---
 
+## Run the check keeps its icon still · 0.3.0 (src/panes/check/check.css)
+
+The Run button holds a 22 character minimum width so "Checking" does not narrow it, but its content was centred, so the shorter word moved the play icon 15 px right (a layout shift of 0.00002 after the click). The content now starts at the left of the button; measured again headless on 8273, the label change recorded no shift. Still recorded on that run, and left for the lead: when a failing report arrives more than half a second after the click, the findings that fill the first sections push the later ones down, a shift of 0.077 that counts. That is how the 0.2.0 pane lays out its findings, not something the dock changed.
+
+---
+
 ## Check hands its findings to Claude Code · 0.3.0 (src/panes/check/index.ts, src/strings.ts)
 
 When a check fails, the next step is usually an agent fixing the app. The summary card's head now has Ask Claude Code, in the markup from the first render and disabled until the shown project's last run is a finished report that fails; it calls `ctx.dock.claude(prompt)` with a message made from the report: how many problems, the first twenty as `LEVEL clause (file:line): message`, and one sentence asking Claude to read each clause with the formanything contract tool, fix the app in its folder and check again. The engine passes that message as Claude Code's first prompt (an argument, which clause 4 allows; never a token), or types it into the live Claude Code tab in that folder.
