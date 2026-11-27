@@ -32,6 +32,14 @@ A feature declares its operations in `app/features/<feature>.py` with `register(
 
 ---
 
+## Finding the four agent programs · 0.3.0 (app/services/agent_programs.py)
+
+Claude Code (`claude`), Codex (`codex`), Cursor (`cursor-agent`) and Antigravity (`agy`) are found the way form.ext's shared finder finds them, cut to what this engine needs: the development override `FORMANYTHING_<KIND>_BIN`, the engine's PATH, the usual install folders (npm prefixes, `~/.local/bin`, version-manager folders, each program's own home folders, the system folders), then the person's own login shell PATH, asked once and kept, because an engine started from the desktop gets the system's short PATH. A found program is asked `--version` through the person's login shell, in the environment a tab would get, and the answer is kept per file (path, time and size) so the status stays cheap enough for every open of the dock (clause 10); a program that does not start is asked again after a minute.
+
+`status()` answers `{claude, codex, cursor, antigravity}`, each `{installed, version, install, signedIn, label}` and `note` when the program was found but does not start. `installed` is true only when it runs. `install` is the paste-able command line, never a sentence. `signedIn` comes from `claude auth status` for Claude Code and is null for the other three, which have no cheap way to say. The whole answer is kept for a minute; `fresh` asks again. `child_env` and `start_argv` are the one environment and the one way every agent start uses: the program's folder first on PATH, `CLAUDE*` names other than the four Claude Code reads left out, a frozen engine's library path put back, and on macOS and Linux the program started by `exec` through the login shell.
+
+---
+
 ## The terminal routes, every one behind the window key · 0.3.0 (app/routers/terminal.py)
 
 `GET /api/terminal` lists the tabs (`terminals`, oldest first, with `contract`, the dock contract version, and `pty`, whether tabs can open here); `POST /api/terminal` opens a shell (`cols`, `rows`, `title`, `project`); `POST /api/terminal/{id}/resize` and `/restart`; `DELETE /api/terminal/{id}` closes, and answers ok for an id already gone. The write guard in `main.py` lets reads through without the key, but a terminal list or a status is the person's too (clause 1), so every route here, reads included, has the `window` dependency, which accepts only the window key (or an in-process call). A tab token sent in its place is refused like any other wrong key.
