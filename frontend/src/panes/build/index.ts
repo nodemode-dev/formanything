@@ -53,7 +53,7 @@ function render(el: HTMLElement): void {
             <button class="btn ghost build-copy" type="button" disabled>${icon('copy')}<span class="build-copy-label">${esc(B.copy)}</span></button>
             <button class="btn ghost icon build-jump" type="button" title="${esc(B.jump)}" aria-label="${esc(B.jump)}" disabled>${icon('to-end')}</button>
           </div>
-          <div class="list log" data-state="empty" role="log" tabindex="0" aria-label="${esc(B.log)}">
+          <div class="list log" data-state="empty" role="log" aria-live="off" tabindex="0" aria-label="${esc(B.log)}">
             <div class="log-lines"></div>
             <div class="list-state"><span class="list-state-text">${esc(B.logNone)}</span></div>
           </div>
