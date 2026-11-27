@@ -1,6 +1,6 @@
 ---
 name: build-and-submit-layout
-description: "How FormAnything 0.4.0 lays out its Build and Submit features, file by file: the build steps read from a project's launcher (build_steps.py), the one-step-at-a-time runner with kept logs and Run (build.py), the four build operations and their precheck, the Submit service split into state, sources, git, dependencies, rules, status, prepare, check and commands, the data folder files each keeps, and the panes that render them. Use before changing a build step, a refusal, how a log is kept, a submission item, what Prepare writes, how Check runs the registry's checker, or the commands Submit gives."
+description: "How FormAnything 0.5.0 lays out its Build and Submit features, file by file: the build steps read from a project's launcher (build_steps.py), the one-step-at-a-time runner with kept logs and Run (build.py), the four build operations and their precheck, the Submit service split into state, sources, git, dependencies, rules, status, prepare, check and commands, the data folder files each keeps, and the panes that render them. Use before changing a build step, a refusal, how a log is kept, a submission item, what Prepare writes, how Check runs the registry's checker, or the commands Submit gives."
 ---
 
 # build-and-submit-layout
@@ -46,6 +46,7 @@ The engine emits `build.started`, `build.step`, `build.log`, `build.cancelling` 
 - Build runs the project's own launcher and nothing else; a new step is a row of `STEPS` matched to a command the contract lists, never a recipe of FormAnything's.
 - Every refusal of a step is in `_plan()`, so the precheck and the start can never disagree, and the window never asks about a step that would be refused. A new code goes into `errors.STATUS` with its status.
 - Submit only reads the project and git, and writes only `submit/[id].json` and the prepared folder. It never pushes, never signs, never runs `gh`, never opens a pull request; a change that would is refused at review.
+- The credit is `submit.choose()` and `submit.credit()`: `author`, `contact`, `login`, `repository` and `origin` are kept in `submit/[id].json` only when the person or an agent gave them (a value read from the project's files is shown with its source and never written back as given), a refusal names its field (`bad_request`), `nodemode-dev` is refused as a login, and `rules.in_organisation` and `rules.fork_of` decide that an app already in nodemode-dev is its own fork. The window sends only the fields the person typed.
 - Every word Prepare writes comes from `submit_sources`; a part with no source is reported missing with the file that would hold it.
 - The status's twenty keys and their order are the window's rows; adding an item changes `submit_status.py`, the pane's `items.ts` and its strings together.
 

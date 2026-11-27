@@ -30,7 +30,7 @@ Write all of them down before running anything; `new` writes each one into dozen
 | identifier (`--identifier`) | `^[a-z0-9]+(\.[a-z0-9-]+)+$`. Default `ai.nodemode.[id]`, which is what the family's signing and FormPortal expect for a build in nodemode-dev (clause 4.6). | `ai.nodemode.formdemo` |
 | kind (`--kind`) | `^[a-z][a-z-]{1,23}$`, the catalogue group. Default `starter`, which a real app replaces. | `charts` |
 | summary (`--summary`) | One printable line of at most 160 characters, without quotes, backslashes, angle brackets, `&`, backticks, `$` or long dashes. | `Draws tide tables as charts you can print.` |
-| licence (`--licence`) | Only `Apache-2.0` today: the kit carries no other licence text. Another licence is a later, reviewed change (`sub-skills/licences-and-notice/SUB-SKILL.md`). | `Apache-2.0` |
+| licence (`--licence`, or `--license`) | An SPDX id. Default `Apache-2.0`. The kit carries the full text of the eight on the registry's list (Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, GPL-3.0-only, GPL-3.0-or-later). Any other id is allowed and gets a placeholder `LICENSE` to replace, and the owners decide on it at review; the shape is a letter or digit, then 1 to 40 letters, digits, dots, plus signs and hyphens (`sub-skills/licences-and-notice/SUB-SKILL.md`). | `MIT` |
 | ports (`--window-port`, `--engine-port`) | 1024 to 65535. The preview takes the window port plus one (clause 4.18); the engine port must differ from both. | 6300, 8300 |
 
 Names must be the app's own (clause 10.3): not taken in formcompiler's registry or FormPortal's products, not close to another product's name, and holding no other vendor's product or company name (clause 10.2, registry check 7). When you have a list of the family's ids, pass it with `--family-ids FILE` and `new` refuses a taken id.
@@ -50,7 +50,7 @@ python3 -I kit/tools/formapp.py new ~/src/formdemo --id formdemo --name FormDemo
 
 Run it from the FormAnything checkout. The destination must not exist or must be empty, and its parent folder must already exist: `new` refuses `the folder ~/src does not exist` otherwise, which is why `mkdir -p` comes first. Add `--json` for `{"path", "id", "name", "files"}` on success or `{"error"}` on refusal.
 
-- In FormAnything's window: the New pane asks for the same fields (name, id, folder, identifier, kind, summary, ports; the licence is fixed) and the Create button makes `[folder]/[id]` and opens it as a project.
+- In FormAnything's window: the New pane asks for the same fields (name, id, folder, identifier, kind, summary, licence, ports; the licence is a menu of the eight with a box for another id, and a sentence under it says what the choice means) and the Create button makes `[folder]/[id]` and opens it as a project.
 - From FormAnything's command line: `./formanything cli projects new FormDemo --id formdemo --folder ~/src --window-port 6300 --engine-port 8300`. It makes `~/src/formdemo` and adds it to FormAnything's projects list. The name is one word here too: `"Demo App"` is refused.
 
 `new` prints what it made and the next step, for example:
@@ -58,7 +58,7 @@ Run it from the FormAnything checkout. The destination must not exist or must be
 ```
 made /home/me/src/formdemo: FormDemo (formdemo) from the FormStarter template
   identifier ai.nodemode.formdemo · window 6300 · preview 6301 · engine 8300 · kind charts · licence Apache-2.0
-  235 files; nothing was installed, built or regenerated
+  250 files; nothing was installed, built or regenerated
 next: cd /home/me/src/formdemo && ./formdemo_oc_install, then ./formdemo doctor
 ```
 
