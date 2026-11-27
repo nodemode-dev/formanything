@@ -51,11 +51,17 @@ export FORMANYTHING_HOME=/tmp/fa-check-mine
 
 With your engine running on your port, the same commands read from it over HTTP, and `curl -s http://127.0.0.1:$FORMANYTHING_PORT/api/health` names every router and any `router_errors`. A write over plain HTTP without the window key must answer 403 with the code `window_key`; check that for every new write route.
 
-For an MCP change, drive the server over stdio with a short JSON-RPC client: `initialize`, `tools/list`, a `tools/call` for each changed tool, a refused call (an unknown project) that must come back with `isError`, and an unknown tool that must be a protocol error. Then `./formanything agents check`. `./formanything agents check` itself starts the server and compares its tool list, so it is the minimum.
+For an MCP change, drive the server over stdio:
+
+```bash
+python3 skills/formanything-harness/scripts/mcp_check.py --tool formanything_check --args '{"id": "checkdemo"}'
+```
+
+It runs `initialize`, `tools/list` (every name starts `formanything_`, every tool carries `readOnlyHint`, the approval-gated ones are named), `formanything_projects_list`, a refused call (an unknown project must come back with `isError` and `not_found`) and an unknown tool (a protocol error), then each `--tool` you add. With your engine running it goes through the engine's `/mcp`; `--local` runs the tools in the server's own process. Then `./formanything agents check`, which starts the server and compares its tool list with the manifest and the driving pack's reference; that is the minimum after any change to the table.
 
 ## Looking at the window
 
-Any change to the window is looked at, not assumed. With your own engine running and the window built (`./formanything build`), the engine serves the built window at its own address, so no second Vite is needed:
+Any change to the window is looked at, not assumed. `./formanything serve` on your own port (`install-and-boot`) builds the window when it is missing and serves it from your engine's own address, so no second Vite is needed; after a window change run `./formanything build` first:
 
 ```bash
 python3 skills/formanything-harness/scripts/look_window.py --url http://127.0.0.1:$FORMANYTHING_PORT/ \
