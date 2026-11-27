@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import os
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -26,28 +27,29 @@ class Refused(Exception):
     pass
 
 
+def message_from_file(source: str) -> str:
+    try:
+        with open(os.open(source, os.O_RDONLY), "rb") as held:
+            facts = os.fstat(held.fileno())
+            if os.name == "posix" and (facts.st_uid != os.getuid() or facts.st_mode & 0o022 or not stat.S_ISREG(facts.st_mode)):
+                raise Refused(f"the first message file {source} must belong to you and not be writable by your group or others")
+            body = held.read().decode("utf-8-sig")
+    except (UnicodeDecodeError, OSError) as problem:
+        raise Refused(f"the first message file {source} cannot be read ({getattr(problem, 'strerror', None) or problem})")
+    return body[:-1].rstrip("\r") if body.endswith("\n") else body
+
+
 def first_message(rest: list[str]) -> tuple[list[str], str | None]:
-    text = os.environ.pop(MESSAGE_VAR, None)
-    name = os.environ.pop(MESSAGE_FILE_VAR, None)
-    given = rest.index("--") if "--" in rest else None
-    if sum(x is not None for x in (text, name, given)) > 1:
+    from_env = os.environ.pop(MESSAGE_VAR, None)
+    source = os.environ.pop(MESSAGE_FILE_VAR, None)
+    cut = rest.index("--") if "--" in rest else None
+    if sum(x is not None for x in (from_env, source, cut)) > 1:
         raise Refused(f"give the first message once: after --, in {MESSAGE_VAR}, or in a file named by {MESSAGE_FILE_VAR}")
-    if given is not None:
-        words = rest[given + 1:]
-        return rest[:given], " ".join(words) if words else None
-    if name is not None:
-        path = Path(name)
-        try:
-            if os.name == "posix":
-                info = path.stat()
-                if info.st_uid != os.getuid() or info.st_mode & 0o022:
-                    raise Refused(f"the first message file {name} must belong to you and not be writable by your group or others")
-            text = path.read_text(encoding="utf-8-sig")
-        except (OSError, UnicodeDecodeError) as err:
-            raise Refused(f"the first message file {name} cannot be read ({err})")
-        if text.endswith("\n"):
-            text = text[:-1].rstrip("\r")
-    return rest, text if text else None
+    if cut is not None:
+        words = rest[cut + 1:]
+        return rest[:cut], " ".join(words) if words else None
+    found = message_from_file(source) if source is not None else from_env
+    return rest, found or None
 
 
 def with_message(kind: str, message: str | None) -> list[str]:

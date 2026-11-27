@@ -7,9 +7,9 @@ if /i "%CMD%"=="claude" goto :arm
 if /i "%CMD%"=="codex" goto :arm
 if /i "%CMD%"=="cursor" goto :arm
 if /i "%CMD%"=="antigravity" goto :arm
-if /i "%CMD%"=="cli" goto :engine
-if /i "%CMD%"=="mcp" goto :engine
-if /i "%CMD%"=="agents" goto :agents
+if /i "%CMD%"=="cli" goto :to_engine
+if /i "%CMD%"=="mcp" goto :to_engine
+if /i "%CMD%"=="agents" goto :to_agents
 set "ARG=%~2"
 if "%CMD%"=="" set "CMD=boot"
 if /i "%CMD%"=="boot" ( call setup\boot_all.bat & goto :done )
@@ -39,11 +39,11 @@ exit /b %ERRORLEVEL%
 if not exist "backend\venv\Scripts\python.exe" ( echo [formstarter] error: engine venv missing, run formstarter.bat install 1>&2 & exit /b 1 )
 "backend\venv\Scripts\python.exe" setup\agent_launch.py %*
 exit /b %ERRORLEVEL%
-:engine
+:to_engine
 if not exist "backend\venv\Scripts\python.exe" ( echo [formstarter] error: engine venv missing, run formstarter.bat install 1>&2 & exit /b 1 )
 "backend\venv\Scripts\python.exe" backend\formstarter_engine.py %*
 exit /b %ERRORLEVEL%
-:agents
+:to_agents
 if not exist "backend\venv\Scripts\python.exe" ( echo [formstarter] error: engine venv missing, run formstarter.bat install 1>&2 & exit /b 1 )
 "backend\venv\Scripts\python.exe" setup\agents.py %*
 exit /b %ERRORLEVEL%
