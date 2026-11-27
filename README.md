@@ -197,4 +197,12 @@ Code owners are set in [`.github/CODEOWNERS`](.github/CODEOWNERS).
 
 ## License
 
-FormAnything is licensed under the GNU General Public License v3.0 ([`LICENSE`](LICENSE), SPDX `GPL-3.0-only`). Copyright 2026 NodeAgentc, Inc. The Form App Contract kit (`kit/`) stays under the Apache License 2.0 ([`kit/LICENSE`](kit/LICENSE)), so the apps you make with FormAnything are yours to license as you choose. Third-party notices: [`NOTICE.md`](NOTICE.md).
+Three licences meet in this repository, each with its own folder:
+
+| What | Licence | Where |
+|---|---|---|
+| FormAnything itself: the window, the engine, the desktop shell, the launcher, and the skill packs `formanything-driving` and `formanything-harness` | GNU General Public License v3.0 (SPDX `GPL-3.0-only`), [`LICENSE`](LICENSE) | everything outside the two rows below |
+| The Form App Contract kit: the contract, schemas, checker and the app template, and the skill pack `form-app-author` | Apache License 2.0, [`kit/LICENSE`](kit/LICENSE) and [`skills/form-app-author/LICENSE`](skills/form-app-author/LICENSE) | `kit/`, `skills/form-app-author/` |
+| An app you make | the licence you choose in New (Apache-2.0 unless you change it); the files it takes from the template, above all the agent dock, stay Apache-2.0 | your own folder, outside this repository |
+
+Nothing from the GPL part is ever copied into `kit/`, so what an author copies out of it is theirs to license as they choose. Copyright 2026 NodeAgentc, Inc. Third-party notices: [`NOTICE.md`](NOTICE.md).
