@@ -148,7 +148,95 @@ def read(pid: str) -> dict:
     out["borrowed"] = borrowed(text)
     out["sections"] = sections(root)
     out["undo"] = journal(pid)
+    out["checklist"] = checklist(root, projects.find(pid).get("licence"), out)
     return out
+
+
+def _item(key: str, label: str, state: str, detail: str, section: str | None, registry: bool) -> dict:
+    return {"key": key, "label": label, "state": state, "detail": detail, "section": section, "registry": registry}
+
+
+def _notice(root: Path) -> str:
+    try:
+        return project_files.read_text(root, "NOTICE.md")["text"].lower()
+    except OpError:
+        return ""
+
+
+def _borrowed_item(root: Path, licence: str | None, parts: list[dict]) -> dict:
+    label = "Every borrowed part has its provenance"
+    if not parts:
+        return _item("borrowed", label, "done", "No part taken from family code is recorded. Record each one with Add a borrowed part when you take code.", "borrowed", True)
+    notice = _notice(root)
+    fails, warns = [], []
+    for part in parts:
+        name = part["part"]
+        if not part["repository"] or not part["commit"] or not part["licence"]:
+            fails.append(f"{name} lacks its repository, commit or licence")
+            continue
+        verdict = licences.rights(licence, part["licence"])
+        if verdict["verdict"] == licences.READ:
+            fails.append(f"{name} is {part['licence']} code, which this {licence} app may only read")
+        elif verdict["verdict"] == licences.REVIEW:
+            warns.append(f"{name} ({part['licence']}) is for the owners' review")
+        repo = part["repository"].split("/")[-1].lower()
+        if repo not in notice:
+            warns.append(f"NOTICE.md does not credit {part['repository']} for {name}")
+    if fails:
+        return _item("borrowed", label, "fail", "; ".join(fails + warns) + ".", "borrowed", True)
+    if warns:
+        return _item("borrowed", label, "warn", "; ".join(warns) + ".", "borrowed", True)
+    return _item("borrowed", label, "done", f"{len(parts)} recorded, each with repository, commit and a licence this app may take from.", "borrowed", True)
+
+
+def checklist(root: Path, licence: str | None, data: dict) -> list[dict]:
+    by = {s["key"]: s for s in data.get("sections") or []}
+    papers = data["spec"]["exists"] and data["provenance"]["exists"]
+    items = []
+    alt = by.get("instead_of") or {}
+    if not alt.get("file_exists"):
+        items.append(_item("instead_of", "The instead-of line", "fail", f"The project has no readable {ROW}, where the registry reads it as alt_of.", "instead_of", True))
+    elif not alt.get("present"):
+        items.append(_item("instead_of", "The instead-of line", "todo", "Say what the app stands in for, in at most 60 characters, or save it empty when it stands in for nothing.", "instead_of", True))
+    else:
+        items.append(_item("instead_of", "The instead-of line", "done", f"Instead of {alt['text']}." if alt["text"] else "Saved empty: the app stands in for nothing.", "instead_of", True))
+    statement = by.get("statement") or {}
+    words = (statement.get("text") or "").lower()
+    if not papers or not statement.get("present") or statement.get("placeholder"):
+        items.append(_item("statement", "The clean-room statement", "todo", "Write how the app was specified and that nothing of another product was used.", "statement", True))
+    elif not ("clean room" in words or "clean-room" in words) or not all(w in words for w in ("code", "binary", "data")):
+        items.append(_item("statement", "The clean-room statement", "warn", "Say that the app was specified clean room and that no other product's source code, binary, help text, artwork or data was used.", "statement", True))
+    else:
+        items.append(_item("statement", "The clean-room statement", "done", "Written.", "statement", True))
+    items.append(_borrowed_item(root, licence, data.get("borrowed") or []) if papers else _item("borrowed", "Every borrowed part has its provenance", "todo", "Start the spec first.", "borrowed", True))
+    checks = data.get("checks") or {}
+    count = len(data.get("sources") or [])
+    if not papers:
+        items.append(_item("sources", "Every cited source is listed", "todo", "Start the spec first.", "sources", True))
+    elif checks.get("missing"):
+        items.append(_item("sources", "Every cited source is listed", "fail", f"Cited in SPEC.md but not in Sources: {', '.join(checks['missing'])}.", "sources", True))
+    elif not count:
+        items.append(_item("sources", "Every cited source is listed", "todo", "No public source is listed yet. Add each page you read with Add a source.", "sources", True))
+    elif checks.get("unused"):
+        items.append(_item("sources", "Every cited source is listed", "warn", f"{count} listed; not cited anywhere: {', '.join(checks['unused'])}.", "sources", True))
+    else:
+        items.append(_item("sources", "Every cited source is listed", "done", f"{count} listed, each cited.", "sources", True))
+    for key, label in (("goal", "The goal"), ("non_goals", "The non-goals"), ("audience", "Who it is for")):
+        sec = by.get(key) or {}
+        done = sec.get("present") and not sec.get("placeholder")
+        items.append(_item(key, label, "done" if done else "todo", "Written." if done else "Still the template's hint.", key, False))
+    feats = by.get("features") or {}
+    hints = sum(1 for line in (feats.get("text") or "").splitlines() if PLACEHOLDER.match(line.strip()))
+    unsourced = checks.get("unsourced_count") or 0
+    if not feats.get("present") or feats.get("placeholder"):
+        items.append(_item("features", "The features", "todo", "Write each feature as outcomes, one per line, each with its source.", "features", False))
+    elif hints:
+        items.append(_item("features", "The features", "todo", f"{hints} {'line still holds' if hints == 1 else 'lines still hold'} the template's hint.", "features", False))
+    elif unsourced:
+        items.append(_item("features", "The features", "warn", f"{unsourced} {'rule has' if unsourced == 1 else 'rules have'} no source tag such as [S1] or [our own design].", "features", False))
+    else:
+        items.append(_item("features", "The features", "done", "Every rule has its source.", "features", False))
+    return items
 
 
 def _featured(text: str) -> str:
