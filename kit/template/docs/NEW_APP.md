@@ -39,6 +39,6 @@ The checker's clause 1.5 reports any file of the new app that still names `forms
 
 ## What a new app writes for itself
 
-- Its own `README.md` sections, `CHANGELOG.md` and the icons in `src-tauri/icons`.
+- Its own `README.md` sections, `CHANGELOG.md`, the icons in `src-tauri/icons` and the desktop menu category (`bundle.category` in `src-tauri/tauri.conf.json`, `Productivity` until changed).
 - Its `NOTICE.md` rows for every dependency it adds, and the credit to the family apps it came from, which stays.
 - `notes_for_owner` in `apps/<app>.json`, and for an unlisted licence the licence's full text in `LICENSE` in place of the placeholder (clause 8.1). A licence changed by hand after the copy is changed everywhere it is named (clauses 8.2 and 8.8).

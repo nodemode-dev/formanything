@@ -31,7 +31,7 @@
     "active": true,
     "targets": "all",
     "category": "Productivity",
-    "shortDescription": "The smallest real Form app",
+    "shortDescription": "The smallest real Form app: an engine, a window and a list of notes, ready to become a new app.",
     "longDescription": "The smallest real Form app: an engine, a window and a list of notes, ready to become a new app.",
     "copyright": "Copyright 2026 NodeAgentc, Inc.",
     "licenseFile": "../LICENSE",
