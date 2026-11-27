@@ -17,7 +17,8 @@ if /i "%CMD%"=="desktop" (
   if /i "%ARG%"=="build" ( call setup\desktop_build.bat %3 %4 %5 %6 %7 %8 %9 ) else ( call setup\desktop_dev.bat )
   goto :done
 )
-if /i "%CMD%"=="cli" goto :cli
+if /i "%CMD%"=="cli" ( set "SCRIPT=cli" & goto :rest )
+if /i "%CMD%"=="mcp" ( set "SCRIPT=mcp" & goto :rest )
 if /i "%CMD%"=="doctor" ( call setup\doctor.bat & goto :done )
 if /i "%CMD%"=="clean" ( call setup\clean.bat %ARG% & goto :done )
 if /i "%CMD%"=="version" ( call :version & goto :done )
@@ -29,16 +30,16 @@ call :usage
 exit /b 2
 :done
 exit /b %ERRORLEVEL%
-:cli
+:rest
 shift
 set "REST="
-:cli_more
-if "%~1"=="" goto :cli_run
+:rest_more
+if "%~1"=="" goto :rest_run
 set REST=%REST% %1
 shift
-goto :cli_more
-:cli_run
-call setup\cli.bat %REST%
+goto :rest_more
+:rest_run
+call setup\%SCRIPT%.bat %REST%
 exit /b %ERRORLEVEL%
 :version
 for /f "tokens=2 delims='" %%v in ('findstr /b /c:"export const VERSION" frontend\src\version.ts') do echo FormAnything %%v
@@ -46,5 +47,5 @@ exit /b 0
 :usage
 echo formanything.bat [command]
 echo   boot ^| install [--lite] ^| install-desktop ^| backend ^| frontend ^| build ^| freeze
-echo   desktop dev ^| desktop build [--config FILE] ^| cli ... ^| doctor ^| clean [--all] ^| version ^| help
+echo   desktop dev ^| desktop build [--config FILE] ^| cli ... ^| mcp ^| doctor ^| clean [--all] ^| version ^| help
 exit /b 0

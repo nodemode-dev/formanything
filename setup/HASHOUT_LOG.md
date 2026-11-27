@@ -6,6 +6,12 @@ Current build version: v0.2.0
 
 ---
 
+## The launcher's mcp arm · 0.3.0 (setup/mcp, setup/mcp.bat, ../formanything, ../formanything.bat)
+
+`./formanything mcp` runs `setup/mcp`, which runs `backend/formanything_engine.py mcp` with every argument, the entry the frozen sidecar answers too, so `.mcp.json`, Codex, Cursor and an installed client all start one server. stdout belongs to the protocol: the script prints nothing of its own there, and its refusals go to stderr through `fa_die`. It prefers the engine venv's Python and falls back to any Python 3.12 or newer, so an agent can at least hear why the server does not start before the install has run. The batch twin does the same, and `formanything.bat` now sends `cli` and `mcp` to one label that gathers every argument after the command word (the reason is the `cli` entry below) and runs `setup\<command>.bat`. Checked with `bash -n`, `./formanything help`, and `./formanything mcp` before the engine's server existed (it said so on stderr and exited 2). The batch files were not run (no Windows here).
+
+---
+
 ## The freeze bundles the kit without installs · 0.2.0 (setup/freeze_backend)
 
 The sidecar carries `kit/` because `projects new` and `check` run its tool. The freeze added the folder as it stood, and in a working checkout the template inside it holds its own `node_modules` and `venv` once someone installs it, 206 MB here against 1.5 MB of kit, all of which would have gone into every desktop build. The freeze now copies the kit into `backend/build/kit` first, without `node_modules`, `venv`, `.venv`, `dist`, `target`, `__pycache__`, `.git`, `.vite`, compiled Python, logs and `.DS_Store` (the template's own `never_copied` folders), keeping links as links, and bundles that copy as `kit`. `backend/build` is already ignored and removed by `clean`. Checked with `bash -n setup/freeze_backend` and the copy step run on its own (1.5 MB, no install folders). The whole freeze was not run here: PyInstaller is not installed and a desktop target is not built in this sandbox.
