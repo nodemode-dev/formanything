@@ -42,6 +42,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## An unlisted licence is marked, not refused, and licences.py is the one list · 0.4.0 (app/services/licences.py, projects.py, settings.py, submit_rules.py, app/routers/settings.py)
+
+The owner's rule is that a licence outside the registry's eight is allowed and marked for the owners' decision. New (`projects.validate_new`) and the settings (`settings.update`) refused it; they now refuse only a value that is not shaped like an SPDX id (the registry's submission schema pattern) and say why. New already answers `licences.note`, and the settings routes now answer `licence_note` beside the values (read-only, dropped from a PUT body). `submit_rules.ACCEPTED` keeps the registry's text markers but takes its ids from `licences.LICENCES`, and the outside note lists that same tuple, so a change to the list is one edit. The kit's `new` still writes only Apache-2.0 text, so New with any other licence is refused by the kit, not by the engine.
+
+---
+
 ## A consent question names what was asked for · 0.4.0 (app/operations.py, app/services/consent.py, app/features/build.py, frontend/src/dock-adapter.ts)
 
 The question showed only the operation's title and summary, so "Build" read the same for Doctor and for the desktop build. A pending question now carries `target`: an `Op` may name it with its own `target` function (build_start says "the Window build step" or "every step this computer can run, up to the desktop build"), and any other gated operation lists its short arguments other than `id` (a value over 80 characters, such as a spec section's body, is left to the summary). The adapter puts it in brackets after the title: "run Build (the Window build step) in the project formtrial".

@@ -1,8 +1,12 @@
+import re
+
 LICENCES = ("Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MPL-2.0", "GPL-3.0-only", "GPL-3.0-or-later")
+SPDX_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.+-]{1,40}\Z")
+SHAPE = "licence is an SPDX id such as Apache-2.0: a letter or digit, then 1 to 40 letters, digits, dots, plus signs and hyphens"
 DEFAULT = "Apache-2.0"
 GPL = "GPL-3.0-only"
 REVIEW_NOTE = "Apache-2.0 is the family's default. Any other licence on the registry's list is allowed, and the owners weigh it when they review the app."
-OUTSIDE_NOTE = "{licence} is not on the registry's list of accepted licences (Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, GPL-3.0-only, GPL-3.0-or-later). It is not refused here: it is marked for the owners' decision at review. The family's rule for dependencies is unchanged: no AGPL dependency in any app."
+OUTSIDE_NOTE = "{licence} is not on the registry's list of accepted licences (" + ", ".join(LICENCES) + "). It is not refused here: it is marked for the owners' decision at review. The family's rule for dependencies is unchanged: no AGPL dependency in any app."
 TAKE, READ, REVIEW = "take", "read", "review"
 
 
@@ -30,6 +34,10 @@ def identify(text: str) -> str | None:
 
 def accepted(licence: str | None) -> bool:
     return (licence or "").strip() in LICENCES
+
+
+def well_formed(licence) -> bool:
+    return isinstance(licence, str) and SPDX_RE.match(licence) is not None
 
 
 def note(licence: str) -> str | None:

@@ -303,8 +303,8 @@ def validate_new(body) -> dict:
         raise OpError("invalid_kind", "kind must be 2 to 24 lower-case letters and hyphens", "kind")
     summary = _plain(body, "summary", "invalid_summary", SUMMARY_MAX, False)
     licence = body.get("licence") or settings.get().get("licence") or licences.DEFAULT
-    if licence not in licences.LICENCES:
-        raise OpError("invalid_licence", f"licence is one of {', '.join(licences.LICENCES)}", "licence")
+    if not licences.well_formed(licence):
+        raise OpError("invalid_licence", licences.SHAPE, "licence")
     window_port = _port(body, "window_port")
     engine_port = _port(body, "engine_port")
     if window_port is not None and window_port == engine_port:

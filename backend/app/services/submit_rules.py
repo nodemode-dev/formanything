@@ -1,6 +1,8 @@
 import re
 
-REGISTRY = "nodemode-dev/formanything-registry"
+from app.services import licences
+
+REGISTRY ="nodemode-dev/formanything-registry"
 REGISTRY_URL = f"https://github.com/{REGISTRY}"
 FORK_OWNER = "nodemode-dev"
 FILES = ("submission.json", "README.md", "PROVENANCE.md", "CHANGELOG.md")
@@ -30,7 +32,7 @@ LOGIN_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\Z")
 COMMIT_RE = re.compile(r"^[0-9a-f]{40}\Z")
 PLATFORMS = ("macos-arm64", "macos-x64", "macos-universal", "linux-x64", "linux-arm64", "windows-x64", "windows-x86", "windows-arm64")
 
-ACCEPTED = (
+MARKED = (
     {"id": "Apache-2.0", "copyleft": False, "markers": ("Apache License", "Version 2.0, January 2004"), "absent": ()},
     {"id": "MIT", "copyleft": False, "markers": ("Permission is hereby granted, free of charge, to any person obtaining a copy",), "absent": ()},
     {"id": "BSD-2-Clause", "copyleft": False, "markers": ("Redistribution and use in source and binary forms, with or without modification, are permitted",), "absent": ("endorse or promote products derived",)},
@@ -40,6 +42,7 @@ ACCEPTED = (
     {"id": "GPL-3.0-only", "copyleft": True, "markers": ("GNU GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007"), "absent": ("Version 3, 19 November 2007", "incorporates the terms and conditions of version 3 of the GNU General Public License")},
     {"id": "GPL-3.0-or-later", "copyleft": True, "markers": ("GNU GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007"), "absent": ("Version 3, 19 November 2007", "incorporates the terms and conditions of version 3 of the GNU General Public License")},
 )
+ACCEPTED = tuple(r for r in MARKED if r["id"] in licences.LICENCES)
 LICENCE_FILES = ("LICENSE", "LICENSE.md", "LICENSE.txt", "LICENCE", "LICENCE.md", "LICENCE.txt", "COPYING")
 
 
