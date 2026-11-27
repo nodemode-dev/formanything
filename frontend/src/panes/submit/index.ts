@@ -228,7 +228,10 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   }
 
   function paintFiles(): void {
-    for (const tab of Array.from(el.querySelectorAll<HTMLElement>('.sub-tab'))) setAttr(tab, 'aria-selected', tab.dataset.file === fileTab ? 'true' : 'false');
+    for (const tab of Array.from(el.querySelectorAll<HTMLElement>('.sub-tab'))) {
+      setAttr(tab, 'aria-selected', tab.dataset.file === fileTab ? 'true' : 'false');
+      tab.tabIndex = tab.dataset.file === fileTab ? 0 : -1;
+    }
     const text = files?.files[fileTab];
     setText(previewCode, text ?? (files?.prepared ? t.fileMissing(fileTab) : t.notPrepared));
     setText($('.sub-files-where'), files?.prepared?.folder ?? '');
@@ -371,6 +374,15 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (!li) return;
     focusCheck = Number(li.dataset.number) || 0;
     paintSentences(status?.check ?? null);
+  });
+  $('.sub-tabs').addEventListener('keydown', (ev) => {
+    const step = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    ev.preventDefault();
+    const at = FILE_NAMES.indexOf(fileTab as (typeof FILE_NAMES)[number]);
+    fileTab = FILE_NAMES[(at + step + FILE_NAMES.length) % FILE_NAMES.length];
+    paintFiles();
+    el.querySelector<HTMLElement>(`.sub-tab[data-file="${fileTab}"]`)?.focus();
   });
   sentencesBox.addEventListener('click', (ev) => {
     const btn = (ev.target as HTMLElement).closest<HTMLElement>('.sub-sentence-open');
