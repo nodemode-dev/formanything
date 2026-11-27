@@ -29,6 +29,12 @@ Icons are missing (`#config`): the owner supplies them.
 
 ---
 
+## The window's Tauri package follows the shell's Tauri line · 0.5.0 (../frontend/package.json, ../frontend/package-lock.json, ../NOTICE.md)
+
+The first desktop build ever run (27 November 2026, Linux, `./formanything desktop build --config <file>` as formcompiler runs it) froze the engine and then stopped in the Tauri command line before compiling anything: `Found version mismatched Tauri packages. Make sure the NPM package and Rust crate versions are on the same major/minor releases: tauri (v2.12.7) : @tauri-apps/api (v2.11.1)`, exit 1. `Cargo.lock` resolved Tauri 2.12 at 0.1.0 while the window pinned the 2.11 package. Going back to Tauri 2.11 is not possible without older plugins: tauri-plugin-dialog 2.8.4, tauri-plugin-shell 2.4.0 and newer and tauri-plugin-single-instance 2.5.0 and newer ask for tauri `^2.12`. So the window's `@tauri-apps/api` moves to 2.12.4, the version the kit template and FormBlocks pin beside the same 2.12 shell; the lock was written by `npm install`, and NOTICE's row follows. `npm run build` (type check and bundle) passed with it. The command line, `@tauri-apps/cli` 2.11.4, is not part of the check and stays.
+
+---
+
 ## The development window moves to 6269 · 0.2.0 (src/lib.rs, tauri.conf.json, capabilities/default.json)
 
 The owner chose new ports on 26 November 2026: window 6269, preview 6270, engine 8269. `DEV_URL`, `devUrl` and the capability's remote address are now `http://localhost:6269`, and a debug shell's window talks to the source engine on 8269. Release builds are unchanged: the engine still starts on a free port. The older entries below state the new numbers in place, except the entry on the move to 5660, which records what was decided then. Checked with `python3 -m json.tool` on both JSON files and `lib.rs` parsed with rustfmt; not compiled (no WebKitGTK here).
