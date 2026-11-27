@@ -105,11 +105,11 @@
   --sub-preview-h: 420px;
   --step-h: 60px;
   --step-count: 7;
-  --steps-w: 480px;
+  --steps-w: 580px;
   --log-line-h: 18px;
   --build-log-h: calc(var(--step-h) * var(--step-count));
   --step-action-w: 11ch;
-  --step-state-w: 15ch;
+  --step-state-w: 14ch;
   --radius-xs: 3px;
   --ctl-sm: 24px;
   --ctl-lg: 34px;
