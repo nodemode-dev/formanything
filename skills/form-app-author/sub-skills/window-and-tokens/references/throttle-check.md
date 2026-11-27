@@ -12,12 +12,13 @@ The check needs a Chromium-family browser and Playwright for Python, which are n
 4. Read the JSON line: `{"score": 0, "shifts": []}` passes, exit 0. Anything else lists each shift with the class of the nodes that moved; fix those nodes and run again.
 5. Look at the screenshot. A check you did not look at is not a check: say what the picture showed.
 
-If the browser cannot start a graphics context, the flags in the script (`--use-angle=swiftshader --enable-unsafe-swiftshader`) give it software rendering. Point `executable_path` at the browser on your machine, or remove it to use Playwright's own.
+If the browser cannot start a graphics context, the flags in the script (`--use-angle=swiftshader --enable-unsafe-swiftshader`) give it software rendering. Set `BROWSER_BIN` to the browser program on your machine, or leave it unset to use the one Playwright installed.
 
 ## The script
 
 ```python
 import json
+import os
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -37,7 +38,7 @@ new PerformanceObserver((list) => {
 """
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+    browser = p.chromium.launch(executable_path=os.environ.get("BROWSER_BIN") or None, args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
     page = browser.new_page(viewport={"width": 1280, "height": 800})
     cdp = page.context.new_cdp_session(page)
     cdp.send("Emulation.setCPUThrottlingRate", {"rate": 4})
