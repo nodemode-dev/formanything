@@ -35,7 +35,7 @@ form-app-author/
     skill-packs/                   the app's harness and driving packs (checklists/pack-gate.md)
     extension-host/                hosting form.ext extensions, and when not to yet
     licences-and-notice/           the licence law, NOTICE.md, data, assets, marks
-    registry-and-release/          entry, products row, submission, eight checks, review, the fork (assets/)
+    registry-and-release/          entry, products row, submission, eight checks, review, the fork (assets/, checklists/submission-gate.md)
 ```
 
 Paths inside a `SUB-SKILL.md` resolve against that sub-skill's own folder (`references/clause-map.md` is `sub-skills/contract-and-laws/references/clause-map.md`); a sibling is named as `sub-skills/[name]/SUB-SKILL.md`; `scripts/` and `references/` named in this file resolve from the pack root. Paths of an app (`backend/app/cmd/commands/`) are relative to the app's own root. `[id]` is the app's id (`formdemo`), `[Name]` its display name (`FormDemo`), `[ID]` the id in capitals, the environment prefix (`FORMDEMO_`).
