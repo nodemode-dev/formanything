@@ -403,6 +403,16 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
     if (target.closest('.step-main') && log.step !== key) void loadLog(key);
   });
+  list.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+    const mains = Array.from(list.querySelectorAll<HTMLButtonElement>('.step-main'));
+    const at = mains.indexOf(document.activeElement as HTMLButtonElement);
+    if (at < 0) return;
+    ev.preventDefault();
+    const next = mains[Math.min(mains.length - 1, Math.max(0, at + (ev.key === 'ArrowDown' ? 1 : -1)))];
+    next?.focus();
+    next?.click();
+  });
   runBtn.addEventListener('click', () => {
     if (rows.get('run')?.state === 'running') void cancel();
     else void start('run');
