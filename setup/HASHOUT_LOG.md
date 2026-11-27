@@ -6,6 +6,12 @@ Current build version: v0.2.0
 
 ---
 
+## agents sync and check never reach a running engine · 0.3.0 (setup/agents.py)
+
+`sync` and `check` ask the MCP server for `initialize` and `tools/list` only, which are the same in every process, yet they started it as an agent would, so it looked for a running engine and could forward to one. The review of the joined lanes reported 401 from that path while the app ran from another data folder. The server is now started with `--local`: the answers come from this checkout's table alone, whatever runs on the ports, and no token is read. The 401 itself was not reproduced here (the server forwards only to an engine of its own data folder, and `tools/list` is never forwarded); with an engine on 8275 and the data folder `/tmp/fa-data-join`, `agents sync` and `agents check` were run from the default data folder, with `FORMANYTHING_PORT=8275`, and with both set: in step, exit 0 each time.
+
+---
+
 ## agents check compares the registry entry's agents block · 0.3.0 (setup/agents.py)
 
 `apps/formanything.json` says `agents: {"skills": "skills", "mcp": true}`, and formcompiler and the family's spec trust it. Clause 11.5 asks that it name the skills folder and say `mcp` true exactly when the manifest has a server; the contract's checker reads that from the manifest, which may be stale between syncs. `sync` and `check` now compare the entry with what they just read: the packs' folder, and whether the server listed any tool. The entry itself stays hand-written, as the owners copy it. Checked by calling `entry_problems` with no tools (reported) and with one (clean), and `agents check` against the real server.

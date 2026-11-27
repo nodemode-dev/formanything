@@ -87,7 +87,7 @@ def files(folder: Path) -> dict:
 
 
 def server_command() -> list[str]:
-    return [sys.executable, str(ENGINE), "mcp"]
+    return [sys.executable, str(ENGINE), "mcp", "--local"]
 
 
 def ask_server() -> tuple[dict, list[dict]]:
