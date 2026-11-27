@@ -1,39 +1,25 @@
 ---
 name: build-the-app
-description: "Building a project with its own launcher through FormAnything's build operation: install, install-desktop and desktop build, run in the project's folder, with the log streamed back, and reading that log to the first real error. Use when the person wants their app installed, booted, built into a desktop app or an installer, asks why a build failed, or pastes a build log."
+description: "Reading a Form app's build log to the first real error and naming the fix: a missing venv or package, an old Node, no Rust, no WebKitGTK, no icons, a busy port, a type error. The steps themselves run through build-step. Use when the person asks why a build or a step failed, pastes a build log, or a step's summary needs explaining."
 ---
 
 # build-the-app
 
 ## Purpose
 
-Run the project's own launcher steps and turn the log into one plain answer: built, or stopped at this step for this reason with this fix. Hands back the step that ran, its exit, and the lines of the log that matter.
+Turn a step's log into one plain answer: built, or stopped at this step for this reason with this fix. Hands back the step, its exit, and the lines of the log that matter.
 
 ## Preconditions
 
-A project with a clean check (`check-and-fix`): a build of an app that fails MUST clauses wastes the person's time. Starting a build waits for the person's approval in the FormAnything window, because it installs packages and toolchains on their computer; ask them to keep the window open (`connect`).
+A step has run (`build-step`), or the person pastes a log or points at `build_app.log`. Reading a log never waits for the person.
 
 ## The steps are the app's own
 
-FormAnything never builds an app by its own recipe. It runs the commands the app's launcher already has, in the app's folder, the same three formcompiler runs when the family builds a release:
+FormAnything never builds an app by its own recipe. It runs the commands the app's launcher already has, in the app's folder: Doctor, Install (`--lite`), the window build, the desktop toolchain, the engine freeze, the desktop build and Run, one at a time. Running them, the order, and every refusal before a step starts are `build-step`; read `formanything_build_steps` before anything else. The person may also run the same commands in a terminal in the app's folder, or in a shell tab of the dock; the result is the same.
 
-| Step | The command it runs | What it needs |
-| --- | --- | --- |
-| install | `./[id] install --lite` | Node 20.19, or 22.12 or newer; Python 3.12 or newer |
-| install-desktop | `./[id] install-desktop` | PyInstaller (it installs it), Rust stable and the system libraries for the desktop shell |
-| desktop build | `./[id] desktop build` | everything above, and the app's icons in `src-tauri/icons/` |
+The FormAnything build gives `desktop build` no `--config`; that is only for the family's release pipeline. From the command line with no engine running, or with `--local`, `./formanything cli build start [id]` is refused with `no_window`, since no window can be open to ask; with the window open it waits for the person like any agent's call.
 
-Run them in that order; each assumes the one before it. The person may also run them in a terminal in the app's folder; the result is the same.
-
-Through FormAnything:
-
-1. `formanything_build_start` with the project's `id`, and `steps` set to `all` (the default) or one of `install`, `install-desktop`, `desktop-build`. It answers at once; the job runs in the project's folder with a fixed command list and no shell. One job per project at a time: a second start is refused as `build_busy`.
-2. `formanything_build_status` with `id` and `since` (start at 0, then the `next` it answers) gives the job's state, each step with its exit code, and the log lines from there. Poll it every few seconds until the state has ended; the whole log is also kept in the data folder's `builds/[id].log`.
-3. `formanything_build_cancel` stops the running step and skips the rest.
-
-The FormAnything build gives `desktop build` no `--config`; that is only for the family's release pipeline. A build started from the command line (`./formanything cli build start [id]`) is refused with `no_window`, since the command line has no window to ask; use the MCP server with the window open, let the person press Build in the window, or have them run the three commands in the app's folder or the dock's terminal tab.
-
-To try the app without a desktop build, boot it from source: `./[id]` starts its engine and its window together, on the ports chosen when it was made. `./[id] doctor` checks its toolchain, installs and ports first.
+Each step keeps its last log in the data folder's `builds/[id]/[step].log` (`log_file` in `formanything_build_status`), so read a failure from there, not from memory.
 
 ## Reading the log
 
