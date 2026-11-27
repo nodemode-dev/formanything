@@ -1,6 +1,7 @@
 from app.features.projects import P_ID
 from app.operations import Op, Param, register
 from app.services import projects, spec
+from app.services.errors import OpError
 
 
 def init(id: str) -> dict:
@@ -19,6 +20,24 @@ def cite(id: str, address: str, kind: str, established: str, title: str | None =
     return spec.cite(id, address, kind, established, title, read)
 
 
+def write(id=None, section=None, text=None, base=None) -> dict:
+    if not isinstance(id, str):
+        raise OpError("bad_request", "id is required", "id")
+    if text is None:
+        raise OpError("bad_request", "text is required (an empty text empties the section)", "text")
+    return spec.write(id, section, text, base)
+
+
+def write_ready(id=None, **_) -> None:
+    if not isinstance(id, str):
+        raise OpError("bad_request", "id is required", "id")
+    projects.folder(id)
+
+
+def undo(id: str) -> dict:
+    return spec.undo(id)
+
+
 register(
     "spec",
     Op("spec_init", "Start the spec", "Make the project's clean-room papers from FormAnything's templates: spec/SPEC.md (the app's behaviour as outcomes, each with its source) and spec/PROVENANCE.md (each public source, when it was read and what it established). A file that is already there is kept as it is.", init, [P_ID], read_only=False, approval=True, precheck=ready, route=("POST", "/api/projects/{id}/spec"), cli=("spec", "init")),
@@ -31,4 +50,11 @@ register(
         Param("title", help="The source's title."),
         Param("read", help="The date it was read, YYYY-MM-DD (default today)."),
     ], read_only=False, approval=True, precheck=ready, route=("POST", "/api/projects/{id}/spec/sources"), cli=("spec", "cite")),
+    Op("spec_write", "Write a spec section", "Replace one section of the project's specification with new plain text (Markdown, no heading of level one or two). Sections: goal, non_goals, audience and features, open_questions in spec/SPEC.md; statement (the clean-room statement), sources and borrowed in spec/PROVENANCE.md; instead_of, the one line saying what the app stands in for, kept as alt_of in apps/products-row.json (at most 60 characters; empty means nothing). A missing section is added in its place. Give base, the section's base from spec_read, so a change made since is not overwritten. Each write can be undone with spec_undo while the engine runs. Long dashes and emoji are refused.", write, [
+        P_ID,
+        Param("section", help="Which section.", required=True, enum=list(spec.SECTION)),
+        Param("text", help="The section's new text; empty empties it.", required=True),
+        Param("base", help="The section's base from spec_read; a section changed since is refused."),
+    ], read_only=False, approval=True, checks=False, precheck=write_ready, route=("POST", "/api/projects/{id}/spec/section"), cli=("spec", "write")),
+    Op("spec_undo", "Undo the last spec edit", "Undo the last section write made through spec_write since the engine started, one step each call, putting the section back as it was. Refused when the section has been changed in another way since.", undo, [P_ID], read_only=False, approval=True, precheck=ready, route=("POST", "/api/projects/{id}/spec/undo"), cli=("spec", "undo")),
 )

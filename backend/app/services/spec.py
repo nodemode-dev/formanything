@@ -1,6 +1,9 @@
+import hashlib
+import json
 import os
 import re
 import threading
+import time
 from datetime import date
 from pathlib import Path
 
@@ -20,6 +23,25 @@ DAY = re.compile(r"^(\d{4})-(\d{2})-(\d{2})\Z")
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 LIMITS = {"address": 600, "kind": 120, "title": 200, "established": 2000, "used_for": 400}
 HEADING = re.compile(r"^## (.+?)\s*$")
+PLACEHOLDER = re.compile(r"^(?:[-*] )?\(.*\)(?:\s*\[[^\]]*\])?$")
+ROW = "apps/products-row.json"
+SECTIONS = (
+    {"key": "goal", "title": "Goal", "file": "SPEC.md"},
+    {"key": "non_goals", "title": "Non-goals", "file": "SPEC.md"},
+    {"key": "audience", "title": "Who it is for", "file": "SPEC.md"},
+    {"key": "instead_of", "title": "Instead of", "file": ROW},
+    {"key": "features", "title": "Features", "file": "SPEC.md"},
+    {"key": "open_questions", "title": "Open questions", "file": "SPEC.md"},
+    {"key": "statement", "title": "Clean-room statement", "file": "PROVENANCE.md", "fallback": True},
+    {"key": "sources", "title": "Sources", "file": "PROVENANCE.md"},
+    {"key": "borrowed", "title": "Borrowed parts", "file": "PROVENANCE.md"},
+)
+SECTION = {m["key"]: m for m in SECTIONS}
+PROSE = ("Goal", "Non-goals", "Who it is for", "Open questions")
+SECTION_MAX = 60000
+ALT_MAX = 60
+JOURNAL_MAX = 100
+_journal: dict[str, list[dict]] = {}
 NUMBERED = re.compile(r"^\d+(?:\.\d+)*\.?\s+")
 _locks: dict[str, threading.Lock] = {}
 _guard = threading.Lock()
@@ -117,8 +139,20 @@ def read(pid: str) -> dict:
                 others.append(project_files.read_text(root, f"{FOLDER}/{page.name}")["text"])
             except OpError:
                 continue
-    out["checks"] = cross(out["spec"]["text"] or "", out["sources"], others)
+    out["checks"] = cross(_featured(out["spec"]["text"] or ""), out["sources"], others)
+    out["sections"] = sections(root)
+    out["undo"] = journal(pid)
     return out
+
+
+def _featured(text: str) -> str:
+    lines, parts = _split(text)
+    prose = {t.lower() for t in PROSE}
+    for part in parts:
+        if _norm(part["title"]) in prose:
+            for number in range(part["start"] + 1, part["end"]):
+                lines[number] = ""
+    return "\n".join(lines)
 
 
 def _ordered(ids: set[str]) -> list[str]:
@@ -304,3 +338,158 @@ def cite(pid: str, address: str, kind: str, established: str, title: str | None 
         _save(target, _add_line(current["text"], "Sources", entry.strip(), ENTRY))
     bus.emit("spec.changed", {"id": pid, "files": [f"{FOLDER}/PROVENANCE.md"], "source": f"S{number}"})
     return {"id": pid, "source": f"S{number}", "entry": entry.strip(), "path": f"{FOLDER}/PROVENANCE.md"}
+
+
+def _digest(text: str | None) -> str:
+    return hashlib.sha256((text if text is not None else "\x00none").encode("utf-8")).hexdigest()[:16]
+
+
+def _row(root: Path) -> tuple[dict | None, str | None]:
+    target = root / ROW
+    if not target.exists() and not target.is_symlink():
+        return None, None
+    try:
+        data = json.loads(project_files.read_text(root, ROW)["text"])
+    except (OpError, ValueError):
+        return None, f"{ROW} could not be read as JSON"
+    return (data, None) if isinstance(data, dict) else (None, f"{ROW} is not one JSON object")
+
+
+def _paper(root: Path, name: str) -> str | None:
+    target = root / FOLDER / name
+    if not target.exists() and not target.is_symlink():
+        return None
+    return project_files.read_text(root, f"{FOLDER}/{name}")["text"]
+
+
+def _current(root: Path, key: str) -> tuple[bool, str | None]:
+    meta = SECTION[key]
+    if meta["file"] == ROW:
+        row, _problem = _row(root)
+        if row is None or "alt_of" not in row:
+            return row is not None, None
+        value = row.get("alt_of")
+        return True, value if isinstance(value, str) else ""
+    text = _paper(root, meta["file"])
+    if text is None:
+        return False, None
+    return True, _body(text, meta["title"], meta.get("fallback", False))
+
+
+def sections(root: Path) -> list[dict]:
+    out = []
+    for meta in SECTIONS:
+        exists, body = _current(root, meta["key"])
+        path = meta["file"] if meta["file"] == ROW else f"{FOLDER}/{meta['file']}"
+        out.append({"key": meta["key"], "title": meta["title"], "path": path, "file_exists": exists, "present": body is not None, "text": body or "", "base": _digest(body), "placeholder": _placeholder(body)})
+    return out
+
+
+def _placeholder(body: str | None) -> bool:
+    if body is None:
+        return True
+    lines = [line.strip() for line in body.splitlines() if line.strip() and not line.strip().startswith("#")]
+    if not lines:
+        return True
+    return all(PLACEHOLDER.match(line) for line in lines)
+
+
+def _clean_text(value, key: str) -> str:
+    if not isinstance(value, str):
+        raise OpError("bad_request", "text is text", "text")
+    if "\x00" in value:
+        raise OpError("bad_request", "text holds a NUL character", "text")
+    text = value.replace("\r\n", "\n").replace("\r", "\n")
+    limit = ALT_MAX if key == "instead_of" else SECTION_MAX
+    if len(text) > limit:
+        raise OpError("bad_request", f"text is at most {limit} characters for this section", "text")
+    for ch in text:
+        code = ord(ch)
+        if code in (0x2013, 0x2014):
+            raise OpError("bad_request", "text holds a long dash, which the contract keeps out of every Markdown file (clauses 9.8 and 9.10); use a comma, a colon or a new sentence", "text")
+        if code >= 0x1F000 or 0x2600 <= code <= 0x27BF:
+            raise OpError("bad_request", "text holds an emoji or pictograph, which the contract keeps out of every file (clause 9.9)", "text")
+    if key == "instead_of":
+        text = " ".join(text.split())
+    elif any(HEADING.match(line) or line.startswith("# ") for line in text.splitlines()):
+        raise OpError("bad_request", "a section's text cannot hold a heading of level one or two; use ### for its parts", "text")
+    return "\n".join(_trim(text.split("\n")))
+
+
+def _write_row(root: Path, value: str | None) -> None:
+    target = root / ROW
+    row, problem = _row(root)
+    if row is None:
+        raise OpError("not_found", problem or f"the project has no {ROW}, where the registry reads the instead-of line", "section")
+    out: dict = {}
+    for k, v in row.items():
+        if k == "alt_of":
+            continue
+        out[k] = v
+        if k == "name" and value is not None:
+            out["alt_of"] = value
+    if value is not None and "alt_of" not in out:
+        out["alt_of"] = value
+    _save(target, json.dumps(out, indent=2, ensure_ascii=False) + "\n")
+
+
+def _write(root: Path, key: str, text: str | None) -> None:
+    meta = SECTION[key]
+    if meta["file"] == ROW:
+        _write_row(root, text)
+        return
+    where = _folder(root)
+    target = where / meta["file"]
+    if not where.is_dir() or target.is_symlink() or not target.is_file():
+        raise OpError("no_spec", f"the project has no {FOLDER}/{meta['file']} yet; spec_init makes it", "id")
+    current = project_files.read_text(root, f"{FOLDER}/{meta['file']}")
+    if current.get("truncated"):
+        raise OpError("bad_request", f"{FOLDER}/{meta['file']} is over 1 MB, so FormAnything does not rewrite it", "id")
+    order = [m["title"] for m in SECTIONS if m["file"] == meta["file"]]
+    _save(target, _put(current["text"], meta["title"], text or "", order, meta.get("fallback", False)))
+
+
+def write(pid: str, section, text, base=None) -> dict:
+    if section not in SECTION:
+        raise OpError("bad_request", f"section is one of {', '.join(SECTION)}", "section")
+    if base is not None and not isinstance(base, str):
+        raise OpError("bad_request", "base is the text the section's base was read as", "base")
+    clean = _clean_text(text, section)
+    root = projects.folder(pid)
+    with _lock(pid):
+        _exists, before = _current(root, section)
+        if base is not None and base != _digest(before):
+            raise OpError("bad_request", f"the {SECTION[section]['title']} section changed since it was read; read the spec again and redo the change", "base")
+        if before is not None and before == clean:
+            return {"id": pid, "section": section, "changed": False, "text": clean, "base": _digest(clean), "undo": len(_journal.get(pid, []))}
+        _write(root, section, clean)
+        entries_ = _journal.setdefault(pid, [])
+        entries_.append({"section": section, "before": before, "after": clean, "at": time.time()})
+        del entries_[:-JOURNAL_MAX]
+        left = len(entries_)
+    bus.emit("spec.changed", {"id": pid, "section": section})
+    return {"id": pid, "section": section, "changed": True, "text": clean, "base": _digest(clean), "undo": left}
+
+
+def undo(pid: str) -> dict:
+    root = projects.folder(pid)
+    with _lock(pid):
+        entries_ = _journal.get(pid) or []
+        if not entries_:
+            raise OpError("not_found", "nothing to undo: no section of this project was changed since the engine started", "id")
+        last = entries_[-1]
+        _exists, now = _current(root, last["section"])
+        if now != last["after"]:
+            entries_.pop()
+            raise OpError("bad_request", f"the {SECTION[last['section']]['title']} section was changed outside this session's last edit, so that edit is not undone; read the spec again", "id")
+        _write(root, last["section"], last["before"])
+        entries_.pop()
+        left = len(entries_)
+    bus.emit("spec.changed", {"id": pid, "section": last["section"], "undone": True})
+    return {"id": pid, "section": last["section"], "text": last["before"] or "", "base": _digest(last["before"]), "undo": left}
+
+
+def journal(pid: str) -> dict:
+    entries_ = _journal.get(pid) or []
+    last = entries_[-1] if entries_ else None
+    return {"count": len(entries_), "section": last["section"] if last else None, "at": last["at"] if last else None}
