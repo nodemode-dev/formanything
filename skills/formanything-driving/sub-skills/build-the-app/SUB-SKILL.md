@@ -1,9 +1,9 @@
 ---
-name: build
+name: build-the-app
 description: "Building a project with its own launcher through FormAnything's build operation: install, install-desktop and desktop build, run in the project's folder, with the log streamed back, and reading that log to the first real error. Use when the person wants their app installed, booted, built into a desktop app or an installer, asks why a build failed, or pastes a build log."
 ---
 
-# build
+# build-the-app
 
 ## Purpose
 

@@ -40,7 +40,7 @@ Paths that start with `references/` resolve from this pack's root, also when a s
 3. **Learn** how a released Form app does the thing, read live from its source at its tag (`read-the-family`).
 4. **Write** the app's code in the project. How a Form app is written belongs to the `form-app-author` pack: load it for the engine, the window, commands, the MCP server and the app's own skill packs.
 5. **Check** until no MUST clause fails (`check-and-fix`).
-6. **Build** with the app's own launcher (`build`).
+6. **Build** with the app's own launcher (`build-the-app`).
 7. **Prepare to submit** to formanything-registry (`submit`).
 
 ## Routing
@@ -52,7 +52,7 @@ Paths that start with `references/` resolve from this pack's root, also when a s
 | Running the contract check, reading the report, what a clause means, fixing until the check passes | `sub-skills/check-and-fix/SUB-SKILL.md` |
 | Which Form apps exist, how a released app does something, pulling its source or reading its skills, whether its code may be reused | `sub-skills/read-the-family/SUB-SKILL.md` |
 | What the app should do, the clean-room rule, `spec/SPEC.md` and `spec/PROVENANCE.md` | `sub-skills/write-the-spec/SUB-SKILL.md` |
-| Installing, booting or building the app, a desktop build, reading a build log | `sub-skills/build/SUB-SKILL.md` |
+| Installing, booting or building the app, a desktop build, reading a build log | `sub-skills/build-the-app/SUB-SKILL.md` |
 | Getting the app into the Form family, the registry's checks and review, `submission.json` | `sub-skills/submit/SUB-SKILL.md` |
 | Writing the app's own code: commands, routes, panes, tokens, the dock, its MCP server and skill packs | the `form-app-author` pack |
 | Changing FormAnything's own engine, window, launcher or kit | the `formanything-harness` pack |

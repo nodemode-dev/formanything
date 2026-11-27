@@ -11,7 +11,7 @@ Get the app and the person ready for the registry's pull request, so the checks 
 
 ## Preconditions
 
-The app passes its contract check (`check-and-fix`), its clean-room papers are current (`write-the-spec`), and it boots (`build`).
+The app passes its contract check (`check-and-fix`), its clean-room papers are current (`write-the-spec`), and it boots (`build-the-app`).
 
 ## Not in this version
 

@@ -52,7 +52,7 @@ The app is made at `[folder]/[id]`. The parent folder must exist; `[folder]/[id]
    Through MCP the same values go to `formanything_projects` with the new action; read the argument names from `references/tools.md`. The answer is `{project, files, note}`: the row, every file written, and a sentence about review when the licence is not Apache-2.0.
 3. Read back what was made: `projects show [id]`, `projects tree [id]`, `projects file [id] README.md`. The tree leaves out installs and build output. Reading a file outside the project, a symbolic link or a binary file is refused.
 4. Check it at once (`check-and-fix`). A new app passes every MUST clause the tool checks; anything else means the values or the kit went wrong, and is worth reporting.
-5. Tell the person the app's next step is its own install, in its own folder: `cd [folder]/[id] && ./[id]_oc_install`, then `./[id]` to boot it (`build`).
+5. Tell the person the app's next step is its own install, in its own folder: `cd [folder]/[id] && ./[id]_oc_install`, then `./[id]` to boot it (`build-the-app`).
 
 ### Opening an existing app
 
