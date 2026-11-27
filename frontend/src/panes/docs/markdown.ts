@@ -41,8 +41,28 @@ function indentOf(line: string): number {
   return line.length - line.trimStart().length;
 }
 
+const FENCE = /^( {0,3})(`{3,}|~{3,})\s*([^`\s]*)[^`]*$/;
+
 function startsBlock(line: string): boolean {
-  return ATX.test(line) || LIST.test(line);
+  return ATX.test(line) || LIST.test(line) || FENCE.test(line);
+}
+
+function fence(lines: string[], from: number, parent: Node): number {
+  const m = FENCE.exec(lines[from])!;
+  const pad = m[1].length;
+  const mark = m[2];
+  const body: string[] = [];
+  let i = from + 1;
+  while (i < lines.length) {
+    const t = lines[i].trim();
+    i++;
+    if (t.startsWith(mark) && new RegExp(`^\\${mark[0]}+$`).test(t)) break;
+    body.push(lines[i - 1].slice(Math.min(pad, indentOf(lines[i - 1]))));
+  }
+  const box = el('div', parent, 'md-fence');
+  if (m[3]) box.dataset.lang = m[3];
+  el('code', el('pre', box, 'md-pre')).textContent = body.join('\n');
+  return i;
 }
 
 function list(lines: string[], from: number, parent: Node, ctx: Ctx): number {
@@ -144,6 +164,11 @@ function blocks(lines: string[], parent: Node, ctx: Ctx, tight = false): void {
     const line = lines[i];
     if (blank(line)) {
       i++;
+      continue;
+    }
+
+    if (FENCE.test(line)) {
+      i = fence(lines, i, parent);
       continue;
     }
 
