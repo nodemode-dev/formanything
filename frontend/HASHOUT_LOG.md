@@ -31,6 +31,14 @@ frontend/
 
 ---
 
+## The clause list comes from the engine alone · 0.3.0 (src/shell/contract.ts, src/panes/check/index.ts, vite.config.ts)
+
+The window no longer bundles `kit/CONTRACT.md`: `CONTRACT` starts empty and is filled from `GET /api/contract` when the engine first answers, and both panes that show clauses (Project and, new here, Check) rewrite their lists once from it through `watchContract`, then paint the last report over them. One parse of the contract (the engine's) means a window and an engine from different commits can no longer show different clauses, and the Vite server no longer needs to read outside `frontend/`. Both lists are the last thing in their pane, so their arrival grows the page downward and moves nothing above it. The entry "The Project pane reads the contract from the engine" below describes the bundled copy this replaces.
+
+Checked headless on 8275, built window, 4x CPU and the network at 400 ms and 50 kB/s, a hard reload of `#/project` and of `#/check`: 104 clause rows and 12 sections each, no layout shift.
+
+---
+
 ## Checks run for the dock · 0.3.0 (the whole folder)
 
 Ran here, at the end of the dock's work: the dock folder against its `MANIFEST.json` (version 2.2.1, fifteen files, every hash equal, nothing extra), `npm run typecheck` (no errors) and `npm run build` (the terminal screen in its own chunk, loaded when the first tab opens). The window was looked at headless in Chrome through Playwright, served built by an engine of this tree on 8273 with its own data folder (the lead's ports for this lane; the Vite server was not used, because the engine's origin guard admits only the window ports it lists, and 6273 is not one of them): closed and open, the first-run guide, Chat with the local Claude Code's state, a shell tab in which `echo hello` was typed and `hello` read back from the screen's rows, the agents menu (Codex and Antigravity as stand-ins under `/tmp`, Cursor with its install line), the status item, Claude Code opened from the Project pane and from a failing check in the made app's folder, the consent dialog from a routed request, the light theme, a program's exit and Restart. Layout shift with 4x CPU and the network at 400 ms and 50 kB/s on a hard reload: 0 with the dock stored closed, 0 stored open, 0 on opening it with the chord, 0 on opening it from the status item.

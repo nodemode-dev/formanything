@@ -1,5 +1,5 @@
 import './check.css';
-import { esc, icon, qs, S, setAttr, setHtml, setText } from '../../shell';
+import { esc, icon, qs, S, setAttr, setHtml, setText, watchContract } from '../../shell';
 import type { CheckRun, PaneDef, Project, ShellContext } from '../../shell';
 import { paintSections, sectionsHtml } from './findings';
 
@@ -113,11 +113,16 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const offOpen = ctx.onOpen('check', (args) => {
     if (args.run === true && shown) void ctx.checks.run(shown.id);
   });
+  const offContract = watchContract(() => {
+    setHtml(sections, sectionsHtml());
+    paintSections(sections, shown ? (ctx.checks.last(shown.id).report ?? null) : null);
+  });
 
   return () => {
     offProjects();
     offChecks();
     offOpen();
+    offContract();
   };
 }
 
