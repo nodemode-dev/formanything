@@ -1,10 +1,10 @@
 ---
 name: form-app-author
-description: "Turns an idea into a new Form family desktop app that keeps the Form App Contract and can be submitted to formanything-registry. Use whenever someone wants to make, start, scaffold or plan a new Form app, run formapp.py new, validate or entry, read a contract report or clause, write the clean-room spec/SPEC.md and PROVENANCE.md, add a command to an app's engine catalogue, replace the FormStarter notes document with their own model, add a pane with tokens and zero DOM flash, keep the shared agent dock, wire the MCP server, agents sync and agents/manifest.json, write an app's harness and driving skill packs, host form.ext extensions, fill NOTICE.md, or prepare apps/[id].json, the products row and a submissions folder. Covers how a Form app is made, from the first five minutes to approval and the fork. Not for operating FormAnything's own window or changing FormAnything's source (formanything-driving, formanything-harness), and not for using a finished app through its tools (that app's own driving pack)."
+description: "Turns an idea into a new Form family desktop app that keeps the Form App Contract and can be submitted to formanything-registry. Use whenever someone wants to make, start, scaffold or plan a new Form app, run formapp.py new, validate or entry, read a contract report or clause, write the clean-room spec/SPEC.md and PROVENANCE.md, add a command to an app's engine catalogue, add a pane with tokens and zero DOM flash, keep the shared agent dock and meet its sixteen-clause contract for Claude Code, Codex, Cursor and Antigravity, wire the MCP server, agents sync and agents/manifest.json, write an app's harness and driving skill packs, host form.ext extensions, fill NOTICE.md, or prepare apps/[id].json, the products row and a submissions folder under the registry's settled rules. Not for operating FormAnything's own window or changing FormAnything's source (formanything-driving, formanything-harness), and not for using a finished app through its tools (that app's own driving pack)."
 license: Apache-2.0
 metadata:
   product: FormAnything
-  pack-version: "0.3.0"
+  pack-version: "0.4.0"
   audience: app author and their agent
 ---
 
@@ -30,12 +30,16 @@ form-app-author/
     clean-room-spec/               spec/SPEC.md and spec/PROVENANCE.md first (assets/ templates)
     engine-and-commands/           the engine, adding a command, replacing the document (references/)
     window-and-tokens/             panes, tokens, icons, zero flash (references/throttle-check.md)
-    dock-port/                     the shared dock, its adapter, the sixteen engine clauses
+    dock-port/                     the shared dock unedited, the template's dock files, a new module version
+    dock-contract/                 the sixteen clauses in plain words, and what each of the four programs needs
     mcp-and-manifest/              generated tools, approval, agents sync and check, the manifest
     skill-packs/                   the app's harness and driving packs (checklists/pack-gate.md)
     extension-host/                hosting form.ext extensions, and when not to yet
     licences-and-notice/           the licence law, NOTICE.md, data, assets, marks
-    registry-and-release/          entry, products row, submission, eight checks, review, the fork (assets/, checklists/submission-gate.md)
+    registry-and-release/          entry, products row, eight checks, review, the fork (assets/, checklists/submission-gate.md)
+    registry-rules/                the six rules the registry's owners settled
+    submission-folder/             submissions/[id]/ file by file, from the app's own files
+  evals/                           the pack's evaluations and trigger phrases, for maintaining it
 ```
 
 Paths inside a `SUB-SKILL.md` resolve against that sub-skill's own folder (`references/clause-map.md` is `sub-skills/contract-and-laws/references/clause-map.md`); a sibling is named as `sub-skills/[name]/SUB-SKILL.md`; `scripts/` and `references/` named in this file resolve from the pack root. Paths of an app (`backend/app/cmd/commands/`) are relative to the app's own root. `[id]` is the app's id (`formdemo`), `[Name]` its display name (`FormDemo`), `[ID]` the id in capitals, the environment prefix (`FORMDEMO_`).
@@ -49,14 +53,17 @@ Paths inside a `SUB-SKILL.md` resolve against that sub-skill's own folder (`refe
 | An app "like" another product, sources, naming features, `spec/`, the clean-room statement | `sub-skills/clean-room-spec/SUB-SKILL.md` |
 | A new command, the document, undo, typed parameters, the live channel, a route, replacing the notes | `sub-skills/engine-and-commands/SUB-SKILL.md` |
 | A pane, a panel, a key, a token, an icon, a flash or a layout shift | `sub-skills/window-and-tokens/SUB-SKILL.md` |
-| The agent dock, `frontend/src/dock/`, its adapter, terminal or chat routes, a new dock version | `sub-skills/dock-port/SUB-SKILL.md` |
+| The agent dock folder, the dock check failing, where the template serves the dock, a new dock version | `sub-skills/dock-port/SUB-SKILL.md` |
+| What a dock clause asks, the adapter's members, what Claude Code, Codex, Cursor or Antigravity needs from the engine, clause 6.16 at review | `sub-skills/dock-contract/SUB-SKILL.md` |
 | MCP tools, `tools/list`, approval of outside agents, `agents sync` or `agents check`, `agents/manifest.json` | `sub-skills/mcp-and-manifest/SUB-SKILL.md` |
 | The app's own harness or driving pack, a sub-skill, a pack problem | `sub-skills/skill-packs/SUB-SKILL.md` |
 | Plugins or extensions in the app | `sub-skills/extension-host/SUB-SKILL.md` |
 | A dependency, a font, fetched data, a licence choice, `NOTICE.md`, another product's name | `sub-skills/licences-and-notice/SUB-SKILL.md` |
-| `apps/[id].json`, the products row, a submission, a registry check, review, release, the fork | `sub-skills/registry-and-release/SUB-SKILL.md` |
+| `apps/[id].json`, the products row, a registry check, review, release, the fork | `sub-skills/registry-and-release/SUB-SKILL.md` |
+| Who may submit, NOTICE rows for build tools, links in the app, what the folder may hold, which licences are accepted, what the owners do at approval | `sub-skills/registry-rules/SUB-SKILL.md` |
+| Making `submissions/[id]/`: each file and where it comes from, a gap Prepare left, a refused screenshot | `sub-skills/submission-folder/SUB-SKILL.md` |
 
-For a whole new app, go in this order, each sub-skill's gate passed before the next: start-an-app, clean-room-spec, engine-and-commands, window-and-tokens, mcp-and-manifest, skill-packs, licences-and-notice, contract-and-laws (a clean report), registry-and-release. Load dock-port and extension-host only when their subject comes up. For any task that edits an app, keep the laws below in view.
+For a whole new app, go in this order, each sub-skill's gate passed before the next: start-an-app, clean-room-spec, engine-and-commands, window-and-tokens, mcp-and-manifest, skill-packs, licences-and-notice, contract-and-laws (a clean report), registry-and-release, submission-folder. Load dock-port, dock-contract, extension-host and registry-rules only when their subject comes up. For any task that edits an app, keep the laws below in view.
 
 ## Rules that hold in every sub-skill
 
@@ -98,3 +105,7 @@ Run them; do not read them into context. Standard library only; both find the ki
 - A throttled hard reload of the window shows a layout shift score of 0, and its screenshot was looked at.
 - `spec/` and `NOTICE.md` are complete, and the registry's `tools/check.py` passes all eight checks on the submission.
 - Anything not run (a desktop build without its toolchain, a system not at hand) is reported as not run.
+
+## Maintaining this pack
+
+`evals/evals.json` holds the pack's evaluations, each with the behaviour a run must show, and `evals/triggers.txt` the phrases its description must match. Both are for whoever changes the pack, not for an author making an app. The pack is Apache-2.0: take text only from the kit, the registry, the family's Apache-2.0 apps and your own words.

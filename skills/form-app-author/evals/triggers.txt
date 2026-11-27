@@ -1,0 +1,10 @@
+start a new Form app from the template
+make a Form app for pinning notes on a board
+read a contract clause and fix my app's report
+write the clean-room spec for my Form app
+add a command to my app's engine catalogue
+keep the shared agent dock in my Form app
+what my app's engine must give Claude Code, Codex, Cursor and Antigravity in the dock
+wire the MCP server and agents/manifest.json in my app
+fill NOTICE.md for my app
+prepare apps/[id].json, the products row and a submissions folder
