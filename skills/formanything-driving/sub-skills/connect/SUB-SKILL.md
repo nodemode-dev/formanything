@@ -22,9 +22,18 @@ Both paths call the engine's own routes, so they do exactly what the window does
 | MCP server `formanything` | `./formanything mcp` on stdio; a running engine also answers `POST /mcp` | an agent program with MCP: Claude Code, Codex, Cursor, the dock's tabs |
 | Command line | `./formanything cli [command] ...`, JSON on standard output | a terminal, a script, or a client with no MCP |
 
-The tools are named `formanything_[operation]`, one per operation of the engine's table: `formanything_projects`, `formanything_check`, `formanything_contract`, `formanything_family`, `formanything_source`, `formanything_skills`, `formanything_spec`, `formanything_build`. The command line has the same operations as commands (`./formanything cli projects list`, `./formanything cli check formdemo`). Arguments and their names come from the live tool list (`tools/list`) or from `references/tools.md` in this pack, which `./formanything agents sync` writes from the same table. Never guess an argument name: a near miss fails at call time.
+The tools are named `formanything_[operation]`, one per operation of the engine's table, in groups:
 
-Arriving in 0.3.0: the MCP server, `POST /mcp` and the operations beyond `projects` and `check` land in this version. Until `./formanything help` lists `mcp`, use the command line, which already has `projects` and `check`.
+| Group | Tools |
+| --- | --- |
+| projects | `formanything_projects_list`, `_new`, `_open`, `_show`, `_forget`, `_tree`, `_file` |
+| check | `formanything_check`, `formanything_check_last`, `formanything_check_folder` |
+| contract and family | `formanything_contract`, `formanything_family`, `formanything_family_app` |
+| source and skills | `formanything_source_get`, `_list`, `_files`, `_read`, `_search`, `_remove`; `formanything_skills_list`, `_read` |
+| spec | `formanything_spec_init`, `_read`, `_cite` |
+| build | `formanything_build_start`, `_status`, `_cancel` |
+
+The command line has the same operations as commands, the name split at its first underscore (`./formanything cli projects list`, `./formanything cli source get formcad`), with three exceptions: `check [id-or-folder]` covers `check` and `check_folder`, the last report is `last-check [id]`, and `family-app` is one word. `./formanything cli --help` and `./formanything mcp --list-tools` print the live lists. Arguments and their names come from the live tool list or from `references/tools.md` in this pack, which `./formanything agents sync` writes from the same table. Never guess an argument name: a near miss fails at call time.
 
 ## Setting up a client
 
@@ -39,9 +48,10 @@ The same files also wire `formmcp`, the family's general server. This pack cover
 
 ## Which engine a call lands on
 
-On each call the server and the command line look for a running engine whose data folder is the same as theirs: first the port written in the data folder's `engine.port` (the desktop app's), then `FORMANYTHING_PORT` (default 8269). An engine that answers `/api/health` with another data folder is never used. When none matches, the call runs the engine's routes inside the calling process, against the same data folder.
+The server and the command line look for a running engine whose data folder is the same as theirs: first the port written in the data folder's `engine.port` (the desktop app's), then `FORMANYTHING_PORT` (default 8269). An engine that answers `/api/health` with another data folder is never used.
 
-Reads go to the running engine when there is one. Writes from the command line run in its own process today; the window still hears of them, because the command line nudges the running engine after each write.
+- The MCP server sends every tool call to that engine's `/mcp`, so the window sees it and can approve it. With no such engine, or with `./formanything mcp --local`, the tools run inside the server's own process against the same data folder.
+- The command line sends reads to that engine over HTTP and runs everything else in its own process; the window still hears of a write, because the command line nudges the running engine after it.
 
 | Variable | What it moves |
 | --- | --- |
@@ -53,13 +63,21 @@ For experiments, point `FORMANYTHING_HOME` at a scratch folder so the person's r
 
 ## What waits for the person, and what is refused
 
-Reading never waits: listing projects, reading a file, reading the contract, the family list, reading pulled source and skills, reading the spec, reading the last check.
+Each tool carries its marks in the tool list: `readOnlyHint` true for a tool that changes nothing, and in `_meta`, `formanything/approval` true for a tool that waits for the person. Its description ends with "Needs the person's approval in the FormAnything window." when it does. The marks win over this page.
 
-Anything that writes waits for the person's approval in FormAnything's window: making a project, opening or forgetting one, running a check, pulling source, writing the spec papers, starting a build. The window asks; the person chooses. A change the person declines is not retried: say what was refused and ask what they want instead.
+- **Reads never wait:** listing and showing projects, the tree and files, the contract, the family, the last check, listing and reading pulled source and skills, reading the spec, a build's status.
+- **Most writes run at once and the person sees them in the window:** making, opening and forgetting a project, a check, pulling or removing source, starting the spec and citing a source, cancelling a build. Say what you are about to change before you call them.
+- **Approval-gated writes wait:** today `formanything_build_start`, because it runs the project's launcher and installs packages. The window asks; the person allows or denies; nobody answering for two minutes counts as no.
 
-With no FormAnything window open, there is nobody to ask, so a gated tool is refused at once with a sentence that says so. That refusal is not an error to retry. Ask the person to open FormAnything, then call again.
+A gated tool is refused with one of three codes, each with a sentence to pass on:
 
-Arriving in 0.3.0: the consent step in the window. Which operations are gated, and the exact refusal wording, are settled by the engine lane in this version; the live tool list marks each tool as read-only or not, and that mark wins over this page.
+| Code | Meaning | What to do |
+| --- | --- | --- |
+| `no_window` | no FormAnything window is open to ask | ask the person to open FormAnything, then call again |
+| `declined` | the person chose deny | stop; do not call again unless they ask |
+| `unanswered` | nobody answered within two minutes | ask the person to look at the window, then call again |
+
+A gated call from the command line runs in its own process, where no window is open, so it is refused with `no_window`; run gated tools through the MCP server while the window is open, or let the person start them from the window.
 
 ## Errors
 
@@ -84,8 +102,8 @@ Work in this order. The first two are not problems this pack can fix.
 
 ## Gate
 
-Connected means: one `formanything_projects` call (or `./formanything cli projects list`) answered with a list, and you can say whether a FormAnything window is open to approve changes.
+Connected means: one `formanything_projects_list` call (or `./formanything cli projects list`) answered with a list from the data folder you meant. Before the first gated tool, ask the person to keep the FormAnything window open.
 
 ## Hands back
 
-The path in use, the data folder, whether a window is open to approve, and the project list.
+The path in use, the data folder, and the project list.
