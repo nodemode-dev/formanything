@@ -8,6 +8,7 @@ FormAnything prepares and checks the submission and prints the commands. It neve
 
 - [Who does what](#who-does-what)
 - [What must be true first](#what-must-be-true-first)
+- [On the day: the submission](#on-the-day-the-submission)
 
 ## Who does what
 
@@ -47,3 +48,51 @@ Each of these is checked before the day; the first four are needed by Submit its
    The first is what this page follows, because it keeps the calendar.
 6. **The `candidate` environment exists** in the registry's settings, with both owners as required reviewers, made before any run of `candidate`, since GitHub otherwise makes it on first use with no protection. It is not used for FormBlocks while FormBlocks is private (point 5).
 7. **formcompiler's release credential reaches `nodemode-dev/formblocks`,** and its read token reaches it while it is private, so `formai-build` can build it from 9 December.
+
+## On the day: the submission
+
+`nodemode-ai` does this, in FormAnything's window and then in a terminal. Where the page says `x.y.z`, Submit shows the real version from `src-tauri/tauri.conf.json`.
+
+### 1. Open FormBlocks
+
+**Home**, **Open folder**: type the full path of the FormBlocks clone into **Folder path** and press **Open**. FormBlocks appears under **Recent projects** and is the open project in every step.
+
+### 2. The steps before Submit
+
+They are read, not changed, today.
+
+- **Family**: **Fetch the list** asks first, then reads the family's public list. **Where code may come from** says FormBlocks is Apache-2.0 and takes code only from Apache-2.0 family repositories, which is what its `NOTICE.md` records (FormCAD, FormVis and the dock module).
+- **Spec**: **What the registry will ask for** lists the registry's four points and the spec's own. FormBlocks' `spec/SPEC.md` was written before the template's sections existed, so the goal, non-goals and who it is for show the template's hint there; Submit reads the provenance, the clean-room statement and the instead-of line from their own files and is what decides. Nothing in Spec needs saving today.
+- **Check**: **Run the check**. It must say 0 MUST failed. Submit runs the same checker on the commit itself.
+- **Build**: nothing to run. The build that counts is formcompiler's, from 9 December.
+
+### 3. Submit
+
+Open **Submit**. It reads FormBlocks, its git and the contract at `HEAD`, which takes a few seconds.
+
+- **What the submission needs** lists twenty items. On the release commit all are **Ready** but two notes: **Credit** (a login to confirm, below) and **Registry clone** until one is chosen. **Version tag** is ready with "none needed": formcompiler makes the tag `vx.y.z` itself, so do not tag by hand. If anything else is **Missing**, choose the row: the sentence under the list says what fixes it, and **Open** shows the file. The fix is made in FormBlocks' repository by pull request, then **Read again**.
+- **Registry folder**: the **Registry clone** field already holds the clone found beside FormBlocks. Press **Use**. The item then says the clone is up to date with `origin/main` as last fetched, and names formcompiler, formadaptor and formportal beside it. If it says the clone is behind, or that a checkout is missing, run the commands it gives and **Read again**.
+- **The credit**: **Author** is NodeAgentc, Inc., from `NOTICE.md`. **GitHub login of a person** is offered as `nodemode-ai`, from the newest commit that is not a merge; press **Save credit** to confirm it, and its source line then says "Given here and saved". **Contact** follows the login's GitHub page. **Submitted repository** and **Original repository to credit** are `https://github.com/nodemode-dev/formblocks`, and **Fork in nodemode-dev** says no fork is made.
+- **Prepare** writes `submissions/formblocks/` in the registry clone: `submission.json`, `README.md`, `PROVENANCE.md`, `CHANGELOG.md` and `screenshot.png`, the app's own `assets/screenshot.png`. **Left out** must say "Nothing: every part had a source".
+- **Check** asks nothing more: it runs the registry's own `tools/check.py` from the clone with `--source` on FormBlocks' folder and the three checkouts beside it. **Registry checks** must show all eight **Pass**. Its notes name the registry's commit, the kit copy and the three checkouts, and say that `verify` cannot fetch FormBlocks while it is private, so this report is the one that counts.
+- **Submission files** shows the four files and a fifth tab, **Pull request text**: the registry's pull request template filled in from the prepared files and this check, with the eight results. Read all five as the reviewer will.
+- **What approval writes** shows, read only, what the registry's hand-off will write when the submission is approved: formcompiler's `apps/formblocks.json` (with `repository` `nodemode-dev/formblocks` and `release` `draft`), FormPortal's row for `catalog/products.json` and formadaptor's row for `spec/ids.json`, made by the clone's own `tools/handoff.py --preview`, with formcompiler's registry check accepting the entry.
+
+### 4. The commands
+
+**Pull request** lists the commands; each has **Copy**. For FormBlocks they are, with the clone's real path:
+
+```sh
+cd <the registry clone>
+git fetch origin main
+git switch -c submit/formblocks-x.y.z origin/main
+git add -- submissions/formblocks
+git commit -m 'feat(submissions): propose formblocks x.y.z' -- submissions/formblocks
+git push -u origin submit/formblocks-x.y.z
+```
+
+The branch is pushed to the registry itself, not to a fork, because `nodemode-ai` is a member of nodemode-dev. Your own git signs the commit as it always does. The last row is the address that opens the pull request with its title, `Submit FormBlocks x.y.z`, and the text already filled in; **Copy gh** gives the same as `gh pr create ... --body-file <file> --web` instead. On the page that opens, before **Create pull request**:
+
+- add, after **Licence**, why Apache-2.0 was chosen (it is the family's default and lets FormBlocks share code with the Apache-2.0 apps both ways);
+- tick the two boxes that are yours to tick: that `PROVENANCE.md` names the public sources and nothing of another product was used, and that you have read `POLICY.md`;
+- leave the report section as it is.
