@@ -113,7 +113,7 @@ A check of the app's folder is not yet a check of the submission: the Submit ste
 
 ## Build
 
-Build runs the app's own launcher, step by step, in the app's folder. FormAnything has no build recipe of its own: each step is one command the app's launcher already offers, the same ones the family's build pipeline calls. The launcher's name is shown at the top right.
+Build runs the app's own launcher, step by step, in the app's folder. FormAnything has no build recipe of its own: each step is one command the app's launcher already offers, in the order formcompiler, the family's build pipeline, takes them, plus the `cargo check` it runs on the desktop shell. So a build that passes here is the build that will be asked for later. The launcher's name is shown at the top right.
 
 - **The band at the top** comes from the last check: run the check first, or the contract passes, or which MUST clauses block, with a button to Check.
 - **Steps** lists the steps in order, each with its command, the launcher's own words for it, its state (Not run, Running, Passed, Failed, Cancelled, Not ready, Cannot run here) and **Start**:
@@ -122,17 +122,21 @@ Build runs the app's own launcher, step by step, in the app's folder. FormAnythi
 | --- | --- | --- |
 | Doctor | `./[app] doctor` | checks the toolchain, installs and ports; FormAnything adds what it read of this computer |
 | Install | `./[app] install --lite` | the engine's environment and the window's packages |
-| Window build | `./[app] build` | the window's production build |
 | Desktop toolchain | `./[app] install-desktop` | the desktop packager, and checks Rust and the desktop toolchain |
-| Engine freeze | `./[app] freeze` | the engine frozen for the desktop app |
-| Desktop build | `./[app] desktop build` | the desktop app |
+| Window build | `./[app] build` | the window's production build |
+| Engine freeze | `./[app] freeze` | the engine frozen for the desktop app; when it passes, the frozen engine has answered its own `--selfcheck` |
+| Cargo check | `cargo check --locked` in `src-tauri` | the desktop shell's Rust compiles against its lock file |
+| Desktop build | `./[app] desktop build` | the desktop app for this computer's system, unsigned |
 | Run | `./[app] boot` | the app's engine and window on its own ports |
 
 - **Run Doctor first.** Until Doctor has read this computer, FormAnything cannot say what it lacks. Then a step this computer cannot run (no Rust, or the platform's web view missing, which a desktop build on Linux needs as WebKitGTK 4.1 and its development files) says **Cannot run here** with the reason, and a step that needs another first (Install before the freeze and Run, the app's own icons before the desktop build) says **Not ready** with what to do. Neither can be started. A line under the steps says what Doctor last read: the versions of Node, Python and Rust, and whether the web view is there.
 - **`./formanything doctor`** in a terminal is the same check for FormAnything itself. It lists, line by line, Node, npm, Python, the engine's environment and packages, the window's packages, and for a desktop build Rust, a C compiler, `webkit2gtk-4.1`, `javascriptcoregtk-4.1`, `libsoup-3.0`, `gtk+-3.0` and `dbus-1` on Linux, the kit's tool, the agents' files, the desktop icons and PyInstaller, each marked ok, warn or what is missing, and the window and preview ports (6269 and 6270) and the engine's port. PyInstaller warns until `./formanything install-desktop` has run; a warning about a port means a running FormAnything holds it, which is fine.
-- **One step runs at a time.** **Build all** runs every step this computer can run, up to the desktop build, stopping at the first failure; it does not include Run.
-- **The log** on the right shows the chosen step's output as it comes, with its line count, **Copy log**, and a download of the whole log. Each step keeps its last log, so a step that ended earlier can still be read; choose a step, or move between steps with the arrow keys, to see its log. Under the log, a failed step's last sentence, or how long a passed one took.
-- **Run** has its own card: where the running app answers, its window and engine ports, its identifier and version. Before it starts, FormAnything checks that nothing already listens on those ports and says which one is taken if one is. Run serves until you press **Stop**. A running step's **Start** becomes **Cancel**, which ends the step and every process it started.
+- **One step runs at a time.** **Build all** runs every step this computer can run, up to the desktop build, stopping at the first failure; it does not include Run.- **The log** shows the chosen step's output as it comes, with its line count, **Copy log**, and a download of the whole log. Each step keeps its last log, so a step that ended earlier can still be read; choose a step, or move between steps with the arrow keys, to see its log. Under the log, a failed step's last sentence, which is the first error of a failed compile and not the last line, or how long a passed one took.
+- **Stop and come back.** A running step's **Start** becomes **Cancel**; "Install was stopped after 18 s, with every process it started" is the sentence after it, and no process of the step was left running. Reloading the window, or opening it again, shows the step still running, "Running for 17 s", with its log so far and its Cancel button.
+- **Run** has its own card: where the running app answers, its window and engine ports, its identifier and version. Before it starts, FormAnything checks that nothing already listens on those ports and says which one is taken if one is. Run serves until you press **Stop**.
+- **Bundles** lists what the last desktop build made for this computer's system, each by file or folder, kind and size, with where it is. Another app's build may empty the folder they share; a bundle whose file is no longer there is greyed and says so. Before a desktop build it reads "None yet".
+- **The Rust build folder** is where `cargo check` and the desktop build compile Rust, and how many jobs they use. Empty means each app's own `src-tauri/target`, and 0 jobs means cargo's own choice; set them and press **Save** to share one folder between apps on a small disk. The folder reaches the app's own scripts as its prefix and `_CARGO_TARGET_DIR` (for TideTwo, `TIDETWO_CARGO_TARGET_DIR`).
+- **What this computer cannot do**, a card with the limits in plain words. On Linux the desktop build makes a `.deb`, an `.rpm` and an AppImage and nothing for macOS or Windows, which are made on those systems; nothing is signed or notarised and the updater's files are not made; the signed releases for every system are made by formai-build, and FormAnything does not push, sign or start a release build. The signing variables are taken out of every step's environment.
 
 Starting a step asks nothing in the window when you press Start yourself. When an agent starts one, FormAnything asks you first, naming the step.
 
