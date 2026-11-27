@@ -25,6 +25,7 @@ export const S = {
     engineNotYet: 'The engine is not answering yet. The window keeps asking and fills in by itself when it answers.',
     engineLost: 'The engine stopped answering. What you see stays as it was, and the window picks up again by itself when the engine is back.',
     engineBack: 'The engine answers again.',
+    skip: 'Skip to the pane',
     checkDone: (name: string, must: number, should: number) =>
       must ? `The check of ${name} finished: ${must === 1 ? '1 MUST clause fails' : `${must} MUST clauses fail`}.` : `The check of ${name} finished: the contract passes${should ? `, with ${should === 1 ? '1 SHOULD clause' : `${should} SHOULD clauses`} not held` : ''}.`,
     checkFailed: (name: string, why: string) => `The check of ${name} could not run: ${why}`,
