@@ -21,7 +21,8 @@ backend/
     ├── templates/spec/       SPEC.md and PROVENANCE.md, filled by spec_init
     ├── cli.py                the command line made from the table; writes go through a running engine's /mcp
     ├── mcp.py                the MCP server made from the table, on stdio (#mcp)
-    ├── routers/              health, window, settings, live, consent, mcp (POST /mcp and /api/mcp), and one
+    ├── routers/              health, window, settings, live, consent, mcp (POST /mcp and /api/mcp), manual
+    │                         (GET /api/manual), prefs (the data folder's size, the settings' choices), and one
     │                         two-line router per feature made by op_routes
     └── services/             paths, bus, origin, window_key, settings, startup, runtime, errors, kit_tool,
                               projects, project_files, contract, family, sources, source_read, skills, spec,
