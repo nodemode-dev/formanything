@@ -113,7 +113,7 @@ CLAUSES: list[tuple[str, str, str, str]] = [
     ("10.2", "MUST", "review", "no other vendor's name in names, code, commands, tools or interface"),
     ("10.3", "MUST", "review", "the app's names are its own and not taken"),
     ("10.4", "MUST", "review", "no declined feature under another name"),
-    ("10.5", "MUST", "review", "the fork credits the original repository and author"),
+    ("10.5", "MUST", "review", "the fork credits the original repository and author; an app already in nodemode-dev is its own fork"),
     ("11.1", "MUST", "tool", "apps/<app>.json exists and is one object"),
     ("11.2", "MUST", "tool", "the entry has the new app's fields and no others"),
     ("11.3", "MUST", "tool", "app, repository, release, version file, checks and platforms are right"),

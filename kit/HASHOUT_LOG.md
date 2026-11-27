@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## An app already in nodemode-dev is its own fork · 0.5.0 (CONTRACT.md, schema/submission.schema.json, tools/formapp.py)
+
+Clause 10.5 and the submission's `origin.fork` described only an outside author's app, which the family forks into `nodemode-dev`. The family's own apps, FormBlocks among them, already live there, and the registry this version does not fork them; nothing said what `origin.fork` then holds. The clause, its line in the checker's table and the schema's description now say it: such an app is not forked again, and `origin.fork` names its repository itself, which the schema's pattern already allows. This adds no rule a submission could fail; it says what the registry already does, so the contract stays version 1. Checked: the schema parses and still validates the registry's FormBlocks submission shape by its pattern; `validate` on a made app gives 0 MUST failed.
+
 ## The window's lock file names the app's licence too · 0.5.0 (tools/formapp.py, template/TEMPLATE.json)
 
 Making an app with each listed licence and reading every remaining "Apache-2.0" found one place the statements missed: `packages[""].license` in `frontend/package-lock.json`, the window package's own licence, which npm copies from `package.json`. Lock files only had the id replaced, so an MIT app's lock still said Apache-2.0 for itself while `package.json` said MIT, and the next `npm install` would rewrite it in a change that has nothing to do with the author's work. The keyed licence token cannot be used there, since every dependency's `license` is keyed the same way and must stay. A statement can now name a lock file, and the one for `package-lock.json` matches the root entry by its context (the licence line followed by the root's `dependencies`, which occurs once); the dependencies' licences, hashes and versions stay byte for byte. `src-tauri/Cargo.lock` holds no licence. Checked: an MIT app's lock differs from the template's only in the root's name and licence, compared as parsed JSON.
