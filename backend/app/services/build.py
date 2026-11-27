@@ -99,6 +99,7 @@ class Job:
         self.total = 0
         self.proc: subprocess.Popen | None = None
         self.cancelled = False
+        self.engine_stopping = False
         self.lock = threading.Lock()
         self.batch: list[str] = []
         self.batch_from = 0
@@ -375,9 +376,9 @@ def _step(job: Job, name: str) -> str:
         if state == "failed":
             summary = said(step.title, job.tail(TAIL), code)
         elif state == "cancelled":
-            summary = f"{step.title} was stopped after {took(seconds)}, with every process it started."
+            summary = f"{step.title} was stopped after {took(seconds)}, with every process it started{', because the engine stopped' if job.engine_stopping else ''}."
         elif step.serves and job.up:
-            summary = f"Ran at {job.address} for {took(seconds)}, then stopped."
+            summary = f"Ran at {job.address} for {took(seconds)}, then stopped{' with the engine' if job.engine_stopping else ''}."
         elif name == "freeze" and state == "passed":
             summary = f"Frozen in {took(seconds)}, and the frozen engine answered its own self-check."
         elif made:
@@ -611,7 +612,9 @@ def stop_all() -> None:
     with _lock:
         running = [j for j in _jobs.values() if j.state == "running"]
     for job in running:
+        job.engine_stopping = True
         job.cancelled = True
+        job.add(f"{OWN}the engine is stopping, so this step and every process it started are stopped with it")
         proc = job.proc
         if proc is not None:
             _stop(proc, False)
