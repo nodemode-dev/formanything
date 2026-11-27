@@ -45,7 +45,7 @@ Each tree keeps a living log, newest entry first. Read the one for the tree you 
 An entry is written in the same commit as the change it explains:
 
 ```
-## What the change does · 0.3.0 (path/one.py, path/two.ts)
+## What the change does · 0.4.0 (path/one.py, path/two.ts)
 
 A few sentences: what was wrong or missing, what the code now does and why this way, and what was run to check it.
 ```
@@ -59,7 +59,7 @@ One coherent unit per commit, the moment it is finished and checked: one module,
 ```bash
 git add -- [your paths]
 TZ=America/New_York git -c user.name=nodemode-ai -c user.email=mackin@nodemode.ai commit -q \
-  -m "type(scope): lowercase sentence describing the effect (0.3.0)" \
+  -m "type(scope): lowercase sentence describing the effect (0.4.0)" \
   -m "What changed and why, and what was run to check it." \
   -- [your paths]
 ```
