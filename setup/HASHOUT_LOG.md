@@ -6,6 +6,12 @@ Current build version: v0.4.0
 
 ---
 
+## A Rust folder shared with another build is never cleaned for want of this app's mark · 0.5.0 (setup/lib.sh)
+
+`fa_rust_fresh` cleaned the Rust folder whenever it held a `release` folder and no `.formanything-rustc` mark naming the current compiler. A folder that another app's build had filled (a shared `CARGO_TARGET_DIR`, as on the build machine of 27 November 2026, where FormBlocks builds into the same folder) has no FormAnything mark, so the first FormAnything build would have run `cargo clean` on the other app's work. It now cleans only when the mark exists and names another compiler; a folder without the mark gets one and is used as it is, since cargo itself rebuilds what an older compiler made. Checked: the first desktop build into the shared folder kept it and wrote the mark.
+
+---
+
 ## Antigravity finds the formanything server in the repository · 0.4.0 (.agents/mcp_config.json)
 
 Claude Code, Codex and Cursor each had the server named in a file they read when they open this folder; Antigravity had none, which the kit's new clause 6.17 asks for. `.agents/mcp_config.json` starts the launcher through `sh -c` from the repository's top, as `.codex/config.toml` does, since Antigravity gives no folder variable. `agents check` still flags only a lent `_tab` entry left behind, so this entry never reads as one. Checked: `./formanything agents check` in step, `formapp.py validate .` 0 MUST and 0 SHOULD.
