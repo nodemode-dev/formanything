@@ -1,0 +1,199 @@
+import json
+import re
+from pathlib import Path
+
+from app.services import submit_rules as rules
+from app.services.spec import entries as spec_entries
+
+TEXT_MAX = 2 * 1024 * 1024
+CONF = "src-tauri/tauri.conf.json"
+SIDE_FILES = ("products-row.json", "form-app.json")
+INSTEAD_FILES = ("spec/SPEC.md", "spec/README.md", "README.md")
+INSTEAD = re.compile(r"\binstead of\s+([^:.<>\n*]{2,80}?)\s*(?:[:.<*]|\Z)", re.I)
+HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+DRAWN = re.compile(r"network|first run|download", re.I)
+SCREENSHOT_PLACES = ("docs", "assets", "spec", ".")
+CLEAN_ROOM = re.compile(r"\b(?:no|never|not)\b[^.]{0,240}\b(?:source|code|binary|binaries)\b[^.]{0,240}\b(?:opened|copied|used|decompiled|read)\b", re.I | re.S)
+COPYRIGHT = re.compile(r"^\s*Copyright\s+(?:\(c\)\s*)?\d{4}(?:\s*[-,]\s*\d{4})*\s+(.+?)\s*$", re.I | re.M)
+
+
+def read(root: Path, rel: str) -> str | None:
+    path = root / rel
+    current = root
+    for part in Path(rel).parts:
+        current = current / part
+        if current.is_symlink():
+            return None
+    try:
+        if not path.is_file() or path.stat().st_size > TEXT_MAX:
+            return None
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+
+
+def read_json(root: Path, rel: str):
+    text = read(root, rel)
+    if text is None:
+        return None
+    try:
+        return json.loads(text)
+    except ValueError:
+        return None
+
+
+def entry(root: Path, app_id: str) -> tuple[str, dict | None]:
+    direct = f"apps/{app_id}.json"
+    doc = read_json(root, direct)
+    if isinstance(doc, dict):
+        return direct, doc
+    apps = root / "apps"
+    if apps.is_dir() and not apps.is_symlink():
+        for p in sorted(apps.glob("*.json")):
+            if p.name in SIDE_FILES:
+                continue
+            doc = read_json(root, f"apps/{p.name}")
+            if isinstance(doc, dict) and isinstance(doc.get("catalog"), dict) and doc["catalog"].get("id") == app_id:
+                return f"apps/{p.name}", doc
+    return direct, None
+
+
+def conf(root: Path) -> dict:
+    doc = read_json(root, CONF)
+    return doc if isinstance(doc, dict) else {}
+
+
+def products_row(root: Path) -> dict | None:
+    doc = read_json(root, "apps/products-row.json")
+    return doc if isinstance(doc, dict) else None
+
+
+def instead_of(root: Path) -> dict | None:
+    for rel in INSTEAD_FILES:
+        text = read(root, rel)
+        if not text:
+            continue
+        for n, line in enumerate(text.splitlines(), 1):
+            m = INSTEAD.search(re.sub(r"<[^>]+>", " ", line))
+            if m:
+                return {"value": " ".join(m.group(1).split()), "file": rel, "line": n}
+    return None
+
+
+def sections(text: str) -> list[dict]:
+    out: list[dict] = []
+    fenced = False
+    for n, line in enumerate(text.splitlines(), 1):
+        if line.strip().startswith("```"):
+            fenced = not fenced
+        m = None if fenced else HEADING.match(line)
+        if m:
+            out.append({"level": len(m.group(1)), "title": m.group(2), "line": n, "body": []})
+        elif out:
+            out[-1]["body"].append(line)
+    return out
+
+
+def _plain(lines: list[str]) -> str:
+    kept = []
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("<") or re.search(r"!\[[^\]]*\]\(", stripped):
+            continue
+        kept.append(line.rstrip())
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
+
+
+def readme_parts(root: Path) -> dict:
+    text = read(root, "README.md")
+    if text is None:
+        return {"exists": False, "about": None, "drawn": []}
+    found = [s for s in sections(text) if s["level"] == 2]
+    about = next((s for s in found if _plain(s["body"])), None)
+    drawn = [s for s in found if DRAWN.search(s["title"]) and s is not about and _plain(s["body"])]
+    shape = lambda s: {"title": s["title"], "line": s["line"], "text": _plain(s["body"])}
+    return {"exists": True, "about": shape(about) if about else None, "drawn": [shape(s) for s in drawn]}
+
+
+def changelog_entry(root: Path, version: str | None) -> dict | None:
+    text = read(root, "CHANGELOG.md")
+    if text is None or not version:
+        return None
+    lines = text.splitlines()
+    pattern = re.compile(r"^(#{1,4})\s.*(?<![\d.])%s(?![\d.])" % re.escape(version))
+    for i, line in enumerate(lines):
+        m = pattern.match(line)
+        if not m:
+            continue
+        level = len(m.group(1))
+        end = len(lines)
+        for j in range(i + 1, len(lines)):
+            h = HEADING.match(lines[j])
+            if h and len(h.group(1)) <= level:
+                end = j
+                break
+        return {"line": i + 1, "text": "\n".join(lines[i:end]).strip()}
+    return None
+
+
+def provenance(root: Path) -> dict:
+    text = read(root, "spec/PROVENANCE.md")
+    if text is None:
+        return {"exists": False, "sources": 0, "statement": None, "text": None}
+    found = spec_entries(text)
+    flat = " ".join(text.split())
+    statement = CLEAN_ROOM.search(flat)
+    return {"exists": True, "sources": len(found), "statement": statement.group(0)[:300] if statement else None, "text": text}
+
+
+def notice_works(root: Path) -> str | None:
+    text = read(root, "NOTICE.md")
+    if text is None:
+        return None
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        h = HEADING.match(line)
+        if h and re.search(r"third.party", h.group(2), re.I):
+            level = len(h.group(1))
+            end = len(lines)
+            for j in range(i + 1, len(lines)):
+                k = HEADING.match(lines[j])
+                if k and len(k.group(1)) <= level:
+                    end = j
+                    break
+            return "\n".join(lines[i + 1:end]).strip() or None
+    return None
+
+
+def screenshot(root: Path) -> str | None:
+    for place in SCREENSHOT_PLACES:
+        folder = root / place
+        if not folder.is_dir() or folder.is_symlink():
+            continue
+        for p in sorted(folder.iterdir()):
+            if p.is_file() and not p.is_symlink() and "screenshot" in p.name.lower() and p.suffix.lower() in rules.IMAGE_EXT:
+                try:
+                    if p.stat().st_size <= rules.SCREENSHOT_MAX:
+                        return p.relative_to(root).as_posix()
+                except OSError:
+                    continue
+    return None
+
+
+def licence_file(root: Path) -> dict:
+    for name in rules.LICENCE_FILES:
+        text = read(root, name)
+        if text is not None:
+            return {"file": name, "matches": rules.identify(text, rules.ACCEPTED)}
+    return {"file": None, "matches": []}
+
+
+def copyright_holder(root: Path) -> dict | None:
+    for rel in ("NOTICE.md", "LICENSE"):
+        text = read(root, rel)
+        if not text:
+            continue
+        m = COPYRIGHT.search(text)
+        if m and "[" not in m.group(1) and "{" not in m.group(1):
+            return {"value": m.group(1),"file": rel, "line": text.count("\n", 0, m.start()) + 1}
+    return None
