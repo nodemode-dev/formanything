@@ -187,7 +187,6 @@ fn engine_failed(handle: &tauri::AppHandle, failure: engine_start::Failure, tail
         .title(engine_start::APP)
         .kind(tauri_plugin_dialog::MessageDialogKind::Error)
         .blocking_show();
-    reveal::close_splash(handle);
     kill_backend(handle);
     handle.exit(1);
 }

@@ -103,9 +103,3 @@ pub fn round_splash<R: Runtime>(app: &tauri::AppHandle<R>) {
         let _ = splash.show();
     }
 }
-
-pub fn close_splash<R: Runtime>(app: &tauri::AppHandle<R>) {
-    if let Some(splash) = app.get_webview_window("splash") {
-        let _ = splash.close();
-    }
-}

@@ -29,6 +29,12 @@ Icons are missing (`#config`): the owner supplies them.
 
 ---
 
+## A start that fails ends with exit code 1 · 0.5.0 (src/lib.rs, src/reveal.rs)
+
+`engine_failed` closed the splash, ended the engine and then asked Tauri to exit with 1. On the built Linux app a second copy started without a session bus (so single instance could not hand over) showed the right dialog, "FormAnything could not start: another copy of its engine holds its data folder", and then left with exit code 0: closing the splash closed the last window, and Tauri exits with 0 when the last window is destroyed, before the request for 1 (behind the engine's stop of up to 1.5 s) is read. The splash is no longer closed by hand; `exit(1)` closes it with everything else, and `reveal::close_splash`, used nowhere else, is gone. Checked in the rebuilt `.deb` under Xvfb: the second copy's dialog, then OK, then exit code 1; the first copy kept running, and closing it left no process. Under `dbus-run-session` the second copy handed over to the first and left in about 0.3 s with no second engine.
+
+---
+
 ## The Linux packages carry the licence and the notices · 0.5.0 (tauri.conf.json)
 
 The first `.deb` (27 November 2026) held the two programs, the desktop entry and three icons, and no copy of the GPL: `bundle.licenseFile` reaches the Windows installer's licence page, not a Linux package, and GPL-3.0 section 4 asks that a copy of the licence go with every copy of the program. `bundle.linux` now puts `LICENSE` and `NOTICE.md` (the third-party rows) into each package: `/usr/share/doc/form-anything/` in the `.deb` and the AppImage, the licence under `/usr/share/licenses/form-anything/` in the `.rpm` as that format expects. `form-anything` is the package name Tauri makes from the product name. The `.deb` also gets the section `devel` (the app's category is DeveloperTool). formcompiler merges its own `rpm.compression` into the same `bundle.linux.rpm`, so its setting and these files sit side by side. Checked: rebuilt with formcompiler's settings; `dpkg -c` lists both files and `Section: devel`, the extracted AppImage holds both, and the `.rpm`'s file list names them.
