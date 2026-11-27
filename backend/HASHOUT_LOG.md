@@ -56,6 +56,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## Text arguments have one ceiling · 0.3.0 (app/operations.py)
+
+Every text value the table checks is now refused past 8192 characters or with a NUL character, before any service sees it, so a path, a query or a cited sentence cannot carry a megabyte into a regular expression, a file name or a log line through a route, the command line or a tool. Each service keeps its own, tighter limits (a search query 200, a cited address 600). The two operations whose services check their own values (`projects_new`, `projects_open`) are unchanged. Checked on 8271: a search with a NUL and one of 9000 characters were refused with `field: "query"`, an ordinary one answered.
+
+---
+
 ## The papers are read against each other · 0.3.0 (app/services/spec.py)
 
 `spec_read` now adds `checks`, the cross-reading a reviewer does by hand: `cited` (every `Sn` in a bracketed mark such as `[S1; our own design]` in `SPEC.md` and in any other Markdown file of `spec/`, FormBlocks keeping some of its facts in `LDRAW.md` and `CONNECTIONS.md`), `missing` (cited but not in `PROVENANCE.md`, which the registry's review would stop on), `unused` (listed but cited nowhere outside `PROVENANCE.md`, a hint only, since a provenance table may be the one place a source is used) and `unsourced` (a `- ` rule of `SPEC.md` with no mark at all, the first 50 with their line numbers, and the count). Code blocks are skipped. The read date of an entry is now found when something follows the year, as in FormBlocks' "Read 26 November 2026 (the extract ...)". Nothing here refuses or changes a file. Checked on the project made under `/tmp` (S1 cited, S2 and S3 unused, the template's open question unsourced) and, read in-process, on FormBlocks' own `spec/`: 61 entries all with dates, 51 cited, none missing, ten used only in its provenance tables, every rule sourced.

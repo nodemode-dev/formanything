@@ -9,6 +9,7 @@ from typing import Any, Callable
 from app.services.errors import OpError
 
 TYPES = ("string", "integer", "boolean", "object")
+TEXT_MAX = 8192
 log = logging.getLogger("formanything")
 
 
@@ -147,6 +148,8 @@ def _value(p: Param, value, text: bool):
         return value
     if not isinstance(value, str):
         raise OpError("bad_request", f"{p.name} is text", p.name)
+    if len(value) > TEXT_MAX or "\x00" in value:
+        raise OpError("bad_request", f"{p.name} is text of at most {TEXT_MAX} characters, without NUL", p.name)
     if p.enum and value not in p.enum:
         raise OpError("bad_request", f"{p.name} is one of {', '.join(p.enum)}", p.name)
     return value
