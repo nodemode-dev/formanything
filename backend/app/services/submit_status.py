@@ -90,14 +90,14 @@ def _pushed(f: dict) -> dict:
     facts = f["facts"]
     head, branch = facts["head"], facts["branch"]
     repo = facts.get("repository")
-    after = f"then press Read again. The registry fetches the commit from {repo or 'the public repository'}, so it must be there before the pull request is checked."
+    after = f"then Read again. The registry fetches the commit from {repo or 'the public repository'}, so it must be there before the pull request is checked."
     if not head:
         return item("pushed", "missing", "", "There is no commit to push. Commit the app first, then push it.")
     if not facts["remote_url"] and not facts.get("repository_given"):
         url = f"{repo}.git" if repo else "https://github.com/<owner>/<repo>.git"
-        return item("pushed", "missing", "not pushed", f"The app's git has no remote to push to. In the app's folder run git remote add origin {url}, then git push -u origin {branch or '<branch>'}, {after}")
+        return item("pushed", "missing", "not pushed", f"Add a remote and push: in the app's folder run git remote add origin {url}, then git push -u origin {branch or '<branch>'}, {after}")
     if facts["pushed"] is None:
-        return item("pushed", "unknown", "", f"No remote of the app's git points at {repo}, so whether the commit is there cannot be told here. In the app's folder run git remote add submit {repo}.git, then git push submit {branch or '<branch>'}, {after}")
+        return item("pushed", "unknown", "", f"Add the repository as a remote and push: in the app's folder run git remote add submit {repo}.git, then git push submit {branch or '<branch>'}, {after} No remote names it now, so whether the commit is there cannot be told.")
     if facts["pushed"]:
         return item("pushed", "ready", _shown(facts["pushed_on"]), f"The commit is on {_shown(facts['pushed_on'])}, as far as this computer knows from its last fetch.")
     remote = facts.get("given_remote") or facts["remote"]
@@ -110,7 +110,7 @@ def _pushed(f: dict) -> dict:
         command = "git push"
     else:
         lead, command = f"No branch on {remote} holds it, and {branch} tracks none there.", f"git push -u {remote} {branch}"
-    return item("pushed", "missing", "not pushed", f"The commit {head[:7]} is not pushed yet. {lead} In the app's folder run {command}, {after}")
+    return item("pushed", "missing", "not pushed", f"Push it: in the app's folder run {command}, {after} The commit is {head[:7]}. {lead}")
 
 
 def _tag(f: dict) -> dict:

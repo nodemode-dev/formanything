@@ -224,7 +224,7 @@ def credit(pid: str, facts: dict) -> dict:
     in_org = rules.in_organisation(repository)
     out["repository"] = {"value": repository, "source": "given in the Submit step" if facts.get("repository_given") else (f"the remote {facts.get('remote')}" if repository else None)}
     out["origin"] = {"value": given_origin or repository, "source": "given in the Submit step" if given_origin else ("the submitted repository" if repository else None)}
-    out["fork"] = {"value": fork, "source": (f"the repository itself: it is already in {rules.FORK_OWNER}, so no fork is made" if in_org else f"{rules.FORK_OWNER}/<repo>, named after the submitted repository") if fork else None}
+    out["fork"] = {"value": fork, "source": (f"the repository itself, already in {rules.FORK_OWNER}: no fork is made" if in_org else "named after the submitted repository") if fork else None}
     for entry in out.values():
         entry["given"] = entry["source"] == "given in the Submit step"
     return out
