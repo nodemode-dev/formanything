@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The palette's right column shows its words whole · 0.6.0 (src/styles/palette.css)
+
+A made app's palette cut every row's right column to a few letters ("no...", "Wind...") with room to spare: the column was an `auto` grid track holding an item with `max-width: 40%`, a percentage of the very track it sizes, which the browser settles small. The column is now `minmax(0, max-content)` and the item has no percentage, so the command's name, group and keys show whole and the title takes what is left, still ending in an ellipsis when it must. Checked in an app made by `new`, built and served on a lane port, in headless Chrome at 1280 by 800 under a 4x slower processor and a 400 kbps network with 400 ms latency: every right column whole (its scroll width within its width), the screenshot read; layout shift 0 without input, two shifts of 0.0007 and 0.0003 with input as the palette opened and filtered.
+
 ## The Tauri packages follow the shell's crate · 0.6.0 (package.json, package-lock.json, ../NOTICE.md)
 
 The window pinned `@tauri-apps/api` 2.12.4 and `@tauri-apps/cli` 2.11.4 while `src-tauri/Cargo.lock` holds the `tauri` crate 2.12.5, so the command line that bundles the app was one minor line behind the shell it bundles, and the api one patch behind the crate it talks to. Both are now 2.12.5, the crate's own version, exact as every pin. The lock was written by `npm install --save-exact --package-lock-only` in a made app under a scratch folder and carried back by hand: it differs from npm's only in the app's name. `npm ci` there installed it and `npx tauri --version` printed `tauri-cli 2.12.5`. FormBlocks, made from this template, has run these two pins through its own desktop build.
