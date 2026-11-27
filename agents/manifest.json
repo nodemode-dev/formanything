@@ -1,0 +1,120 @@
+{
+  "format": "form-agent-manifest",
+  "version": 1,
+  "app": "formanything",
+  "mcp": {
+    "tools": [
+      "formanything_projects_list",
+      "formanything_projects_new",
+      "formanything_projects_open",
+      "formanything_projects_show",
+      "formanything_projects_forget",
+      "formanything_build_start",
+      "formanything_build_status",
+      "formanything_build_cancel",
+      "formanything_check",
+      "formanything_check_last",
+      "formanything_check_folder",
+      "formanything_contract",
+      "formanything_family",
+      "formanything_family_app",
+      "formanything_projects_tree",
+      "formanything_projects_file",
+      "formanything_source_get",
+      "formanything_source_list",
+      "formanything_source_remove",
+      "formanything_source_files",
+      "formanything_source_read",
+      "formanything_source_search",
+      "formanything_skills_list",
+      "formanything_skills_read",
+      "formanything_spec_init",
+      "formanything_spec_read",
+      "formanything_spec_cite"
+    ],
+    "read_only": [
+      "formanything_projects_list",
+      "formanything_projects_show",
+      "formanything_build_status",
+      "formanything_check_last",
+      "formanything_check_folder",
+      "formanything_contract",
+      "formanything_family",
+      "formanything_family_app",
+      "formanything_projects_tree",
+      "formanything_projects_file",
+      "formanything_source_list",
+      "formanything_source_files",
+      "formanything_source_read",
+      "formanything_source_search",
+      "formanything_skills_list",
+      "formanything_skills_read",
+      "formanything_spec_read"
+    ],
+    "approval_gated": [
+      "formanything_build_start"
+    ],
+    "transports": [
+      "stdio",
+      "http"
+    ]
+  },
+  "skills": [
+    {
+      "name": "form-app-author",
+      "sub_skills": [
+        "clean-room-spec",
+        "contract-and-laws",
+        "dock-port",
+        "engine-and-commands",
+        "extension-host",
+        "licences-and-notice",
+        "mcp-and-manifest",
+        "registry-and-release",
+        "skill-packs",
+        "start-an-app",
+        "window-and-tokens"
+      ]
+    },
+    {
+      "name": "formanything-driving",
+      "sub_skills": [
+        "build-the-app",
+        "check-and-fix",
+        "connect",
+        "make-a-project",
+        "read-the-family",
+        "submit",
+        "write-the-spec"
+      ]
+    },
+    {
+      "name": "formanything-harness",
+      "sub_skills": [
+        "add-a-pane",
+        "add-an-operation",
+        "change-the-kit",
+        "freeze-and-ship",
+        "install-and-boot",
+        "laws-and-logs",
+        "licence-split",
+        "verify"
+      ]
+    }
+  ],
+  "dock": {
+    "present": true,
+    "positions": [
+      "bottom"
+    ],
+    "tabs": [
+      "chat",
+      "shell",
+      "claude",
+      "codex",
+      "cursor",
+      "antigravity"
+    ]
+  },
+  "extensions": null
+}
