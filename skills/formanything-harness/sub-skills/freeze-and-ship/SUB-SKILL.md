@@ -40,7 +40,7 @@ The shell in `src-tauri/` starts the frozen sidecar, shows a splash, and reveals
 
 ### The first Linux build and what it taught
 
-A first desktop build was made on Linux on 27 November 2026, as formcompiler runs it (`install --lite`, `install-desktop`, `desktop build --config <file>` with only this app's `tauri_config` and the updater off, nothing signed): a `.deb`, an `.rpm` and an AppImage, started once each under a virtual display. `src-tauri/HASHOUT_LOG.md` (`#first-build`) has the times and the faults it found. What to keep from it:
+A first desktop build was made on Linux on 27 November 2026, as formcompiler runs it (`install --lite`, `install-desktop`, `desktop build --config [file]` with only this app's `tauri_config` and the updater off, nothing signed): a `.deb`, an `.rpm` and an AppImage, started once each under a virtual display. `src-tauri/HASHOUT_LOG.md` (`#first-build`) has the times and the faults it found. What to keep from it:
 
 - The window's `@tauri-apps/api` must stay on the same minor line as the shell's `tauri` crate, or the build stops at once.
 - `FORMANYTHING_CARGO_TARGET` names the Rust build folder for `desktop build` and `build_app`, so a shared machine can keep it outside the checkout.
