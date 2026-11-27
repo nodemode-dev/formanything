@@ -7,6 +7,7 @@ DEFAULT = "Apache-2.0"
 GPL = "GPL-3.0-only"
 REVIEW_NOTE = "{licence} is on the registry's list, so it is allowed; Apache-2.0 is the family's default, and the owners weigh any other choice when they review the app."
 OUTSIDE_NOTE = "{licence} is not on the registry's list of accepted licences (" + ", ".join(LICENCES) + "). It is not refused here: it is marked for the owners' decision at review. The family's rule for dependencies is unchanged: no AGPL dependency in any app."
+NEW_OUTSIDE_NOTE = "{licence} is not on the registry's list: it is not refused, and the owners decide on it at review. New writes LICENSE as a placeholder that you replace with the full text of {licence}."
 COPYLEFT = ("MPL-2.0", "GPL-3.0-only", "GPL-3.0-or-later")
 COPYLEFT_PREFIXES = ("GPL-", "LGPL-", "AGPL-", "MPL-", "EPL-", "EUPL-", "CDDL-", "OSL-", "CC-BY-SA-")
 COPYLEFT_NOTE = "{licence} is a copyleft licence, so the app cannot share code with the family's Apache-2.0 apps: none of its code may be taken into them."
@@ -71,7 +72,8 @@ def choices(licence: str | None = None) -> dict:
     if licence is not None:
         chosen = licence.strip()
         good = well_formed(chosen)
-        out["chosen"] = {"licence": chosen, "well_formed": good, "listed": accepted(chosen), "copyleft": copyleft(chosen), "note": note(chosen) if good else None}
+        said = note(chosen) if accepted(chosen) or chosen == DEFAULT else " ".join([NEW_OUTSIDE_NOTE.format(licence=chosen), *notes(chosen)[1:]])
+        out["chosen"] = {"licence": chosen, "well_formed": good, "listed": accepted(chosen), "copyleft": copyleft(chosen), "note": said if good else None}
     return out
 
 
