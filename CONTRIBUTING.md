@@ -106,7 +106,8 @@ signatures.
 
 A release is a version, and only a maintainer makes one: the version moves in every place together and the
 `CHANGELOG.md` entry is written in the release commit, the last one on its pull request. The desktop builds are made
-by formcompiler. No push from a contributor starts a release.
+by formcompiler. No push from a contributor starts a release. [`docs/RELEASE.md`](docs/RELEASE.md) describes the path
+from the release commit to the published release.
 
 ## Licensing
 
