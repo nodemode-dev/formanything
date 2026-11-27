@@ -203,7 +203,7 @@ The version sites, all written by hand in the same change:
 | `backend/app/__init__.py` | `__version__ = "<version>"` |
 | `CHANGELOG.md` | the first `## <version>` heading |
 
-- **7.1** MUST, tool. The version in `src-tauri/tauri.conf.json` keeps the rule above.
+- **7.1** MUST, tool. The version in `src-tauri/tauri.conf.json` is written `x.yy.z` as above: one digit, a number from 0 to 99 with no leading 0, and one digit, joined by dots, such as `0.1.0` or `1.12.3`, followed for a prerelease by `-beta.N` or `-rc.N`.
 - **7.2** MUST, tool. Every version site in the table but `CHANGELOG.md` holds the same version.
 - **7.3** SHOULD, tool. `CHANGELOG.md` has a `## <version>` section for the current version, which formcompiler uses as the release notes.
 - **7.4** MUST, review. A release is a version bump at every site, by hand, in one commit, and a new version is strictly above the last one released.
