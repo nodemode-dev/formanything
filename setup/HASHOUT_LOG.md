@@ -6,6 +6,12 @@ Current build version: v0.3.0
 
 ---
 
+## Codex passes the data folder and the port to the formanything server · 0.4.0 (.codex/config.toml)
+
+Codex starts an MCP server with a short list of variables (the path, the home folder, the locale and a few more) plus the ones its entry names in `env_vars`. Without `FORMANYTHING_HOME` the server looked for the agent token and the running engine in the default data folder, so a person who runs FormAnything on another data folder or port got a server that could not reach their engine. The entry now names `FORMANYTHING_HOME` and `FORMANYTHING_PORT`; a name that is not set is skipped. Checked with Codex 0.172.0 from npm: the file copied into a scratch Codex home was read by `codex mcp get formanything --json` with both names in `env_vars`.
+
+---
+
 ## agents status says, program by program, whether it is here and how to start it · 0.4.0 (setup/agents.py)
 
 `agents status` told where FormAnything was registered but not whether the program itself was on the computer. It now asks the engine's own `agent_programs` (the same finding and the same `--version` the dock's status uses, so the two never disagree) and prints, for each of the four, the program's path and version and whether it is signed in (Claude Code and Codex answer; Cursor and Antigravity print that it is not known here), or that it does not start and why, or the install line; then the arm that starts it from the command line and that the dock's button opens it in the open project. Checked here: real Claude Code 2.1.332 and Codex 0.172.0 shown with their versions and "not signed in", a stand-in `agy` through its override, and Cursor "not installed" with its install line.
