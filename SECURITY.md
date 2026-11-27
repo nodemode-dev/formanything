@@ -74,8 +74,17 @@ bugs: please open an issue for those.
 
 ## What FormAnything sends over the network
 
-FormAnything 0.2.0 collects nothing about you and has no account, no telemetry and no update check. The engine, the
-window and the command line make no request to any address outside your computer. Later versions that read the Form
-family's public apps or open a registry pull request will list each request here, before they ship. A request from
-FormAnything 0.2.0
-to any address other than its own engine is a vulnerability.
+FormAnything 0.3.0 collects nothing about you and has no account, no telemetry and no update check. It sends
+nothing about you or your projects anywhere. It makes these requests, each only when you or your agent ask for it:
+
+- **The family list** (`formanything_family`, the Family pane): one GET of the public
+  `https://raw.githubusercontent.com/nodemode-dev/formadaptor/spec/family.json` (`FORMANYTHING_FAMILY_URL` moves it),
+  kept in the data folder.
+- **A family app's source** (`formanything_source_get`): `git clone --depth 1` of that app's public repository on
+  `https://github.com/` at its newest released tag, into the data folder's `sources/`, read only.
+- **A build** (`formanything_build_start`, after your approval): the project's own launcher, whose install reaches the
+  package registries its own files name, as it would if you ran it yourself.
+- **The agent dock** runs the agent programs you installed (Claude Code, Codex, Cursor, Antigravity) in your project's
+  folder; what they send is theirs, under their own terms.
+
+Any other request from FormAnything 0.3.0, or any of these sending something of yours, is a vulnerability.
