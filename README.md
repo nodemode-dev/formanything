@@ -95,14 +95,11 @@ An agent reaches FormAnything three ways: its MCP server, its skill packs and th
 
 ## What is not there yet
 
-These are planned; none of them is in 0.2.0:
+These are planned; none of them is in 0.3.0:
 
-- the Spec, Family, Build and Submit panes, and the registry pull request;
-- FormAnything's own `mcp` and `agents` commands, its MCP server, agent manifest and skill packs, and its agent dock (terminal, Claude Code, chat);
+- the Spec, Family, Build and Submit panes in the window (spec, family and build work through the tools and the command line), and the submission and its registry pull request;
 - the app icon, which the owner is drawing;
 - any desktop build, and release builds for macOS, Windows and Linux. The desktop shell is configured, but no desktop build has been made, and its icons are not in the tree, so every desktop build stops until they are (see [Desktop icons](#desktop-icons)).
-
-Because of the first two, FormAnything itself still fails eight MUST clauses of its own contract.
 
 ## Under the hood
 
