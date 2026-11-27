@@ -24,6 +24,7 @@ STATUS = {
     "path_taken": 409,
     "kit_missing": 503,
     "python_missing": 503,
+    "family_unreachable": 503,
     "tool_failed": 502,
     "tool_timeout": 504,
 }
