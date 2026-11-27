@@ -1101,6 +1101,7 @@ RECOGNISED = ("Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MPL-2
 LISTED = ("Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MPL-2.0", "GPL-3.0-only", "GPL-3.0-or-later")
 
 
+LICENCE_PLACEHOLDER = "LICENSE PLACEHOLDER"
 LICENCE_TITLES = (
     ("apache license", "Apache-2.0", "version 2.0"),
     ("gnu affero general public license", "AGPL-3.0", "version 3"),
@@ -1164,6 +1165,8 @@ def check_licences(app: App, r: Report) -> None:
     detected = licence_of(text) if text is not None else None
     if text is not None and not text.strip():
         r.fail("8.1", "LICENSE is empty", "LICENSE", 1)
+    elif text is not None and text.lstrip().startswith(LICENCE_PLACEHOLDER):
+        r.fail("8.1", "LICENSE is still the kit's placeholder for an unlisted licence: replace the whole file with the full text of the app's licence", "LICENSE", 1)
     elif text is not None and detected is None:
         r.mark("8.1", f"LICENSE is not a text the checker recognises ({', '.join(RECOGNISED)}); it is not refused, and the owners decide on it at review", "LICENSE", 1)
     names: list[tuple[str, object, int | None]] = []
