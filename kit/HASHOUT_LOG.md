@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## The template map's schema knows the licence block · 0.5.0 (schema/template.schema.json)
+
+`schema/template.schema.json` closes `TEMPLATE.json` with `additionalProperties: false`, so the `licence` block this version added made the template's own map invalid against the kit's own schema. The schema now describes the block (the licence file, the holder, `kept_as` and the statements with their `{id}`, `{name}` and `{badge}` words) and requires it, as `new` does. Checked: `TEMPLATE.json` validates against the schema with the `jsonschema` package.
+
 ## Section 8 says plainly what a copyleft choice means and what new writes · 0.5.0 (CONTRACT.md)
 
 The sentence "An app under a copyleft licence cannot take code from the family's Apache-2.0 apps into an Apache-2.0 app, nor give code to one" could not be followed: taking code into an Apache-2.0 app is not something a copyleft app does. What the family needs said is the sentence `new` and FormAnything print: such an app cannot share code with the Apache-2.0 apps, since none of its code may go into them, and the owners weigh the licence at review. The paragraph now says that, names the copyleft licences on the list, says that the template's files stay Apache-2.0 whatever the app's licence (with 8.9), and says what `new --licence` writes, so an author reads the whole licence story in one place.
