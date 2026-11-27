@@ -89,3 +89,14 @@ Spec is the app's clean-room specification: what the app does, who it is for, an
 - **Undo** (top) puts back the last section saved since the engine started, one step each press; it counts how many there are.
 
 If a section was changed elsewhere since you opened it, by an agent or another window, Save does not overwrite it: the card says so, and Revert shows the new text so you can make your change again. While sections are not saved, a line says how many, and the window asks before the page closes. Long dashes and emoji are refused in every section.
+
+## Check
+
+Check reads the open app against the Form App Contract, clause by clause, with the contract's own checker, and keeps the report as the project's last check.
+
+- **Run the check** (top right) checks the app's folder as it is now.
+- **Result** gives the contract's version, the app, its version, how many clauses were checked, how many MUST clauses failed, how many SHOULD clauses do not hold, how many are left to an owner's review, and when it was checked, with a state on the right (Passes, or not). A sentence says what the result means. **Ask Claude Code** opens Claude Code in the dock with the findings, to fix them in the app.
+- **The band under the result** leads on: "The contract passes: build it." with **Open Build**, or the MUST clauses that block the build, with what to do.
+- **Findings** lists every finding, grouped by section, each with its clause, its rule and the file and line it is about; choose one to open that file at that line in Project. Clauses an owner checks at review are listed as Review. Under it, every section of the contract with its state.
+
+A check of the app's folder is not yet a check of the submission: the Submit step checks the contract again on the commit you will submit.
