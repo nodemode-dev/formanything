@@ -216,6 +216,10 @@ The owner settled the accepted licences on 26 November 2026: Apache-2.0, MIT, BS
 
 ---
 
+## Run and the freeze say what they wait for · 0.4.0 (app/services/build_steps.py)
+
+`unready` also covers Run before Install (no `backend/venv` or no `frontend/node_modules`: the template's boot scripts stop on either with an error a person reads only in the log) and the freeze before the desktop toolchain (no PyInstaller in `backend/venv`, found as a `PyInstaller` folder under its site-packages without running the venv's Python). Both read the family's layout, which the template, FormAnything and the released apps share: an app that keeps its engine's environment elsewhere would be held back from Run by this, and would need the rule widened here. Checked on 8293: a FormStarter app's freeze read "PyInstaller is not in the engine's environment" and, with `frontend/node_modules` moved aside, Run read that the window's packages are not installed.
+
 ## A desktop build with no icons is not started · 0.4.0 (app/services/build_steps.py, app/services/build.py)
 
 The template ships `src-tauri/icons/` empty, since an app's icon is its owner's art, and the bundler stops on it only after the window's build, the freeze and the Rust compile. `unready` names that before the start: `build_steps` gives it as `unready` beside `blocked` (what this computer lacks), and a start of `desktop-build` is refused as `cannot_run_here` with the reason. It is kept apart from the machine's needs because it is the project's to fix, not the computer's. Checked on 8293: the FormStarter app shows both reasons on its desktop build.

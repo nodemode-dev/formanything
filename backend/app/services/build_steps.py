@@ -311,7 +311,26 @@ def remember(found: dict) -> None:
     os.replace(tmp, target)
 
 
+def _venv(root: Path) -> Path | None:
+    venv = root / "backend" / "venv"
+    return venv if venv.is_dir() and not venv.is_symlink() else None
+
+
+def _has_pyinstaller(venv: Path) -> bool:
+    return any(p.is_dir() for p in [*venv.glob("lib/python3*/site-packages/PyInstaller"), venv / "Lib" / "site-packages" / "PyInstaller"])
+
+
 def unready(root: Path, step: str) -> str | None:
+    if step == "run":
+        missing = [what for what, there in (("the engine's environment (backend/venv)", _venv(root)), ("the window's packages (frontend/node_modules)", (root / "frontend" / "node_modules").is_dir())) if not there]
+        return f"{' and '.join(missing)} {'is' if len(missing) == 1 else 'are'} not installed; run Install first" if missing else None
+    if step == "freeze":
+        venv = _venv(root)
+        if venv is None:
+            return "the engine's environment (backend/venv) is not installed; run Install first"
+        if not _has_pyinstaller(venv):
+            return "PyInstaller is not in the engine's environment; the Desktop toolchain step installs it"
+        return None
     if step != "desktop-build":
         return None
     icons = root / "src-tauri" / "icons"
