@@ -64,6 +64,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## Source search within one folder · 0.3.0 (app/services/source_read.py, app/features/source.py)
+
+A search over a whole app reaches its 60 matches in the skill mirrors and docs before the code an agent wanted (formCAD's `.agents/skills` came first for `readOnlyHint`). `source_search` takes `under`, the same folder rule as `source_files`, and walks only that folder; the answer says which. Checked on 8271 on formCAD: `under=backend` found the engine's own annotations first, an unknown folder is `not_found`, and `../..` is refused.
+
+---
+
 ## The read-only tools as an allow list · 0.3.0 (app/mcp.py)
 
 `./formanything mcp --allowed-tools` prints the tools that only read, one per line, in the form an agent's allow list names an MCP tool (`mcp__formanything__formanything_projects_list`), as form.ext's `--allowed-tools` does, so the setup lane's `agents` script or a person can let an agent read without asking while every write still asks the agent's own question and `build_start` still asks the person in the window. It is the same flag the annotations carry, so the two cannot disagree. Checked: 17 lines, the same count as `readOnlyHint` in `tools/list`.

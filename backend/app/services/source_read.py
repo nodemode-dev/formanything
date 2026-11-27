@@ -100,8 +100,9 @@ def _text_of(full: Path, size: int) -> str | None:
     return raw.decode("utf-8", "replace")
 
 
-def search(app: str, query: str, glob: str | None = None, regex: bool = False, case: bool = False, limit: int | None = None) -> dict:
+def search(app: str, query: str, glob: str | None = None, regex: bool = False, case: bool = False, limit: int | None = None, under: str | None = None) -> dict:
     key, entry, folder = sources.find(app)
+    start, clean = _under(folder, under)
     if not isinstance(query, str) or not query.strip():
         raise OpError("bad_request", "query names what to find", "query")
     if len(query) > QUERY_MAX:
@@ -113,7 +114,7 @@ def search(app: str, query: str, glob: str | None = None, regex: bool = False, c
         raise OpError("bad_request", f"query is not a regular expression Python reads: {exc}", "query") from exc
     cap = min(limit or SEARCH_LIMIT, SEARCH_MAX)
     matches, searched, truncated = [], 0, False
-    for rel, full, size in _walk(folder, folder):
+    for rel, full, size in _walk(folder, start):
         if not _matches(rel, glob):
             continue
         text = _text_of(full, size)
@@ -128,4 +129,4 @@ def search(app: str, query: str, glob: str | None = None, regex: bool = False, c
                 matches.append({"path": rel, "line": number, "text": line.strip()[:LINE_SHOWN]})
         if truncated:
             break
-    return {"app": key, "tag": entry.get("tag"), "query": query, "regex": regex, "case": case, "files_searched": searched, "truncated": truncated, "matches": matches}
+    return {"app": key, "tag": entry.get("tag"), "under": clean, "query": query, "regex": regex, "case": case, "files_searched": searched, "truncated": truncated, "matches": matches}

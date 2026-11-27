@@ -37,6 +37,7 @@ register(
         P_APP,
         Param("query", help="The words to find, or a regular expression with regex.", required=True, positional=True),
         Param("glob", help="Only files whose path or name matches this pattern, such as *.ts."),
+        Param("under", help="Only this folder of the source, such as backend/app."),
         Param("regex", "boolean", "Treat query as a regular expression."),
         Param("case", "boolean", "Match upper and lower case exactly."),
         Param("limit", "integer", "At most this many matches (default 60, at most 500).", minimum=1, maximum=source_read.SEARCH_MAX),
