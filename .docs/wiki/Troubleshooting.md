@@ -20,9 +20,13 @@ The top bar says: "FormAnything is already open in another window. Use that one:
 
 The command line and the window agree only when they use the same data folder. `FORMANYTHING_HOME` moves it; set it the same for both. With no engine on the port the command line runs in its own process on that data folder, which is why a list still comes back.
 
-## `not_found`, `folder_exists`, `id_taken`
+## New says "Some fields need a change"
 
-`not_found` names the argument that matched nothing, such as `no project has the id nothere`. In New, a folder that already holds files for that id is refused as `folder_exists`, and an id that another listed project uses as `id_taken`: choose another id or folder, and never empty a folder to make room. `./formanything cli projects forget <id>` only takes a project off the list.
+The form names each problem under its field before anything is written. Seen: under Name for "Tide Chart", "One word of letters and digits, starting with a letter, 2 to 40 characters: FormDemo, not Form Demo."; under Id for an id already made, "the id tidechart is already used by" and the folder's path. Choose another id or folder, and never empty a folder to make room. The command line and the tools say the same as refusals (`tool_failed` with the kit's sentence, `id_taken`, `folder_exists`; `references/errors.md` in the driving pack lists them).
+
+## `not_found`
+
+It names the argument that matched nothing, such as `no project has the id nothere` from `./formanything cli projects forget nothere`, which exits 1. Forgetting a project only takes it off the list and deletes nothing.
 
 ## Doctor warns
 
