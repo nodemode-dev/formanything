@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import threading
 from pathlib import Path
 
@@ -15,6 +16,23 @@ ORDER = ("format", "format_version", "id", "name", "kind", "summary", "licence",
 def submission_json(doc: dict) -> str:
     ordered = {k: doc[k] for k in ORDER if k in doc}
     return json.dumps(ordered, indent=2, ensure_ascii=False) + "\n"
+
+
+LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(\s*<?([^)\s>]+)>?\s*\)")
+
+
+def absolute_links(text: str, repository: str | None, commit: str | None) -> str:
+    if not repository or not commit:
+        return text
+
+    def fix(m: re.Match) -> str:
+        target = m.group(2)
+        if re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I) or target.startswith(("#", "/", "//")):
+            return m.group(0)
+        clean = target[2:] if target.startswith("./") else target
+        return f"[{m.group(1)}]({repository}/blob/{commit}/{clean})"
+
+    return LINK.sub(fix, text)
 
 
 def readme(found: dict, shot: str | None) -> tuple[str | None, list[dict]]:
@@ -34,9 +52,10 @@ def readme(found: dict, shot: str | None) -> tuple[str | None, list[dict]]:
         missing.append({"file": "README.md", "what": "a screenshot in docs/ or assets/ named with \"screenshot\"", "fix": None})
     if sub.get("repository") and sub.get("commit"):
         lines += [f"Repository: {sub['repository']} at commit `{sub['commit']}`, version {sub.get('version', '')}, licence {sub.get('licence', '')}.", ""]
-    lines += [f"## {parts['about']['title']}", "", parts["about"]["text"], ""]
+    here = lambda text: absolute_links(text, sub.get("repository"), sub.get("commit"))
+    lines += [f"## {parts['about']['title']}", "", here(parts["about"]["text"]), ""]
     for drawn in parts["drawn"]:
-        lines += [f"## {drawn['title']}", "", drawn["text"], ""]
+        lines += [f"## {drawn['title']}", "", here(drawn["text"]), ""]
     if not any("network" in d["title"].lower() for d in parts["drawn"]):
         missing.append({"file": "README.md", "what": "a ## section of README.md whose heading names the network", "fix": "README.md"})
     return "\n".join(lines).rstrip() + "\n", missing
