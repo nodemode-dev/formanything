@@ -64,6 +64,12 @@ With a registry clone chosen, `submit_check` runs that clone's `tools/check.py -
 
 ---
 
+## Chat has the same skill packs as a Claude Code tab · 0.4.0 (app/services/chat.py)
+
+Chat runs Claude Code as `claude -p` in the project's folder, so it had the same gap as the tabs: FormAnything's packs were not there. It now gets the same `--plugin-dir` on the data folder's `agent-skills`. Checked on 8291 with a stand-in for `claude`: `POST /api/chat/start` for the project started it in the project with the plugin folder in its arguments, its MCP entry from the 0600 file answered `formanything_projects_list`, and the token was not in its arguments. No real Chat turn was run (that would be a paid turn).
+
+---
+
 ## A lent MCP entry is given back whatever order its users end in · 0.4.0 (app/services/agent_programs.py, app/main.py)
 
 The first lending kept a "clean" flag and gave back only the closing tab's own entry, which failed two ways: two Antigravity tabs in one folder closed newest first left the older tab's revoked token in the file, and lending a name the file already held (the `formanything` entry the launcher's arms lend, in a folder whose file has its own `formanything`) took that entry away for good. Now the engine keeps the file's bytes and its parsed servers from before the first lending and counts the users; nothing is written until the last one ends, and then, when the file is what was there plus the lent name, the original bytes go back (or the file and the folder made for it are removed); when something else changed meanwhile, only the lent name is put back to what it was, or removed. `close_all` now also runs from the engine's lifespan after shutdown, because uvicorn re-raises the SIGTERM it caught and `atexit` never ran, which left entries behind when the engine stopped with tabs open. Checked on 8291 in a scratch project under git: two Antigravity tabs closed newest first, a Cursor arm over an existing `formanything` entry, and SIGTERM with two tabs open each left `git status` clean.

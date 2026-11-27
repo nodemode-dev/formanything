@@ -279,6 +279,9 @@ def start(mode: str, fresh: bool, port: int, project: str | None) -> dict:
     allowed = claude_code.read_only_tools()
     if allowed:
         args += ["--allowedTools", *allowed]
+    skills = claude_code.skills_plugin()
+    if skills:
+        args += ["--plugin-dir", str(skills)]
     if AGENT.session:
         args += ["--resume", AGENT.session]
     AGENT.gen += 1
