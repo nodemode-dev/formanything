@@ -10,6 +10,7 @@ from app.services import submit_sources as sources
 TEMPLATE = ".github/pull_request_template.md"
 STOP = "## For a change to the registry"
 OWN_NOTE = "Read from "
+GUIDE = "<!-- Filled in by FormAnything's Submit step from the prepared files and the last check. Before creating the pull request: add after Licence why you chose it, and tick the boxes on PROVENANCE.md and POLICY.md only if they hold; they are yours to tick. This line is not shown. -->"
 NOTE_MAX = 12
 NOTE_CHARS = 600
 
@@ -58,6 +59,7 @@ def local(text: str, found: dict) -> str:
     if info.get("path"):
         known.append((info["path"], "the registry clone"))
     text = re.sub(r"\s*\((?:/|[A-Za-z]:[\\/]|~)[^)]*\)", "", text)
+    text = text.replace(f" {found['root']},", "")
     for p, label in sorted(known, key=lambda k: -len(k[0])):
         text = text.replace(p, label)
     return text
@@ -73,9 +75,11 @@ def report(found: dict, check: dict | None) -> list[str]:
     for c in check.get("checks") or []:
         why = f": {local(c['reason'], found)}" if c.get("status") != "PASS" and c.get("reason") else ""
         lines.append(f"- {c.get('number')} {c.get('name')}: {c.get('status')}{why}")
-    notes = [local(" ".join(str(n).split()), found)[:NOTE_CHARS] for n in check.get("notes") or [] if not str(n).startswith(f"{OWN_NOTE}{found['root']} with --source")][:NOTE_MAX]
-    if notes:
-        lines += [""] + [f"- {n}" for n in notes]
+    if check.get("report_md"):
+        lines += ["", "The registry's checker wrote its whole report too; it follows as a comment on this pull request."]
+    else:
+        notes = [local(" ".join(str(n).split()), found)[:NOTE_CHARS] for n in check.get("notes") or [] if not str(n).startswith(f"{OWN_NOTE}{found['root']} with --source")][:NOTE_MAX]
+        lines += [""] + [f"- {n}" for n in notes] if notes else []
     if check.get("by") == "registry" and rules.in_organisation(sub.get("repository")):
         repo = rules.fork_of(sub["repository"])
         lines += ["", f"{repo} is already in {rules.FORK_OWNER} and may be private until its release. While it is, `verify` cannot fetch it with the registry's own token, so its check 2 fails on this pull request and the checks that read the app do not run; the report above was made from a local checkout at the same commit, with nothing fetched."]
@@ -103,7 +107,7 @@ def text(found: dict, check: dict | None) -> str:
     passed = bool(check and check.get("passed") and check.get("by") == "registry" and check.get("commit") == found["submission"].get("commit") and all((check.get("family") or {}).values()))
     change = is_change(found)
     app_id = found["submission"].get("id") or found["row"]["id"]
-    out: list[str] = []
+    out: list[str] = [GUIDE, ""]
     for line in lines:
         if line.startswith(STOP):
             break
@@ -131,12 +135,22 @@ def text(found: dict, check: dict | None) -> str:
     return "\n".join(out).rstrip() + "\n"
 
 
+def report_path(pid: str) -> Path:
+    return paths.sub("submit") / f"{pid}.pull-request-report.md"
+
+
+def _put(target: Path, data: str) -> None:
+    tmp = target.with_name(f".{target.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    tmp.write_text(data, encoding="utf-8")
+    os.replace(tmp, target)
+
+
 def write(pid: str, found: dict, check: dict | None) -> str:
     body = text(found, check)
-    target = path(pid)
-    tmp = target.with_name(f".{target.name}.{os.getpid()}.{threading.get_ident()}.tmp")
-    tmp.write_text(body, encoding="utf-8")
-    os.replace(tmp, target)
+    _put(path(pid), body)
+    report_path(pid).unlink(missing_ok=True)
+    if check and check.get("report_md") and check.get("commit") == found["submission"].get("commit"):
+        _put(report_path(pid), local(check["report_md"].strip(), found) + "\n")
     return body
 
 

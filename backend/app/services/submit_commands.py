@@ -84,4 +84,7 @@ def commands(pid: str) -> dict:
         add("pull", compare, "Open this address to start the pull request, and replace the template with the text in the Pull request text tab above, which is too long to carry in the address. Add why you chose the licence and tick the two boxes that are yours to tick.", f"gh pr create --repo {rules.REGISTRY} --base main --head {_q(head)} --title {_q(title)} --body-file {_q(str(submit_body.path(pid)))} --web")
     else:
         add("pull", compare, "Open this address to start the pull request; fill in the template: what the app does, what it sends over the network, and its licence. Prepare fills it in for you.", f"gh pr create --repo {rules.REGISTRY} --base main --head {_q(head)} --title {_q(title)} --web")
+    report = submit_body.report_path(pid)
+    if body and report.is_file():
+        add("report", f"cat {_q(str(report))}", "The registry's whole report from the last check, with this computer's folders left out: once the pull request is open, post it as a comment, the record the owners read while the app's repository is private.", f"gh pr comment {_q(head)} --repo {rules.REGISTRY} --body-file {_q(str(report))}")
     return {"id": pid, "branch": branch, "gh": gh, "login": login, "registry": info["path"] if info else None, "commands": steps, "note": NOTE, "title": title}

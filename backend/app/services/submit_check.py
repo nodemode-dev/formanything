@@ -70,6 +70,10 @@ def run_registry(found: dict, folder: Path) -> dict:
     for name, path in info["family"].items():
         if path:
             command += [f"--{name}", path]
+    markdown = paths.sub("submit") / f"{found['row']['id']}.report.md"
+    markdown.unlink(missing_ok=True)
+    if '"--markdown"' in (sources.read(clone, "tools/check.py") or ""):
+        command += ["--markdown", str(markdown)]
     command.append(str(folder))
     env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON") and k != "GH_TOKEN"}
     env["PYTHONIOENCODING"] = "utf-8"
@@ -98,6 +102,7 @@ def run_registry(found: dict, folder: Path) -> dict:
         "checks": checks,
         "notes": list(report.get("notes") or []) + [f"registry: {p}" for p in report.get("registry_problems") or []],
         "family": info["family"],
+        "report_md": sources.read(markdown.parent, markdown.name),
     }
 
 
