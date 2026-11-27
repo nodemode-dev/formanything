@@ -22,11 +22,15 @@ frontend/
     ├── dock/             the family's dock module 2.2.1, copied unchanged, checked against its MANIFEST.json
     ├── dock-adapter.ts   the module's adapter: terminals, agent programs, Chat and consent over the engine
     ├── styles/           tokens, base, scrollbars, layout, topbar, sidebar, statusbar, components, controls, lists,
-    │                     dock-tokens (every --dock-* name from tokens.css)
+    │                     palette, dock-tokens (every --dock-* name from tokens.css); docs, markdown and prefs are
+    │                     imported by their panes
+    ├── palette/          the command palette over the overlay root in index.html (layer --z-palette)
     ├── shell/            boot, pane discovery and host, top bar, sidebar, status bar, theme, DOM helpers,
     │                     keyed lists, pane arguments, projects, checks, contract clauses (bundled, then the engine's),
-    │                     folder choice, formats, live channel, the dock's status item
-    └── panes/<name>/     one folder per pane, found by the shell (home, new, project, check, build: its style sheet is styles/build.css, its gate line is shared with project and check)
+    │                     folder choice, formats, live channel, the dock's status item, settings (the engine's),
+    │                     commands (the one catalogue) and command-sets, keys (the one key listener), outside links
+    └── panes/<name>/     one folder per pane, found by the shell (home, new, project, check, build: its style sheet is styles/build.css, its gate line is shared with project and check;
+                          docs and prefs at the sidebar's foot)
 ```
 
 ---
