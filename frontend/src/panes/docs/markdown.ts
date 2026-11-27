@@ -39,8 +39,40 @@ function startsBlock(line: string): boolean {
   return ATX.test(line);
 }
 
+interface Rule {
+  re: RegExp;
+  make(m: RegExpExecArray, parent: Node): void;
+}
+
+const RULES: Rule[] = [
+  { re: /\\([!-/:-@[-`{-~])/gu, make: (m, parent) => void parent.appendChild(document.createTextNode(m[1])) },
+  {
+    re: /(`+)([\s\S]*?[^`])\1(?!`)/gu,
+    make: (m, parent) => {
+      const body = m[2].replace(/\n/g, ' ');
+      el('code', parent, 'md-code').textContent = /^ .* $/.test(body) && body.trim() ? body.slice(1, -1) : body;
+    },
+  },
+  { re: /\*\*(?=\S)([\s\S]*?\S)\*\*/gu, make: (m, parent) => inline(m[1], el('strong', parent)) },
+  { re: /(?<![\p{L}\p{N}_*\\])\*(?=[^\s*])([\s\S]*?[^\s*\\])\*(?!\*)/gu, make: (m, parent) => inline(m[1], el('em', parent)) },
+  { re: /(?<![\p{L}\p{N}_\\])_(?=[^\s_])([\s\S]*?[^\s_])_(?![\p{L}\p{N}_])/gu, make: (m, parent) => inline(m[1], el('em', parent)) },
+];
+
 function inline(text: string, parent: Node): void {
-  parent.appendChild(document.createTextNode(text));
+  let at = 0;
+  while (at < text.length) {
+    let best: { m: RegExpExecArray; rule: Rule } | null = null;
+    for (const rule of RULES) {
+      rule.re.lastIndex = at;
+      const m = rule.re.exec(text);
+      if (m && (!best || m.index < best.m.index)) best = { m, rule };
+    }
+    if (!best) break;
+    if (best.m.index > at) parent.appendChild(document.createTextNode(text.slice(at, best.m.index)));
+    best.rule.make(best.m, parent);
+    at = best.m.index + best.m[0].length;
+  }
+  if (at < text.length) parent.appendChild(document.createTextNode(text.slice(at)));
 }
 
 function uniqueId(base: string, ctx: Ctx): string {
