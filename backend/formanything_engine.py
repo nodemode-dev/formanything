@@ -43,6 +43,11 @@ def selfcheck() -> int:
         from app.services import kit_tool
 
         info["cli"] = hasattr(importlib.import_module("app.cli"), "main")
+        from app import operations
+
+        info["operations"] = len(operations.table())
+        info["feature_errors"] = operations.load()
+        info["mcp_tools"] = len(importlib.import_module("app.mcp").tools())
         try:
             info["kit_python"] = kit_tool.python()
         except Exception as exc:
@@ -53,7 +58,7 @@ def selfcheck() -> int:
         return 1
     print(json.dumps(info))
     missing = [name for name in LIBRARIES if str(info[name]).startswith("missing")]
-    return 0 if not info["router_errors"] and not missing else 1
+    return 0 if not info["router_errors"] and not info["feature_errors"] and not missing else 1
 
 
 def watch_shell(data) -> None:

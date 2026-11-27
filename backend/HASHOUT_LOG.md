@@ -34,6 +34,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## The self-check covers the table and the MCP server · 0.3.0 (formanything_engine.py)
+
+`--selfcheck` now loads the operations table and reports `operations` (the count), `feature_errors` (each feature module that failed to import) and `mcp_tools` (the tools the MCP server lists, which imports `app.mcp`). A feature that fails to import fails the check (exit 1), as a router does, because the freeze step must not ship an engine whose command line and MCP server miss operations without saying so. Checked from source: 20 routers, 28 operations, 27 tools, exit 0.
+
+---
+
 ## The table as data · 0.3.0 (app/features/catalogue.py, app/routers/catalogue.py)
 
 `operations` (`GET /api/operations`, `cli operations`) gives the whole table: per operation its name, feature, title, summary, flags, route, command line words, MCP tool name and parameters, with any feature that failed to import. It is what the window's command palette and keys can be made from (Phase 4 asks for one catalogue), and what a person reads to see that a route, a command and a tool are the same operation. It is not an MCP tool itself, since `tools/list` already is that list for an agent. Checked on 8271 and through the command line: 28 operations, no feature errors.
