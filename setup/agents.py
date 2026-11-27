@@ -10,6 +10,7 @@
                    this user account, and copy the packs an agent uses into their skills folders; files are backed up
                    before they change, and a second run changes nothing
   status           what is set up on this computer, client by client
+  allowed          the read-only tools, as Claude Code names them, that ./formanything claude lets run without asking
 """
 
 import ast
@@ -40,6 +41,7 @@ LAUNCH = str(ROOT / ("formanything.bat" if os.name == "nt" else "formanything"))
 CLIENTS = ("claude", "codex", "cursor", "antigravity")
 HUB = "formmcp"
 HUB_PLACES = (".local/bin/formmcp", ".cargo/bin/formmcp", "Applications/formMCP.app/Contents/MacOS/formmcp")
+HUB_READS = ("family_apps", "suggest_app", "app_tools", "app_resources", "read_app_resource", "app_prompts", "get_app_prompt", "extensions_list")
 HUB_SYSTEM = ("/Applications/formMCP.app/Contents/MacOS/formmcp", "/usr/local/bin/formmcp", "/opt/homebrew/bin/formmcp", "/usr/bin/formmcp")
 CLAUDE_PLACES = (".local/bin/claude", ".claude/local/claude", ".npm-global/bin/claude")
 PROTOCOL = "2025-06-18"
@@ -676,6 +678,20 @@ def status() -> int:
     return 0
 
 
+def allowed() -> int:
+    try:
+        doc = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        reads = list(doc["mcp"]["read_only"]) if doc.get("mcp") else []
+    except (OSError, ValueError, KeyError, TypeError):
+        print("agents: agents/manifest.json is missing or unreadable; run ./formanything agents sync", file=sys.stderr)
+        return 1
+    names = [f"mcp__{APP}__{n}" for n in reads]
+    if hub_command():
+        names += [f"mcp__{HUB}__{n}" for n in HUB_READS]
+    print(" ".join(names))
+    return 0
+
+
 def install(rest: list[str]) -> int:
     dry = "--dry-run" in rest
     unknown = [a for a in rest if a.startswith("-") and a not in ("--user", "--dry-run")]
@@ -710,6 +726,8 @@ def main(argv: list[str]) -> int:
         return sync(True)
     if cmd == "status":
         return status()
+    if cmd == "allowed":
+        return allowed()
     if cmd == "install":
         return install(rest)
     print(__doc__.strip())

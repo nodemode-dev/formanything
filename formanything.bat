@@ -20,6 +20,7 @@ if /i "%CMD%"=="desktop" (
 if /i "%CMD%"=="cli" ( set "SCRIPT=cli" & goto :rest )
 if /i "%CMD%"=="mcp" ( set "SCRIPT=mcp" & goto :rest )
 if /i "%CMD%"=="agents" ( set "SCRIPT=agents" & goto :rest )
+if /i "%CMD%"=="claude" ( set "SCRIPT=claude" & goto :rest )
 if /i "%CMD%"=="doctor" ( call setup\doctor.bat & goto :done )
 if /i "%CMD%"=="clean" ( call setup\clean.bat %ARG% & goto :done )
 if /i "%CMD%"=="version" ( call :version & goto :done )
@@ -48,5 +49,5 @@ exit /b 0
 :usage
 echo formanything.bat [command]
 echo   boot ^| install [--lite] ^| install-desktop ^| backend ^| frontend ^| build ^| freeze
-echo   desktop dev ^| desktop build [--config FILE] ^| cli ... ^| mcp ^| agents sync^|check^|install^|status ^| doctor ^| clean [--all] ^| version ^| help
+echo   desktop dev ^| desktop build [--config FILE] ^| cli ... ^| mcp ^| agents sync^|check^|install^|status ^| claude ^| doctor ^| clean [--all] ^| version ^| help
 exit /b 0

@@ -6,6 +6,12 @@ Current build version: v0.2.0
 
 ---
 
+## ./formanything claude · 0.3.0 (setup/claude, setup/claude.bat, setup/agents.py, ../formanything, ../formanything.bat)
+
+form.ext's `claude` command, with one change of source. It starts Claude Code in the repository with `--mcp-config .mcp.json` and `CLAUDE_PROJECT_DIR` set, so the `formanything` server (and `formmcp`) are there without an install, and passes `--allowedTools` with the tools that only read, so an agent reads without a question while every tool that can change something still asks. form.ext asks its engine for that list; here `agents.py allowed` reads it from `agents/manifest.json` (`mcp.read_only`, as `mcp__formanything__<tool>`), the file the sync wrote from the server's own annotations, and adds formMCP's read tools only when formMCP is found. With no manifest it stops and says to run the sync. Every further argument goes to `claude`. Checked with `bash -n`, `agents allowed` and `./formanything claude --version`. The batch file was not run (no Windows here).
+
+---
+
 ## The launcher's agents arm · 0.3.0 (../formanything, ../formanything.bat)
 
 `./formanything agents ...` hands every argument to `setup/agents`, and `formanything.bat` sends `agents` to the same argument-gathering label as `cli` and `mcp`, so `agents install --dry-run codex` arrives whole. The help lists `sync [--check]`, `check`, `install [--dry-run]` with the four program names, and `status`, the commands clause 2.2 and 6.5 ask for. Checked with `bash -n`, `./formanything help` and `./formanything agents check`. The batch file was not run (no Windows here).
