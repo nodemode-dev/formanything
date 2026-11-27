@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+py="$(fa_venv_python)" || py="$(fa_python)" || fa_die "Python 3.12 or newer is required; run ./formanything install"
+exec "$py" "$FORMANYTHING_ROOT/setup/agents.py" launch cursor "$@"

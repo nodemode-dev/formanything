@@ -6,6 +6,12 @@ Current build version: v0.3.0
 
 ---
 
+## setup/cursor is the Cursor arm · 0.4.0 (setup/cursor, setup/cursor.bat)
+
+`./formanything cursor [--in <folder or project id>] [args]` is `agents launch cursor`: `cursor-agent` in the folder with `formanything` lent into its `.cursor/mcp.json` until it ends. Checked here with a stand-in: it found the entry (mode 0600) and listed the projects through it, and the project's file was its committed bytes afterwards; with no Cursor on the PATH the arm said where it looked and the install line, exit 1. Cursor itself and the twin were not run.
+
+---
+
 ## setup/codex is the Codex arm · 0.4.0 (setup/codex, setup/codex.bat)
 
 `./formanything codex [--in <folder or project id>] [args]` is `agents launch codex`. The twin keeps the folder it was called from in `FORMANYTHING_CALLER_DIR` before it moves to the repository, as the root launcher does, so the default folder is the caller's on Windows too. Checked here: `setup/codex --in formdemo` with a stand-in through `FORMANYTHING_CODEX_BIN`, and the real Codex 0.172.0 from npm, run as `setup/codex --in formdemo mcp list --json`, listed the `formanything` server the arm gave it with its `env_vars` and time limits. The twin was not run (no Windows here).
