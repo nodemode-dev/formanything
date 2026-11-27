@@ -14,7 +14,6 @@ from pathlib import Path
 from app.services import kit_tool, paths
 from app.services.errors import OpError
 
-ERRORS = {"not_offered": 422, "cannot_run_here": 422, "port_busy": 409}
 VITE_NAMES = ("ts", "mts", "js", "mjs")
 ENGINE_ENV_RE = re.compile(r"Number\(\s*process\.env\.([A-Z][A-Z0-9_]*)\s*\)\s*\|\|\s*([0-9]{2,5})")
 LIB_PORT_RE = re.compile(r"^\s*([A-Z][A-Z0-9]*_PORT)=\"?(?:\$\{\1:-)?([0-9]{2,5})\}?\"?\s*$", re.MULTILINE)
@@ -26,16 +25,6 @@ SECRET_RE = re.compile(r"^(FORMANYTHING_|FORMMCP_)")
 TEXT_MAX = 256 * 1024
 _kit: dict = {"mod": None, "stamp": None}
 _kit_lock = threading.Lock()
-
-
-class BuildError(OpError):
-    def __init__(self, code: str, message: str, field: str | None = None) -> None:
-        super().__init__("bad_request", message, field)
-        self.code = code
-
-    @property
-    def status(self) -> int:
-        return ERRORS.get(self.code, 400)
 
 
 @dataclass(frozen=True)

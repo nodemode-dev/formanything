@@ -42,6 +42,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## One table of refusal codes · 0.4.0 (app/services/errors.py, build_steps.py, build.py)
+
+Build's refusals `not_offered`, `cannot_run_here` (422) and `port_busy` (409) had their own table and an `OpError` subclass that overrode the code after the base class had replaced it with `bad_request`. They are now rows of `errors.STATUS` and build raises plain `OpError`, so the command line, the MCP tool and the route all read one table and no code can fall back to 400 unnoticed.
+
+---
+
 ## What the first real runs of Submit changed · 0.4.0 (app/services/submit*.py)
 
 Running Submit on FormBlocks and on a project made with New, against scratch copies of the registry, changed five things. The instead-of line is read first from `alt_of` in `apps/products-row.json`, where the Spec step keeps it, and otherwise only in the tagline form "instead of <Name>:", README first, because a sentence in FormBlocks' `SPEC.md` ("copies instead of moving") had been read as the product's name. The screenshot follows the registry's newer rule: one PNG, JPEG or WebP whose name agrees with its first bytes, at most 5 MiB. Relative links in the README sections become links to the repository at the submitted commit, since inside `submissions/<id>/` they would point into the registry. Without a clone the copy command makes `submissions/<id>/` and copies the folder's contents, so running it twice does not nest a second folder, and it says the commands are bash (Git Bash on Windows). `submit_status` answers `stale.prepared` and `stale.check` when HEAD or the target folder moved since, so an old green check is never read as the commit about to be submitted.

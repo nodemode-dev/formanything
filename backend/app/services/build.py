@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from app.services import build_steps, paths, projects, runtime
-from app.services.build_steps import BY_NAME, BuildError
+from app.services.build_steps import BY_NAME
 from app.services.bus import bus
 from app.services.errors import OpError
 
@@ -368,23 +368,23 @@ def _plan(pid: str, steps: str) -> tuple[Path, list[str], str, list[str], dict]:
     if steps == "all":
         chosen = [n for n in build_steps.PIPELINE if rows.get(n, {}).get("offered") and not build_steps.blocked(n, found) and not build_steps.unready(root, n)]
         if not chosen:
-            raise BuildError("not_offered", "the launcher offers no step that can run on this computer", "steps")
+            raise OpError("not_offered", "the launcher offers no step that can run on this computer", "steps")
     else:
         row = rows.get(steps)
         if row is None or not row["offered"]:
-            raise BuildError("not_offered", (row or {}).get("reason") or f"the contract has no {steps} step", "steps")
+            raise OpError("not_offered", (row or {}).get("reason") or f"the contract has no {steps} step", "steps")
         why = build_steps.blocked(steps, found) or build_steps.unready(root, steps)
         if why:
-            raise BuildError("cannot_run_here", f"{row['title']} cannot run here: {why}. Run Doctor again once it is installed.", "steps")
+            raise OpError("cannot_run_here", f"{row['title']} cannot run here: {why}. Run Doctor again once it is installed.", "steps")
         chosen = [steps]
     found_ports = build_steps.ports(root)
     if any(BY_NAME[n].serves for n in chosen):
         if not found_ports["window"]:
-            raise BuildError("not_offered", "the app's window port could not be read from frontend/vite.config.ts (contract clause 4.4), so Run could not say where the app is", "steps")
+            raise OpError("not_offered", "the app's window port could not be read from frontend/vite.config.ts (contract clause 4.4), so Run could not say where the app is", "steps")
         busy = build_steps.clashes(found_ports)
         if busy:
             held = "; ".join(f"Port {c['port']} ({'the engine' if c['role'] == 'engine' else 'the window'}) already has something listening" for c in busy)
-            raise BuildError("port_busy", f"{held}. Stop what holds it, or change the app's port, before Run.", "steps")
+            raise OpError("port_busy", f"{held}. Stop what holds it, or change the app's port, before Run.", "steps")
     held = _live(pid)
     if held is not None:
         doing = BY_NAME[held.step].title if held.step else "a step"
