@@ -12,7 +12,8 @@ The top bar says: "FormAnything is already open in another window. Use that one:
 
 ## The engine is not reachable
 
-- A status that says so for the first seconds after the dock opens clears when the dock has read the engine; wait a few seconds.
+- If the engine stops while the window is open, the top bar says "The engine stopped answering. What you see stays as it was, and the window picks up again by itself when the engine is back." and the status bar reads "Engine not reachable". Start the engine again on the same address and the window reconnects without a reload and says "The engine answers again." (stopping and starting a scratch engine with the window open showed both).
+- A status that says so in the dock's chat line for the first seconds after the dock opens clears when the dock has read the engine; wait a few seconds.
 - If it stays, the engine is not running, or the window was opened for another port. `./formanything` starts both; `curl http://127.0.0.1:8269/api/health` answers `{"ok":true,...}` when the engine is up (use your own port if you set `FORMANYTHING_PORT`).
 - `[Errno 98] Address already in use` when starting means another process holds the port. Another FormAnything is the likely one: use it, or start this one with `FORMANYTHING_PORT=<free port>`.
 
