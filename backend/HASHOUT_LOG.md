@@ -42,6 +42,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## A consent question names what was asked for · 0.4.0 (app/operations.py, app/services/consent.py, app/features/build.py, frontend/src/dock-adapter.ts)
+
+The question showed only the operation's title and summary, so "Build" read the same for Doctor and for the desktop build. A pending question now carries `target`: an `Op` may name it with its own `target` function (build_start says "the Window build step" or "every step this computer can run, up to the desktop build"), and any other gated operation lists its short arguments other than `id` (a value over 80 characters, such as a spec section's body, is left to the summary). The adapter puts it in brackets after the title: "run Build (the Window build step) in the project formtrial".
+
+---
+
 ## A question is withdrawn when its agent hangs up · 0.4.0 (app/routers/mcp.py, app/services/consent.py)
 
 Dock contract clause 15 asks the engine to say when a waiting request is gone because its caller hung up. A call to `/mcp` now runs in the thread pool beside a half-second watch on the HTTP connection; each call carries a key that `consent.ask` records through a thread-local, and when the connection drops `consent.hang_up(key)` answers that call's questions as `gone` and emits `consent.answered` with reason `gone`, which the adapter already turns into `withdraw(id)`. The stdio server forwards over HTTP, so an agent program that exits closes that connection too. Checked with a curl that gave up after four seconds: the question was waiting at 1.5 s and gone at 5.5 s, and no folder was made.

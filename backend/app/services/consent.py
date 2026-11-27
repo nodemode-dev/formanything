@@ -8,8 +8,9 @@ from app.services.errors import OpError
 
 WAIT = 120.0
 ANSWERS = ("allow", "deny")
-SHOWN = ("id", "tool", "operation", "title", "summary", "agent", "project", "arguments", "at", "expires")
+SHOWN = ("id", "tool", "operation", "title", "target", "summary", "agent", "project", "arguments", "at", "expires")
 VALUE_MAX = 200
+TARGET_PART_MAX = 80
 NO_WINDOW = "FormAnything asks the person before an agent runs {title}, and no FormAnything window is open to ask. Ask them to open FormAnything, then try again."
 DENIED = "The person did not allow {title} in the FormAnything window, so it was not run. Do not try again unless they ask you to."
 CLOSED = "The FormAnything window closed before the person answered, so {title} was not run. Ask them to open FormAnything, then try again."
@@ -86,6 +87,19 @@ def _shown(value):
     return "(an object)"
 
 
+def target(op, args: dict) -> str:
+    if op.target is not None:
+        return clean_name(op.target(**args))[:VALUE_MAX]
+    parts = []
+    for name, value in args.items():
+        if name == "id" or isinstance(value, bool) or not isinstance(value, (str, int, float)):
+            continue
+        text = clean_name(str(value))
+        if text and len(text) <= TARGET_PART_MAX:
+            parts.append(f"{name.replace('_', ' ')} {text}")
+    return ", ".join(parts)[:VALUE_MAX]
+
+
 def pending() -> dict:
     with _lock:
         items = sorted((r for r in _pending.values() if r["answer"] is None), key=lambda r: r["at"])
@@ -116,6 +130,7 @@ def ask(op, args: dict, agent: str) -> None:
         "tool": f"formanything_{op.name}",
         "operation": op.name,
         "title": title,
+        "target": target(op, args),
         "summary": op.summary,
         "agent": clean_name(agent) or "An agent",
         "project": str(args.get("id") or ""),

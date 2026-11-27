@@ -15,7 +15,7 @@ interface Ended { type?: string; code?: number | null; signal?: number | null }
 interface Listing { terminals: Row[]; contract?: string; pty?: boolean }
 interface ProgramRow { installed?: boolean; version?: string | null; install?: string; signedIn?: boolean | null; label?: string; note?: string }
 interface Status { contract?: string; programs?: Partial<Record<Program, ProgramRow>> }
-interface Ask { id: string; agent?: string; tool?: string; operation?: string; title?: string; summary?: string; project?: string; expires?: number }
+interface Ask { id: string; agent?: string; tool?: string; operation?: string; title?: string; target?: string; summary?: string; project?: string; expires?: number }
 interface Pending { windows?: number; pending?: Ask[] }
 interface ChatStatus extends ProgramRow { running: boolean; state: string; session: string | null; mode?: ChatMode; folder?: string | null; formmcp?: boolean }
 
@@ -32,7 +32,7 @@ export const dockChord = (): string => S.dock.chord(mac());
 
 function request(r: Ask): ConsentRequest {
   const title = r.title || r.tool || r.operation || '';
-  const what = title ? S.dock.askedTool(title, r.project ?? '') : S.dock.asked;
+  const what = title ? S.dock.askedTool(title, r.project ?? '', r.target ?? '') : S.dock.asked;
   const notes = [r.summary, S.dock.onceNote].filter((n): n is string => typeof n === 'string' && n.length > 0);
   return {
     id: r.id,

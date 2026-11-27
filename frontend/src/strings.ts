@@ -597,7 +597,7 @@ export const S = {
       signal !== null ? `Stopped by signal ${signal}` : code !== null && code !== 0 ? `Ended with code ${code}` : 'Ended',
     names: { shell: 'The shell', claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity' } as Record<string, string>,
     asked: 'use one of its tools',
-    askedTool: (tool: string, project: string) => `run ${tool}${project ? ` in the project ${project}` : ''}`,
+    askedTool: (tool: string, project: string, target: string) => `run ${tool}${target ? ` (${target})` : ''}${project ? ` in the project ${project}` : ''}`,
     onceNote: 'Allow once lets this one call run. FormAnything asks again next time.',
     chord: (mac: boolean) => (mac ? 'Cmd+J' : 'Ctrl+J'),
     oldEngine: 'This engine is older than the dock: update FormAnything and start it again.',
