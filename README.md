@@ -160,7 +160,7 @@ An app you make starts with no icons: its Build step marks the desktop build not
 | `src-tauri/` | the Tauri 2 desktop shell |
 | `kit/` | the Form App Contract kit (Apache-2.0) |
 | `setup/` | the install, boot, build, serve, freeze, doctor, clean, `mcp`, `agents` scripts and the `claude`, `codex`, `cursor` and `antigravity` arms behind `./formanything` |
-| `docs/` | [`MANUAL.md`](docs/MANUAL.md), the studio pane by pane, and [`AGENT_DOCK.md`](docs/AGENT_DOCK.md), the dock and its four programs |
+| `docs/` | [`MANUAL.md`](docs/MANUAL.md), the studio pane by pane, [`AGENT_DOCK.md`](docs/AGENT_DOCK.md), the dock and its four programs, and [`RELEASE.md`](docs/RELEASE.md), how a release is made |
 | `skills/` | the three skill packs, mirrored into `.claude/skills` and `.agents/skills` |
 | `agents/` | `manifest.json`, what FormAnything offers agents, written by `./formanything agents sync` |
 | `apps/` | `formanything.json` and `products-row.json`, the proposed formcompiler entry and FormPortal row |
