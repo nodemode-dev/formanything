@@ -38,7 +38,7 @@ Code from elsewhere is a separate question, answered by the licence law (`sub-sk
 
 ## Procedure
 
-1. **Make the folder.** In the app: `spec/README.md` (what the folder is, the reading order, the rule below), `spec/NAMES.md`, `spec/SPEC.md`, `spec/PROVENANCE.md`. Start the last two from `assets/SPEC.template.md` and `assets/PROVENANCE.template.md`. Add a file per file format or model the app needs in depth, as FormBlocks added `LDRAW.md` and `CONNECTIONS.md`.
+1. **Make the folder.** In the app: `spec/README.md` (what the folder is, the reading order, the rule below), `spec/NAMES.md`, `spec/SPEC.md`, `spec/PROVENANCE.md`. Start the last three from `assets/NAMES.template.md`, `assets/SPEC.template.md` and `assets/PROVENANCE.template.md`. Add a file per file format or model the app needs in depth, as FormBlocks added `LDRAW.md` and `CONNECTIONS.md`.
 2. **Read and record together.** Each time a public page teaches something, add it to `PROVENANCE.md` at once: id `[S1]`, title with revision or date, address, kind, the date read, and what it established. Never cite a source not in the list; never list one you did not read.
 3. **Write the ground rules** (section 0 of `SPEC.md`): what a document is, units and conventions, the one command catalogue, what the person sees while the engine works. These decide the engine's document (`sub-skills/engine-and-commands/SUB-SKILL.md`).
 4. **Write each feature area** in four parts: what the person sees, the rules, the edge cases, the commands. Every rule line ends with its source ids or `[our own design]`. Write outcomes a person can observe ("the part lands on the ground when nothing is near"), never mechanisms of another program.
@@ -64,5 +64,6 @@ The `spec/` files and their commits, the count of sources, and the draft of the 
 
 ## Owned resources
 
+- `assets/NAMES.template.md`: the names skeleton, copied to `spec/NAMES.md`.
 - `assets/SPEC.template.md`: the specification skeleton, copied to `spec/SPEC.md`.
 - `assets/PROVENANCE.template.md`: the provenance skeleton, copied to `spec/PROVENANCE.md`.
