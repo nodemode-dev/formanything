@@ -113,8 +113,8 @@ def close_terminal(sid: str) -> dict:
     return {"ok": True}
 
 
-def _control(kind: str) -> bytes:
-    return json.dumps({"type": kind}).encode("utf-8")
+def _control(message: dict) -> bytes:
+    return json.dumps(message).encode("utf-8")
 
 
 @router.websocket("/{sid}/stream")
@@ -132,11 +132,11 @@ async def attach(ws: WebSocket, sid: str) -> None:
     async def outbound() -> None:
         await ws.send_text(session.scrollback())
         if not session.alive:
-            await ws.send_bytes(_control("exit"))
+            await ws.send_bytes(_control(session.ended()))
         while True:
             text = await queue.get()
             if text is None:
-                await ws.send_bytes(_control("exit"))
+                await ws.send_bytes(_control(session.ended()))
                 continue
             await ws.send_text(text)
 

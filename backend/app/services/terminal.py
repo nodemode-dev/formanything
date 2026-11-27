@@ -79,9 +79,17 @@ class Session:
         self.cols = 100
         self.rows = 30
         self.on_close: list = []
+        self.code: int | None = None
+        self.signal: int | None = None
 
     def describe(self) -> dict:
-        return {"id": self.id, "title": self.title, "alive": self.alive, "kind": self.kind, "tip": self.cwd}
+        out = {"id": self.id, "title": self.title, "alive": self.alive, "kind": self.kind, "tip": self.cwd}
+        if not self.alive:
+            out["code"], out["signal"] = self.code, self.signal
+        return out
+
+    def ended(self) -> dict:
+        return {"type": "exit", "code": self.code, "signal": self.signal}
 
     def keep(self, text: str) -> None:
         with self.lock:
@@ -222,8 +230,19 @@ def _pump(session: Session, proc, gen: int) -> None:
         _send(session, text)
     if session.gen != gen:
         return
+    session.code, session.signal = _ended(proc)
     session.alive = False
     _send(session, None)
+
+
+def _ended(proc) -> tuple[int | None, int | None]:
+    try:
+        proc.wait()
+    except Exception:
+        pass
+    code = getattr(proc, "exitstatus", None)
+    signal = getattr(proc, "signalstatus", None)
+    return (code if isinstance(code, int) else None, signal if isinstance(signal, int) else None)
 
 
 def _start(session: Session) -> None:
@@ -235,6 +254,7 @@ def _start(session: Session) -> None:
     except OSError as exc:
         raise Refusal("start_failed", f"The program could not start: {exc.strerror or exc}.")
     session.proc = proc
+    session.code = session.signal = None
     session.alive = True
     threading.Thread(target=_pump, args=(session, proc, session.gen), name=f"pty-{session.id}-{session.gen}", daemon=True).start()
 

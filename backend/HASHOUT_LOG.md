@@ -32,6 +32,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## A tab's program says how it ended · 0.3.0 (app/services/terminal.py, app/routers/terminal.py)
+
+Module 2.2.0 lets a tab carry a status line. When a tab's program ends, the reader thread now waits for it and keeps its exit code and the signal that stopped it, if any; the stream's binary `exit` frame carries them (`{"type":"exit","code","signal"}`), on the live end and again on every later attach, and the terminal list gives `code` and `signal` for a tab that is no longer alive. A restart clears both. The engine sends numbers only; the window words them. Checked on 8273: `exit 3` in a shell gave the frame with code 3, the list showed `alive: false, code: 3`, and after a restart the tab was alive with neither.
+
+---
+
 ## Token files left by an engine that did not close cleanly · 0.3.0 (app/services/claude_code.py, app/services/chat.py)
 
 A tab's or Chat's MCP config file is deleted when the tab closes or Chat stops, but an engine stopped by a signal never gets there: uvicorn shuts the app down and then raises the signal again, so Python's exit handlers do not run (seen here: the process ended "Terminated" with Chat's file still in `AgentTokens/`). Such a file names a token that died with the engine, so it opens nothing, but it should not stay. The first config file an engine writes now sweeps `AgentTokens/mcp-*.json` first, removing whatever an earlier run left. Chat also stops its program from an exit handler, which covers an engine that ends without a signal (checked by starting Chat in a Python process and letting it end: the program and its file were gone). The programs themselves do not outlive the engine: Chat's reads a pipe the engine held and the tabs' pseudo-terminals close with it; on 8273, `pgrep` found no Chat program after the engine was stopped.
