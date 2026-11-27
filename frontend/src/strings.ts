@@ -704,7 +704,10 @@ export const S = {
   },
   keys: {
     title: 'Keys',
-    text: 'Every key the window answers, from the same list as the command palette. Keys do not reach the window while a question or dialog is open. While a terminal in the agent dock has the focus, every other key is the program\'s: only the dock\'s own key and those marked "also in a terminal" reach the window, because a terminal never sends them to its program. Elsewhere in the dock every key here works. The window opens with the focus where you left it, in the dock only if you were working there.',
+    text:
+      'Every key the window answers, from the same list as the command palette. Keys do not reach the window while a question or dialog is open. ' +
+      'While a terminal in the agent dock has the focus, every other key is the program\'s: only the dock\'s own key and those marked "also in a terminal" reach the window, because a terminal never sends them to its program. ' +
+      'Elsewhere in the dock every key here works. The window opens with the focus where you left it, in the dock only if you were working there.',
     none: 'No key',
     dockOwned: 'kept by the agent dock',
     inTerminal: 'also in a terminal',
