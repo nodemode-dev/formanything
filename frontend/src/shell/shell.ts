@@ -13,6 +13,7 @@ import { checks } from './checks';
 import { live } from './live';
 import { windowDock } from '../dock-adapter';
 import { qs } from './dom';
+import { loadContract } from './contract';
 
 const REVEAL_WAIT_MS = 600;
 
@@ -70,6 +71,9 @@ export function boot(): void {
   startEngineWatch();
   projects.start();
   live.start();
+  watchEngine((s) => {
+    if (s.state === 'up') void loadContract((path) => engine.get<unknown>(path));
+  });
   const settled = Promise.all([document.fonts.ready, checkEngine()]);
   const cap = new Promise((done) => window.setTimeout(done, REVEAL_WAIT_MS));
   void Promise.race([settled, cap]).then(() => requestAnimationFrame(reveal));

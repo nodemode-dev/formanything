@@ -1,5 +1,5 @@
 import './project.css';
-import { ago, errorText, esc, icon, listState, qs, setAttr, setText, S } from '../../shell';
+import { ago, errorText, esc, icon, listState, qs, setAttr, setHtml, setText, S, watchContract } from '../../shell';
 import type { CheckRun, PaneDef, Project, ShellContext } from '../../shell';
 import { FileTree } from './tree';
 import type { Entry } from './tree';
@@ -175,6 +175,10 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const offChecks = ctx.checks.watch((run) => {
     if (shown && run.id === shown.id) paintCheck(run);
   });
+  const offContract = watchContract(() => {
+    setHtml(clauses, clausesHtml());
+    paintCheck(shown ? ctx.checks.last(shown.id) : null);
+  });
   const offOpen = ctx.onOpen('project', (args) => {
     const path = typeof args.path === 'string' ? args.path : '';
     const line = typeof args.line === 'number' ? args.line : 0;
@@ -184,6 +188,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   return () => {
     offProjects();
     offChecks();
+    offContract();
     offOpen();
   };
 }

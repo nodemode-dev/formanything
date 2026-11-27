@@ -27,6 +27,14 @@ frontend/
 
 ---
 
+## The Project pane reads the contract from the engine · 0.3.0 (src/shell/contract.ts, src/shell/shell.ts, src/shell/index.ts, src/panes/project/index.ts)
+
+The engine now serves the contract as data at `GET /api/contract` (`{title, version, sections: [{number, title, clauses: [{number, section, level, tool, review, text}]}]}`), the same parse of `kit/CONTRACT.md` the window does. The window still parses its bundled copy at build time, so every clause row is drawn in its final box at mount; when the engine first answers, `loadContract` asks the route, checks the shape, and only when the engine's list differs from the bundled one (an engine and a window from different commits) replaces `CONTRACT`'s contents in place and tells `watchContract` listeners. The Project pane then writes its clause list once from the new list and paints the last check over it. A route that is missing or answers something else leaves the bundled list, and it is asked again the next time the engine comes back. The Check pane's sections still come from the bundled list.
+
+Checked headless on 8273: one request to `/api/contract`, 104 rows, nothing redrawn since both lists were the same; with the route answered by a changed contract (section 1 renamed and cut to one clause) the pane showed 100 rows under the new title; with the route answering 404 it kept the bundled 104.
+
+---
+
 ## The shell mounts the dock at the bottom · 0.3.0 (src/shell/shell.ts)
 
 `boot` builds the dock with `windowDock(ctx)` after the panes have mounted and puts its root into `.fa-dock-host`, all before the window is revealed, so the head, the tabs, the stage and the ask line exist in their final boxes at the first paint whether the dock is open or closed. The module restores its own open state and focuses itself once when the shell's reveal class lands on `body`, as module 2.1.0 says. Ctrl+J (Cmd+J) opens and closes it.
