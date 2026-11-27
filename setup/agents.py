@@ -436,6 +436,20 @@ def config_problems() -> list[str]:
     return out
 
 
+def entry_problems(tools: list[dict] | None) -> list[str]:
+    path = ROOT / "apps" / f"{APP}.json"
+    try:
+        said = json.loads(path.read_text(encoding="utf-8")).get("agents") or {}
+    except (OSError, ValueError, AttributeError):
+        return [f"apps/{APP}.json: missing or not JSON"]
+    out = []
+    if said.get("skills") != SKILLS.name:
+        out.append(f"apps/{APP}.json: agents.skills is {said.get('skills')!r}, the packs are in {SKILLS.name}/")
+    if tools is not None and said.get("mcp") is not bool(tools):
+        out.append(f"apps/{APP}.json: agents.mcp is {said.get('mcp')!r} but the server lists {len(tools)} tools")
+    return out
+
+
 def sync(check: bool) -> int:
     drift: list[str] = []
     problems: list[str] = []
@@ -477,7 +491,7 @@ def sync(check: bool) -> int:
                 drift.append(rel(stale) + " (no such pack in skills/)")
                 if not check:
                     shutil.rmtree(stale, ignore_errors=True)
-    problems += gate_problems() + dock_problems() + config_problems()
+    problems += gate_problems() + dock_problems() + config_problems() + entry_problems(tools)
     failed = tools is None
     if check:
         if drift:

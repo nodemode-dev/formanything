@@ -6,6 +6,12 @@ Current build version: v0.2.0
 
 ---
 
+## agents check compares the registry entry's agents block · 0.3.0 (setup/agents.py)
+
+`apps/formanything.json` says `agents: {"skills": "skills", "mcp": true}`, and formcompiler and the family's spec trust it. Clause 11.5 asks that it name the skills folder and say `mcp` true exactly when the manifest has a server; the contract's checker reads that from the manifest, which may be stale between syncs. `sync` and `check` now compare the entry with what they just read: the packs' folder, and whether the server listed any tool. The entry itself stays hand-written, as the owners copy it. Checked by calling `entry_problems` with no tools (reported) and with one (clean), and `agents check` against the real server.
+
+---
+
 ## The manifest reads the dock FormAnything ships · 0.3.0 (setup/agents.py)
 
 The dock lane's adapter gives its tabs as `builtin: pty ? ALL_TABS : ['chat']` and turns right docking off with `canDockRight: () => false`, which the first reader missed: it looked for a list written inline and for the placement mode only, so the manifest said `tabs: []` and `positions: ["bottom", "right"]`. The reader now resolves an upper-case constant named in the `builtin` expression to its array and joins every name the expression can give, in order, and keeps only `bottom` when the adapter says the dock cannot go right. Against the adapter as it stands it reads `positions: ["bottom"]` and `tabs: ["chat", "shell", "claude", "codex", "cursor", "antigravity"]`. The reference's count line also says "1 of which waits" with one approval-gated tool. Checked by calling `dock()` and `reference()` against the real server over stdio.
