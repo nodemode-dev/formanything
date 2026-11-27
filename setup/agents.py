@@ -528,7 +528,7 @@ def backup(path: Path) -> None:
 
 def hub_note(said: list) -> None:
     if HUB not in servers():
-        said.append("  formMCP is not installed here, so only the formanything server is set; install formMCP (https://github.com/nodemode-dev/formMCP) and run this again to reach every Form app's own tools")
+        said.append("formMCP is not installed here, so only the formanything server is set; install formMCP (https://github.com/nodemode-dev/formMCP) and run this again to reach every Form app's own tools")
 
 
 def copy_packs(root: Path, dry: bool, said: list) -> None:
@@ -562,7 +562,6 @@ def install_claude(home: Path, dry: bool, said: list) -> None:
                     said.append(f"  that failed: {(done.stderr or done.stdout).strip()[:200]}")
     else:
         said.append(f"  the claude command is not installed (https://claude.com/claude-code); once it is: claude mcp add --scope user {APP} -- {LAUNCH} mcp")
-    hub_note(said)
     copy_packs(home / ".claude" / "skills", dry, said)
 
 
@@ -582,11 +581,10 @@ def install_codex(home: Path, dry: bool, said: list) -> None:
     if new != text and not dry:
         backup(cfg)
         write(cfg, new)
-    hub_note(said)
     copy_packs(home / ".agents" / "skills", dry, said)
 
 
-def json_servers(cfg: Path, label: str, dry: bool, said: list, guard: bool) -> None:
+def json_servers(cfg: Path, dry: bool, said: list, guard: bool) -> None:
     try:
         data = json.loads(cfg.read_text(encoding="utf-8") or "{}") if cfg.is_file() else {}
     except (OSError, ValueError):
@@ -615,15 +613,13 @@ def json_servers(cfg: Path, label: str, dry: bool, said: list, guard: bool) -> N
 
 def install_cursor(home: Path, dry: bool, said: list) -> None:
     said.append("Cursor:")
-    json_servers(home / ".cursor" / "mcp.json", "Cursor", dry, said, False)
-    hub_note(said)
+    json_servers(home / ".cursor" / "mcp.json", dry, said, False)
     copy_packs(home / ".agents" / "skills", dry, said)
 
 
 def install_antigravity(home: Path, dry: bool, said: list) -> None:
     said.append("Antigravity:")
-    json_servers(home / ".gemini" / "config" / "mcp_config.json", "Antigravity", dry, said, True)
-    hub_note(said)
+    json_servers(home / ".gemini" / "config" / "mcp_config.json", dry, said, True)
     said.append("  skills: Antigravity gets the MCP servers only")
 
 
@@ -707,6 +703,7 @@ def install(rest: list[str]) -> int:
     steps = {"claude": install_claude, "codex": install_codex, "cursor": install_cursor, "antigravity": install_antigravity}
     for w in which:
         steps[w](home, dry, said)
+    hub_note(said)
     print(("Would do (dry run, nothing changed):\n" if dry else "") + "\n".join(said))
     if not dry:
         print("\nRestart the agent programs. Then ask, for example: make a new Form app called FormDemo and check it.")

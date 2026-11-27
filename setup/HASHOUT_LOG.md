@@ -6,6 +6,12 @@ Current build version: v0.2.0
 
 ---
 
+## install says the formMCP sentence once · 0.3.0 (setup/agents.py)
+
+`agents install` said that formMCP was not installed under each of the four programs, four identical lines in a run with nothing else wrong. It now says it once, after the last program. Checked with `agents install --dry-run` and a real `agents install` into a scratch home under `/tmp` (Claude Code at user scope, Codex's file appended after a section it already had and backed up first, Cursor's and Antigravity's files written, the driving pack copied); a second run printed `already` for every line; `agents status` read it all back; an unknown program name exits 2. A dry run writes no file of ours, but `claude mcp get` itself may create Claude Code's own state file in a home that had none.
+
+---
+
 ## The doctor checks the agent kit · 0.3.0 (setup/doctor, setup/doctor.bat)
 
 With the venv present the doctor runs `setup/agents.py check` quietly and prints `ok agents` when the server answers and the manifest, the tool reference and the mirrors match it, or a warning that names `./formanything agents check`, which says what drifted. It is a warning, not a failure: the window and the engine run without an agent. It also says whether the `claude` command is on the path, which `./formanything claude` and the dock's Claude Code tab need. `doctor.bat` does both the same way. Checked with `bash -n setup/doctor` and `./formanything doctor` (exit 0). `doctor.bat` was not run (no Windows here).
