@@ -1,0 +1,70 @@
+---
+name: read-the-family
+description: "Learning how a released Form app really does something before writing it: the family list, pulling an app's public source at its released tag into FormAnything's data folder, reading that app's skill packs, and the licence rule that keeps pulled source out of a project. Use when the person asks how FormCAD or formvis does a pane, an MCP tool, a launcher step or an export, which Form apps exist, or whether code from another Form app may go into theirs."
+---
+
+# read-the-family
+
+## Purpose
+
+Ground the work in what a real Form app does, read live, instead of in memory. Hands back the files read (app, tag, path), what they showed, and the licence verdict for anything the person wants to reuse.
+
+## Preconditions
+
+`connect` is done. Reading the family list and reading pulled source never wait for approval; pulling source writes into the data folder, so it waits like any write.
+
+## The three operations
+
+| Operation | What it does | Writes |
+| --- | --- | --- |
+| `formanything_family` | Every public Form app: its id, repository, kind, launcher, whether it has an MCP server and skills, its newest release. Read from the family's own published list. | nothing |
+| `formanything_source` | Pulls one app's public source at its released tag into the data folder's `sources/[app]/`, then lists, searches and reads its files. | the data folder only |
+| `formanything_skills` | Lists one pulled app's skill packs and reads their `SKILL.md` and sub-skills. | nothing |
+
+The command line has the same operations as commands (`./formanything cli family`, and so on); `./formanything cli --help` lists them. Argument names come from `references/tools.md`.
+
+Arriving in 0.3.0: `family`, `source` and `skills` are added to the engine in this version. When a call says the operation does not exist, the engine is older: say so and stop rather than fetching the repository by other means.
+
+## Procedure
+
+1. Start from the list: `formanything_family`. Pick the app that does the closest thing. Apps released under Apache-2.0 are the ones a new app may learn from most freely (see the licence table).
+2. Pull that app's source: `formanything_source` with its id. It is fetched at the app's newest released tag, not its working branch, so what you read is what ships. A second pull of the same tag reuses the copy.
+3. Read the app's own map first: its `CLAUDE.md`, `README.md` and the `HASHOUT_LOG.md` files beside the code you care about. They say why the code is shaped as it is.
+4. Search for the thing itself (a command id, a route, a pane folder), then read the files whole, not just the matching line.
+5. Read its skills: `formanything_skills` with the app's id. Its harness pack names its own conventions; its driving pack shows how its tools are meant to be used.
+6. Write down for the person what you learnt: app, tag, file paths, and the behaviour in your own words.
+7. Write the project's code anew from that understanding, in the project's own names. `form-app-author` says how the pieces of a Form app are built.
+
+Specifics about each app are always read live, never recalled: the family changes every week, and a remembered detail is wrong within a month.
+
+## Pulled source is read only
+
+The copy in `sources/` belongs to FormAnything's data folder, not to any project. Never edit it, never move it into a project folder, and never point a project's build at it. Nothing pulled is kept in a project.
+
+## Licences decide what may cross
+
+A new app from the template is Apache-2.0. Code may move into it only from a source whose licence allows that, with credit.
+
+| Source app's licence | Into an Apache-2.0 project | Into a GPL-3.0-only project |
+| --- | --- | --- |
+| Apache-2.0 (formCAD, formvis, formsculpt, formdeck, form.ext-registry, and form.ext's `contract/`, `sdk/`, `templates/`) | may be adapted, keeping its copyright line and adding a `NOTICE.md` row naming the app and file (contract clause 8.7) | may be adapted, with the same credit |
+| GPL-3.0-only (form.ext's other folders, formcompiler, formportal, formadaptor, formMCP, formskills, formsubstrate, formslot, FormAnything outside its `kit/`) | never; read to learn, then write anew | may be adapted, with credit |
+| Anything outside the family | never | never |
+
+The licence of record is the `LICENSE` file at the pulled tag, read from the pulled copy, not this table; folders of one repository can differ (form.ext's kit folders are Apache-2.0 inside a GPL repository). When the licence is unclear, do not copy: write anew and tell the person why.
+
+Data shapes (a manifest's fields, a route's answer) are facts about an interface and may be described in your own words in any project.
+
+## Common issues
+
+- **The app is not on the family list.** It is private or not yet released. Do not fetch it some other way; say it is not public yet.
+- **The pull is slow or refused.** It needs the network to reach the public repository host. Report the engine's sentence; do not retry in a loop.
+- **The source and an app's docs disagree.** The source at the released tag wins. Tell the person about the difference.
+
+## Gate
+
+Done when every claim you make about another app names the app, the tag and the file it came from, and every piece of code headed for the project has a licence verdict from the table.
+
+## Hands back
+
+The app, tag and files read, the behaviour in your own words, and the licence verdict for anything the person wants to reuse.
