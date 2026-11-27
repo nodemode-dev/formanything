@@ -320,8 +320,15 @@ def _stop(proc: subprocess.Popen, hard: bool) -> None:
         pass
 
 
+def _pump(job: Job) -> None:
+    while job.state == "running":
+        time.sleep(FLUSH)
+        job.flush()
+
+
 def _run(job: Job) -> None:
     final = "passed"
+    threading.Thread(target=_pump, args=(job,), name=f"formanything-build-pump-{job.pid}", daemon=True).start()
     try:
         for name in job.steps:
             if job.cancelled:
