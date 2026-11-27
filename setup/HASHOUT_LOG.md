@@ -6,6 +6,12 @@ Current build version: v0.2.0
 
 ---
 
+## ci.yml checks FormAnything against its own contract · 0.3.0 (../.github/workflows/ci.yml)
+
+The kit job now ends with `python3 -I kit/tools/formapp.py validate .`, the checker on this repository. It exits 1 on any MUST failure and 0 when only SHOULD clauses do not hold, so once the eight clauses FormAnything failed at 0.2.0 are closed, a change that breaks one fails the job, and the SHOULD findings (the template's own names inside `kit/`, for one) are printed without stopping it. Checked by parsing the workflow and running the command here; the workflow itself was not run on GitHub.
+
+---
+
 ## ci.yml runs agents check · 0.3.0 (../.github/workflows/ci.yml)
 
 A job of its own installs the engine's pinned packages into the runner's Python 3.12 and runs `./formanything agents check`, which starts the real MCP server, so a pull request that changes a tool without running `agents sync`, edits a mirror instead of `skills/`, breaks a pack's format gate or touches the dock module fails (clause 5.4). No venv is made: `setup/agents` falls back to the runner's Python, which has the packages. Actions are pinned to the same commits as the other jobs. Checked by reading the file back and running `./formanything agents check` here; the workflow itself was not run on GitHub.

@@ -105,3 +105,5 @@ jobs:
         run: python3 -I kit/tools/kit_hashes.py --check
       - name: The checker starts
         run: python3 -I kit/tools/formapp.py --version
+      - name: FormAnything keeps every MUST clause of its own contract
+        run: python3 -I kit/tools/formapp.py validate .
