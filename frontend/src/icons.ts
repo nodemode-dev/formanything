@@ -22,6 +22,13 @@ const PATHS: Record<string, string> = {
   review: '<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/>',
   warn: '<path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/>',
   terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9.5 3 2.5-3 2.5M12.5 15h4.5"/>',
+  build: '<path d="M14.5 5.5a4 4 0 0 0 4.9 4.9l1.1 1.1-2.8 2.8-1.1-1.1-7.8 7.8a2 2 0 0 1-2.8-2.8l7.8-7.8-1.1-1.1 2.8-2.8z"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
+  stopped: '<circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx="0.5"/>',
+  idle: '<circle cx="12" cy="12" r="9"/><path d="M12 12h.01"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  'to-end': '<path d="M12 4v12M6 10l6 6 6-6M5 20h14"/>',
+  external: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
 };
 
 export function icon(name: string): string {
