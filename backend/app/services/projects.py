@@ -151,20 +151,32 @@ def identity(folder: Path) -> dict:
         "version": _text(conf.get("version")),
         "licence": _text(bundle.get("license")) or _text(package.get("license")) or _text(catalog.get("licence")) or _text(row.get("licence")),
         "kind": _text(catalog.get("kind")) or _text(row.get("kind")),
+        "identifier": _text(conf.get("identifier")) or _text(catalog.get("identifier")),
     }
+
+
+def _ports(folder: Path) -> dict | None:
+    from app.services import build_steps
+
+    try:
+        found = build_steps.ports(folder)
+    except OpError:
+        return None
+    return {k: found[k] for k in ("window", "preview", "engine")}
 
 
 def _view(row: dict) -> dict:
     folder = Path(row["path"])
     exists = folder.is_dir() and (folder / CONF).is_file()
-    out = {"id": row["id"], "name": row.get("name"), "path": row["path"], "version": row.get("version"), "licence": row.get("licence"), "kind": row.get("kind"), "opened_at": row.get("opened_at"), "exists": exists}
+    out = {"id": row["id"], "name": row.get("name"), "path": row["path"], "version": row.get("version"), "licence": row.get("licence"), "kind": row.get("kind"), "identifier": row.get("identifier"), "ports": None, "opened_at": row.get("opened_at"), "exists": exists}
     if exists:
         try:
             fresh = identity(folder)
         except OpError:
             return out
-        for key in ("name", "version", "licence", "kind"):
+        for key in ("name", "version", "licence", "kind", "identifier"):
             out[key] = fresh[key] or out[key]
+        out["ports"] = _ports(folder)
     return out
 
 
