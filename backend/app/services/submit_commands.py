@@ -35,6 +35,12 @@ def commands(pid: str) -> dict:
     add = lambda key, command, note="", gh_form="": steps.append({"key": key, "command": command, "note": note, "gh": gh_form if gh else ""})
     own = rules.in_organisation(found["facts"].get("repository")) or bool(login and login.lower() == rules.FORK_OWNER)
     fork_owner = rules.FORK_OWNER if own else (login or "<your-login>")
+    facts = found["facts"]
+    if facts.get("head") and facts.get("branch") and facts.get("remote") and facts.get("pushed") is False:
+        from app.services.submit_status import push_step
+
+        lead, push = push_step(facts)
+        add("app", f"cd {_q(str(found['root']))} && {push}", f"First the app's own commit, which the registry fetches from {facts.get('repository')}. {lead}")
     if info:
         clone = info["path"]
         upstream = _remote_for(info, rules.FORK_OWNER)

@@ -100,17 +100,21 @@ def _pushed(f: dict) -> dict:
         return item("pushed", "unknown", "", f"Add the repository as a remote and push: in the app's folder run git remote add submit {repo}.git, then git push submit {branch or '<branch>'}, {after} No remote names it now, so whether the commit is there cannot be told.")
     if facts["pushed"]:
         return item("pushed", "ready", _shown(facts["pushed_on"]), f"The commit is on {_shown(facts['pushed_on'])}, as far as this computer knows from its last fetch.")
+    lead, command = push_step(facts)
+    return item("pushed", "missing", "not pushed", f"Push it: in the app's folder run {command}, {after} The commit is {head[:7]}. {lead}")
+
+
+def push_step(facts: dict) -> tuple[str, str]:
+    branch = facts["branch"]
     remote = facts.get("given_remote") or facts["remote"]
     upstream = facts.get("upstream") or ""
     if not branch:
-        lead, command = "HEAD is detached, so there is no branch to push.", f"git switch -c <branch> and git push -u {remote} <branch>"
-    elif upstream and upstream.partition("/")[0] == remote:
+        return "HEAD is detached, so there is no branch to push.", f"git switch -c <branch> and git push -u {remote} <branch>"
+    if upstream and upstream.partition("/")[0] == remote:
         ahead = facts.get("ahead")
         lead = f"The branch {branch} is {ahead} {'commit' if ahead == 1 else 'commits'} ahead of {upstream}." if ahead else f"{upstream} does not hold it."
-        command = "git push"
-    else:
-        lead, command = f"No branch on {remote} holds it, and {branch} tracks none there.", f"git push -u {remote} {branch}"
-    return item("pushed", "missing", "not pushed", f"Push it: in the app's folder run {command}, {after} The commit is {head[:7]}. {lead}")
+        return lead, "git push"
+    return f"No branch on {remote} holds it, and {branch} tracks none there.", f"git push -u {remote} {branch}"
 
 
 def _tag(f: dict) -> dict:

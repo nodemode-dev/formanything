@@ -42,6 +42,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## The pull request commands start with the app's own push when it is missing · 0.5.0 (app/services/submit_commands.py, submit_status.py)
+
+The commands began in the registry clone, though the registry's check fetches the app's commit from its repository first, so a person who ran them in order opened a pull request whose Repository check could not find the commit. When the pushed item is missing and the app is on a branch with a remote, the first command is now `cd <app> && <push>`, the same command the pushed item names (both come from `submit_status.push_step`), with its reason. A detached HEAD or an unknown remote stays in the checklist, whose sentence says how, since its command holds a placeholder. With the fork step the list is at most nine commands, inside the pane's ten slots. Run with `cli submit commands --local` on FormBlocks (the push of its working branch first) and on a scratch clone with a local commit.
+
+---
+
 ## A listed licence typed in another case is the listed one · 0.5.0 (app/services/licences.py, projects.py)
 
 SPDX ids match without regard to case, but the kit matches the eight exactly, so `mit` typed into New's Another SPDX id would have been an unlisted licence with a placeholder LICENSE and a note for the owners. `licences.spelled` gives the registry's spelling of a listed id whatever its case (anything else is only trimmed); New's validation and `projects_licences` judging a typed id both use it, so `mit` is made as MIT with the MIT text and judged as listed. Run on a scratch data folder: `gpl-3.0-ONLY` judged as GPL-3.0-only, and an app made with `mit` has LICENSE "MIT License" and licence MIT everywhere.
