@@ -16,6 +16,16 @@
                    registered for that run only: Claude Code by an inline --mcp-config with the packs as a session
                    plugin, Codex by its -c overrides, Cursor and Antigravity by an entry lent
                    into the folder's .cursor/mcp.json or .agents/mcp_config.json and taken out when the program ends
+  arm claude|codex|cursor|antigravity [--in <folder or project id>] [args ...]
+                   what ./formanything claude|codex|cursor|antigravity runs: launch, except that claude without --in
+                   opens Claude Code in this repository with .mcp.json and the read-only tools allowed
+  launcher <command> [args ...]
+                   what formanything.bat runs for agents and the four arms, with its whole line, command word first
+
+  A first message for the program, on any arm: after -- on the line (./formanything claude --in formdemo -- "text"),
+  or, from formanything.bat or another program, in FORMANYTHING_MESSAGE or in a file named by FORMANYTHING_MESSAGE_FILE
+  that only you can write, so the command interpreter never reads it. It is given as each program reads one: after -- for
+  Claude Code and Codex, as agent -- <text> for Cursor, as --prompt-interactive=<text> for Antigravity.
 """
 
 import ast
@@ -826,6 +836,81 @@ def arm_folder(given: str | None) -> Path:
         raise SystemExit(f"agents: {given} is neither a folder nor a project FormAnything lists")
 
 
+MESSAGE_VAR = "FORMANYTHING_MESSAGE"
+MESSAGE_FILE_VAR = "FORMANYTHING_MESSAGE_FILE"
+
+
+def first_message() -> str | None:
+    text = os.environ.pop(MESSAGE_VAR, None)
+    name = os.environ.pop(MESSAGE_FILE_VAR, None)
+    if name:
+        path = Path(name).expanduser()
+        try:
+            st = path.stat()
+            if os.name != "nt" and (st.st_uid != os.getuid() or st.st_mode & 0o022):
+                raise SystemExit(f"agents: {path} can be changed by another account; a first message is read only from a file only you can write (chmod 600 it)")
+            text = path.read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeDecodeError) as err:
+            raise SystemExit(f"agents: the first message in {path} could not be read: {err}")
+        text = text[:-2] if text.endswith("\r\n") else text[:-1] if text.endswith("\n") else text
+    return text or None
+
+
+def with_message(kind: str, args: list[str], message: str | None) -> list[str]:
+    if message is None:
+        return args
+    if kind == "cursor":
+        return ["agent", *args, "--", message]
+    if kind == "antigravity":
+        return [f"--prompt-interactive={message}", *args]
+    return [*args, "--", message]
+
+
+def here_claude(args: list[str]) -> int:
+    message = first_message()
+    if message is not None and "--" in args:
+        print(f"agents: give the first message either after -- or in {MESSAGE_VAR} or {MESSAGE_FILE_VAR}, not both", file=sys.stderr)
+        return 2
+    programs = engine_module("agent_programs")
+    found = programs.usable("claude")
+    if found.state != "runs" or not found.path:
+        print(f"agents: {programs.sentence(found)}", file=sys.stderr)
+        return 1
+    if not MANIFEST.is_file():
+        print("agents: agents/manifest.json is missing; run ./formanything agents sync first", file=sys.stderr)
+        return 1
+    reads = [f"mcp__{APP}__{n}" for n in json.loads(MANIFEST.read_text(encoding="utf-8"))["mcp"]["read_only"]]
+    if hub_command():
+        reads += [f"mcp__{HUB}__{n}" for n in HUB_READS]
+    env = programs.child_env(found.path, extra={"CLAUDE_PROJECT_DIR": str(ROOT)})
+    words = [found.path, "--mcp-config", str(ROOT / ".mcp.json"), *(["--allowedTools", *reads] if reads else []), *with_message("claude", args, message)]
+    try:
+        argv = programs.windows_argv(words, env) if os.name == "nt" else words
+    except programs.Unsafe as err:
+        print(f"agents: {err}. Put a first message in {MESSAGE_FILE_VAR} instead.", file=sys.stderr)
+        return 1
+    before = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    try:
+        return subprocess.call(argv, cwd=str(ROOT), env=env)
+    except OSError as err:
+        print(f"agents: Claude Code did not start: {err}", file=sys.stderr)
+        return 1
+    finally:
+        signal.signal(signal.SIGINT, before)
+
+
+def arm(rest: list[str]) -> int:
+    if rest[:1] == ["claude"] and rest[1:2] != ["--in"]:
+        return here_claude(rest[1:])
+    return launch(rest)
+
+
+def launcher(rest: list[str]) -> int:
+    if rest[:1] == ["agents"]:
+        return main(rest[1:])
+    return arm(rest)
+
+
 def launch(rest: list[str]) -> int:
     if not rest or rest[0] not in ARMS:
         print(f"agents: launch takes one of {', '.join(ARMS)}", file=sys.stderr)
@@ -837,6 +922,10 @@ def launch(rest: list[str]) -> int:
             print("agents: --in needs a folder or a project id", file=sys.stderr)
             return 2
         given, args = args[1], args[2:]
+    message = first_message()
+    if message is not None and "--" in args:
+        print(f"agents: give the first message either after -- or in {MESSAGE_VAR} or {MESSAGE_FILE_VAR}, not both", file=sys.stderr)
+        return 2
     folder = arm_folder(given)
     programs = engine_module("agent_programs")
     found = programs.usable(kind)
@@ -862,9 +951,16 @@ def launch(rest: list[str]) -> int:
         key = f"mcp_servers.{APP}"
         extra = ["-c", f"{key}.command={json.dumps(command)}", "-c", f"{key}.args={json.dumps(command_args)}", "-c", f"{key}.env_vars={json.dumps(passed)}",
                  "-c", f"{key}.startup_timeout_sec=90", "-c", f"{key}.tool_timeout_sec=600"]
-    else:
-        if passed:
-            entry["env"] = {n: os.environ[n] for n in passed}
+    elif passed:
+        entry["env"] = {n: os.environ[n] for n in passed}
+    env = programs.child_env(found.path)
+    try:
+        words = [found.path, *extra, *with_message(kind, args, message)]
+        argv = programs.windows_argv(words, env) if os.name == "nt" else words
+    except programs.Unsafe as err:
+        print(f"agents: {err}. Put a first message in {MESSAGE_FILE_VAR} instead, or start {found.title} from its own folder.", file=sys.stderr)
+        return 1
+    if kind not in ("claude", "codex"):
         lent = programs.servers_file(kind, folder)
         try:
             programs.lend(lent, APP, entry)
@@ -874,7 +970,7 @@ def launch(rest: list[str]) -> int:
     print(f"[formanything] {found.title} in {folder}, with the {APP} server" + (f" lent into {lent} until it ends" if lent else " given for this run"), file=sys.stderr)
     before = signal.signal(signal.SIGINT, signal.SIG_IGN)
     try:
-        code = subprocess.call([found.path, *extra, *args], cwd=str(folder), env=programs.child_env(found.path))
+        code = subprocess.call(argv, cwd=str(folder), env=env)
     except OSError as err:
         print(f"agents: {found.title} did not start: {err}", file=sys.stderr)
         code = 1
@@ -904,6 +1000,10 @@ def main(argv: list[str]) -> int:
         return install(rest)
     if cmd == "launch":
         return launch(rest)
+    if cmd == "arm":
+        return arm(rest)
+    if cmd == "launcher":
+        return launcher(rest)
     print(__doc__.strip())
     return 0 if cmd in ("help", "-h", "--help") else 2
 
