@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/app-icon/formanything-256.png" width="128" height="128" alt="FormAnything icon: a ribbon-shaped letter A in pink, violet and blue">
+</p>
+
 <h1 align="center">FormAnything</h1>
 
 <p align="center">
