@@ -11,7 +11,7 @@ Turn the person's idea into a project FormAnything knows: a new app made from th
 
 ## Preconditions
 
-`connect` is done: one call answered and you know whether a window is open to approve writes. Making, opening and forgetting are writes.
+`connect` is done: one call answered from the data folder you meant. Making, opening and forgetting are writes that run at once, so agree the values with the person before the call.
 
 ## Choose the names before the first call
 
@@ -40,7 +40,7 @@ The app is made at `[folder]/[id]`. The parent folder must exist; `[folder]/[id]
 
 ## Procedure
 
-1. List first: `formanything_projects` with the list action, or `./formanything cli projects list` (`--limit N` for the recent ones). An id already on the list is refused as `id_taken`.
+1. List first: `formanything_projects_list`, or `./formanything cli projects list` (`--limit N` for the recent ones). An id already on the list is refused as `id_taken`.
 2. Make it, with every value from the table:
 
    ```bash
@@ -49,14 +49,14 @@ The app is made at `[folder]/[id]`. The parent folder must exist; `[folder]/[id]
      --window-port 6300 --engine-port 8300
    ```
 
-   Through MCP the same values go to `formanything_projects` with the new action; read the argument names from `references/tools.md`. The answer is `{project, files, note}`: the row, every file written, and a sentence about review when the licence is not Apache-2.0.
+   Through MCP the same values go to `formanything_projects_new` as `name`, `id`, `folder` (an absolute path), `kind`, `summary`, `window_port` and `engine_port`; `references/tools.md` has every argument. The answer is `{project, files, note}`: the row, every file written, and a sentence about review when the licence is not Apache-2.0.
 3. Read back what was made: `projects show [id]`, `projects tree [id]`, `projects file [id] README.md`. The tree leaves out installs and build output. Reading a file outside the project, a symbolic link or a binary file is refused.
 4. Check it at once (`check-and-fix`). A new app passes every MUST clause the tool checks; anything else means the values or the kit went wrong, and is worth reporting.
 5. Tell the person the app's next step is its own install, in its own folder: `cd [folder]/[id] && ./[id]_oc_install`, then `./[id]` to boot it (`build-the-app`).
 
 ### Opening an existing app
 
-`projects open [path]` (or the open action of `formanything_projects`) adds a folder that already holds a Form app. The engine reads the identity from `src-tauri/tauri.conf.json` and `apps/`; a folder without a readable `src-tauri/tauri.conf.json` is `not_a_project`, and a folder given through a symbolic link is refused: open the folder it points to.
+`projects open [path]` (or `formanything_projects_open` with an absolute `path`) adds a folder that already holds a Form app. The engine reads the identity from `src-tauri/tauri.conf.json` and `apps/`; a folder without a readable `src-tauri/tauri.conf.json` is `not_a_project`, and a folder given through a symbolic link is refused: open the folder it points to.
 
 ### Forgetting
 
