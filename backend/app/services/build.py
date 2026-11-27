@@ -177,7 +177,7 @@ FAIL_RE = re.compile(r"^\s*FAIL\s+(.+)$")
 SAID_RES = (
     re.compile(r"^\[[a-z0-9-]+\] error: (.+)$"),
     re.compile(r"^npm (?:ERR!|error) (?!code\b|errno\b|path\b|syscall\b|A complete log|Log files)(.+)$"),
-    re.compile(r"^(?:.*\(\d+,\d+\): )?error (TS\d+: .+)$"),
+    re.compile(r"^((?:\S+\(\d+,\d+\): )?)error (TS\d+: .+)$"),
     re.compile(r"^(?:[A-Za-z_][\w.]*(?:Error|Exception): .+)$"),
     re.compile(r"^ERROR: (.+)$"),
     re.compile(r"^.*\berror(?:\[E\d+\])?: (.+)$", re.IGNORECASE),
@@ -201,7 +201,7 @@ def said(title: str, tail: list[str], code: int | None) -> str:
     found = "; ".join(m.group(1).strip() for line in lines if (m := FAIL_RE.match(line)))
     if not found:
         for pattern in SAID_RES:
-            hits = [(m.group(1) if m.groups() else m.group(0)).strip() for line in lines if (m := pattern.match(line))]
+            hits = [("".join(g or "" for g in m.groups()) if m.groups() else m.group(0)).strip() for line in lines if (m := pattern.match(line))]
             if hits:
                 found = hits[0] if pattern in FIRST_SAID else hits[-1]
                 break
