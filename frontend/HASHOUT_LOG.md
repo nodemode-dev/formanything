@@ -27,6 +27,14 @@ frontend/
 
 ---
 
+## Claude Code from the Project pane · 0.3.0 (src/panes/project/index.ts, src/strings.ts)
+
+The plan's exit step is "open Claude Code in the dock in that app's folder". The Project pane's files card now has Claude Code here (terminal glyph, ghost button, before Refresh), disabled until a project whose folder exists is shown, which calls `ctx.dock.claude()`: the dock opens if it was closed, and the engine starts Claude Code in the current project's folder with the formanything and formMCP servers, or brings forward the live Claude Code tab already in that folder. The button is in the markup from the first render, disabled, so enabling it changes nothing in the layout.
+
+Checked headless on 8273 with a project made through the engine (`dockdemo` under `/tmp/fa-work-dock`): the button opened the dock with a Claude Code tab in front whose tooltip is the project's folder, the engine's list showed the tab with that folder, the program's own first screen was on the dock's terminal, and no layout shift was recorded. With older shell tabs still open in the engine, the module brought the last of them forward instead, because it adopts every listed tab when it opens; the Claude Code tab was still made in the right folder.
+
+---
+
 ## The dock in the status bar and on the pane context · 0.3.0 (index.html, src/shell/dockbar.ts, src/shell/shell.ts, src/shell/types.ts, src/styles/statusbar.css, src/icons.ts, src/strings.ts, src/dock-adapter.ts)
 
 A dock you can only open with a chord is hidden from anyone who does not know the chord. The status bar's last item is now Agents, with a terminal glyph (a new hand-drawn `terminal` icon): a button whose label carries the number of tabs open ("Agents · 2"), pressed (accent colour, `aria-pressed`) while the dock is open, and whose tooltip says what the dock holds and gives the chord. It is in `index.html` from the start, so it paints with the bar; `mountDockItem` fills the glyph and returns the painter, which the shell hands to the dock's `onChange` and `onTab` hooks. The label sits in a box 11 characters wide, enough for "Agents · 16", the most tabs the engine keeps: measured headless, the first version moved the glyph 5 px left when the count appeared (a shift of 0.0000009, after input); with the fixed box opening, adding tabs and closing measured none.

@@ -99,6 +99,8 @@ export const S = {
     missing: 'The folder is not there any more.',
     files: 'Files',
     refresh: 'Refresh',
+    agent: 'Claude Code here',
+    agentTitle: "Open Claude Code in the dock, in this app's folder, with FormAnything's tools connected",
     treeLoading: 'Reading the folder.',
     treeEmpty: 'The folder is empty.',
     treeNone: 'No project open.',
