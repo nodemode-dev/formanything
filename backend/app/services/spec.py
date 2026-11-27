@@ -7,7 +7,7 @@ import time
 from datetime import date
 from pathlib import Path
 
-from app.services import project_files, projects
+from app.services import licences, project_files, projects, sources
 from app.services.bus import bus
 from app.services.errors import OpError
 
@@ -23,6 +23,11 @@ DAY = re.compile(r"^(\d{4})-(\d{2})-(\d{2})\Z")
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 LIMITS = {"address": 600, "kind": 120, "title": 200, "established": 2000, "used_for": 400}
 HEADING = re.compile(r"^## (.+?)\s*$")
+BORROWED = re.compile(r"^- \*\*\[B(\d+)\]\*\* (.*)$")
+BORROWED_REPO = re.compile(r"\(`([^`]+)`\)")
+BORROWED_PATH = re.compile(r" · `([^`]+)` · ")
+BORROWED_COMMIT = re.compile(r" at ([0-9a-f]{7,40})\b")
+BORROWED_LICENCE = re.compile(r" · ([A-Za-z0-9.+-]+)\. Taken ")
 PLACEHOLDER = re.compile(r"^(?:[-*] )?\(.*\)(?:\s*\[[^\]]*\])?$")
 ROW = "apps/products-row.json"
 SECTIONS = (
@@ -140,6 +145,7 @@ def read(pid: str) -> dict:
             except OpError:
                 continue
     out["checks"] = cross(_featured(out["spec"]["text"] or ""), out["sources"], others)
+    out["borrowed"] = borrowed(text)
     out["sections"] = sections(root)
     out["undo"] = journal(pid)
     return out
@@ -493,3 +499,63 @@ def journal(pid: str) -> dict:
     entries_ = _journal.get(pid) or []
     last = entries_[-1] if entries_ else None
     return {"count": len(entries_), "section": last["section"] if last else None, "at": last["at"] if last else None}
+
+
+def borrowed(text: str | None) -> list[dict]:
+    out = []
+    for line in (text or "").splitlines():
+        found = BORROWED.match(line.strip())
+        if not found:
+            continue
+        body = found.group(2)
+        repository = BORROWED_REPO.search(body)
+        commit = BORROWED_COMMIT.search(body)
+        licence = BORROWED_LICENCE.search(body)
+        path = BORROWED_PATH.search(body)
+        _before, sep, used = body.partition("Used for: ")
+        out.append({
+            "part": f"B{found.group(1)}",
+            "repository": repository.group(1) if repository else None,
+            "path": path.group(1) if path else None,
+            "commit": commit.group(1) if commit else None,
+            "licence": licence.group(1) if licence else None,
+            "used_for": used.strip().rstrip(".") if sep else None,
+            "text": body,
+        })
+    return out
+
+
+def _part_licence(entry: dict, rel: str) -> str | None:
+    best, depth = entry.get("licence"), -1
+    for part in entry.get("licences") or []:
+        where = part.get("path") or ""
+        if part.get("licence") and where and (rel == where or rel.startswith(where + "/")) and where.count("/") > depth:
+            best, depth = part["licence"], where.count("/")
+    return best
+
+
+def borrow(pid: str, app: str, path: str, used_for: str) -> dict:
+    key, entry, folder = sources.find(app)
+    target, rel = project_files.inside(folder, path)
+    if not target.exists():
+        raise OpError("not_found", f"{rel} is not in the pulled source of {key}", "path")
+    used = _line(used_for, "used_for", True).rstrip(".")
+    project = projects.find(pid)
+    licence = _part_licence(entry, rel)
+    verdict = licences.rights(project.get("licence"), licence)
+    commit = entry.get("commit") or ""
+    root = projects.folder(pid)
+    with _lock(pid):
+        where = _folder(root)
+        paper = where / "PROVENANCE.md"
+        if not where.is_dir() or paper.is_symlink() or not paper.is_file():
+            raise OpError("no_spec", f"{pid} has no spec/PROVENANCE.md yet; spec_init makes it", "id")
+        current = project_files.read_text(root, f"{FOLDER}/PROVENANCE.md")
+        if current.get("truncated"):
+            raise OpError("bad_request", "spec/PROVENANCE.md is over 1 MB, so FormAnything does not append to it", "id")
+        number = max([int(b["part"][1:]) for b in borrowed(current["text"])] + [0]) + 1
+        at = f"{entry.get('tag')} at {commit[:12]}" if commit else f"{entry.get('tag')}, commit not known"
+        line = f"- **[B{number}]** {entry.get('name') or key} (`{entry.get('repository')}`) · `{rel}` · {at} · {licence or 'licence not stated'}. Taken {_spoken(date.today())}. Used for: {used}."
+        _save(paper, _add_line(current["text"], "Borrowed parts", line, BORROWED))
+    bus.emit("spec.changed", {"id": pid, "files": [f"{FOLDER}/PROVENANCE.md"], "part": f"B{number}"})
+    return {"id": pid, "part": f"B{number}", "entry": line, "licence": licence, **verdict, "path": f"{FOLDER}/PROVENANCE.md"}

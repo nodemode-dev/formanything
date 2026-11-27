@@ -38,6 +38,10 @@ def undo(id: str) -> dict:
     return spec.undo(id)
 
 
+def borrow(id: str, app: str, path: str, used_for: str) -> dict:
+    return spec.borrow(id, app, path, used_for)
+
+
 register(
     "spec",
     Op("spec_init", "Start the spec", "Make the project's clean-room papers from FormAnything's templates: spec/SPEC.md (the app's behaviour as outcomes, each with its source) and spec/PROVENANCE.md (each public source, when it was read and what it established). A file that is already there is kept as it is.", init, [P_ID], read_only=False, approval=True, precheck=ready, route=("POST", "/api/projects/{id}/spec"), cli=("spec", "init")),
@@ -57,4 +61,10 @@ register(
         Param("base", help="The section's base from spec_read; a section changed since is refused."),
     ], read_only=False, approval=True, checks=False, precheck=write_ready, route=("POST", "/api/projects/{id}/spec/section"), cli=("spec", "write")),
     Op("spec_undo", "Undo the last spec edit", "Undo the last section write made through spec_write since the engine started, one step each call, putting the section back as it was. Refused when the section has been changed in another way since.", undo, [P_ID], read_only=False, approval=True, precheck=ready, route=("POST", "/api/projects/{id}/spec/undo"), cli=("spec", "undo")),
+    Op("spec_borrow", "Record a borrowed part", "Record in the project's spec/PROVENANCE.md, under Borrowed parts, one piece of code taken from a pulled Form family source: the next [Bn] entry with the app, its repository, the path, the tag and commit it was pulled at, its licence (a folder's own licence file wins over the repository's) and what it is used for. The answer gives the family rule's verdict for this project (take, read or review); a part the rule says to read only is recorded all the same and the spec's checklist fails until it is gone. Pull the source first with source_get.", borrow, [
+        P_ID,
+        Param("app", help="The pulled family app the code came from, such as formcad.", required=True),
+        Param("path", help="The file or folder inside that source, such as backend/app/core/guard.py.", required=True),
+        Param("used_for", help="What it is used for in this app, in a few words.", required=True),
+    ], read_only=False, approval=True, precheck=ready, route=("POST", "/api/projects/{id}/spec/borrowed"), cli=("spec", "borrow")),
 )
