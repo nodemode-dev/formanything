@@ -1,7 +1,7 @@
 import { errorText, esc, icon, qs, setAttr, setText, S } from '../../shell';
 import type { SettingsState } from '../../shell';
 import type { PrefsSection } from './section';
-import { flash } from './saved';
+import { flash, soon } from './saved';
 
 const P = S.prefs;
 const OTHER = '__other';
@@ -73,7 +73,7 @@ export const licence: PrefsSection = {
     const save = (value: string) => {
       if (!value || value === current) return;
       fail('');
-      flash(saved, P.saving);
+      soon(saved, P.saving);
       ctx.settings.set({ licence: value }).then(
         () => flash(saved, P.saved, 2500),
         (err: unknown) => {

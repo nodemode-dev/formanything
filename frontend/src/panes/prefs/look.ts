@@ -2,7 +2,7 @@ import { errorText, esc, icon, qs, setAttr, setText, setTheme, themeMode, S } fr
 import type { DockSide } from '../../shell';
 import { onSeg, pick, seg } from './section';
 import type { PrefsSection } from './section';
-import { flash } from './saved';
+import { flash, soon } from './saved';
 import { DOCK_RIGHT_MIN as RIGHT_MIN } from '../../dock-adapter';
 
 const P = S.prefs;
@@ -41,7 +41,7 @@ export const look: PrefsSection = {
     onSeg(box, 'theme', (value) => {
       if (value !== 'dark' && value !== 'light') return;
       setTheme(value, false);
-      flash(saved, P.saving);
+      soon(saved, P.saving);
       ctx.settings.set({ theme: value }).then(
         () => flash(saved, P.saved, 2500),
         (err: unknown) => flash(saved, errorText(err), 6000, true),

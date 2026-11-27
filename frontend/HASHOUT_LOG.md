@@ -36,6 +36,12 @@ frontend/
 
 ---
 
+## Preferences says Saving only for a slow save · 0.6.0 (src/panes/prefs/saved.ts, src/panes/prefs/look.ts, src/panes/prefs/licence.ts)
+
+A change of theme or default licence wrote "Saving" in the card's status line at once and "Saved" when the engine answered, usually a few milliseconds later: a word flashed for a frame and a screen reader heard both. `soon(el, text)` writes the line after 300 ms on the same timer `flash` uses, so the answer's `flash` cancels it: a fast save shows and says only "Saved.", a slow one shows "Saving" from 300 ms. Checked headless on the built window: Light then Dark chosen by click, the status line's `MutationObserver` saw only "Saved.", the theme left dark; layout shift 0.
+
+---
+
 ## Open and Create wait 300 ms before saying they are busy, and keep the focus · 0.6.0 (src/panes/home/start.ts, src/panes/new/index.ts)
 
 Home's Open and New's Create both swapped their label ("Opening", "Writing the app") the moment they were pressed and set themselves `disabled`: a fast answer (a refusal, or opening a listed folder) flashed the word for a frame, and a keyboard press threw the focus to the page's body until the answer moved it. Both are now `aria-disabled` while busy (the busy flag already refused a second press, so the attribute only says so), keep the focus, and write their busy label only if the answer has not come after 300 ms. Checked headless on the built window: Home's Open of a missing folder and of a listed one never showed "Opening" (a `MutationObserver` on the label saw only "Open"), the refusal landed under the field with the focus there; New's Create refused within 300 ms under 4x CPU and the slow network with no label change and the focus in Folder; a real Create of a scratch app under the same throttling showed "Writing the app" from 328 ms to 1221 ms and then opened Project; layout shift 0.
