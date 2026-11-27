@@ -328,7 +328,7 @@ def validate_new(body) -> dict:
         raise OpError("invalid_kind", "kind must be 2 to 24 lower-case letters and hyphens", "kind")
     summary = _plain(body, "summary", "invalid_summary", SUMMARY_MAX, False)
     given = body.get("licence")
-    licence = (given.strip() if isinstance(given, str) else given) or settings.get().get("licence") or licences.DEFAULT
+    licence = (licences.spelled(given) if isinstance(given, str) else given) or settings.get().get("licence") or licences.DEFAULT
     if not licences.well_formed(licence):
         raise OpError("invalid_licence", licences.SHAPE, "licence")
     window_port = _port(body, "window_port")

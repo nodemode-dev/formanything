@@ -42,6 +42,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## A listed licence typed in another case is the listed one · 0.5.0 (app/services/licences.py, projects.py)
+
+SPDX ids match without regard to case, but the kit matches the eight exactly, so `mit` typed into New's Another SPDX id would have been an unlisted licence with a placeholder LICENSE and a note for the owners. `licences.spelled` gives the registry's spelling of a listed id whatever its case (anything else is only trimmed); New's validation and `projects_licences` judging a typed id both use it, so `mit` is made as MIT with the MIT text and judged as listed. Run on a scratch data folder: `gpl-3.0-ONLY` judged as GPL-3.0-only, and an app made with `mit` has LICENSE "MIT License" and licence MIT everywhere.
+
+---
+
 ## New says before Create that an unlisted licence gets a placeholder LICENSE · 0.5.0 (app/services/licences.py)
 
 The kit writes a placeholder LICENSE for an SPDX id off the registry's list and says so in its `notes`, but the window's `projects.create` keeps only the project, so the person learned it only when Check failed clause 8.1. `projects_licences` judging a typed id now answers New's own sentence: not on the list, not refused, the owners decide, and New writes LICENSE as a placeholder to replace with that licence's full text, then the copyleft sentence when it is one. It is shorter than the general outside note (which lists the eight, already in the select beside it), so the longest case still fits the four reserved lines at 1100 wide. `note` itself is unchanged for the settings route, Family and the operation's answer. Run end to end through the engine on a scratch data folder: MIT, GPL-3.0-only and EUPL-1.2 apps made; MIT's and GPL's LICENSE and declared licence matched and the contract passed with 0 MUST; EUPL's placeholder failed 8.1 and Submit's licence item said to replace it; with a stand-in text in its place the contract passed and the licence item was a note for the owners. In the window, a GPL-3.0-only app made from New showed GPL-3.0-only in Project and passed in Check.

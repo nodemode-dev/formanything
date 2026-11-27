@@ -44,6 +44,10 @@ def well_formed(licence) -> bool:
     return isinstance(licence, str) and SPDX_RE.match(licence) is not None
 
 
+def spelled(licence: str) -> str:
+    return next((lic for lic in LICENCES if lic.lower() == licence.strip().lower()), licence.strip())
+
+
 def copyleft(licence: str | None) -> bool:
     chosen = (licence or "").strip()
     return chosen in COPYLEFT or chosen.startswith(COPYLEFT_PREFIXES)
@@ -70,7 +74,7 @@ def choices(licence: str | None = None) -> dict:
         "shape": SHAPE,
     }
     if licence is not None:
-        chosen = licence.strip()
+        chosen = spelled(licence)
         good = well_formed(chosen)
         said = note(chosen) if accepted(chosen) or chosen == DEFAULT else " ".join([NEW_OUTSIDE_NOTE.format(licence=chosen), *notes(chosen)[1:]])
         out["chosen"] = {"licence": chosen, "well_formed": good, "listed": accepted(chosen), "copyleft": copyleft(chosen), "note": said if good else None}
