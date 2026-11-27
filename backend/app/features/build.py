@@ -90,5 +90,6 @@ register(
         Param("since", "integer", "The first log line to give (default 0).", minimum=0),
         Param("lines", "integer", "At most this many lines (default and most 5000).", minimum=1, maximum=build.READ_MAX),
     ], route=("GET", "/api/projects/{id}/build"), cli=("build", "status")),
-    Op("build_cancel", "Cancel build", "Stop the project's running step, or stop the app that run is serving: the step's whole process group is asked to stop, then ended after five seconds, and any steps after it are skipped. An agent's stop waits for the person's approval in the window; with nothing running it answers at once.", cancel, [P_ID], read_only=False, approval=True, asks=cancel_asks, target=cancel_asked, route=("POST", "/api/projects/{id}/build/cancel"), cli=("build", "cancel")),
+    Op("build_cancel", "Cancel build", "Stop the project's running step, or stop the app that run is serving: the step's whole process group is asked to stop, then ended after five seconds, and any steps after it are skipped. "
+       "An agent's stop waits for the person's approval in the window; with nothing running it answers at once.", cancel, [P_ID], read_only=False, approval=True, asks=cancel_asks, target=cancel_asked, route=("POST", "/api/projects/{id}/build/cancel"), cli=("build", "cancel")),
 )

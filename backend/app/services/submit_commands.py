@@ -79,9 +79,15 @@ def commands(pid: str) -> dict:
     body = submit_body.read(pid)
     filled = f"{compare}&{urlencode({'title': title, 'body': body})}" if body else ""
     if body and len(filled) <= URL_MAX:
-        add("pull", filled, "Open this address to start the pull request with its title and the text Submit filled in from the prepared files and the last check (the Pull request text tab above shows it). Read it, add why you chose the licence, tick the two boxes that are yours to tick, then create it.", f"gh pr create --repo {rules.REGISTRY} --base main --head {_q(head)} --title {_q(title)} --body-file {_q(str(submit_body.path(pid)))} --web")
+        add("pull", filled,
+            "Open this address to start the pull request with its title and the text Submit filled in from the prepared files and the last check (the Pull request text tab above shows it). "
+            "Read it, add why you chose the licence, tick the two boxes that are yours to tick, then create it.",
+            f"gh pr create --repo {rules.REGISTRY} --base main --head {_q(head)} --title {_q(title)} --body-file {_q(str(submit_body.path(pid)))} --web")
     elif body:
-        add("pull", compare, "Open this address to start the pull request, and replace the template with the text in the Pull request text tab above, which is too long to carry in the address. Add why you chose the licence and tick the two boxes that are yours to tick.", f"gh pr create --repo {rules.REGISTRY} --base main --head {_q(head)} --title {_q(title)} --body-file {_q(str(submit_body.path(pid)))} --web")
+        add("pull", compare,
+            "Open this address to start the pull request, and replace the template with the text in the Pull request text tab above, which is too long to carry in the address. "
+            "Add why you chose the licence and tick the two boxes that are yours to tick.",
+            f"gh pr create --repo {rules.REGISTRY} --base main --head {_q(head)} --title {_q(title)} --body-file {_q(str(submit_body.path(pid)))} --web")
     else:
         add("pull", compare, "Open this address to start the pull request; fill in the template: what the app does, what it sends over the network, and its licence. Prepare fills it in for you.", f"gh pr create --repo {rules.REGISTRY} --base main --head {_q(head)} --title {_q(title)} --web")
     report = submit_body.report_path(pid)
