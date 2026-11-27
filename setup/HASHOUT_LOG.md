@@ -6,6 +6,12 @@ Current build version: v0.2.0
 
 ---
 
+## Codex's project file · 0.3.0 (../.codex/config.toml)
+
+Codex reads `.codex/config.toml` in a trusted project. Its `command` gets no project variable, so the `formanything` server runs `sh -c` and finds the launcher at the git top level, or the current folder outside git, as form.ext's does; `formmcp` comes from the path. Timeouts are form.ext's: 90 seconds to start (a first run may import the engine's packages cold) and 600 per tool (a check of a large app). The file carries no comments, by the laws. Checked with Python's `tomllib` (it parses, two servers) and `formapp.py validate .` (6.2 holds for Codex).
+
+---
+
 ## .mcp.json starts the launcher's server · 0.3.0 (../.mcp.json)
 
 An agent program started in this folder reads `.mcp.json` and gets two stdio servers: `formanything`, which runs `${CLAUDE_PROJECT_DIR:-.}/formanything mcp` (the project variable so it works from any subfolder, `.` when the variable is unset), and `formmcp`, the family hub, as `formmcp mcp` from the path, the same pair form.ext registers. The hub entry simply fails to start where formMCP is not installed, which the client shows as one server down and does not stop the other. Clause 6.1 asks for the server named `formanything`; it holds now. Checked with `formapp.py validate .` (6.1 no longer reported).

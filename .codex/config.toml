@@ -1,0 +1,11 @@
+[mcp_servers.formanything]
+command = "sh"
+args = ["-c", "exec \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)/formanything\" mcp"]
+startup_timeout_sec = 90
+tool_timeout_sec = 600
+
+[mcp_servers.formmcp]
+command = "formmcp"
+args = ["mcp"]
+startup_timeout_sec = 90
+tool_timeout_sec = 600
