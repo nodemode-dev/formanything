@@ -7,7 +7,7 @@ version is the newest commit on `main`.
 
 | Version | Supported |
 | --- | --- |
-| 0.1.x (newest on `main`) | Yes |
+| 0.3.x (newest on `main`) | Yes |
 | Anything older | No |
 
 ## Reporting a vulnerability
@@ -77,7 +77,7 @@ bugs: please open an issue for those.
 FormAnything 0.3.0 collects nothing about you and has no account, no telemetry and no update check. It sends
 nothing about you or your projects anywhere. It makes these requests, each only when you or your agent ask for it:
 
-- **The family list** (`formanything_family`, the Family pane): one GET of the public
+- **The family list** (`formanything_family`, `./formanything cli family`): one GET of the public
   `https://raw.githubusercontent.com/nodemode-dev/formadaptor/spec/family.json` (`FORMANYTHING_FAMILY_URL` moves it),
   kept in the data folder.
 - **A family app's source** (`formanything_source_get`): `git clone --depth 1` of that app's public repository on
