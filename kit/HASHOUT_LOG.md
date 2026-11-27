@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## FormStarter's agent tabs catch up with FormBlocks · 0.4.0 (template/backend/app/services/agent_programs.py)
+
+FormBlocks (Apache-2.0, made from this template) brought its dock up to all sixteen clauses for the four programs in 0.4.0, and the template takes every generic part of it under its own names. A Cursor tab now starts in its own folder in the data folder (mode 0700), like Antigravity's, so it never rewrites the repository's `.cursor/mcp.json`; that folder gets an `AGENTS.md`, `.cursor/rules/formstarter.mdc` (always applied) and a copy of the driving pack written at each open. A Codex tab gets the dock's note through `developer_instructions`, and Codex's sign-in is read from `codex login status`. A missing program's note is one short sentence naming the override variable, not the finder's record. A Claude Code tab opened with a prompt restarts without sending that prompt again.
+
 ## An unlisted licence is marked for the owners, not refused · 0.4.0 (CONTRACT.md, tools/formapp.py, schema/contract-report.schema.json, schema/submission.schema.json, kit.sha256)
 
 The owner's rule is that a licence outside the registry's eight is allowed and marked for the owners' decision. Clause 8.1 failed a `LICENSE` the checker did not recognise; it now fails only an empty one, and the report gains `marked`: the unrecognised text, and every licence named in the four places of 8.2 that is not on the registry's list, once per name. Loosening a MUST stays inside contract version 1. When the text is not recognised, 8.2 holds the four names to each other instead of to the text, so a mixed-up name is still caught. `marked` is optional in the report schema, so a report from an older checker still validates; the registry's copy of the kit takes this with its next sync of `kit/`. Checked on a made app with an EUPL text and EUPL-1.2 named everywhere: 0 MUST, two marks; with one name changed to MIT, 8.2 failed on the two others.
