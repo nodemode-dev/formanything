@@ -29,6 +29,12 @@ Icons: the owner's, in `icons/` since 0.4.0. The first desktop build, its times 
 
 ---
 
+## The macOS bundle asks for macOS 14, as the catalogue says · 0.5.0 (tauri.conf.json)
+
+The catalogue entry (`apps/formanything.json`) and the products row say the app needs macOS 14, and the kit's template declares 14.0, while `bundle.macOS.minimumSystemVersion` said 13.0. The owner's answer is macOS 14, so the bundle now declares 14.0; formcompiler sets the deployment target for the shell and the frozen engine from this field, so both are built for the macOS the catalogue names. Not built on macOS here.
+
+---
+
 ## The first desktop build · 0.5.0 (all of src-tauri) {#first-build}
 
 Run on 27 November 2026 on Ubuntu 24.04 (2 processors, Rust 1.97.0, WebKitGTK 2.52.6, Node 22, the engine's venv on Python 3.13), as formcompiler's `contract` mode runs it: `./formanything install --lite` (16 s), `./formanything install-desktop` (7 s), then `./formanything desktop build --config <file>` with the `--config` formcompiler writes for Linux when no signing or updater secret is set, which is only this app's `tauri_config` (`bundle.linux.rpm.compression` none) plus `createUpdaterArtifacts` false. Nothing was signed. `cargo check --locked` alone took 5 min 25 s from nothing; the first release compile of the 490 crates took 7 min 19 s; afterwards a whole `desktop build` (window, freeze, this crate with LTO, three bundles) took 2 min 25 s to 3 min 44 s. The freeze alone is about 30 s and the frozen engine 27.7 MB.
