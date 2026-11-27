@@ -12,6 +12,7 @@ export const S = {
     engineDown: 'Engine not reachable',
     engineWait: 'Engine starting',
     checkAgain: 'Click to check again.',
+    heldElsewhere: 'FormAnything is already open in another window. Use that one: this window can look but not change anything.',
     product: (v: string) => `FormAnything ${v}`,
     toLight: 'Use the light theme',
     toDark: 'Use the dark theme',

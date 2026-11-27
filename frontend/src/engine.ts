@@ -70,10 +70,27 @@ function remember(value: string): void {
   }
 }
 
+let held = false;
+const heldListeners = new Set<(held: boolean) => void>();
+
+function setHeld(next: boolean): void {
+  if (next === held) return;
+  held = next;
+  for (const cb of heldListeners) cb(held);
+}
+
+export function watchHeld(cb: (held: boolean) => void): () => void {
+  heldListeners.add(cb);
+  cb(held);
+  return () => heldListeners.delete(cb);
+}
+
 async function claim(): Promise<string> {
   try {
     const res = await fetch(url('/api/window/key'), { method: 'POST', signal: AbortSignal.timeout(TIMEOUT_MS) });
     const body = res.ok ? ((await res.json()) as { key?: unknown }) : {};
+    if (res.status === 409) setHeld(true);
+    else if (typeof body.key === 'string' && body.key) setHeld(false);
     return typeof body.key === 'string' ? body.key : '';
   } catch {
     return '';

@@ -31,6 +31,14 @@ frontend/
 
 ---
 
+## A second window says it is the second · 0.3.0 (index.html, src/engine.ts, src/shell/topbar.ts, src/styles/topbar.css, src/strings.ts)
+
+The engine hands its window key to the first page that asks and answers 409 to every later one, so a second tab on the same engine could read but every write and the dock failed with refusals it never explained. `claim` now notes a 409 (`watchHeld`), and the top bar's middle, which was an empty drag region, holds a note in the markup from the first paint: empty for the window that holds the key, "FormAnything is already open in another window" for any other. It sits in a box that is already there, centred in the bar's free column, so its text appearing moves nothing. A packaged window is handed its key and never asks.
+
+Checked headless on 8275 under 4x CPU and the network at 400 ms and 50 kB/s: the first page's note empty; a second page in another browser context showed the sentence after its 409, with no layout shift on load and none on a hard reload (screenshot read).
+
+---
+
 ## Check keeps its findings in a reserved box · 0.3.0 (src/panes/check/index.ts, src/panes/check/findings.ts, src/panes/check/check.css, src/strings.ts, src/styles/tokens.css)
 
 Each contract section used to hold its own findings, so a report that arrived late filled the first sections and pushed every later one down (a shift of 0.077 measured by the dock's lane), and once the clause list came from the engine the same happened on a reload. The pane is now the summary, then one Findings card whose list has a fixed height (`--findings-h`, six findings) and scrolls inside, then the sections as an index of one fixed-height row each (number, title, what was found there). Rows are sorted by section, so a clause number says where a finding belongs; the card's chip says "Not run" or how many were found and how many are left to review. The list fills inside its reserved box and the index, the last thing on the page, grows downward only.
