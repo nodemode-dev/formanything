@@ -147,6 +147,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   let state: 'none' | 'loading' | 'ready' | 'missing' | 'error' = 'none';
   let problem = '';
   let undoCount = 0;
+  let pendingBorrow: { app: string; path: string } | null = null;
   const previewFrames = new Map<SectionKey, number>();
 
   function note(tone: string, glyph: string, text: string): void {
@@ -271,9 +272,22 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       const want = select.value;
       setHtml(select, present.length ? present.map((s) => `<option value="${esc(s.app)}">${esc(`${s.name || s.app} ${s.tag ?? ''}`.trim())}</option>`).join('') : `<option value="">${esc(P.borrow.noSource)}</option>`);
       if (present.some((s) => s.app === want)) select.value = want;
+      applyBorrow();
     } catch {
       return;
     }
+  }
+
+  function applyBorrow(): void {
+    if (!pendingBorrow) return;
+    const select = qs<HTMLSelectElement>(borrow, 'select');
+    if (!Array.from(select.options).some((o) => o.value === pendingBorrow?.app)) return;
+    select.value = pendingBorrow.app;
+    qs<HTMLInputElement>(borrow, '[name="path"]').value = pendingBorrow.path;
+    pendingBorrow = null;
+    borrow.scrollIntoView({ block: 'center' });
+    const used = qs<HTMLInputElement>(borrow, '[name="used_for"]');
+    if (!used.disabled) used.focus({ preventScroll: true });
   }
 
   async function load(force = false): Promise<void> {
@@ -454,6 +468,13 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     ctx.live.on(ctx.live.opened, () => void load()),
   ];
   const offOpen = ctx.onOpen('spec', (args) => {
+    const wanted = args.borrow as { app?: unknown; path?: unknown } | undefined;
+    if (wanted && typeof wanted.app === 'string' && typeof wanted.path === 'string') {
+      pendingBorrow = { app: wanted.app, path: wanted.path };
+      applyBorrow();
+      void loadSources();
+      return;
+    }
     const slot = typeof args.section === 'string' ? slots.get(args.section as SectionKey) : undefined;
     if (slot) slot.card.scrollIntoView({ block: 'start' });
   });
