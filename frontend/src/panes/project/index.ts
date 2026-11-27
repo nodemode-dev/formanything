@@ -5,6 +5,7 @@ import { FileTree } from './tree';
 import type { Entry } from './tree';
 import { Viewer } from './viewer';
 import { clausesHtml, paintClauses } from './clauses';
+import { gateHtml, gateOf, paintGate } from '../build/gate';
 
 const P = S.project;
 const TREE_WAIT_MS = 10000;
@@ -25,7 +26,7 @@ function render(el: HTMLElement): void {
       </header>
       <section class="card project-identity" aria-label="${esc(P.title)}">
         <dl class="kv project-kv">${ROWS.map((key) => `<dt>${esc(LABELS[key])}</dt><dd data-row="${key}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
-        <p class="note project-missing" data-tone="down"><span class="note-glyph">${icon('warn')}</span><span class="note-text"></span></p>
+        ${gateHtml('build', S.build.toBuild)}
       </section>
       <section class="card project-browser" aria-labelledby="project-files">
         <div class="card-head">${icon('folder')}<h2 id="project-files">${esc(P.files)}</h2>
@@ -68,6 +69,11 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   let treeReady = false;
   let pending: { path: string; line: number } | null = null;
 
+  function gateFor(p: Project | null, run: CheckRun | null): void {
+    paintGate(qs(el, '.gate'), p && !p.exists ? { tone: 'down', glyph: 'warn', text: P.missing, passes: false } : gateOf(run));
+    qs<HTMLButtonElement>(el, '.gate-act').disabled = !p || !p.exists;
+  }
+
   function identity(p: Facts | null): void {
     setText(qs(el, '.project-title'), p ? p.name : P.noneTitle);
     setText(qs(el, '.project-lead'), p ? p.path : P.noneLead);
@@ -94,9 +100,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       setAttr(dd, 'data-empty', v ? null : '');
       setAttr(dd, 'title', v || null);
     }
-    const missing = qs(el, '.project-missing');
-    setText(qs(missing, '.note-text'), p && !p.exists ? P.missing : '');
-    setAttr(missing, 'data-show', p && !p.exists ? '' : null);
+    gateFor(p, p ? ctx.checks.last(p.id) : null);
     checkBtn.disabled = !p || !p.exists || ctx.checks.last(p.id).state === 'running';
     refreshBtn.disabled = !p || !p.exists;
     agentBtn.disabled = !p || !p.exists;
@@ -155,6 +159,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   function paintCheck(run: CheckRun | null): void {
     const report = run?.report ?? null;
     paintClauses(clauses, report);
+    gateFor(shown, run);
     const running = run?.state === 'running';
     checkBtn.disabled = running || !shown || !shown.exists;
     if (running) setText(summary, P.states.running);
@@ -189,6 +194,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (shown) void ctx.checks.run(shown.id);
   });
   qs(el, '[data-act="open-check"]').addEventListener('click', () => ctx.openPane('check'));
+  qs(el, '.gate-act').addEventListener('click', () => ctx.openPane('build'));
 
   const offProjects = ctx.projects.watch((s) => show(s.list.find((p) => p.id === s.currentId) ?? null));
   const offChecks = ctx.checks.watch((run) => {
