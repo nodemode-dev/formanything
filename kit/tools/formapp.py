@@ -1733,14 +1733,21 @@ def licence_notes(licence: str, row: dict | None) -> list[str]:
     return notes
 
 
-def licence_plan(data: dict, values: dict[str, str], licences: dict, folder: Path) -> tuple[dict[str, bytes], dict | None]:
+def licence_plan(template: Path, data: dict, values: dict[str, str], licences: dict, folder: Path) -> tuple[dict[str, bytes], dict[str, bytes], dict | None]:
     block = data.get("licence")
     if not isinstance(block, dict) or not isinstance(block.get("file"), str) or not isinstance(block.get("holder"), str):
         raise NewError(f"{TEMPLATE_MAP}: licence must name the licence file and the copyright holder")
+    kept_as = block.get("kept_as")
+    if kept_as is not None and (not isinstance(kept_as, str) or not kept_as or kept_as.startswith("/") or any(p in ("", ".", "..") for p in kept_as.split("/"))):
+        raise NewError(f"{TEMPLATE_MAP}: licence.kept_as must be a relative path inside the new app")
     licence = values["licence"]
     row = licences["rows"].get(licence)
     if licence == str(data["template"]["licence"]):
-        return {}, row
+        return {}, {}, row
+    source = template / block["file"]
+    if source.is_symlink() or not source.is_file():
+        raise NewError(f"the template's licence file {block['file']} is missing")
+    added = {kept_as: source.read_bytes()} if kept_as else {}
     fill_values = {"year": str(date.today().year), "holder": block["holder"], "id": licence}
     if row is not None and row.get("text"):
         text = filled(licence_text(folder, row["text"]), row.get("fill", {}), fill_values)
@@ -1749,7 +1756,7 @@ def licence_plan(data: dict, values: dict[str, str], licences: dict, folder: Pat
     else:
         unlisted = licences["unlisted"]
         text = filled(licence_text(folder, unlisted["text"]), unlisted.get("fill", {}), fill_values)
-    return {block["file"]: text.encode("utf-8")}, row
+    return {block["file"]: text.encode("utf-8")}, added, row
 
 
 def port_value(label: str, value: int) -> int:
@@ -1875,7 +1882,7 @@ def make_dirs(root: Path, rel_dir: str) -> None:
             raise NewError(f"{at} is not a folder")
 
 
-def write_new(template: Path, root: Path, plan: list[tuple[str, str]], renamer: Renamer, overrides: dict[str, bytes]) -> list[str]:
+def write_new(template: Path, root: Path, plan: list[tuple[str, str]], renamer: Renamer, overrides: dict[str, bytes], added: dict[str, bytes]) -> list[str]:
     targets: dict[str, str] = {}
     for rel, _ in plan:
         out = renamer.rel(rel)
@@ -1885,21 +1892,26 @@ def write_new(template: Path, root: Path, plan: list[tuple[str, str]], renamer: 
         if out in targets:
             raise NewError(f"{rel} and {targets[out]} would both be written as {out}")
         targets[out] = rel
+    for out in added:
+        if out in targets:
+            raise NewError(f"{out} is written from the template's {targets[out]} and would be written again for the licence")
     nofollow = getattr(os, "O_NOFOLLOW", 0)
     written: list[str] = []
+    jobs: list[tuple[str, bytes, int]] = []
     for rel, kind in plan:
-        out = renamer.rel(rel)
         src = template / rel
         data = overrides[rel] if rel in overrides else src.read_bytes()
         if rel not in overrides and kind != "verbatim" and not is_binary(data):
             data = renamer.contents(data.decode("utf-8"), kind).encode("utf-8")
+        jobs.append((renamer.rel(rel), data, src.lstat().st_mode & 0o777))
+    jobs.extend((out, data, 0o644) for out, data in sorted(added.items()))
+    for out, data, mode in jobs:
         target = root / out
         make_dirs(root, out.rpartition("/")[0])
         try:
             target.parent.resolve().relative_to(root)
         except ValueError:
             raise NewError(f"{out} would be written outside {root}")
-        mode = src.lstat().st_mode & 0o777
         fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | nofollow | getattr(os, "O_BINARY", 0), mode)
         with os.fdopen(fd, "wb") as f:
             f.write(data)
@@ -1915,14 +1927,14 @@ def cmd_new(args: argparse.Namespace) -> int:
         taken = family_ids(Path(args.family_ids)) if args.family_ids else set()
         values = new_values(args, data, taken)
         licences = load_licences(LICENCES_DIR)
-        overrides, licence_row = licence_plan(data, values, licences, LICENCES_DIR)
+        overrides, added, licence_row = licence_plan(template, data, values, licences, LICENCES_DIR)
         renamer = Renamer(data["tokens"], values, data["names"])
         plan = plan_copy(template, data)
         absent = sorted(set(overrides) - {rel for rel, _ in plan})
         if absent:
             raise NewError(f"{TEMPLATE_MAP} names {', '.join(absent)} as the licence file, but the template holds no such file")
         root = open_destination(Path(args.dest), template)
-        files = write_new(template, root, plan, renamer, overrides)
+        files = write_new(template, root, plan, renamer, overrides, added)
     except (NewError, OSError) as e:
         if args.json:
             print(json.dumps({"error": str(e)}, ensure_ascii=False))

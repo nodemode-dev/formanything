@@ -28,7 +28,8 @@
   ],
   "licence": {
     "file": "LICENSE",
-    "holder": "NodeAgentc, Inc."
+    "holder": "NodeAgentc, Inc.",
+    "kept_as": "LICENSES/Apache-2.0.txt"
   },
   "names": ["formstarter", "FormStarter"],
   "locks": ["frontend/package-lock.json", "src-tauri/Cargo.lock"],
