@@ -50,6 +50,16 @@ A feature declares its operations in `app/features/<feature>.py` with `register(
 
 ---
 
+## A Claude Code tab with FormAnything's tools connected · 0.3.0 (app/services/claude_code.py, app/routers/claude.py)
+
+`POST /api/claude/tab` (`cols`, `rows`, `project`, `prompt`, `resume`) starts the person's own `claude` in a terminal tab in the project's folder (clause 4). A live Claude Code tab in the same folder is reused and the prompt typed into it, unless `resume` is given, which always makes a new tab titled "Claude Code (from Chat)". A program that is missing or does not start is refused with `not_installed` and the finder's sentence.
+
+The tab is connected the way form.ext connects its own: an MCP config file passed with `--mcp-config`, holding `formanything_tab` (the launcher's `mcp` command, or the frozen engine's own `mcp`, with `FORMANYTHING_URL`, `FORMANYTHING_MCP_URL` and the tab's `FORMANYTHING_TAB_TOKEN` in that server's environment) and `formmcp` when it is installed (`FORMMCP_BIN`, the PATH or the usual folders). The entry is named `formanything_tab`, as the dock contract names a tab's server `[app]_tab`, so it never shadows a project's own `formanything` entry that has no token. The file is written in `AgentTokens/` in the data folder (folder 0700, file 0600, created exclusively) and deleted when the tab closes, when the token is also revoked (clause 11). The token is never on a command line and never in Claude Code's own environment; only the MCP server it starts from that file sees it. The prompt may be an argument, as the clause allows. The system prompt appended says where the tab is and what the two servers are for.
+
+Checked on 8273: a tab opened in the home folder; the file was `-rw-------` in a `drwx------` folder; the token was in no process's command line or environment (searched in `/proc`); a second open with a prompt returned the same tab; closing it removed the file.
+
+---
+
 ## The agent programs' status route · 0.3.0 (app/routers/agents.py)
 
 `GET /api/agents/status` (window key only, like every dock route) answers `{contract, programs}`: the dock contract version this engine implements (clause 16), and the four programs as `agent_programs.status` gives them (clause 10). `?fresh=true` asks every program again. Checked on 8273: refused without the key; with it, Claude Code 2.1.332 found and not signed in on this machine, Codex, Cursor and Antigravity missing with their install lines, in 0.28 s the first time.
