@@ -32,7 +32,7 @@ def _endpoint(op: operations.Op):
             text = method in ("GET", "DELETE")
             if text:
                 raw.update({p.name: request.query_params[p.name] for p in op.params if op.where(p) == "query" and p.name in request.query_params})
-            else:
+            elif any(op.where(p) == "body" for p in op.params):
                 raw.update(await body_of(request))
             raw.update({k: v for k, v in request.path_params.items()})
             args = operations.arguments(op, raw, text)

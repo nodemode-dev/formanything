@@ -22,6 +22,12 @@ backend/
 
 ---
 
+## Check comes from the table · 0.3.0 (app/features/check.py, app/routers/check.py, app/op_routes.py)
+
+`check` (`POST /api/projects/{id}/check`, which emits `project.checked` as before) and `check_last` (`GET` on the same path) are declared in the table. A third, `check_folder`, checks any absolute folder without adding it to the list or keeping a report; it has no route, so the window does not see it, but the command line's `check <folder>` and agents use it. The command line's rule that a target that is not a listed id is a folder is now the operation's `resolve` hook, so the command line has no operation of its own. `op_routes` reads a write's body only when the operation has a parameter there, so a check posted with any body or none answers as in 0.2.0. Checked with curl on 8271: the last check before and after a check, a check posted with a body that is not JSON (it ran), and an unknown id.
+
+---
+
 ## The tree and file routes come from the table · 0.3.0 (app/features/project_files.py, app/routers/project_files.py)
 
 `projects_tree` and `projects_file` are the Project pane's two reads, unchanged in path and answer. `projects_file` hands its path to `project_files.read_text` unchecked, so a missing path is still that service's `invalid_path` and not the table's generic `bad_request`. Checked with curl on 8271: no path, `../x` and `README.md` of a project made under `/tmp`.
