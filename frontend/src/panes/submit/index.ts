@@ -173,7 +173,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
     row('target', status?.target ?? '');
     const p = status?.prepared ?? null;
-    row('prepared', p ? t.preparedAt(p.written.length, ago(p.at), (p.commit ?? '').slice(0, 7)) : '');
+    const stale = status?.stale.prepared ? ` · ${t.stalePrepared}` : '';
+    row('prepared', p ? t.preparedAt(p.written.length, ago(p.at), (p.commit ?? '').slice(0, 7)) + stale : '');
     row('missing', p ? (p.missing.length ? p.missing.map((m) => m.what).join('; ') : p.extra.length ? t.extra(p.extra.join(', ')) : t.nothingMissing) : '');
     const family = reg?.ok ? Object.entries(reg.family).filter(([, v]) => v).map(([k]) => k) : [];
     row('checker', status ? (reg?.ok ? t.checkerRegistry(family.join(', ')) : t.checkerOwn) : '');
@@ -198,7 +199,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   function paintSentences(result: CheckResult | null): void {
     for (const [n, li] of checkRows) setAttr(qs(li, '.sub-check-main'), 'aria-pressed', n === focusCheck && result ? 'true' : 'false');
     const lines = result ? sentences(outcome(result, focusCheck)) : [];
-    const head = result ? [`${t.checkedBy(result.by === 'registry' ? result.checker : t.ownChecks)} · ${ago(result.checked_at)}`, ...result.notes] : [t.checkIdle];
+    const when = result ? `${t.checkedBy(result.by === 'registry' ? result.checker : t.ownChecks)} · ${ago(result.checked_at)} · ${(result.commit ?? '').slice(0, 7)}` : '';
+    const head = result ? [status?.stale.check ? `${when} · ${t.staleCheck}` : when, ...result.notes] : [t.checkIdle];
     const all = [...head.map((s) => ({ s, k: 'head' })), ...lines.map((s) => ({ s, k: s.startsWith(t.errorWord) ? 'error' : 'note' }))];
     const have = Array.from(sentencesBox.children) as HTMLElement[];
     for (let i = 0; i < Math.max(all.length, have.length); i++) {

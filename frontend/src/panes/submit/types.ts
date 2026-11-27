@@ -71,6 +71,7 @@ export interface SubmitStatus {
   target: string;
   prepared: Prepared | null;
   check: CheckResult | null;
+  stale: { prepared: boolean; check: boolean };
   credit: Record<'author' | 'contact' | 'login', CreditValue>;
 }
 
