@@ -22,6 +22,14 @@ backend/
 
 ---
 
+## The command line is made from the table · 0.3.0 (app/cli.py)
+
+Every operation with command words becomes a command: one word (`check`, `family`) or a group and an action (`projects list`, `source read`), by default the operation's name split at its first underscore, or the words the table gives. Each parameter becomes a positional argument or a `--flag` by its declaration, typed (integers parsed, objects read as JSON, booleans as switches); a `local_path` parameter is made absolute against the caller's folder before it is sent, and `cli_default` fills what a person would otherwise type (`projects new` makes the app in the current folder). The 0.2.0 commands keep their words and options; `check <target>` keeps its rule through the operation's `resolve` hook, and its last report is `last-check <id>`.
+
+How a call runs: an operation that only reads and has a GET route goes to a running engine with the same data folder over HTTP, as before. Anything else runs in this process through `operations.call` with the agent name `the formanything command line`, so an operation that needs approval meets the same consent as an agent (`#consent`); with no window in this process it is refused. 0.2.0 ran the engine's ASGI app in-process with a scope flag; calling the table directly does the same work without building a request, so the flag is no longer used by the command line. A write that ran in-process while an engine runs is still followed by the nudge. Every answer is JSON; the exit code is 1 for a refusal or an answer whose `ok` is false (a failing check), 2 for a usage error and 3 for an engine that stopped answering. Checked from `/tmp` with an engine on 8271: the help, `projects list --limit 1` over HTTP, `check` by id and by folder (exit 1 on a bare folder), a missing folder, `last-check`, a file path leaving the project, `projects new`, `forget`, `open` with a relative path, `--local projects show`, and a missing name (exit 2).
+
+---
+
 ## Check comes from the table · 0.3.0 (app/features/check.py, app/routers/check.py, app/op_routes.py)
 
 `check` (`POST /api/projects/{id}/check`, which emits `project.checked` as before) and `check_last` (`GET` on the same path) are declared in the table. A third, `check_folder`, checks any absolute folder without adding it to the list or keeping a report; it has no route, so the window does not see it, but the command line's `check <folder>` and agents use it. The command line's rule that a target that is not a listed id is a folder is now the operation's `resolve` hook, so the command line has no operation of its own. `op_routes` reads a write's body only when the operation has a parameter there, so a check posted with any body or none answers as in 0.2.0. Checked with curl on 8271: the last check before and after a check, a check posted with a body that is not JSON (it ran), and an unknown id.
