@@ -142,6 +142,24 @@
   --spec-item-h: 40px;
   --spec-edit-h: 160px;
   --spec-edit-tall-h: 360px;
+  --docs-toc-w: 248px;
+  --docs-toc-narrow-w: 184px;
+  --docs-toc-row-h: 30px;
+  --docs-sub-row-h: 26px;
+  --docs-read-max: 76ch;
+  --docs-pad: var(--sp-6);
+  --prefs-label-w: 22ch;
+  --prefs-select-w: 26ch;
+  --prefs-part-row-h: 26px;
+  --prefs-parts: 6;
+  --kbd-h: 20px;
+  --kbd-min-w: 20px;
+  --keys-w: 22ch;
+  --palette-w: 600px;
+  --palette-top: 12vh;
+  --palette-row-h: 36px;
+  --palette-rows: 9;
+  --palette-input-h: 46px;
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --dur-fast: 140ms;
