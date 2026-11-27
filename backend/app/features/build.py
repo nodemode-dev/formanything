@@ -11,8 +11,12 @@ def ready(id: str, steps: str = "all") -> None:
     build.ready(id, steps)
 
 
-def status(id: str, since: int = 0, lines: int | None = None) -> dict:
-    return build.status(id, since, lines)
+def status(id: str, step: str | None = None, since: int = 0, lines: int | None = None) -> dict:
+    return build.status(id, step, since, lines)
+
+
+def steps(id: str) -> dict:
+    return build.overview(id)
 
 
 def cancel(id: str) -> dict:
@@ -21,14 +25,16 @@ def cancel(id: str) -> dict:
 
 register(
     "build",
-    Op("build_start", "Build", "Run the project's own launcher steps as one job, in its folder, with a fixed argument list and no shell: install --lite, install-desktop, then desktop build (the commands the family's build pipeline calls), or one of them with steps. They install the app's dependencies and build its desktop bundle on this computer, so the person approves it first. Answers at once; build_status follows the log.", start, [
+    Op("build_steps", "Build steps", "The build steps the project's own launcher offers, in order (doctor, install, build, install-desktop, freeze, desktop-build, run), read from the launcher against the contract's command list: each with its command, the launcher's own words for it, whether it is offered (and why not), whether this computer cannot run it (as the last doctor found: Rust, the platform's web view, Node, Python), and its last run: state (none, waiting, running, passed, failed, cancelled), when, how long, the exit code and, for a failure, one sentence from the end of its log. Also the app's ports as its files set them, and Run's address while it serves.", steps, [P_ID], route=("GET", "/api/projects/{id}/build/steps"), cli=("build", "steps")),
+    Op("build_start", "Build", "Run one of the project's own launcher steps in its folder, with a fixed argument list, no shell and FormAnything's own settings and secrets removed from the environment: doctor, install (--lite), build (the window), install-desktop, freeze (the engine), desktop-build, or run (boot the app's engine and window on the ports its files set, after checking nothing already listens there; it serves until build_cancel stops it). all runs every offered step up to the desktop build that this computer can run, stopping at the first failure. One step runs at a time for a project. They install packages and build on this computer, so the person approves it first. Answers at once; build_status follows the log.", start, [
         P_ID,
-        Param("steps", help="all (the default), or one step: install, install-desktop or desktop-build.", enum=build.CHOICES, default="all", flag="--steps"),
+        Param("steps", help="all (the default), or one step: doctor, install, build, install-desktop, freeze, desktop-build or run.", enum=build.CHOICES, default="all", flag="--steps"),
     ], read_only=False, approval=True, precheck=ready, destructive=True, route=("POST", "/api/projects/{id}/build"), cli=("build", "start")),
-    Op("build_status", "Build status", "The project's last build job: its state, each step with its exit code, and the log lines from since on (at most 5000 at a time; next is where to continue).", status, [
+    Op("build_status", "Build status", "One step's log and its last run: the running step, or the step named, or the one that ran last. The engine keeps each step's last log, so this also reads a step that ended before the engine restarted. Lines from since on (at most 5000 at a time; next is where to continue; total is how many there are).", status, [
         P_ID,
+        Param("step", help="The step to read (default: the running one, else the last one run).", enum=list(build.build_steps.NAMES), flag="--step"),
         Param("since", "integer", "The first log line to give (default 0).", minimum=0),
         Param("lines", "integer", "At most this many lines (default and most 5000).", minimum=1, maximum=build.READ_MAX),
     ], route=("GET", "/api/projects/{id}/build"), cli=("build", "status")),
-    Op("build_cancel", "Cancel build", "Stop the project's running build job: the running step's process group is asked to stop, then ended after five seconds, and the steps after it are skipped.", cancel, [P_ID], read_only=False, route=("POST", "/api/projects/{id}/build/cancel"), cli=("build", "cancel")),
+    Op("build_cancel", "Cancel build", "Stop the project's running step, or stop the app that run is serving: the step's whole process group is asked to stop, then ended after five seconds, and any steps after it are skipped.", cancel, [P_ID], read_only=False, route=("POST", "/api/projects/{id}/build/cancel"), cli=("build", "cancel")),
 )
