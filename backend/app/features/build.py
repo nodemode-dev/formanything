@@ -32,8 +32,15 @@ def cancel(id: str) -> dict:
 
 register(
     "build",
-    Op("build_steps", "Build steps", "The build steps the project's own launcher offers, in order (doctor, install, build, install-desktop, freeze, desktop-build, run), read from the launcher against the contract's command list: each with its command, the launcher's own words for it, whether it is offered (and why not), whether this computer cannot run it (as the last doctor found: Rust, the platform's web view, Node, Python), and its last run: state (none, waiting, running, passed, failed, cancelled), when, how long, the exit code and, for a failure, one sentence from the end of its log. Also the app's ports as its files set them, and Run's address while it serves.", steps, [P_ID], route=("GET", "/api/projects/{id}/build/steps"), cli=("build", "steps")),
-    Op("build_start", "Build", "Run one of the project's own launcher steps in its folder, with a fixed argument list, no shell and FormAnything's own settings and secrets removed from the environment: doctor, install (--lite), build (the window), install-desktop, freeze (the engine), desktop-build, or run (boot the app's engine and window on the ports its files set, after checking nothing already listens there; it serves until build_cancel stops it). all runs every offered step up to the desktop build that this computer can run, stopping at the first failure. One step runs at a time for a project. They install packages and build on this computer, so the person approves it first. Answers at once; build_status follows the log.", start, [
+    Op("build_steps", "Build steps", "The build steps the project's own launcher offers, in order (doctor, install, build, install-desktop, freeze, desktop-build, run), read from the launcher against the contract's command list: "
+       "each with its command, the launcher's own words for it, whether it is offered (and why not), whether this computer cannot run it (as the last doctor found: Rust, the platform's web view, Node, Python), "
+       "and its last run: state (none, waiting, running, passed, failed, cancelled), when, how long, the exit code and, for a failure, one sentence from the end of its log. "
+       "Also the app's ports as its files set them, and Run's address while it serves.",
+       steps, [P_ID], route=("GET", "/api/projects/{id}/build/steps"), cli=("build", "steps")),
+    Op("build_start", "Build", "Run one of the project's own launcher steps in its folder, with a fixed argument list, no shell and FormAnything's own settings and secrets removed from the environment: "
+       "doctor, install (--lite), build (the window), install-desktop, freeze (the engine), desktop-build, or run (boot the app's engine and window on the ports its files set, after checking nothing already listens there; it serves until build_cancel stops it). "
+       "all runs every offered step up to the desktop build that this computer can run, stopping at the first failure. One step runs at a time for a project. "
+       "They install packages and build on this computer, so the person approves it first. Answers at once; build_status follows the log.", start, [
         P_ID,
         Param("steps", help="all (the default), or one step: doctor, install, build, install-desktop, freeze, desktop-build or run.", enum=build.CHOICES, default="all", flag="--steps"),
     ], read_only=False, approval=True, precheck=ready, destructive=True, target=asked_for, route=("POST", "/api/projects/{id}/build"), cli=("build", "start")),
