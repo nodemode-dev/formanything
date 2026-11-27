@@ -8,20 +8,24 @@ Current build version: v0.2.0
 
 ```
 frontend/
-├── index.html            every shell region in its final element, the theme set before first paint
-├── vite.config.ts        port 6269 (preview 6270), host false, /api proxied to 127.0.0.1:8269
+├── index.html            every shell region in its final element, the theme and the dock's row set before first paint
+├── vite.config.ts        port 6269 (preview 6270), host false, /api proxied to 127.0.0.1:8269 (sockets too)
 ├── tsconfig.json         strict
 ├── public/fonts/         Inter and JetBrains Mono woff2
 ├── public/splash.html    the desktop shell's splash page, formanythingSplashDone
 └── src/
     ├── main.ts           the style sheets in cascade order, then boot()
     ├── version.ts        VERSION
-    ├── strings.ts        S: every sentence and label the window shows, by pane
-    ├── engine.ts         the one engine client: address, window key, requests, errors, health watch
+    ├── strings.ts        S: every sentence and label the window shows, by pane, the dock's included
+    ├── engine.ts         the one engine client: address, window key, requests, keyed reads, socket hello, health watch
     ├── icons.ts          inline currentColor SVG icons and the app mark
-    ├── styles/           tokens, base, scrollbars, layout, topbar, sidebar, statusbar, components, controls, lists
+    ├── dock/             the family's dock module 2.2.1, copied unchanged, checked against its MANIFEST.json
+    ├── dock-adapter.ts   the module's adapter: terminals, agent programs, Chat and consent over the engine
+    ├── styles/           tokens, base, scrollbars, layout, topbar, sidebar, statusbar, components, controls, lists,
+    │                     dock-tokens (every --dock-* name from tokens.css)
     ├── shell/            boot, pane discovery and host, top bar, sidebar, status bar, theme, DOM helpers,
-    │                     keyed lists, pane arguments, projects, checks, contract clauses, folder choice, formats
+    │                     keyed lists, pane arguments, projects, checks, contract clauses (bundled, then the engine's),
+    │                     folder choice, formats, live channel, the dock's status item
     └── panes/<name>/     one folder per pane, found by the shell (home, new, project, check)
 ```
 
