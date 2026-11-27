@@ -40,6 +40,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## What the first real runs of Submit changed · 0.4.0 (app/services/submit*.py)
+
+Running Submit on FormBlocks and on a project made with New, against scratch copies of the registry, changed five things. The instead-of line is read first from `alt_of` in `apps/products-row.json`, where the Spec step keeps it, and otherwise only in the tagline form "instead of <Name>:", README first, because a sentence in FormBlocks' `SPEC.md` ("copies instead of moving") had been read as the product's name. The screenshot follows the registry's newer rule: one PNG, JPEG or WebP whose name agrees with its first bytes, at most 5 MiB. Relative links in the README sections become links to the repository at the submitted commit, since inside `submissions/<id>/` they would point into the registry. Without a clone the copy command makes `submissions/<id>/` and copies the folder's contents, so running it twice does not nest a second folder, and it says the commands are bash (Git Bash on Windows). `submit_status` answers `stale.prepared` and `stale.check` when HEAD or the target folder moved since, so an old green check is never read as the commit about to be submitted.
+
+---
+
 ## The pull request is the person's: commands as text, never run · 0.4.0 (app/services/submit_commands.py, app/features/submit.py)
 
 The plan had Submit fork the registry with `gh`, push and open the pull request the way form.ext's `registry_pr.py` does. For apps the task for 0.4.0 says otherwise: FormAnything never pushes and never signs, so `submit_commands` only answers the commands, in order, for the person to read and run. With a clone: enter it, add a `fork` remote when none points at `<login>/formanything-registry` (or use the `nodemode-dev` remote when the login is nodemode-dev's own), fetch the registry's main when a remote points at it, a branch `submit/<id>-<version>` from it, `git add` and `git commit` of `submissions/<id>` alone, `git push -u` to the fork, and the compare address that starts the pull request. Without a clone: clone the fork, copy the prepared `dist/submission/<id>/` in, then the same. When `gh` is on the path each step that has one also carries its one-line `gh` form (`gh repo fork`, `gh pr create --web`), as text; the engine never calls `gh`. Values are quoted with `shlex.quote`. The commit is the person's own git, so whether it is signed is theirs. Checked with `./formanything cli submit commands formblocks --local`.
