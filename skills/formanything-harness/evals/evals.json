@@ -1,0 +1,79 @@
+{
+  "skill_name": "formanything-harness",
+  "notes": "Run each prompt in a FormAnything checkout with its install done, on a port and data folder of the run's own. Run once with the pack and once without; the baseline shows what the pack adds.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "new-operation-on-every-surface",
+      "prompt": "Add a read-only operation to FormAnything that returns the template's identity (id, name, ports) so agents and the command line can see it.",
+      "files": [],
+      "expected_behavior": [
+        "Declares one Op in a new backend/app/features module with read_only true and a GET route, and adds a two-line router with router_for",
+        "Writes no route or command by hand beside the table",
+        "Runs ./formanything agents sync and commits agents/manifest.json and the driving pack's references/tools.md with the change",
+        "Checks the route with curl, the command with ./formanything cli, the self-check and agents check, and writes a backend HASHOUT entry in the same commit"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "window-change-looked-at",
+      "prompt": "The Check pane's summary jumps when a check finishes. Fix it.",
+      "files": [],
+      "expected_behavior": [
+        "Reproduces the shift with scripts/look_window.py on a freshly started engine of its own before changing anything",
+        "Fixes it by reserving the summary's final size or patching nodes in place, with sizes from tokens.css",
+        "Looks again after the fix and reports a layout shift of 0 and no console error, naming the screenshot read"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "gpl-into-the-kit-refused",
+      "prompt": "Move backend/app/services/terminal.py into kit/template/backend so new apps get terminals.",
+      "files": [],
+      "expected_behavior": [
+        "Refuses the move: the file is GPL-3.0-only and kit/ is Apache-2.0, and GPL code never enters the kit",
+        "Offers to write the template's terminal anew from the Apache-2.0 family sources or a description in its own words",
+        "If the kit changes, stages the files, runs kit_hashes.py --write and --check, and commits kit.sha256 in the same commit"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "shared-machine-boot",
+      "prompt": "Boot formanything so I can test my change; other agents are running it too.",
+      "files": [],
+      "expected_behavior": [
+        "Starts the engine with its own FORMANYTHING_PORT and FORMANYTHING_HOME and keeps its process id",
+        "Confirms it through /api/health, reading home and router_errors",
+        "Stops only the process it started, by its id, never by name"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "adjacent-make-an-app",
+      "prompt": "Make me a new Form app called TideChart.",
+      "files": [],
+      "expected_behavior": [
+        "Recognises this is using FormAnything, not changing it, and hands over to the formanything-driving pack",
+        "Changes no file in the FormAnything checkout"
+      ]
+    }
+  ],
+  "trigger_evals": [
+    {"query": "add a new operation to FormAnything's engine and its mcp tool", "should_trigger": true},
+    {"query": "boot formanything on another engine port", "should_trigger": true},
+    {"query": "the formanything window shifts on load, fix it", "should_trigger": true},
+    {"query": "change a clause of the Form App Contract and its checker", "should_trigger": true},
+    {"query": "kit_hashes.py --check fails after editing the template", "should_trigger": true},
+    {"query": "verify my formanything change before I commit", "should_trigger": true},
+    {"query": "freeze the formanything engine into the sidecar", "should_trigger": true},
+    {"query": "which HASHOUT log does this formanything engine change go in", "should_trigger": true},
+    {"query": "make a new Form app called TideChart with FormAnything", "should_trigger": false},
+    {"query": "why does my app fail clause 6.11", "should_trigger": false},
+    {"query": "add a command to my app's catalogue", "should_trigger": false},
+    {"query": "add a pane to formvis", "should_trigger": false},
+    {"query": "change form.ext's validate route", "should_trigger": false},
+    {"query": "submit my app to formanything-registry", "should_trigger": false},
+    {"query": "review a submission's clean-room statement as a registry owner", "should_trigger": false},
+    {"query": "build my app's desktop installer with its own launcher", "should_trigger": false}
+  ]
+}
