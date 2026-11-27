@@ -193,7 +193,7 @@ def tab_of(value) -> str | None:
         live = list(TOKENS.items())
     for token, sid in live:
         if hmac.compare_digest(value.encode("utf-8"), token.encode("utf-8")):
-            return sid if sid in SESSIONS else None
+            return sid
     return None
 
 
