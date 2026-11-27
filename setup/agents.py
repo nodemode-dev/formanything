@@ -11,9 +11,10 @@
                    before they change, and a second run changes nothing
   status           what is set up on this computer, client by client
   allowed          the read-only tools, as Claude Code names them, that ./formanything claude lets run without asking
-  launch codex|cursor|antigravity [--in <folder or project id>] [args ...]
+  launch claude|codex|cursor|antigravity [--in <folder or project id>] [args ...]
                    start the program in that folder (default: the folder you are in) with the formanything server
-                   registered for that run only: Codex by its -c overrides, Cursor and Antigravity by an entry lent
+                   registered for that run only: Claude Code by an inline --mcp-config with the packs as a session
+                   plugin, Codex by its -c overrides, Cursor and Antigravity by an entry lent
                    into the folder's .cursor/mcp.json or .agents/mcp_config.json and taken out when the program ends
 """
 
