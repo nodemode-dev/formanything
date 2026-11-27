@@ -10,6 +10,7 @@ const NAME = /^[A-Za-z][A-Za-z0-9]{1,39}$/;
 const ID = /^[a-z][a-z0-9]{1,31}$/;
 const IDENTIFIER = /^[a-z0-9]+(\.[a-z0-9-]+)+$/;
 const KIND = /^[a-z][a-z-]{1,23}$/;
+const SPDX = /^[A-Za-z0-9][A-Za-z0-9.+-]{1,40}$/;
 
 export function idFrom(name: string): string {
   let out = name
@@ -42,6 +43,8 @@ export function problems(v: Record<FieldName, string>): Partial<Record<FieldName
   if (!v.folder) out.folder = N.required;
   if (v.identifier && !IDENTIFIER.test(v.identifier)) out.identifier = N.badIdentifier;
   if (v.kind && !KIND.test(v.kind)) out.kind = N.badKind;
+  if (!v.licence) out.licence = N.required;
+  else if (!SPDX.test(v.licence)) out.licence = N.badLicence;
   const w = port(v.window_port);
   const e = port(v.engine_port);
   if (w) out.window_port = w;
