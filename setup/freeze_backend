@@ -16,7 +16,13 @@ data=(--add-data "$src/frontend/dist${sep}frontend_dist" --add-data "$src/docs/M
 kit_stage="$FORMANYTHING_ROOT/backend/build/kit"
 rm -rf "$kit_stage"
 if [ -d "$FORMANYTHING_ROOT/kit" ]; then
-  "$py" -I -c 'import pathlib, shutil, sys; src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]); names = [line.split("  ", 1)[1] for line in (src / "kit.sha256").read_text(encoding="utf-8").splitlines() if "  " in line] + ["kit.sha256"]; [((out / n).parent.mkdir(parents=True, exist_ok=True), shutil.copy2(src / n, out / n)) for n in names]' "$FORMANYTHING_ROOT/kit" "$kit_stage" || fa_die "the kit could not be staged from kit/kit.sha256; run python3 -I kit/tools/kit_hashes.py --check"
+  stage='import pathlib, shutil, sys
+src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+names = [line.split("  ", 1)[1] for line in (src / "kit.sha256").read_text(encoding="utf-8").splitlines() if "  " in line] + ["kit.sha256"]
+for n in names:
+    (out / n).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src / n, out / n)'
+  "$py" -I -c "$stage" "$FORMANYTHING_ROOT/kit" "$kit_stage" || fa_die "the kit could not be staged from kit/kit.sha256; run python3 -I kit/tools/kit_hashes.py --check"
   data+=(--add-data "$(fa_native_path "$kit_stage")${sep}kit")
 fi
 extra=()
