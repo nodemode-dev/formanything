@@ -84,6 +84,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   let digest = '';
   let current = '';
   let loading = false;
+  let pending = '';
   let keys: string[] = [];
 
   const say = (text: string, tone: 'wait' | 'up' | 'down') => {
@@ -169,6 +170,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setAttr(wait, 'hidden', list.length ? '' : null);
     const stored = storage.get(LAST) ?? '';
     show(keys.includes(current) ? current : keys.includes(stored) ? stored : (keys[0] ?? ''));
+    if (pending && reveal(pending)) pending = '';
     return changed;
   }
 
@@ -197,6 +199,23 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
 
   qs(el, '[data-act="again"]').addEventListener('click', () => void load(true));
 
+  toc.addEventListener('keydown', (ev) => {
+    const moves: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
+    const all = Array.from(toc.querySelectorAll<HTMLElement>('.docs-toc-item'));
+    const at = all.indexOf(document.activeElement as HTMLElement);
+    if (at < 0 || !(ev.key in moves || ev.key === 'Home' || ev.key === 'End')) return;
+    ev.preventDefault();
+    const next = ev.key === 'Home' ? 0 : ev.key === 'End' ? all.length - 1 : Math.max(0, Math.min(all.length - 1, at + moves[ev.key]));
+    all[next].focus();
+    all[next].click();
+  });
+
+  const offOpen = ctx.onOpen('docs', (args) => {
+    const want = typeof args.section === 'string' ? args.section : '';
+    if (!want) return;
+    if (!reveal(want)) pending = want;
+  });
+
   toc.addEventListener('click', (ev) => {
     const btn = (ev.target as Element).closest<HTMLElement>('.docs-toc-item');
     if (!btn?.dataset.target) return;
@@ -217,7 +236,10 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (s.state === 'up' && !digest) void load();
     if (s.state === 'down' && !digest) say(D.down, 'down');
   });
-  return () => offEngine();
+  return () => {
+    offOpen();
+    offEngine();
+  };
 }
 
 export const pane: PaneDef = { id: 'docs', title: 'Docs', icon: 'docs', order: 90, group: 'foot', mount };
