@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## The template's window adopts the outside agents tab, offers what the engine says, and keeps menus and background tabs right · 0.4.0 (template/frontend/src/dock-adapter.ts, dock-outside.ts, io/outside-agents.ts, io/terminal-api.ts, styles/dock-tokens.css)
+
+Taken from FormBlocks 0.4.0. The adapter reads `/api/terminal/contract` at mount and offers only Chat when the engine has no pseudo-terminal library, and no Antigravity tab from an engine older than 2.2 (clause 14); it syncs the dock's tabs on the live channel's `terminals` event and on every reconnect, so the Outside agents tab appears at an agent's first call, and passes the tab's `status` frames to the module. `openSettings` opens an Outside agents dialog: the standing choice and the agents allowed by name, each with Ask again. Three CSS rules fix what FormBlocks found by looking: the More agents menu scrolls inside the dock instead of being clipped at the right side, its rows and install lines wrap inside it, and a terminal tab that is not in front keeps its size (hidden by visibility) so it shows its newest output when brought forward.
+
 ## The template's engine writes outside agents' calls into a read-only tab · 0.4.0 (template/backend/app/services/agent_feed.py, terminal.py, routers/terminal.py, main.py)
 
 Taken from FormBlocks 0.4.0. A middleware on `POST /mcp` reads each `tools/call` from an agent outside the window (never one from a dock tab, whose caller is `tab:`), and writes the call and its outcome into one terminal session of kind `agent` with no process, made at the first call and announced with a `terminals` event so the window adopts it. The session carries a status line ("2 calls running"), sent on its stream as a `status` frame and in its record. `/api/terminal/contract` lists `agent` among the kinds. A child's environment also loses an inherited tab token and MCP address, so a shell started from a dock tab cannot act as that tab.
