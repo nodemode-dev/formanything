@@ -53,29 +53,28 @@ Beside the steps:
 
 ### The engine's operations
 
-One engine answers the window and the command line alike. The projects list lives in the data folder and only remembers folders you chose; forgetting a project never deletes a file.
+One engine answers the window, the command line and agents alike, from one table of 39 operations. The projects list lives in the data folder and only remembers folders you chose; forgetting a project never deletes a file.
 
-| Route | What it does |
-|---|---|
-| `GET /api/projects` | the projects, newest opened first, each with `id`, `name`, `path`, `version`, `licence`, `kind`, `opened_at`, `exists` |
-| `POST /api/projects/new` | a new app from the kit's template: `{name, id, folder, identifier?, kind?, summary?, licence?, window_port?, engine_port?}` makes `<folder>/<id>` with `kit/tools/formapp.py new` |
-| `POST /api/projects/open` | adds an existing app folder, `{path}`, reading its identity from `src-tauri/tauri.conf.json` |
-| `DELETE /api/projects/{id}` | forgets a project; no file is touched |
-| `GET /api/projects/{id}/tree` | the project's files, without `node_modules`, `venv`, `dist`, `target` and `.git` |
-| `GET /api/projects/{id}/file?path=` | one UTF-8 text file inside the project, read only; links are not followed |
-| `POST /api/projects/{id}/check` | the kit's contract report for the project, unchanged; the engine keeps it as the project's last report |
-| `GET /api/projects/{id}/check` | the last report kept for the project, `{id, checked_at, report}`, with `report` null before the first check |
+| Step | Command line (`./formanything cli ...`) | What the operations do |
+|---|---|---|
+| Projects | `projects list`, `new`, `open`, `show`, `forget`, `tree`, `file` | make an app from the template, open a folder, a project's row with its identifier and ports, its files read only |
+| Family | `family`, `family-app`, `family-rights`, `source get`, `list`, `files`, `read`, `search`, `search-all`, `remove`, `skills list`, `read` | the family's public apps, the take, read and review verdicts for a project, pulled source and its skills |
+| Spec | `spec init`, `read`, `write`, `undo`, `cite`, `borrow` | the clean-room papers, one section at a time, sources and borrowed parts |
+| Check | `check`, `last-check`, `contract` | the contract report, kept per project, and the contract as data |
+| Build | `build steps`, `start`, `status`, `cancel` | the launcher's steps, one at a time, each with its log |
+| Submit | `submit status`, `choose`, `prepare`, `check`, `files`, `commands` | what the submission needs, the folder, the registry's checks, the commands you run |
 
-Reads need no key. Every write (`new`, `open`, `DELETE`, `check`, and the settings) is refused with 403 unless it carries the window key. A refusal is `{"error": {"code", "message", "field"}}`. New apps are Apache-2.0 unless you choose another licence on the registry's list, which the owners weigh at review.
+Reads need no key. Every write route is refused with 403 unless it carries the window key. A refusal is `{"error": {"code", "message", "field"}}`. New apps are Apache-2.0 unless you choose another licence; one outside the registry's eight is not refused but marked for the owners, who weigh it at review.
 
 ```sh
 ./formanything cli projects list
-./formanything cli projects new FormDemo --id formdemo --folder ~/apps
-./formanything cli projects open ../some-app
+./formanything cli projects new FormDemo --id formdemo --folder ~/apps --window-port 6300 --engine-port 8300
 ./formanything cli check formdemo        # or a folder: ./formanything cli check ../some-app
+./formanything cli build steps formdemo
+./formanything cli submit status formdemo
 ```
 
-The command line prints JSON. With an engine running on the same data folder it reads through the engine's routes and sends every other call to the engine's `/mcp`, as an agent would; with none, or with `--local`, it runs the operation in its own process. It counts as an agent, so `projects new`, `projects open` of a folder not yet listed, `spec init`, `spec cite`, a `source get` that fetches and `build start` wait for the person to allow them in the window, and are refused when no window is open (always so with no engine). Each of those commands says so in its `--help`.
+The command line prints JSON. With an engine running on the same data folder it reads through the engine's routes and sends every other call to the engine's `/mcp`, as an agent would; with none, or with `--local`, it runs the operation in its own process. It counts as an agent, so the twelve operations that run a program, bring code from the network or write outside the data folder (`projects new`, `projects open` of a folder not yet listed, a `source get` that fetches, `spec init`, `write`, `undo`, `cite` and `borrow`, `build start`, `submit choose`, `prepare` and `check`) wait for the person to allow them in the window, and are refused when no window is open (always so with no engine). Each of those commands says so in its `--help`.
 
 ## Agents
 
