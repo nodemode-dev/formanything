@@ -1,5 +1,6 @@
 import json
 import os
+import posixpath
 import re
 import threading
 from pathlib import Path
@@ -21,7 +22,7 @@ def submission_json(doc: dict) -> str:
 LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(\s*<?([^)\s>]+)>?\s*\)")
 
 
-def absolute_links(text: str, repository: str | None, commit: str | None) -> str:
+def absolute_links(text: str, repository: str | None, commit: str | None, base: str = "") -> str:
     if not repository or not commit:
         return text
 
@@ -29,8 +30,10 @@ def absolute_links(text: str, repository: str | None, commit: str | None) -> str
         target = m.group(2)
         if re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I) or target.startswith(("#", "/", "//")):
             return m.group(0)
-        clean = target[2:] if target.startswith("./") else target
-        return f"[{m.group(1)}]({repository}/blob/{commit}/{clean})"
+        clean = posixpath.normpath(posixpath.join(base, target))
+        if clean.startswith(".."):
+            return m.group(0)
+        return f"[{m.group(1)}]({repository}/blob/{commit}/{'' if clean == '.' else clean})"
 
     return LINK.sub(fix, text)
 
@@ -69,9 +72,11 @@ def provenance(found: dict) -> tuple[str | None, list[dict]]:
         return None, missing
     if not p["statement"]:
         missing.append({"file": "PROVENANCE.md", "what": "the sentence in spec/PROVENANCE.md that no other product's code, binary, help text, artwork or data was opened, copied or used", "fix": "spec/PROVENANCE.md"})
-    text = p["text"].rstrip() + "\n"
+    sub = found["submission"]
+    here = lambda text, base: absolute_links(text, sub.get("repository"), sub.get("commit"), base)
+    text = here(p["text"].rstrip(), "spec") + "\n"
     if found["notice_works"]:
-        text += "\n## Third-party code\n\nAs listed in the app's `NOTICE.md`:\n\n" + found["notice_works"].rstrip() + "\n"
+        text += "\n## Third-party code\n\nAs listed in the app's `NOTICE.md`:\n\n" + here(found["notice_works"].rstrip(), "") + "\n"
     else:
         missing.append({"file": "PROVENANCE.md", "what": "a third-party section in NOTICE.md listing the code the app uses", "fix": "NOTICE.md"})
     return text, missing

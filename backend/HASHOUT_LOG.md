@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## PROVENANCE.md's links point at the repository too · 0.6.0 (app/services/submit_prepare.py)
+
+Relative links in the README sections already became links to the repository at the submitted commit, since inside `submissions/<id>/` they would point into the registry. `PROVENANCE.md` is copied from `spec/PROVENANCE.md` with `NOTICE.md`'s third-party section under it, and kept its relative links, which in the registry lead nowhere; a link in `spec/PROVENANCE.md` is also relative to `spec/`, not the root. `absolute_links` now takes the folder the text came from and joins the target to it (`spec` for the provenance, the root for the notice), leaves a link that climbs above the root as it was, and links a bare folder at the root. Checked on sample text (`SPEC.md`, `../NOTICE.md`, `./LDRAW.md#units`, a web address, `.`), and in-process on the day's layout, where FormBlocks' provenance has no relative link and came out unchanged.
+
+---
+
 ## The submission's README carries the app's licensing section · 0.6.0 (app/services/submit_sources.py)
 
 SUBMITTING.md asks the submission's README for anything the app downloads on first run, from where and under which licence, and the pull request template asks for the licence. FormBlocks' README says where the parts library comes from in its network section and whose work it is and under which licence only in its Licensing section, which Prepare did not take, so a reviewer reading the submission saw the download but not its CC BY licence. A `##` section whose heading names the licence or licensing is now taken with the network, first-run and download sections, in the README's own order, its relative links pointed at the repository at the commit like the others. Run in-process on the day's scratch layout: the prepared README ended with FormBlocks' Licensing section and the registry's eight checks passed on it.
