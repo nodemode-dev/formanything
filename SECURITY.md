@@ -25,9 +25,9 @@ can be held or declined.
 
 ## What counts
 
-FormAnything runs on your own machine. At 0.2.0 it is a window (ports 6269 and 6270), an engine on 8269 that keeps a
-list of projects, makes new apps from the kit's template and checks them, a command line over the same engine, and
-the contract kit. The things that matter most are the ways something outside the machine, or a page
+FormAnything runs on your own machine. At 0.3.0 it is a window (ports 6269 and 6270) with the agent dock, an engine
+on 8269 that keeps a list of projects, makes new apps from the kit's template, checks and builds them and reads the
+family's public apps, a command line and an MCP server over the same engine, and the contract kit. The things that matter most are the ways something outside the machine, or a page
 that is not FormAnything's window, could get further than it should:
 
 - **The engine** binds to 127.0.0.1 only (port 8269 from source, or `FORMANYTHING_PORT`). Anything that makes it
@@ -51,16 +51,21 @@ that is not FormAnything's window, could get further than it should:
   `POST /api/projects/open`, `DELETE /api/projects/{id}`, `POST /api/projects/{id}/check`) need the window key; the
   reads (the list, a project, its tree, a file, its last report) need none. A read outside the project, a link
   followed, a file deleted or changed by an open, forget, tree, file or check, a write by `new` outside the new
-  app's folder, or a typed value that reaches a shell, is a vulnerability. The command line runs the engine's routes in its own process when it writes; that access needs a
-  person who can already run programs as you, so it is not a way around the window key.
+  app's folder, or a typed value that reaches a shell, is a vulnerability. With an engine running, the command line sends its writes to the engine's `/mcp` as an agent;
+  with none it runs the operation in its own process. Either needs a person who can already run programs as you and
+  read your data folder, so it is not a way around the window key, and a gated operation is still refused without
+  the person's answer in a window.
 
 - **The MCP server and agents** (0.3.0): `./formanything mcp` speaks to one agent program over stdio and forwards each
   tool call to a running engine with the agent token, a random secret the engine keeps in its data folder
   (`agent.token`, mode 0600); with no engine running it runs the call in its own process. `POST /mcp` on the engine
-  refuses any request without that token. Tools marked read-only must change nothing; `formanything_build_start`, the
-  tool that runs a project's own install and build, waits for the person's answer in the window and is refused when
-  no window is open or the person declines. A read-only tool that changes something, a gated tool that runs without
-  the person's answer, `/mcp` answering without the token, or the token reaching a page or another account, is a
+  refuses any request without that token or the token of a live dock tab (an agent started in a dock tab gets one
+  of its own, which ends when the tab closes). Neither token opens a window route. Tools marked read-only must
+  change nothing. A tool that runs a program, brings code from the network or writes outside the data folder
+  (`projects_new`, `projects_open` of a folder not yet listed, `spec_init`, `spec_cite`, a `source_get` that fetches,
+  `build_start`) waits for the person's answer in the window and is refused when no window is open or the person
+  declines. A read-only tool that changes something, a gated tool that runs without the person's answer, `/mcp`
+  answering without a token, a tab's token outliving its tab, or a token reaching a page or another account, is a
   vulnerability.
 - **Agent registration** (0.3.0): `./formanything agents install` writes only the four agent programs' own MCP files
   in your home folder (`~/.codex/config.toml`, `~/.cursor/mcp.json`, `~/.gemini/config/mcp_config.json`, and Claude
@@ -80,8 +85,9 @@ nothing about you or your projects anywhere. It makes these requests, each only 
 - **The family list** (`formanything_family`, `./formanything cli family`): one GET of the public
   `https://raw.githubusercontent.com/nodemode-dev/formadaptor/spec/family.json` (`FORMANYTHING_FAMILY_URL` moves it),
   kept in the data folder.
-- **A family app's source** (`formanything_source_get`): `git clone --depth 1` of that app's public repository on
-  `https://github.com/` at its newest released tag, into the data folder's `sources/`, read only.
+- **A family app's source** (`formanything_source_get`, after your approval when it fetches): `git clone --depth 1`
+  of that app's public repository on `https://github.com/` at its newest released tag, or, when git is not installed,
+  that tag's archive from `https://codeload.github.com/`, into the data folder's `sources/`, read only.
 - **A build** (`formanything_build_start`, after your approval): the project's own launcher, whose install reaches the
   package registries its own files name, as it would if you ran it yourself.
 - **The agent dock** runs the agent programs you installed (Claude Code, Codex, Cursor, Antigravity) in your project's

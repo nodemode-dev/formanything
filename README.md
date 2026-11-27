@@ -37,7 +37,7 @@ It is not a code generator and not a code editor. It gives a working app shell a
 What 0.2.0 brought is still there:
 
 - **The template:** `kit/template/` is FormStarter, a small Form app under Apache-2.0 modelled on FormCAD (window, engine with three note commands and an MCP server made from its catalogue, Tauri 2 shell, launcher and `setup/` scripts, `agents sync` and `check`, two skill packs). `kit/tools/formapp.py new` copies it under a new app's names and ports. An app made this way was installed, booted and checked here: no MUST failure, its `agents check` clean and its MCP smoke script passing.
-- **The window** boots on http://localhost:6269 with four panes: Home (recent projects, start a new app, open a folder), New (the form behind making an app), Project (the files as a tree, a read-only viewer, and the contract clause by clause with its state from the last check) and Check (the report; a finding opens its file at its line). Dark by default with a light theme. The panes have not yet been looked at in a browser.
+- **The window** boots on http://localhost:6269 with four panes: Home (recent projects, start a new app, open a folder), New (the form behind making an app), Project (the files as a tree, a read-only viewer, and the contract clause by clause with its state from the last check) and Check (the report; a finding opens its file at its line). Dark by default with a light theme. In 0.3.0 the panes, the dock and the approval question were looked at in a headless browser, with nothing shifting under a slowed processor and network.
 - **The engine** runs on 127.0.0.1:8269: health, the projects list and the contract check, the same for the window and the command line.
 - **The command line:** `./formanything cli projects list|new|open|forget` and `./formanything cli check`, printing JSON.
 - **The launcher** installs, boots, builds the window and freezes the engine (`./formanything help`). `./formanything doctor` checks the toolchain, the tree and the ports.
@@ -67,13 +67,13 @@ Reads need no key. Every write (`new`, `open`, `DELETE`, `check`, and the settin
 ./formanything cli check formdemo        # or a folder: ./formanything cli check ../some-app
 ```
 
-The command line prints JSON. It reads from a running engine that uses the same data folder, and otherwise runs the engine's own routes inside its own process.
+The command line prints JSON. With an engine running on the same data folder it reads through the engine's routes and sends every other call to the engine's `/mcp`, as an agent would; with none, or with `--local`, it runs the operation in its own process. It counts as an agent, so `projects new`, `projects open` of a folder not yet listed, `spec init`, `spec cite`, a `source get` that fetches and `build start` wait for the person to allow them in the window, and are refused when no window is open (always so with no engine). Each of those commands says so in its `--help`.
 
 ## Agents
 
 An agent reaches FormAnything three ways: its MCP server, its skill packs and the agent dock in its window. All three use the same engine as the window and the command line, so a project made by an agent is on the Home pane at once.
 
-**What an agent can do.** `./formanything mcp` is the MCP server on stdio; the running engine also answers MCP at `POST /mcp`. Its tools, named `formanything_<operation>`, are made from the engine's one operations table: make or open an app and list, show or forget projects; read a project's tree and files; read the contract and check a project or a folder against it; write and read the clean-room papers and cite each public source; build an app with its own launcher and follow or stop the build; list the family's public apps, pull one's source at its released tag into the data folder and read and search it and its skills. Tools that only read say so (`readOnlyHint`) and run at once; starting a build waits for the person's approval in the window. [`skills/formanything-driving/references/tools.md`](skills/formanything-driving/references/tools.md) lists every tool with its arguments.
+**What an agent can do.** `./formanything mcp` is the MCP server on stdio; the running engine also answers MCP at `POST /mcp`. Its tools, named `formanything_<operation>`, are made from the engine's one operations table: make or open an app and list, show or forget projects; read a project's tree and files; read the contract and check a project or a folder against it; write and read the clean-room papers and cite each public source; build an app with its own launcher and follow or stop the build; list the family's public apps, pull one's source at its released tag into the data folder and read and search it and its skills. Tools that only read say so (`readOnlyHint`) and run at once. A tool that runs a program, brings code from the network or writes outside FormAnything's data folder waits for the person to allow it in the window: making an app, opening a folder not yet listed, starting the spec and citing a source, a source pull that fetches, and starting a build. An agent in one of the dock's tabs reaches the tools with that tab's own token, which ends when the tab closes. [`skills/formanything-driving/references/tools.md`](skills/formanything-driving/references/tools.md) lists every tool with its arguments.
 
 **How to connect one.**
 
@@ -144,7 +144,7 @@ On Windows use `formanything_oc_install.bat` and `formanything.bat`. `./formanyt
 All five come from one square 1024 by 1024 px PNG with alpha: from the repository root, `frontend/node_modules/.bin/tauri icon path/to/app-icon-1024.png -o src-tauri/icons` writes them (and other sizes, which may stay out of the commit).
 
 > [!IMPORTANT]
-> **Status:** in development. FormAnything 0.3.0 runs from source, makes a new app from the template, checks it and builds it, from the window, the command line or an agent; submitting arrives in a next version. There is no release yet.
+> **Status:** in development. FormAnything 0.3.0 runs from source, makes a new app from the template, checks it and starts its own launcher's install and build steps, from the window, the command line or an agent; submitting arrives in a next version. There is no release yet.
 
 **Contributing:** changes to the studio and the kit come here as pull requests into `main`; apps you made go to [formanything-registry](https://github.com/nodemode-dev/formanything-registry). See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 

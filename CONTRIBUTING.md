@@ -44,7 +44,9 @@ The code lives in:
 
 An operation is a service in `backend/app/services/` that does the work and one `Op` in a module of
 `backend/app/features/` that declares it: its name, title, one sentence, parameters, whether it only reads, whether an
-agent's call waits for approval, and its route. `app/operations.py` finds the module, and the engine's route, the
+agent's call waits for the person's approval, and its route. One rule decides the approval: an operation that runs a
+program, brings code from the network or writes outside FormAnything's data folder asks (with `asks` when only some
+calls need it, and a `precheck` that refuses an impossible call first); a read never asks. `app/operations.py` finds the module, and the engine's route, the
 command line and the MCP tool `formanything_<name>` are all made from that one declaration, so no core file changes.
 Refuse with `errors.OpError` and a code from `errors.STATUS` (add a code there when no existing one fits), so every
 caller sees `{"error": {"code", "message", "field"}}`. Run the kit's tools only through `services/kit_tool.py`. Then
