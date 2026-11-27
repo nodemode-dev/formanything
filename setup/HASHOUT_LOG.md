@@ -6,6 +6,12 @@ Current build version: v0.2.0
 
 ---
 
+## The launcher's serve arm · 0.3.0 (setup/serve, setup/serve.bat, ../formanything, ../formanything.bat)
+
+`serve` is the one command of clause 2.3 the launcher still lacked. As form.ext's does, it runs the engine alone without reload (`FORMANYTHING_RELOAD=0` through `backend/boot_backend`), and the engine serves `frontend/dist` from its own address, which its Origin check already accepts; the window is built first when `frontend/dist/index.html` is missing. It prints the address it opens on, which follows `FORMANYTHING_PORT`. Checked with `bash -n`, and `./formanything serve` on port 8272 with a data folder under `/tmp`: the window was built, `/` answered the built page and `/api/health` answered 200; the process was stopped by its id. The batch file was not run (no Windows here).
+
+---
+
 ## ci.yml checks FormAnything against its own contract · 0.3.0 (../.github/workflows/ci.yml)
 
 The kit job now ends with `python3 -I kit/tools/formapp.py validate .`, the checker on this repository. It exits 1 on any MUST failure and 0 when only SHOULD clauses do not hold, so once the eight clauses FormAnything failed at 0.2.0 are closed, a change that breaks one fails the job, and the SHOULD findings (the template's own names inside `kit/`, for one) are printed without stopping it. Checked by parsing the workflow and running the command here; the workflow itself was not run on GitHub.
