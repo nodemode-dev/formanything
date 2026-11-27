@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## The pushed item names the branch that matters first · 0.6.0 (app/services/submit_git.py)
+
+On FormBlocks' `main` the item said the commit is on `origin/feat/pins-and-stud-seating-0.6.0, origin/main`: every later working branch holds the release commit, and git lists branches by name, so the value column, cut to its width, showed a feature branch and the reader had to open the row to learn the commit is on `main`. The branches are now ordered with the one HEAD tracks first, then the remote's `main` (or `master`), then the rest by name. Run in-process on the rehearsal's clone: `origin/main, origin/feat/pins-and-stud-seating-0.6.0`.
+
+---
+
 ## The submission's branch does not follow the registry's main · 0.6.0 (app/services/submit_commands.py, submit_status.py)
 
 `git switch -c submit/<id>-<version> origin/main` made the new branch track `origin/main`, and git said so ("set up to track 'origin/main'"), which in the rehearsal read as if the next push might go to the registry's `main`. The push that follows sets the branch's real upstream with `-u`, so the tracking was never wanted. The command, and the same one in the registry item's advice, now carries `--no-track`, and its sentence says why. Checked in a scratch repository (`git switch -c ... --no-track origin/main` left no upstream) and in-process on the rehearsal's layout; the runbook's commands follow.

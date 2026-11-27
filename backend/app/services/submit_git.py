@@ -91,7 +91,9 @@ def facts(folder: Path) -> dict:
             ahead = text(folder, "rev-list", "--count", f"{upstream}..HEAD")
             out["ahead"] = int(ahead) if ahead and ahead.isdigit() else None
         held = text(folder, "branch", "-r", "--format=%(refname:short)", "--contains", out["head"])
-        out["pushed_on"] = [b for b in (held or "").splitlines() if "/" in b and not b.endswith("/HEAD")]
+        on = [b for b in (held or "").splitlines() if "/" in b and not b.endswith("/HEAD")]
+        first = {upstream, f"{remote}/main", f"{remote}/master"} if remote else {upstream}
+        out["pushed_on"] = sorted(on, key=lambda b: (b not in first, b != upstream, b))
         out["pushed"] = bool(out["pushed_on"]) if remotes else False
         tags = text(folder, "tag", "--points-at", out["head"])
         out["tags"] = [t for t in (tags or "").splitlines() if t]
