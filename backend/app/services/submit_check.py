@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from app.services import kit_tool, licences, paths, submit, submit_body
+from app.services import kit_tool, licences, paths, submit, submit_body, submit_handoff
 from app.services import submit_deps as deps
 from app.services import submit_git as gitfacts
 from app.services import submit_rules as rules
@@ -349,6 +349,8 @@ def check(pid: str) -> dict:
             raise OpError("invalid_folder", f"the chosen registry clone cannot be used: {info['problem']}", "registry")
         if info:
             result = run_registry(found, folder)
+            shaped = bool(result["checks"]) and result["checks"][0].get("status") == PASS
+            result["handoff"] = submit_handoff.preview(found, folder, result["python"]) if shaped else {"ran": False, "ok": False, "problem": "what approval writes is shown once Shape passes", "said": [], "files": {}, "entry": None}
             if rules.in_organisation(found["submission"].get("repository")):
                 from app.services.submit_status import PRIVATE
 
