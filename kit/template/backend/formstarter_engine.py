@@ -21,6 +21,10 @@ def selfcheck() -> int:
 
     info["formstarter"] = __version__
     info["dist_bundled"] = os.path.isdir(os.path.join(resource_dir(), "frontend_dist"))
+    if getattr(sys, "frozen", False):
+        info["window"] = "ok" if info["dist_bundled"] else "missing: the window (frontend_dist) was not packed"
+        pack = os.path.join(resource_dir(), "skills", "formstarter-driving", "SKILL.md")
+        info["packs"] = "ok" if os.path.isfile(pack) else "missing: the skill packs were not packed"
     try:
         import importlib
 
