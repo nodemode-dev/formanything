@@ -124,7 +124,7 @@ Every clause of the Form App Contract, version 1 (`kit/CONTRACT.md`), with its l
 
 | Clause | Level | By | In practice |
 | --- | --- | --- | --- |
-| 8.1 | MUST | tool | `LICENSE` is a recognised licence text. |
+| 8.1 | MUST | tool | `LICENSE` holds the app's licence. Only an empty file fails; a text the checker does not recognise, or a named licence off the registry's eight, is listed under `marked` for the owners' decision. |
 | 8.2 | MUST | tool | The licence is named the same in `package.json`, `tauri.conf.json` (when set), `apps/[id].json` and `apps/products-row.json`. |
 | 8.3 | MUST | tool | `NOTICE.md` has a table with a licence column. |
 | 8.4 | SHOULD | tool | Every direct dependency of `package.json` and `requirements.txt` is named in `NOTICE.md`. |
