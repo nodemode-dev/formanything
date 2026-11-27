@@ -27,6 +27,12 @@ def preview(id: str) -> dict:
     return submit_prepare.preview(id)
 
 
+def check(id: str) -> dict:
+    from app.services import submit_check
+
+    return submit_check.check(id)
+
+
 register(
     "submit",
     Op("submit_status", "Submission status", "Everything a submission to formanything-registry needs for the project, each item with its state (ready, missing, warn or unknown), a sentence and the pane or file that fixes it: the public repository and the commit to review (clean tree, pushed as far as this computer knows, a version tag), the Form App Contract at that commit, the proposed registry entry and products row, a NOTICE row for every direct dependency, the instead-of line, the clean-room statement and provenance, the licence against the accepted list, the names, the README, screenshot and changelog, the credit and the chosen registry clone. Also the submission.json it would write and the fields it has no source for. Reads only; nothing leaves the computer.", status, [P_ID], route=("GET", "/api/projects/{id}/submit"), cli=("submit", "status")),
@@ -38,5 +44,6 @@ register(
         Param("login", help="The author's GitHub login, made a maintainer of the fork after approval.", flag="--login"),
     ], read_only=False, approval=True, precheck=ready, route=("POST", "/api/projects/{id}/submit/choose"), cli=("submit", "choose")),
     Op("submit_prepare", "Prepare submission", "Write the submission folder: submission.json, README.md, PROVENANCE.md and CHANGELOG.md and the app's screenshot, into submissions/<id>/ of the chosen registry clone, or into the project's own dist/submission/<id>/ when none is chosen. Every word comes from the project's own files (its registry entry, tauri.conf.json, README, spec/PROVENANCE.md, NOTICE.md and CHANGELOG.md); a part with no source is left out and listed in missing with the file that would hold it, never made up. Nothing else in the folder is touched; files already there that this did not write are listed in extra, since the registry refuses them. Nothing leaves the computer.", prepare, [P_ID], read_only=False, approval=True, precheck=ready, destructive=True, route=("POST", "/api/projects/{id}/submit/prepare"), cli=("submit", "prepare")),
+    Op("submit_check", "Check submission", "Run the registry's eight checks (Shape, Repository, The Form App Contract, The proposed registry entry, Dependencies, Refusals, Names, Block list) on the prepared folder: with a registry clone chosen, its own tools/check.py from that clone, which only reads files, with --source pointing at the project so the commit is read locally and nothing is fetched, and with formcompiler, formadaptor and formportal when their checkouts sit beside the clone; with no clone, FormAnything's own checks for what it can (Shape, Repository, the contract at the commit, the entry, Dependencies) and NOT RUN for the rest. Answers each check's status (PASS, FAIL, NOT RUN) with its errors (rule, file, line, message) and notes. It runs a program, so the person approves it first.", check, [P_ID], read_only=False, approval=True, precheck=ready, route=("POST", "/api/projects/{id}/submit/check"), cli=("submit", "check")),
     Op("submit_files", "Prepared files", "The submission files as Prepare last wrote them, read back from their folder, with where and when they were written, what was missing and what else is in the folder.", preview, [P_ID], route=("GET", "/api/projects/{id}/submit/files"), cli=("submit", "files")),
 )
