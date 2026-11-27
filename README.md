@@ -26,9 +26,15 @@ FormAnything is to whole apps what form.ext is to extensions. A person and their
 
 It is not a code generator and not a code editor. It gives a working app shell and the knowledge to extend it; the person and their agent write the app.
 
-## What works in 0.2.0
+## What works in 0.3.0
 
-0.2.0 makes a new Form app and checks it against the contract. It is not released and has no installers.
+0.3.0 gives FormAnything to agents: its MCP server, three skill packs, the agent dock in the window, and the engine operations behind them (the contract as data, the family's public apps and their source and skills, the clean-room papers, and a build with the app's own launcher). FormAnything now keeps every MUST clause of its own contract. It is not released and has no installers.
+
+- **Agents:** `./formanything mcp`, the packs in `skills/`, `agents/manifest.json`, `./formanything agents sync|check|install|status` and `./formanything claude` (see [Agents](#agents)).
+- **The agent dock:** the family's dock module 2.2.1 at the bottom of the window, with Chat and terminal tabs for a shell and the agent programs, run by the engine.
+- **More of the command line:** `./formanything cli contract`, `family`, `family-app`, `source ...`, `skills ...`, `spec ...` and `build ...` beside `projects` and `check`; `./formanything cli --help` lists them.
+
+What 0.2.0 brought is still there:
 
 - **The template:** `kit/template/` is FormStarter, a small Form app under Apache-2.0 modelled on FormCAD (window, engine with three note commands and an MCP server made from its catalogue, Tauri 2 shell, launcher and `setup/` scripts, `agents sync` and `check`, two skill packs). `kit/tools/formapp.py new` copies it under a new app's names and ports. An app made this way was installed, booted and checked here: no MUST failure, its `agents check` clean and its MCP smoke script passing.
 - **The window** boots on http://localhost:6269 with four panes: Home (recent projects, start a new app, open a folder), New (the form behind making an app), Project (the files as a tree, a read-only viewer, and the contract clause by clause with its state from the last check) and Check (the report; a finding opens its file at its line). Dark by default with a light theme. The panes have not yet been looked at in a browser.
