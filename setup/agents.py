@@ -36,6 +36,7 @@ import queue
 import re
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import threading
@@ -898,10 +899,11 @@ def first_message() -> str | None:
     if name:
         path = Path(name).expanduser()
         try:
-            st = path.stat()
-            if os.name != "nt" and (st.st_uid != os.getuid() or st.st_mode & 0o022):
-                raise SystemExit(f"agents: {path} can be changed by another account; a first message is read only from a file only you can write (chmod 600 it)")
-            text = path.read_text(encoding="utf-8-sig")
+            with open(path, "rb") as handle:
+                st = os.fstat(handle.fileno())
+                if os.name != "nt" and (st.st_uid != os.getuid() or st.st_mode & 0o022 or not stat.S_ISREG(st.st_mode)):
+                    raise SystemExit(f"agents: {path} can be changed by another account; a first message is read only from a file only you can write (chmod 600 it)")
+                text = handle.read().decode("utf-8-sig")
         except (OSError, UnicodeDecodeError) as err:
             raise SystemExit(f"agents: the first message in {path} could not be read: {err}")
         text = text[:-2] if text.endswith("\r\n") else text[:-1] if text.endswith("\n") else text

@@ -6,6 +6,12 @@ Current build version: v0.4.0
 
 ---
 
+## A first message file is checked on the file that is read · 0.5.0 (setup/agents.py)
+
+The arm checked `FORMANYTHING_MESSAGE_FILE` by its path (owner, and no write for group or others) and then opened the path again to read it, so the file read need not be the file checked: another account able to rename in that folder could swap it between the two. The arm now opens the file once, checks the open file (`fstat`: owned by the person, writable by no one else, a regular file) and reads from the same handle. Checked with a recording stand-in for Codex through `./formanything codex --in`: a 0600 file and a link to it gave the message byte for byte; a 0622 file was refused with the sentence; a folder was refused as unreadable.
+
+---
+
 ## The tool reference is written in lines of at most 100 characters · 0.5.0 (setup/agents.py)
 
 `agents sync` wrote `references/tools.md` with the server's instructions as one line of 1556 characters and every tool and argument as a table row, up to 918 characters; a reader that refuses long lines as generated would refuse it, and the 400 rule is broken by the file the repository writes itself. The contents and the arguments are now lists, one item per tool and per argument (name, type, required or optional, then what it is), and every paragraph and item is wrapped at 100 characters on spaces. A line is never broken before a word that would start a list, a heading, a quote, a table or a fence, so wrapping cannot change what the markdown means. Checked: `agents sync`, then no line of the file over 101 characters and `agents check` in step.
