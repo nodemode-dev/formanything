@@ -39,7 +39,7 @@ An Apache-2.0 app copies code only from Apache-2.0 or more permissive sources an
 
 ## Data, assets and fonts
 
-- **Fonts** ship under OFL-1.1, one row each. The template ships Inter and JetBrains Mono through their packages.
+- **Fonts** ship under OFL-1.1, one row each. The template ships its interface and monospace fonts through their font packages, each with its row.
 - **Icons and art** are the app's own: hand-written inline SVG in `frontend/src/ui/icons.ts`, and the app icon in `src-tauri/icons` from art the author owns. Never borrowed, never traced from another product.
 - **Data the app fetches** (a parts library, a model, a dictionary) is fetched on first run only with the person's consent, from a public source whose licence allows it, and credited: title, source, licence (for example CC BY with its attribution) in `NOTICE.md`, and what is fetched, from where and when in the README's Network section and the submission's README. FormBlocks fetches the LDraw parts library from ldraw.org this way. Nothing fetched is committed to the repository.
 - **Data bundled** in the app is the author's own or under a licence above, with a row.
