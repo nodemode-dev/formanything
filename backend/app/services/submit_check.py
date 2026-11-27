@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from app.services import kit_tool, licences, paths, submit
+from app.services import kit_tool, licences, paths, submit, submit_body
 from app.services import submit_deps as deps
 from app.services import submit_git as gitfacts
 from app.services import submit_rules as rules
@@ -362,5 +362,6 @@ def check(pid: str) -> dict:
             result = run_own(found, folder)
         result.update({"id": pid, "folder": str(folder), "commit": found["submission"].get("commit"), "checked_at": submit.now(), "counts": {s: sum(1 for c in result["checks"] if c["status"] == s) for s in (PASS, FAIL, NOT_RUN)}})
         submit.update_state(pid, check=result)
+        submit_body.write(pid, found, result)
     bus.emit("submit.changed", {"id": pid, "what": "checked", "passed": result["passed"]})
     return result

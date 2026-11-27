@@ -81,6 +81,8 @@ export interface SubmitStatus {
 export interface SubmitFiles {
   prepared: Prepared | null;
   files: Record<string, string | null>;
+  body?: string | null;
+  body_file?: string | null;
 }
 
 export interface CommandStep {
@@ -103,5 +105,6 @@ export const ITEM_KEYS = [
 ] as const;
 
 export const FILE_NAMES = ['submission.json', 'README.md', 'PROVENANCE.md', 'CHANGELOG.md'] as const;
+export const FILE_TABS = [...FILE_NAMES, 'body'] as const;
 export const CHECK_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 export const COMMAND_SLOTS = 10;

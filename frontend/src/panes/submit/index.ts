@@ -5,7 +5,7 @@ import { fixLabel, itemsHtml, paintItem } from './items';
 import { checksHtml, outcome, paintCheck, sentences } from './checks';
 import type { Sentence } from './checks';
 import { commandsHtml, copyText, paintCommand } from './commands';
-import { CHECK_NUMBERS, FILE_NAMES, ITEM_KEYS } from './types';
+import { CHECK_NUMBERS, FILE_NAMES, FILE_TABS, ITEM_KEYS } from './types';
 import type { CheckResult, StatusItem, SubmitCommands, SubmitFiles, SubmitStatus } from './types';
 
 const T = () => S.submit;
@@ -71,7 +71,7 @@ function render(el: HTMLElement): void {
       </section>
       <section class="card sub-files" aria-labelledby="sub-files">
         <div class="card-head">${icon('file')}<h2 id="sub-files">${esc(t.filesTitle)}</h2><span class="sub-files-where"></span></div>
-        <div class="sub-tabs" role="tablist">${FILE_NAMES.map((n, i) => `<button class="sub-tab" type="button" role="tab" data-file="${n}" aria-selected="${i === 0}">${esc(n)}</button>`).join('')}</div>
+        <div class="sub-tabs" role="tablist">${FILE_TABS.map((n, i) => `<button class="sub-tab" type="button" role="tab" data-file="${n}" aria-selected="${i === 0}">${esc(n === 'body' ? t.bodyTab : n)}</button>`).join('')}</div>
         <pre class="sub-preview" tabindex="0"><code class="sub-preview-code">${esc(t.notPrepared)}</code></pre>
       </section>
       <section class="card sub-pr" aria-labelledby="sub-pr">
@@ -252,10 +252,12 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       setAttr(tab, 'aria-selected', tab.dataset.file === fileTab ? 'true' : 'false');
       tab.tabIndex = tab.dataset.file === fileTab ? 0 : -1;
     }
-    const text = files?.files[fileTab];
-    setText(previewCode, text ?? (files?.prepared ? t.fileMissing(fileTab) : t.notPrepared));
-    setText($('.sub-files-where'), files?.prepared?.folder ?? '');
-    setAttr($('.sub-files-where'), 'title', files?.prepared?.folder ?? null);
+    const body = fileTab === 'body';
+    const text = body ? files?.body : files?.files[fileTab];
+    setText(previewCode, text ?? (files?.prepared ? (body ? t.bodyNone : t.fileMissing(fileTab)) : t.notPrepared));
+    const where = body ? files?.body_file ?? '' : files?.prepared?.folder ?? '';
+    setText($('.sub-files-where'), where);
+    setAttr($('.sub-files-where'), 'title', where || null);
   }
 
   function paintCommands(cmds: SubmitCommands | null): void {
@@ -422,8 +424,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const step = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
     if (!step) return;
     ev.preventDefault();
-    const at = FILE_NAMES.indexOf(fileTab as (typeof FILE_NAMES)[number]);
-    fileTab = FILE_NAMES[(at + step + FILE_NAMES.length) % FILE_NAMES.length];
+    const at = FILE_TABS.indexOf(fileTab as (typeof FILE_TABS)[number]);
+    fileTab = FILE_TABS[(at + step + FILE_TABS.length) % FILE_TABS.length];
     paintFiles();
     el.querySelector<HTMLElement>(`.sub-tab[data-file="${fileTab}"]`)?.focus();
   });

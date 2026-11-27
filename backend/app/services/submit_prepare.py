@@ -5,7 +5,7 @@ import re
 import threading
 from pathlib import Path
 
-from app.services import submit
+from app.services import submit, submit_body
 from app.services import submit_rules as rules
 from app.services import submit_sources as sources
 from app.services.bus import bus
@@ -147,6 +147,7 @@ def prepare(pid: str) -> dict:
         extra = sorted(p.name for p in dest.iterdir() if p.name not in written and not p.name.startswith("."))
         prepared = {"folder": str(dest), "commit": sub.get("commit"), "at": submit.now(), "written": written, "missing": missing, "extra": extra, "in_registry": bool(info)}
         submit.update_state(pid, prepared=prepared, check=None)
+        submit_body.write(pid, found, None)
     bus.emit("submit.changed", {"id": pid, "what": "prepared"})
     return {**prepared, "files": {name: texts.get(name) for name in rules.FILES}}
 
@@ -154,7 +155,7 @@ def prepare(pid: str) -> dict:
 def preview(pid: str) -> dict:
     kept = submit.state(pid).get("prepared")
     if not isinstance(kept, dict) or not kept.get("folder"):
-        return {"id": pid, "prepared": None, "files": {name: None for name in rules.FILES}}
+        return {"id": pid, "prepared": None, "files": {name: None for name in rules.FILES}, "body": None, "body_file": None}
     folder = Path(kept["folder"])
     files: dict = {}
     for name in rules.FILES:
@@ -163,4 +164,5 @@ def preview(pid: str) -> dict:
             files[name] = path.read_text(encoding="utf-8")[:200_000] if path.is_file() and not path.is_symlink() else None
         except OSError:
             files[name] = None
-    return {"id": pid, "prepared": kept, "files": files}
+    body = submit_body.read(pid)
+    return {"id": pid, "prepared": kept, "files": files, "body": body, "body_file": str(submit_body.path(pid)) if body is not None else None}

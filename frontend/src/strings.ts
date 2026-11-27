@@ -386,6 +386,8 @@ export const S = {
     filesTitle: 'Submission files',
     notPrepared: 'Nothing prepared yet. Prepare writes the four files and the screenshot.',
     fileMissing: (name: string) => `${name} was not written: its source in the project is missing. The row Left out says which.`,
+    bodyTab: 'Pull request text',
+    bodyNone: 'Prepare again to fill in the pull request\'s text from the prepared files.',
     prTitle: 'Pull request',
     never: 'FormAnything never pushes, never signs and never opens the pull request. Run these commands yourself, in order, in a terminal.',
     ghPresent: 'gh found: its forms shown',
