@@ -13,6 +13,7 @@ Every dependency, binary, font or asset gets a row here before it lands, with it
 | Component | Use | License | Where |
 | --- | --- | --- | --- |
 | The Form App Contract kit, by NodeAgentc, Inc.: the contract, its schemas, the `formapp.py` checker and `kit_hashes.py` | the contract FormAnything checks apps against, and what an author copies out | Apache-2.0 (`kit/LICENSE`); the rest of this repository stays GPL-3.0-only, and no GPL code is copied into `kit/` | `kit/` |
+| The skill pack `form-app-author`, by NodeAgentc, Inc.: how a Form app is made, for an author and their agent | knowledge an author copies into their own app | Apache-2.0 (`skills/form-app-author/LICENSE`, the kit's text); mirrored unchanged into `.claude/skills` and `.agents/skills` | `skills/form-app-author/` |
 | The Form family's shared agent dock module 2.2.1, by NodeAgentc, Inc., copied byte for byte from FormVis (Apache-2.0) and never edited here; `MANIFEST.json` lists the SHA-256 of each file and `./formanything agents check` compares them | the dock's Terminal, Claude Code, agent program and Chat tabs | Apache-2.0, the family's own code | `frontend/src/dock/` |
 | `@tauri-apps/api` 2.11.1 | the window's calls into the desktop shell | Apache-2.0 OR MIT | `frontend/package.json` |
 | `@xterm/xterm` 6.0.0 and `@xterm/addon-fit` 0.11.0 | the agent dock's terminal tabs (a shell, Claude Code and the other agent programs) and their fit to the tab | MIT | `frontend/package.json` |
