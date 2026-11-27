@@ -1,12 +1,14 @@
 import json
 import os
 import re
+import secrets
 import shutil
 import signal
 import subprocess
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -23,6 +25,7 @@ PROGRAMS: dict = {
                     "install_windows": "irm https://antigravity.google/cli/install.ps1 | iex"},
 }
 KINDS = tuple(PROGRAMS)
+STATUS_SIGNED = ("claude", "codex")
 KEEP_CLAUDE = frozenset({"CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CONFIG_DIR"})
 ENDINGS = (".exe", ".cmd", ".bat") if WINDOWS else ("",)
 MARK = "__FORMANYTHING_PATH__"
@@ -187,21 +190,68 @@ def child_env(path: str | None = None, base: dict | None = None, extra: dict | N
     return env
 
 
-def _quote(word: str) -> str:
-    if word and re.fullmatch(r"[A-Za-z0-9_@%+=:,./-]+", word):
-        return word
-    return "'" + word.replace("'", "'\"'\"'") + "'"
+BATCH = (".cmd", ".bat")
+SHIM_TARGET = re.compile(r'"%~?dp0%?\\?([^"%\r\n]+)"[ \t]*%\*')
+NEVER_TO_CMD = frozenset('"%^!\r\n\0')
+QUOTED_ONLY = frozenset("&|<>()")
+POSIX_SHELLS = ("sh", "bash", "zsh", "dash", "ksh", "mksh", "ash", "yash")
+EXEC_WORDS = 'exec "$0" "$@"'
 
 
-def start_argv(cmd: list) -> list[str]:
+class Unsafe(ValueError):
+    pass
+
+
+def shim(path: str, env: dict | None = None) -> list[str] | None:
+    try:
+        with open(path, "rb") as f:
+            text = f.read(16384).decode("utf-8", "replace")
+    except OSError:
+        return None
+    hits = [h for h in SHIM_TARGET.findall(text) if not h.lower().endswith("node.exe")]
+    if not hits:
+        return None
+    folder = Path(path).parent
+    target = (folder / hits[-1].replace("\\", os.sep)).resolve()
+    if not target.is_file():
+        return None
+    if target.suffix.lower() == ".exe":
+        return [str(target)]
+    beside = folder / "node.exe"
+    node = str(beside) if beside.is_file() else shutil.which("node", path=(env or os.environ).get("PATH"))
+    return [node, str(target)] if node else None
+
+
+def cmd_reads_literally(word: str) -> bool:
+    if any(ch in NEVER_TO_CMD for ch in word):
+        return False
+    return not any(ch in QUOTED_ONLY for ch in word) or any(ch in " \t" for ch in word)
+
+
+def windows_argv(words: list[str], env: dict | None = None) -> list[str]:
+    if not words[0].lower().endswith(BATCH):
+        return words
+    direct = shim(words[0], env)
+    if direct:
+        return [*direct, *words[1:]]
+    bad = [w for w in words if not cmd_reads_literally(w)]
+    if bad:
+        raise Unsafe(f"{Path(words[0]).name} is a batch file, and the command interpreter would read part of {bad[0][:60]!r} as its own syntax, so it was not started with it")
+    return [(env or os.environ).get("COMSPEC") or "cmd.exe", "/d", "/v:off", "/c", "call", *words]
+
+
+def start_argv(cmd: list, env: dict | None = None) -> list[str]:
     words = [str(c) for c in cmd]
     if WINDOWS:
-        return [os.environ.get("COMSPEC") or "cmd.exe", "/c", *words] if words[0].lower().endswith((".cmd", ".bat")) else words
-    return [login_shell(), "-l", "-c", "exec " + " ".join(_quote(w) for w in words)]
+        return windows_argv(words, env)
+    shell = login_shell()
+    if Path(shell).name in POSIX_SHELLS:
+        return [shell, "-l", "-c", EXEC_WORDS, *words]
+    return ["/bin/sh", "-c", EXEC_WORDS, *words]
 
 
 def run(cmd: list, env: dict, timeout: float = CHECK_WAIT) -> subprocess.CompletedProcess:
-    return subprocess.run(start_argv(cmd), capture_output=True, text=True, errors="replace", timeout=timeout, env=env, stdin=subprocess.DEVNULL)
+    return subprocess.run(start_argv(cmd, env), capture_output=True, text=True, errors="replace", timeout=timeout, env=env, stdin=subprocess.DEVNULL)
 
 
 def _last_line(text: str) -> str:
@@ -237,6 +287,8 @@ def check(found: Found, fresh: bool = False) -> Found:
             kept = ("broken", None, f"it gave no answer to --version in {CHECK_WAIT:g} seconds", time.monotonic())
         except OSError as exc:
             kept = ("broken", None, exc.strerror or str(exc), time.monotonic())
+        except Unsafe as exc:
+            kept = ("broken", None, str(exc), time.monotonic())
         with _lock:
             _checked[key] = kept
     found.state, found.version, found.error = kept[0], kept[1], kept[2]
@@ -285,11 +337,26 @@ def codex_signed_in(path: str) -> bool | None:
     return False if "not logged in" in said else None
 
 
+def cursor_signed_in(path: str) -> bool | None:
+    if os.environ.get("CURSOR_API_KEY"):
+        return True
+    try:
+        out = run([path, "status"], child_env(path))
+    except (OSError, subprocess.SubprocessError, Unsafe):
+        return None
+    said = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", out.stdout + "\n" + out.stderr).lower()
+    if "not logged in" in said or "not authenticated" in said:
+        return False
+    return True if out.returncode == 0 and "logged in" in said else None
+
+
 def signed_in(kind: str, path: str) -> bool | None:
     if kind == "claude":
         return claude_signed_in(path)
     if kind == "codex":
         return codex_signed_in(path)
+    if kind == "cursor":
+        return cursor_signed_in(path)
     return None
 
 
@@ -312,11 +379,13 @@ def status(fresh: bool = False) -> dict:
     with _lock:
         if not fresh and _status["value"] is not None and time.time() - _status["at"] < STATUS_KEEP:
             return _status["value"]
-    out: dict = {}
-    for kind in KINDS:
+    def one(kind: str) -> tuple[str, dict]:
         found = located(kind, fresh)
-        signed = signed_in(kind, found.path) if found.state == "runs" and found.path else None
-        out[kind] = describe(found, signed)
+        signed = signed_in(kind, found.path) if kind in STATUS_SIGNED and found.state == "runs" and found.path else None
+        return kind, describe(found, signed)
+
+    with ThreadPoolExecutor(max_workers=len(KINDS), thread_name_prefix="agent-status") as pool:
+        out = dict(pool.map(one, KINDS))
     with _lock:
         _status["value"], _status["at"] = out, time.time()
     return out
@@ -325,8 +394,11 @@ def status(fresh: bool = False) -> dict:
 TABS = ("codex", "cursor", "antigravity")
 SERVERS_FILES = {"cursor": (".cursor", "mcp.json"), "antigravity": (".agents", "mcp_config.json")}
 USER_LENT = ("cursor",)
+LEDGER_FOLDER = "AgentTokens"
+LEASE_VAR = "FORMANYTHING_DOCK_LEASE"
 _files_lock = threading.Lock()
 _lent: dict[str, dict] = {}
+_swept = {"done": False}
 
 
 def lent_in(root: Path) -> list[dict]:
@@ -386,15 +458,114 @@ def tab_entry(kind: str, port: int, token: str) -> dict:
     return {"command": own[0], "args": own[1:], "env": env}
 
 
+def _alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    if pid == os.getpid():
+        return True
+    if WINDOWS:
+        import ctypes
+
+        kernel = ctypes.windll.kernel32
+        handle = kernel.OpenProcess(0x1000, False, pid)
+        if not handle:
+            return False
+        code = ctypes.c_ulong()
+        ok = kernel.GetExitCodeProcess(handle, ctypes.byref(code))
+        kernel.CloseHandle(handle)
+        return bool(ok) and code.value == 259
+    try:
+        os.kill(pid, 0)
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def _ledger() -> Path:
+    from app.services import paths
+
+    return paths.home() / LEDGER_FOLDER
+
+
+def _note_lent(path: Path, name: str, held: dict) -> None:
+    folder = _ledger()
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    record = {"file": str(path), "name": name, "lease": held["lease"], "pid": os.getpid(), "made_file": held["before"] is None,
+              "made": [str(p) for p in held["made"]], "mode": held["mode"], "prior": held["data"].get("mcpServers", {}).get(name)}
+    with os.fdopen(os.open(folder / f"lent-{held['lease']}.json", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+        f.write(json.dumps(record))
+
+
+def _forget_lent(held: dict) -> None:
+    try:
+        (_ledger() / f"lent-{held['lease']}.json").unlink()
+    except OSError:
+        return
+
+
+def sweep_lent() -> list[str]:
+    cleaned: list[str] = []
+    try:
+        records = sorted(_ledger().glob("lent-*.json"))
+    except OSError:
+        return cleaned
+    for note in records:
+        try:
+            rec = json.loads(note.read_text(encoding="utf-8"))
+            pid, path, name, lease = int(rec.get("pid") or 0), Path(rec["file"]), str(rec["name"]), str(rec["lease"])
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if _alive(pid):
+            continue
+        with _files_lock:
+            try:
+                data = _read_servers(path) if path.is_file() else None
+                servers = data.get("mcpServers", {}) if data else {}
+                mine = servers.get(name)
+                if data is not None and isinstance(mine, dict) and isinstance(mine.get("env"), dict) and mine["env"].get(LEASE_VAR) == lease:
+                    if isinstance(rec.get("prior"), dict):
+                        servers[name] = rec["prior"]
+                    else:
+                        del servers[name]
+                    if rec.get("made_file") and not servers and set(data) <= {"mcpServers"}:
+                        path.unlink()
+                        for folder in rec.get("made") or []:
+                            try:
+                                Path(folder).rmdir()
+                            except OSError:
+                                pass
+                    else:
+                        _replace(path, data, rec.get("mode") or 0o600)
+                    cleaned.append(str(path))
+            except (OSError, ValueError):
+                pass
+        try:
+            note.unlink()
+        except OSError:
+            pass
+    return cleaned
+
+
+def sweep_once() -> None:
+    if not _swept["done"]:
+        _swept["done"] = True
+        sweep_lent()
+
+
 def lend(path: Path, name: str, entry: dict) -> None:
+    sweep_once()
     with _files_lock:
         data = _read_servers(path)
         held = _lent.get(str(path))
         if held is None:
             before = path.read_bytes() if path.exists() else None
             held = {"before": before, "data": json.loads(json.dumps(data)), "mode": path.stat().st_mode & 0o777 if before is not None else None,
-                    "made": [p for p in (path.parent,) if not p.exists()], "users": 0}
+                    "made": [p for p in (path.parent,) if not p.exists()], "users": 0, "lease": secrets.token_hex(8)}
+            _note_lent(path, name, held)
             _lent[str(path)] = held
+        entry.setdefault("env", {})[LEASE_VAR] = held["lease"]
         data.setdefault("mcpServers", {})[name] = entry
         _replace(path, data)
         held["users"] += 1
@@ -408,6 +579,7 @@ def give_back(path: Path, name: str, entry: dict) -> None:
             if held["users"] > 0:
                 return
             _lent.pop(str(path), None)
+            _forget_lent(held)
         try:
             data = _read_servers(path)
         except (OSError, ValueError):
@@ -463,9 +635,14 @@ def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int) ->
     lent = servers_file(kind, Path.home() if kind in USER_LENT else Path(folder)) if kind in SERVERS_FILES else None
     entry = tab_entry(kind, port, token)
     try:
+        argv = start_argv([path, *extra], env)
+    except Unsafe as exc:
+        terminal.revoke_token(token)
+        raise terminal.Refusal("start_failed", f"{PROGRAMS[kind]['title']} was not started: {exc}.")
+    try:
         if lent:
             lend(lent, claude_code.TAB_SERVER, entry)
-        session = terminal.open_session(folder, cols, rows, PROGRAMS[kind]["title"], start_argv([path, *extra]), env, kind, sid)
+        session = terminal.open_session(folder, cols, rows, PROGRAMS[kind]["title"], argv, env, kind, sid)
     except BaseException as exc:
         terminal.revoke_token(token)
         if lent:

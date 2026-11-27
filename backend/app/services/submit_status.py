@@ -1,5 +1,7 @@
+import json
 from pathlib import Path
 
+from app.services import licences
 from app.services import submit_rules as rules
 from app.services import submit_sources as sources
 from app.services.submit import _shown, item
@@ -19,11 +21,16 @@ def _repository(f: dict) -> dict:
         return item("repository", "missing", "", "The app's folder is not a git repository. Make it one, push it to a public GitHub repository, and come back.")
     if not facts["root"]:
         return item("repository", "missing", "", "The app's folder is inside a larger git repository. The registry reads an app from the root of its own repository.")
+    home = f" It is already in {rules.FORK_OWNER}, so no fork is made: this repository is what the family builds, and it may stay private until its release." if rules.in_organisation(facts["repository"]) else " The registry fetches the commit from here, so it must be public by the time the pull request is checked."
+    if facts.get("repository_given"):
+        if facts.get("given_remote"):
+            return item("repository", "ready", facts["repository"], f"Given in the Submit step; the remote {facts['given_remote']} points at it.{home}")
+        return item("repository", "warn", facts["repository"], f"Given in the Submit step, but no remote of the app's git points at it, so this computer cannot tell whether the commit is there. In the app's folder run git remote add submit {facts['repository']}.git and push to it.{home}")
     if not facts["remote_url"]:
         return item("repository", "missing", "", "The repository has no remote. Add the public GitHub repository as origin and push.")
     if not facts["repository"]:
         return item("repository", "missing", facts["remote_url"], f"The remote {facts['remote']} is not a GitHub repository; the registry reads public GitHub repositories only.")
-    return item("repository", "ready", facts["repository"], f"The remote {facts['remote']}. The registry fetches the commit from here, so it must be public by the time the pull request is checked.")
+    return item("repository", "ready", facts["repository"], f"The remote {facts['remote']}.{home}")
 
 
 def _commit(f: dict) -> dict:
@@ -46,24 +53,68 @@ def _clean(f: dict) -> dict:
     dirty = [d for d in f["facts"]["dirty"] if d not in own]
     if not f["facts"]["head"]:
         return item("clean", "missing", "", "There is no commit to compare with.")
+    committed = committed_entries(f)
+    if committed:
+        return item("clean", "missing", f"{len(committed)} with a tab's entry", f"{_shown(committed)} in the commit holds formanything_tab, the dock's temporary entry for a tab, which must never be submitted. Close the tab, remove that entry, commit and push.", "project", committed[0])
+    tabs = "; ".join(f"{e['file']} holds the {e['server']} entry of an open {e['program']} tab" for e in lent)
+    dock = f" {tabs}: the dock put it there for that tab, it is not counted as your change, and closing the tab puts the file back as it was. Do not commit it: close the tab first, or commit only your own files." if lent else ""
     if dirty:
-        return item("clean", "missing", f"{len(dirty)} changed", f"Not committed: {_shown(dirty)}. The submission names a commit, so what is not in it is not submitted. Commit or set aside these changes.")
+        return item("clean", "missing", f"{len(dirty)} changed", f"Not committed: {_shown(dirty)}. The submission names a commit, so what is not in it is not submitted. Commit or set aside these changes.{dock}")
     if lent:
-        tabs = "; ".join(f"{e['file']} holds the {e['server']} entry of an open {e['program']} tab" for e in lent)
-        return item("clean", "ready", "clean", f"Nothing of yours is changed. {tabs}: the dock's own, temporary entry, not counted as your change and never part of the commit. Closing the tab removes it and puts the file back as it was.")
+        return item("clean", "ready", "clean", f"Nothing of yours is changed.{dock}")
     return item("clean", "ready", "clean", "Nothing is changed or left out of the commit (dist/submission/ aside).")
+
+
+def committed_entries(f: dict) -> list[str]:
+    from app.services import agent_programs, claude_code
+    from app.services import submit_git as gitfacts
+
+    root, head = Path(f["root"]), f["facts"]["head"]
+    found = []
+    for parts in agent_programs.SERVERS_FILES.values():
+        rel = "/".join(parts)
+        done = gitfacts.run(root, "show", f"{head}:{rel}")
+        if done.returncode != 0:
+            continue
+        try:
+            data = json.loads(done.stdout.decode("utf-8", "replace"))
+        except ValueError:
+            continue
+        servers = data.get("mcpServers") if isinstance(data, dict) else None
+        if isinstance(servers, dict) and claude_code.TAB_SERVER in servers:
+            found.append(rel)
+    return found
 
 
 def _pushed(f: dict) -> dict:
     facts = f["facts"]
-    if not facts["head"]:
-        return item("pushed", "missing", "", "There is no commit to push.")
-    if not facts["remote_url"]:
-        return item("pushed", "missing", "", "There is no remote to push to.")
+    head, branch = facts["head"], facts["branch"]
+    repo = facts.get("repository")
+    after = f"then Read again. The registry fetches the commit from {repo or 'the public repository'}, so it must be there before the pull request is checked."
+    if not head:
+        return item("pushed", "missing", "", "There is no commit to push. Commit the app first, then push it.")
+    if not facts["remote_url"] and not facts.get("repository_given"):
+        url = f"{repo}.git" if repo else "https://github.com/<owner>/<repo>.git"
+        return item("pushed", "missing", "not pushed", f"Add a remote and push: in the app's folder run git remote add origin {url}, then git push -u origin {branch or '<branch>'}, {after}")
+    if facts["pushed"] is None:
+        return item("pushed", "unknown", "", f"Add the repository as a remote and push: in the app's folder run git remote add submit {repo}.git, then git push submit {branch or '<branch>'}, {after} No remote names it now, so whether the commit is there cannot be told.")
     if facts["pushed"]:
         return item("pushed", "ready", _shown(facts["pushed_on"]), f"The commit is on {_shown(facts['pushed_on'])}, as far as this computer knows from its last fetch.")
-    ahead = f" The branch is {facts['ahead']} commits ahead of {facts['upstream']}." if facts.get("ahead") else ""
-    return item("pushed", "missing", "not pushed", f"No remote branch this computer knows holds the commit.{ahead} Push it; the registry fetches it from the repository.")
+    lead, command = push_step(facts)
+    return item("pushed", "missing", "not pushed", f"Push it: in the app's folder run {command}, {after} The commit is {head[:7]}. {lead}")
+
+
+def push_step(facts: dict) -> tuple[str, str]:
+    branch = facts["branch"]
+    remote = facts.get("given_remote") or facts["remote"]
+    upstream = facts.get("upstream") or ""
+    if not branch:
+        return "HEAD is detached, so there is no branch to push.", f"git switch -c <branch> and git push -u {remote} <branch>"
+    if upstream and upstream.partition("/")[0] == remote:
+        ahead = facts.get("ahead")
+        lead = f"The branch {branch} is {ahead} {'commit' if ahead == 1 else 'commits'} ahead of {upstream}." if ahead else f"{upstream} does not hold it."
+        return lead, "git push"
+    return f"No branch on {remote} holds it, and {branch} tracks none there.", f"git push -u {remote} {branch}"
 
 
 def _tag(f: dict) -> dict:
@@ -126,7 +177,9 @@ def _entry(f: dict) -> dict:
         problems.append("catalog.project_extensions must be a list")
     if problems:
         return item("entry", "missing", rel, f"{rel}: {'; '.join(problems)}.", "project", rel)
-    return item("entry", "ready", rel, f"{rel}: {catalog.get('id')}, {catalog.get('kind')}, {catalog.get('identifier')}, {', '.join(bare)}. The registry sets its repository to the fork.", "project", rel)
+    repo = f["facts"].get("repository")
+    built = f"Its repository in formcompiler stays {repo}, already in {rules.FORK_OWNER}." if rules.in_organisation(repo) else "The registry sets its repository to the fork."
+    return item("entry", "ready", rel, f"{rel}: {catalog.get('id')}, {catalog.get('kind')}, {catalog.get('identifier')}, {', '.join(bare)}. {built}", "project", rel)
 
 
 def _products_row(f: dict) -> dict:
@@ -198,10 +251,14 @@ def _licence(f: dict) -> dict:
         return item("licence", "missing", declared or "", "There is no LICENSE at the app's root.", "project", "LICENSE")
     if not declared:
         return item("licence", "missing", "", f"{f['entry_rel']} declares no catalog.licence.", "project", f["entry_rel"])
+    text = sources.read(f["root"], lf["file"]) or ""
+    if text.lstrip().startswith(rules.LICENCE_PLACEHOLDER):
+        return item("licence", "missing", declared, f"{lf['file']} is still the kit's placeholder for {declared}. Replace the whole file with the full text of {declared}, commit and push.", "project", lf["file"])
     row = rules.licence_row(accepted, declared)
     if row is None:
-        return item("licence", "missing", declared, f"{declared} is not on {where}. The owners may accept another open-source licence when it is added there in the same pull request.", "project", f["entry_rel"])
-    matches = rules.identify(sources.read(f["root"], lf["file"]) or "", accepted)
+        copyleft = f" {licences.COPYLEFT_NOTE.format(licence=declared)}" if licences.copyleft(declared) else ""
+        return item("licence", "warn", declared, f"{declared} is not on {where}. It is not refused: the owners decide on it at review, and may add it there in the same pull request.{copyleft}", "project", f["entry_rel"])
+    matches = rules.identify(text, accepted)
     if declared not in matches:
         reads = " or ".join(matches) if matches else "no licence on the list"
         return item("licence", "missing", declared, f"{lf['file']} reads as {reads}, but {f['entry_rel']} declares {declared}.", "project", lf["file"])
@@ -275,11 +332,18 @@ def _changelog(f: dict) -> dict:
 
 def _credit(f: dict) -> dict:
     c = f["credit"]
+    repo = c["repository"]["value"]
+    in_org = rules.in_organisation(repo)
     gaps = [k for k in ("author", "contact", "login") if not c[k]["value"]]
     if gaps:
-        return item("credit", "missing", "", f"Not known: {', '.join(gaps)}. Give them in the Submit step; they are credited when the app is forked into nodemode-dev.", None, None)
+        org = f" {repo} belongs to {rules.FORK_OWNER}, an organisation, which cannot be made a maintainer: give the GitHub login of the person who speaks for the app." if in_org and "login" in gaps else ""
+        return item("credit", "missing", "", f"Not known: {', '.join(gaps)}.{org} Give them in the Submit step and save; the credit names them in the fork's README and NOTICE.md and in the family's lists.", None, None)
+    problems = rules.origin_problems(repo, c["origin"]["value"])
+    if problems:
+        return item("credit", "missing", str(c["origin"]["value"]), f"{cap(problems[0])}. Change the original repository in the Submit step.", None, None)
     said = "; ".join(f"{k} {c[k]['value']} ({c[k]['source']})" for k in ("author", "login", "contact"))
-    return item("credit", "ready", str(c["author"]["value"]), f"{cap(said)}.")
+    where = f"{repo} is already in {rules.FORK_OWNER}: no fork is made, the repository is its own origin, and {c['login']['value']} is credited as its maintainer." if in_org else f"The fork will be {c['fork']['value']}, crediting {c['origin']['value']}, with {c['login']['value']} made its maintainer."
+    return item("credit", "ready", str(c["author"]["value"]), f"{cap(said)}. {where}")
 
 
 def _registry(f: dict) -> dict:

@@ -2,7 +2,7 @@
 
 Living log for the desktop shell (Tauri 2). Source files stay comment-free; what they would have said lives here, newest entry first.
 
-Current build version: v0.4.0
+Current build version: v0.5.0
 
 ## Map
 
@@ -25,7 +25,59 @@ src-tauri/
     └── win_job.rs        the Windows job object that ends the engine with the shell
 ```
 
-Icons are missing (`#config`): the owner supplies them.
+Icons: the owner's, in `icons/` since 0.4.0. The first desktop build, its times and its bundles: `#first-build`.
+
+---
+
+## The desktop build's command line is on the shell's minor line · 0.5.0 (../frontend/package.json, ../NOTICE.md)
+
+The first builds ran `@tauri-apps/cli` 2.11.4 against the `tauri` 2.12.7 crate and printed `STATIC_VCRUNTIME is deprecated` from the shell's build script: the older command line sets that variable, which the 2.12 build crate no longer wants. The command line is now pinned exactly to 2.12.6, the newest 2.12 release on the npm registry (Apache-2.0 OR MIT), the lock rewritten by npm and the NOTICE row changed. Checked: `tauri --version` says 2.12.6, and `tauri build --no-bundle` on Linux finished in 1 min 20 s with no warning at all.
+
+---
+
+## The macOS bundle asks for macOS 14, as the catalogue says · 0.5.0 (tauri.conf.json)
+
+The catalogue entry (`apps/formanything.json`) and the products row say the app needs macOS 14, and the kit's template declares 14.0, while `bundle.macOS.minimumSystemVersion` said 13.0. The owner's answer is macOS 14, so the bundle now declares 14.0; formcompiler sets the deployment target for the shell and the frozen engine from this field, so both are built for the macOS the catalogue names. Not built on macOS here.
+
+---
+
+## The first desktop build · 0.5.0 (all of src-tauri) {#first-build}
+
+Run on 27 November 2026 on Ubuntu 24.04 (2 processors, Rust 1.97.0, WebKitGTK 2.52.6, Node 22, the engine's venv on Python 3.13), as formcompiler's `contract` mode runs it: `./formanything install --lite` (16 s), `./formanything install-desktop` (7 s), then `./formanything desktop build --config <file>` with the `--config` formcompiler writes for Linux when no signing or updater secret is set, which is only this app's `tauri_config` (`bundle.linux.rpm.compression` none) plus `createUpdaterArtifacts` false. Nothing was signed. `cargo check --locked` alone took 5 min 25 s from nothing; the first release compile of the 490 crates took 7 min 19 s; afterwards a whole `desktop build` (window, freeze, this crate with LTO, three bundles) took 2 min 25 s to 3 min 44 s. The freeze alone is about 30 s and the frozen engine 27.7 MB.
+
+Bundles of the last build: `FormAnything_0.4.0_amd64.deb` 31.9 MB (package `form-anything`, depends on libwebkit2gtk-4.1-0 and libgtk-3-0), `FormAnything-0.4.0-1.x86_64.rpm` 39.2 MB, `FormAnything_0.4.0_amd64.AppImage` 107.5 MB (Tauri fetched linuxdeploy into `~/.cache/tauri` through the network on this machine's first AppImage build). The shell binary is 11.3 MB.
+
+Run: the `.deb` unpacked with `dpkg -x` into a scratch folder (never installed) and the AppImage, each under Xvfb on display 94. The splash showed the mark, "Starting FormAnything" and the bar; the main window (1360 by 850 on a 1600 by 1000 screen) was mapped 1.4 s after launch on the engine's free port and the splash closed at 3.2 s, which is `app_ready` arriving (the fallback is 20 s); Home painted with the status bar's engine dot green; `GET /api/health` answered with `frozen: true`; the live socket was accepted; closing the window (`WM_DELETE_WINDOW`) stopped both engine processes, removed `engine.lock`, `engine.port` and the engine's unpacked folder, and left no process. `formanything cli` and `formanything mcp` from the unpacked package reached the frozen engine. The faults the run found are the other 0.5.0 entries of this log and those of `../setup/HASHOUT_LOG.md`. Not run: macOS and Windows, and the Build pane's link with a real click.
+
+---
+
+## A start that fails ends with exit code 1 · 0.5.0 (src/lib.rs, src/reveal.rs)
+
+`engine_failed` closed the splash, ended the engine and then asked Tauri to exit with 1. On the built Linux app a second copy started without a session bus (so single instance could not hand over) showed the right dialog, "FormAnything could not start: another copy of its engine holds its data folder", and then left with exit code 0: closing the splash closed the last window, and Tauri exits with 0 when the last window is destroyed, before the request for 1 (behind the engine's stop of up to 1.5 s) is read. The splash is no longer closed by hand; `exit(1)` closes it with everything else, and `reveal::close_splash`, used nowhere else, is gone. Checked in the rebuilt `.deb` under Xvfb: the second copy's dialog, then OK, then exit code 1; the first copy kept running, and closing it left no process. Under `dbus-run-session` the second copy handed over to the first and left in about 0.3 s with no second engine.
+
+---
+
+## The Linux packages carry the licence and the notices · 0.5.0 (tauri.conf.json)
+
+The first `.deb` (27 November 2026) held the two programs, the desktop entry and three icons, and no copy of the GPL: `bundle.licenseFile` reaches the Windows installer's licence page, not a Linux package, and GPL-3.0 section 4 asks that a copy of the licence go with every copy of the program. `bundle.linux` now puts `LICENSE` and `NOTICE.md` (the third-party rows) into each package: `/usr/share/doc/form-anything/` in the `.deb` and the AppImage, the licence under `/usr/share/licenses/form-anything/` in the `.rpm` as that format expects. `form-anything` is the package name Tauri makes from the product name. The `.deb` also gets the section `devel` (the app's category is DeveloperTool). formcompiler merges its own `rpm.compression` into the same `bundle.linux.rpm`, so its setting and these files sit side by side. Checked: rebuilt with formcompiler's settings; `dpkg -c` lists both files and `Section: devel`, the extracted AppImage holds both, and the `.rpm`'s file list names them.
+
+---
+
+## The two review items of 0.1.0 decided: a policy for both windows, and where links may go · 0.5.0 (tauri.conf.json, src/lib.rs, capabilities/default.json) {#links}
+
+Decided against the first real build (Linux, WebKitGTK 2.52, 27 November 2026) and the family. form.ext, FormVis and FormCAD keep `"csp": null` and `shell:allow-open` with the plugin's default scope; FormSculpt, whose window Tauri serves, sets a policy in `tauri.conf.json`; FormCAD's shell refuses every navigation away from its engine's origin (`stays_home`). FormAnything takes the stricter of each.
+
+Policy. The main window is the engine's page, so its policy is a header the engine sends (`backend/HASHOUT_LOG.md`, the entry on the content security policy). `app.security.csp` now covers what Tauri itself serves, the splash: scripts from the app only (Tauri adds the hash of the splash's inline script at compile time), inline styles, images from the app and `data:`, Tauri's `ipc:` channel, no plugins and no `<base>`. The shell's `eval` of `formanythingSplashDone` is not subject to it.
+
+Links. The window (the frontend lane's `shell/outside.ts`, used by the Docs pane) opens http, https and mailto addresses through `plugin:shell|open`, so `shell:allow-open` stays and `plugins.shell.open` narrows the plugin's default by dropping `tel:`: `^((mailto:\w+)|(https?://\w+)).+`. The main window itself gets two guards: a navigation that leaves the page's own origin (the engine's, or the Vite window in a debug build) is refused, and a request for a new window (a `target="_blank"` link such as the Build pane's address, or `window.open`) never opens a web view; both hand an http, https or mailto address to the system's opener (`open_outside`, the plugin's Rust `open`, deprecated in favour of tauri-plugin-opener, which would be a new dependency) and drop anything else. `about:` stays allowed for the web view's own blank pages.
+
+Checked in the built `.deb` under Xvfb with a stand-in `xdg-open` that records its arguments, from the web inspector's console: `plugin:shell|open` with `file:///etc/hostname` was refused with the scope's message and with an https address reached the opener; `window.open` of an https address (with a user gesture) reached the opener and made no window; `location.href` to an https address left the page where it was and reached the opener; the splash showed its mark, words and bar and closed at about 3 s. Not run: macOS and Windows.
+
+---
+
+## The window's Tauri package follows the shell's Tauri line · 0.5.0 (../frontend/package.json, ../frontend/package-lock.json, ../NOTICE.md)
+
+The first desktop build ever run (27 November 2026, Linux, `./formanything desktop build --config <file>` as formcompiler runs it) froze the engine and then stopped in the Tauri command line before compiling anything: `Found version mismatched Tauri packages. Make sure the NPM package and Rust crate versions are on the same major/minor releases: tauri (v2.12.7) : @tauri-apps/api (v2.11.1)`, exit 1. `Cargo.lock` resolved Tauri 2.12 at 0.1.0 while the window pinned the 2.11 package. Going back to Tauri 2.11 is not possible without older plugins: tauri-plugin-dialog 2.8.4, tauri-plugin-shell 2.4.0 and newer and tauri-plugin-single-instance 2.5.0 and newer ask for tauri `^2.12`. So the window's `@tauri-apps/api` moves to 2.12.4, the version the kit template and FormBlocks pin beside the same 2.12 shell; the lock was written by `npm install`, and NOTICE's row follows. `npm run build` (type check and bundle) passed with it. The command line, `@tauri-apps/cli` 2.11.4, is not part of the check and stays.
 
 ---
 
@@ -35,13 +87,13 @@ The owner chose new ports on 26 November 2026: window 6269, preview 6270, engine
 
 ---
 
-## Open: the icon files every desktop build needs · 0.1.0 (tauri.conf.json) {#icons}
+## Closed at 0.4.0, when the owner's icon landed: the icon files every desktop build needs · 0.1.0 (tauri.conf.json) {#icons}
 
 Every Tauri build of FormAnything stops at the bundle step today, because `bundle.icon` in `tauri.conf.json` names five files that are not in the tree. No art was made and no other app's icon was copied (`#config`). The owner must add, in `src-tauri/icons/`: `32x32.png` (32 by 32 px), `128x128.png` (128 by 128 px), `128x128@2x.png` (256 by 256 px), each a PNG with alpha; `icon.icns` (macOS icon set, 16 to 1024 px); and `icon.ico` (Windows icon, 16 to 256 px). All five are written from one square 1024 by 1024 px PNG with alpha by `frontend/node_modules/.bin/tauri icon <file> -o src-tauri/icons` from the repository root. The README's Desktop icons section says the same, and `./formanything doctor` (and `doctor.bat`) prints a `warn` line naming each missing file, so the gap is seen before a build is started.
 
 ---
 
-## Open: a content security policy and the shell's open scope · 0.1.0 (tauri.conf.json, capabilities/default.json) {#csp}
+## Decided at 0.5.0 (`#links`): a content security policy and the shell's open scope · 0.1.0 (tauri.conf.json, capabilities/default.json) {#csp}
 
 A review asked for a content security policy in place of `"csp": null` and a narrower `shell:allow-open`. Nothing was changed, because neither can be checked without a desktop build, which this sandbox cannot make (`#verify`). What was found:
 

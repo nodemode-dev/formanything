@@ -26,6 +26,14 @@ export interface ContractReport {
   counts: { checked: number; must_failed: number; should_failed: number; review: number };
   problems: Finding[];
   review: ReviewItem[];
+  marked?: Marked[];
+}
+
+export interface Marked {
+  clause: string;
+  message: string;
+  file: string | null;
+  line: number | null;
 }
 
 export type CheckState = 'idle' | 'running' | 'done' | 'error';

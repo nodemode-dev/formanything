@@ -24,6 +24,9 @@ _swept = {"done": False}
 def own_command() -> list[str]:
     if paths.frozen():
         return [sys.executable, "mcp"]
+    venv = paths.backend_dir() / "venv" / "Scripts" / "python.exe"
+    if os.name == "nt" and venv.is_file():
+        return [str(venv), str(paths.backend_dir() / "formanything_engine.py"), "mcp"]
     launcher = paths.repo_root() / ("formanything.bat" if os.name == "nt" else "formanything")
     return [str(launcher), "mcp"]
 
@@ -133,7 +136,7 @@ def read_only_tools() -> list[str]:
         return []
 
 
-def argv(path: str, mcp_file: str, folder: str, project: str | None, prompt: str | None, resume: str | None) -> list[str]:
+def argv(path: str, mcp_file: str, folder: str, project: str | None, prompt: str | None, resume: str | None, env: dict | None = None) -> list[str]:
     allowed = read_only_tools()
     skills = skills_plugin()
     cmd = [path, "--mcp-config", mcp_file, *(["--allowedTools", *allowed] if allowed else []), *(["--plugin-dir", str(skills)] if skills else []),
@@ -141,8 +144,8 @@ def argv(path: str, mcp_file: str, folder: str, project: str | None, prompt: str
     if resume:
         cmd += ["--resume", resume]
     if prompt:
-        cmd.append(prompt)
-    return agent_programs.start_argv(cmd)
+        cmd += ["--", prompt]
+    return agent_programs.start_argv(cmd, env)
 
 
 def child_env(port: int, path: str) -> dict:
@@ -169,13 +172,24 @@ def open_tab(port: int, project: str | None, cols: int, rows: int, prompt: str |
         token = terminal.issue_token(sid)
         mcp_file = token_file(port, token)
         title = "Claude Code (from Chat)" if resume else "Claude Code"
+        env = child_env(port, path)
+        typed = None
         try:
-            session = terminal.open_session(folder, cols, rows, title, argv(path, mcp_file, folder, project, prompt, resume),
-                                            child_env(port, path), "claude", sid)
-        except BaseException:
+            try:
+                cmd = argv(path, mcp_file, folder, project, prompt, resume, env)
+            except agent_programs.Unsafe:
+                if not prompt:
+                    raise
+                cmd, typed = argv(path, mcp_file, folder, project, None, resume, env), prompt
+            session = terminal.open_session(folder, cols, rows, title, cmd, env, "claude", sid)
+        except BaseException as exc:
             terminal.revoke_token(token)
             drop_file(mcp_file)
+            if isinstance(exc, agent_programs.Unsafe):
+                raise terminal.Refusal("start_failed", f"Claude Code was not started: {exc}.")
             raise
         session.on_close.append(lambda: terminal.revoke_token(token))
         session.on_close.append(lambda: drop_file(mcp_file))
+        if typed:
+            terminal.type_when_ready(session, typed.replace("\r\n", "\n").replace("\r", "\n") + "\r")
         return session.describe()

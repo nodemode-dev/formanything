@@ -1,6 +1,6 @@
 # The FormAnything manual
 
-FormAnything is the Form family's app studio: you and your agent make a whole Form app in it, from a working template to a submission to formanything-registry. This manual walks through the window as it is at version 0.4.0, pane by pane, in the order the sidebar lists them, then the agent dock. Every pane is also a set of tools an agent can call; `skills/formanything-driving` tells an agent how, and `AGENTS.md` where to start.
+FormAnything is the Form family's app studio: you and your agent make a whole Form app in it, from a working template to a submission to formanything-registry. This manual walks through the window as it is at version 0.5.0, pane by pane, in the order the sidebar lists them, then the agent dock. Every pane is also a set of tools an agent can call; `skills/formanything-driving` tells an agent how, and `AGENTS.md` where to start.
 
 ## Contents
 
@@ -13,6 +13,9 @@ FormAnything is the Form family's app studio: you and your agent make a whole Fo
 - [Check](#check)
 - [Build](#build)
 - [Submit](#submit)
+- [Docs](#docs)
+- [Preferences](#preferences)
+- [The command palette and keys](#the-command-palette-and-keys)
 - [The agent dock](#the-agent-dock)
 
 ## The window
@@ -20,7 +23,7 @@ FormAnything is the Form family's app studio: you and your agent make a whole Fo
 Start FormAnything from its folder with `./formanything` (on Windows `formanything.bat`); the window opens on http://localhost:6269 and the engine answers on 127.0.0.1:8269. The desktop app opens the same window.
 
 - **The top bar** shows the owner's mark and the name on the left and the theme switch on the right. The window is dark by default; the switch turns it light and back. A sentence appears in the middle of the bar when something needs saying, such as that the window can only read (below).
-- **The sidebar** has two groups. **Studio** holds Home, New and Project, the places you come back to. **Steps** holds Family, Spec, Check, Build and Submit, in the order an app goes through them. The pane you are on is marked.
+- **The sidebar** has two groups. **Studio** holds Home, New and Project, the places you come back to. **Steps** holds Family, Spec, Check, Build and Submit, in the order an app goes through them. Under a rule at the foot, **Docs** shows this manual and **Preferences** holds the settings. The pane you are on is marked. **Ctrl+K** opens the command palette, and Alt with a number goes to a pane (see below).
 - **The status bar** at the foot shows whether the engine answers and its version, its address, FormAnything's own version, and **Agents**, which opens the agent dock; once tabs are open in the dock it shows how many, as "Agents · 1".
 
 **One window at a time.** The engine works with one window. If FormAnything is already open in another browser tab or window, a second one opens with the sentence "FormAnything is already open in another window. Use that one: this window can look but not change anything." It shows everything but cannot change anything. A few seconds after the first window has closed, the second one takes over on its own: the sentence goes and it works fully. Reloading the window you are using never loses its hold.
@@ -45,10 +48,14 @@ New writes a working Form app from the template: it boots, and it keeps the Form
 | Identifier | The desktop bundle identifier, in reverse domain form. It is made from the id; use your own domain if you have one. |
 | Kind | One word or two for the kind of work, such as charts. |
 | Summary | One line that says what the app does. |
-| Licence | Apache-2.0. The template writes this licence; the owners weigh the licence at review. |
-| Window port, Engine port | Left empty, the template's own ports are used (window 6280, engine 8280). Choose your own pair, such as 6300 and 8300, so two apps you make do not collide. |
+| Licence | A menu of the eight licences the registry accepts (Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, GPL-3.0-only, GPL-3.0-or-later), starting on the default licence set in Preferences (Apache-2.0, the family's default, until you set another), and Another SPDX id, which opens a box for any other id such as EUPL-1.2. A sentence under it, in space kept for it, says what the choice means as you make it. |
+| Window port, Engine port | Filled in for you: the first block from 6300 and 8300 that no family app, no other project and nothing running on this computer uses. The preview takes the window's next port. Change the pair if you like; a port outside 1024 to 65535 is refused. |
 
 Each field says under it what it wants, and a value the template would refuse is named there before anything is written. While the app is written the button says "Writing the app"; then FormAnything opens the new app in Project.
+
+**What the licence changes.** New writes the chosen licence's full text as the app's `LICENSE`, names it in the app's `README.md` (badge and Licensing section), `NOTICE.md`, `CONTRIBUTING.md`, `CLAUDE.md`, window package and registry entry, and carries the Apache-2.0 text in `LICENSES/Apache-2.0.txt`: the files an app takes from the template, above all the agent dock, stay under Apache-2.0 whatever the app's own licence is.
+
+The three copyleft choices (MPL-2.0, GPL-3.0-only, GPL-3.0-or-later) are marked as such: an app under one cannot share code with the family's Apache-2.0 apps, and none of its code may be taken into them. A licence outside the eight is not refused: the app is made with a `LICENSE` file that is only a placeholder, and the contract's clause 8.1 fails on it until you replace the whole file with the licence's full text from its steward. The owners decide on an unlisted licence at review. Any licence other than Apache-2.0 is weighed by the owners too.
 
 The new folder has no git repository. Make one, commit and push to a public GitHub repository before the Submit step.
 
@@ -58,6 +65,7 @@ Project is the open app. The step panes all work on the project open here; with 
 
 - **The head** gives the app's name and folder, and its version on the right.
 - **The details** list Name, Id, Folder, Version, Identifier, Ports (window, preview and engine, as the app's own files set them), Licence, Kind and when it was opened. If the folder has been moved or deleted, a line says the folder is not there any more.
+- **Notes from making the app** appear under the details, in a list, when New had something to say, such as, for a licence outside the eight, that `LICENSE` is a placeholder to replace and that the owners decide on the licence at review.
 - **The band under the details** leads on from the last check: before the app has been checked it asks you to check it first, since the build is for an app that keeps the contract; once it passes it says so. **Open Build** goes to Build.
 - **Files** shows the app's folder as a tree on the left (installs and build output are left out; a link is shown as a link and never followed) and a read-only viewer on the right: choose a file to read it, with line numbers. A file that is not text, or the start of a very large one, is said so. **Refresh** reads the folder again. **Claude Code here** opens Claude Code in the dock, in the app's folder, with FormAnything's tools connected.
 - **The Form App Contract** lists every clause, section by section, each with MUST or SHOULD, whether the checker or an owner's review checks it, and its state from the last check (Not checked, Holds, Fails, Does not hold, At review). **Run the check** checks the app here; **Open Check** goes to the full report.
@@ -97,7 +105,7 @@ Check reads the open app against the Form App Contract, clause by clause, with t
 - **Run the check** (top right) checks the app's folder as it is now.
 - **Result** gives the contract's version, the app, its version, how many clauses were checked, how many MUST clauses failed, how many SHOULD clauses do not hold, how many are left to an owner's review, and when it was checked, with a state on the right (Passes, or not). A sentence says what the result means. **Ask Claude Code** opens Claude Code in the dock with the findings, to fix them in the app.
 - **The band under the result** leads on: "The contract passes: build it." with **Open Build**, or the MUST clauses that block the build, with what to do.
-- **Findings** lists every finding, grouped by section, each with its clause, its rule and the file and line it is about; choose one to open that file at that line in Project. Clauses an owner checks at review are listed as Review. Under it, every section of the contract with its state.
+- **Findings** lists every finding, grouped by section, each with its clause, its rule and the file and line it is about; choose one to open that file at that line in Project. Clauses an owner checks at review are listed as Review, and so are the checker's marked items, the places where it found something it leaves to the owners' decision, such as a licence outside the registry's eight or a `LICENSE` text it does not recognise (on an app under EUPL-1.2 with a real `LICENSE`, the count read "0 found · 29 to review": the 27 clauses and two marked items). A marked item does not fail the check. Under it, every section of the contract with its state.
 
 A check of the app's folder is not yet a check of the submission: the Submit step checks the contract again on the commit you will submit.
 
@@ -119,6 +127,7 @@ Build runs the app's own launcher, step by step, in the app's folder. FormAnythi
 | Run | `./[app] boot` | the app's engine and window on its own ports |
 
 - **Run Doctor first.** Until Doctor has read this computer, FormAnything cannot say what it lacks. Then a step this computer cannot run (no Rust, or the platform's web view missing, which a desktop build on Linux needs as WebKitGTK 4.1 and its development files) says **Cannot run here** with the reason, and a step that needs another first (Install before the freeze and Run, the app's own icons before the desktop build) says **Not ready** with what to do. Neither can be started. A line under the steps says what Doctor last read: the versions of Node, Python and Rust, and whether the web view is there.
+- **`./formanything doctor`** in a terminal is the same check for FormAnything itself. It lists, line by line, Node, npm, Python, the engine's environment and packages, the window's packages, and for a desktop build Rust, a C compiler, `webkit2gtk-4.1`, `javascriptcoregtk-4.1`, `libsoup-3.0`, `gtk+-3.0` and `dbus-1` on Linux, the desktop icons and PyInstaller, each marked ok, warn or what is missing, and the ports 6269 and 6270. On this Linux computer every desktop line was ok; a warning about a port means a running FormAnything holds it, which is fine.
 - **One step runs at a time.** **Build all** runs every step this computer can run, up to the desktop build, stopping at the first failure; it does not include Run.
 - **The log** on the right shows the chosen step's output as it comes, with its line count, **Copy log**, and a download of the whole log. Each step keeps its last log, so a step that ended earlier can still be read; choose a step, or move between steps with the arrow keys, to see its log. Under the log, a failed step's last sentence, or how long a passed one took.
 - **Run** has its own card: where the running app answers, its window and engine ports, its identifier and version. Before it starts, FormAnything checks that nothing already listens on those ports and says which one is taken if one is. Run serves until you press **Stop**. A running step's **Start** becomes **Cancel**, which ends the step and every process it started.
@@ -131,13 +140,52 @@ Submit sends your app to formanything-registry, the place the Form family takes 
 
 - **The head** has **Read again**, **Prepare** and **Check**, and a sentence saying what is not ready yet, or how the last check went.
 - **What the submission needs** lists twenty items, each with a sentence, a value and a state (Ready, Missing, Note, Not known), and a count of what is missing. In order: the public repository (the git remote), the commit to review (HEAD), a clean tree (nothing uncommitted), the commit pushed (as far as this computer knows), a version tag (not needed, but useful), the version, the Form App Contract at that commit (checked on the commit itself, not the folder), the proposed registry entry, the products row, a NOTICE row for every direct dependency (build tools included), the instead-of line, the clean-room statement, the provenance, the licence against the registry's eight, the names (not taken and naming no other product), the README with its network section, the screenshot, the changelog entry, the credit, and the registry clone. Choose an item to see what fixes it; where a file and line are named, **Open** shows them in Project.
-- **Registry folder** is where Prepare writes. With a local clone of formanything-registry chosen (**Use**), it writes `submissions/[id]/` in that clone, and Check runs the clone's own checker. With none (**Clear**), it writes into the app's own `dist/submission/[id]/`, and Check runs what FormAnything can check itself. Under it, the credit the submission gives: **Author**, **Contact** (an email address or a web address) and **GitHub login**, each showing where FormAnything found it until you set it, and **Save credit**.
+- **Registry folder** is where Prepare writes. With a local clone of formanything-registry chosen (**Use**), it writes `submissions/[id]/` in that clone, and Check runs the clone's own checker. With none (**Clear**), it writes into the app's own `dist/submission/[id]/`, and Check runs what FormAnything can check itself.
+- **The credit** the submission gives, under it: **Author**, **Contact** (an email address or a web address), **GitHub login of a person**, **Submitted repository**, **Original repository to credit** and **Fork in nodemode-dev**, each showing under it where FormAnything found the value ("From NOTICE.md line 4", "Not known: type it here and save", "Given here and saved") until you set it, and **Save credit**. Only the values you typed are saved; a value FormAnything found is never written back as yours. The login must be a person's: `nodemode-dev` is refused on its field with the reason. The original repository follows the submitted one until you name another, and the fork is named after the submitted repository. An app whose repository is already in nodemode-dev is not forked: the Fork field says "The repository itself, already in nodemode-dev: no fork is made", and the commands clone the registry itself and open the pull request from the branch.
 - **Prepare** writes the submission: `submission.json`, `README.md`, `PROVENANCE.md`, `CHANGELOG.md` and the screenshot. Every word comes from your app's own files (its registry entry, its desktop configuration, its README, `spec/PROVENANCE.md`, `NOTICE.md` and its changelog). A part that has no source is left out and named with the file that would hold it, never made up; fix that file in the app, commit, push, and Prepare again. Other files already in the folder are named too, because the registry refuses anything but the four files and one screenshot.
 - **Registry checks** shows the registry's eight checks, Shape, Repository, The Form App Contract, The proposed registry entry, Dependencies, Refusals, Names and Block list, each Pass, Fail or Not run, with each error's rule, file and line. A check that did not run does not pass. When Shape fails, the other seven wait for it. A prepared folder or a check older than your latest commit is marked as older, so an old green check is never read as the new commit's.
 - **Submission files** shows the four files as Prepare last wrote them, in tabs you can move between with the arrow keys.
-- **Pull request** lists the commands, in order, each with **Copy**: get your fork of the registry, copy the folder in (without a clone), make a branch for this submission, add and commit only the submission's folder, push to your fork, and the address that starts the pull request. When `gh` is on this computer, each step that has one also shows its one-line `gh` form with **Copy gh**. The commands are bash; on Windows run them in Git Bash. Fill in the pull request's template: what the app does, what it sends over the network, and its licence.
+- **Pull request** lists the commands, in order, each with **Copy**: when the app's own commit is not pushed yet, first the app's own push (`git push -u origin main` in the app's folder, since the registry fetches the app from its repository), then get your fork of the registry, copy the folder in (without a clone), make a branch for this submission, add and commit only the submission's folder, push to your fork, and the address that starts the pull request. When `gh` is on this computer, each step that has one also shows its one-line `gh` form with **Copy gh**. The commands are bash; on Windows run them in Git Bash. Fill in the pull request's template: what the app does, what it sends over the network, and its licence.
 
 When an agent asks to change the registry clone or the credit, to Prepare or to Check, FormAnything asks you first.
+
+## Docs
+
+Docs shows this manual, `docs/MANUAL.md`, inside the window, so you can read about a pane without leaving FormAnything. The engine reads the file and the window draws it; nothing is fetched from the network.
+
+- **The head** names the file, its size and when it was last changed. The button beside it, **Read the manual again**, reads the file again and redraws only the sections whose text changed, so a section you are reading stays where it is.
+- **Contents** is a column listing the manual's sections. Choose one to read it; the sections open in place, one at a time, with no page jump. With the focus in the column, the Up and Down arrow keys move through the sections, and Home and End go to the first and the last.
+- **The text** is the manual as written: headings, paragraphs, lists, code, tables and links. A link to another section of the manual opens that section in place. A link to a web address opens outside the app: in a new browser tab, or with the system in the desktop window.
+- **From any pane**, **Alt+Shift+H** opens Docs at the section of the pane you are on (Home, New, Project, Family, Spec, Check, Build or Submit).
+
+## Preferences
+
+Preferences is the last item of the sidebar. It has no Save button: each change is saved at once.
+
+- **Appearance** has **Theme** (Dark or Light), the same setting as the switch in the top bar, and **Agent dock** (At the bottom or At the right), the side the dock opens on, the same as the dock's own button. The engine keeps the theme.
+- **New apps** has **Default licence**, a menu of the eight licences the registry accepts and a box for any other SPDX id. An agent that makes an app without naming a licence gets this one, and the New pane opens on it, after a reload too, until you choose another licence there.
+- **Data folder** shows where FormAnything keeps its settings, the projects list, pulled sources, check reports, build logs and submissions (a project itself stays in its own folder), with **Copy path**, the size in total, the largest parts listed, and **Measure again**.
+- **Registry clone** shows the clone Submit uses for the open project, with **Choose in Submit**; the clone is chosen per project, in Submit, and there is no one setting for all of them.
+- **Keys** lists every key the window answers, from the same list as the command palette (below).
+
+## The command palette and keys
+
+**Ctrl+K** opens the command palette (**Cmd+K** on a Mac): a box that lists every command the window has, with the key of each. Type to narrow the list (when nothing matches it says so), Up and Down choose, Enter runs the command, Escape closes the palette. Every command has a key but two, which are in the palette only: Claude Code in the open project, and asking the engine again.
+
+| Key | What it does |
+| --- | --- |
+| Alt+1 to Alt+9 | go to Home, New, Project, Family, Spec, Check, Build, Submit and Docs |
+| Ctrl+, | go to Preferences |
+| Alt+Shift+N | make a new app |
+| Alt+Shift+O | open a folder that holds a Form app |
+| Alt+Shift+C | run the check on the open project |
+| Ctrl+K | show every command |
+| Ctrl+J | open or close the agent dock (the dock's own key) |
+| Alt+Shift+D | move the dock to the right, or back to the bottom |
+| Alt+Shift+T | switch between the dark and the light theme |
+| Alt+Shift+H | read about this pane in the manual |
+
+On a Mac, Ctrl is Cmd and Alt is Option; that was not run here. The keys do nothing while a question or a dialog is open, and a dock tab that has the focus keeps its own keys.
 
 ## The agent dock
 
@@ -148,6 +196,10 @@ The dock is the panel where you work with agents. Open it with **Agents** in the
 - **Claude Code, Codex, Cursor and Antigravity.** Each program has a button in the dock's head once it is installed on this computer. Its tab runs the program in the open project's folder, already connected to FormAnything's tools with a key of its own that ends when the tab closes. **More agents** (the three dots) has a row for each program: installed, or not on this computer yet with the command that installs it. Sign in to a program once in a terminal, as its own instructions say; FormAnything never signs in for you. `docs/AGENT_DOCK.md` says how each program is found and connected.
 - **Agent calls** appears at the first call an agent makes to FormAnything, from a dock tab, from an agent outside the window or from the command line, and lists each call with its time, who made it and what it asked, then how it ended (done, or refused or failed with the reason). It only reads.
 - **Restart this tab** starts the tab's program again; the cross on a tab closes it and ends its program. The head shows how the tab in front ended, such as its exit code.
+
+**Starting a program outside the window.** From a terminal in FormAnything's folder, `./formanything claude`, `codex`, `cursor` or `antigravity` starts that program with FormAnything's server for that run only; `--in <folder or project id>` starts it in an app's folder. A first message goes after `--`, as in `./formanything claude --in tidechart -- "list the failing clauses"`, or in the variable `FORMANYTHING_MESSAGE`, or in a file named by `FORMANYTHING_MESSAGE_FILE` (owner-only on macOS and Linux). The message reaches the program as one piece of text, with its `&`, `%`, `$` and a leading dash intact.
+
+`./formanything agents status` says, for each of the four programs, whether it is on this computer and signed in, where FormAnything's server is registered, and the line that starts it. On Windows, `formanything.bat` does the same with the message in `FORMANYTHING_MESSAGE` or its file rather than on the command line; no `.bat` file was run here, so that is written from the design, not from a Windows run.
 
 **When an agent asks.** An agent may read anything at once. When it asks to run a program, bring code from the network or write outside FormAnything's own data folder (make an app, open a new folder, write the spec, pull source, start a build step, prepare or check a submission), the window shows a question: who is asking, what it asked for, and what that does, with **Deny** and **Allow once**. Escape denies. Allow once lets that one call run; the next one asks again. A question nobody answers within two minutes is refused, and one whose agent hung up goes away by itself.
 

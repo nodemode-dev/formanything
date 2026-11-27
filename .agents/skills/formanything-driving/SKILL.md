@@ -1,10 +1,10 @@
 ---
 name: formanything-driving
-description: "Drives FormAnything, the Form family's app studio, through its formanything MCP tools or ./formanything cli to help a person make a whole Form app. Use whenever the person wants a new Form app started or opened, what it may take from the Form family, a released Form app's source read, its spec sections written, its Form App Contract check run and fixed, its build steps run, or its submission to formanything-registry prepared and checked. Covers the steps Family, Spec, Check, Build and Submit, tools such as formanything_projects_new, formanything_family_rights, formanything_spec_write, formanything_check, formanything_build_steps, formanything_build_start and formanything_submit_prepare, the agent dock's Claude Code, Codex, Cursor and Antigravity tabs, the person's approval in the window, and refusal codes. Not for changing FormAnything's own source code (use formanything-harness) and not for how a Form app's engine, window, commands or skill packs are written (use form-app-author)."
+description: "Drives FormAnything, the Form family's app studio, through its formanything MCP tools or ./formanything cli to help a person make a whole Form app. Use whenever the person wants a new Form app started or opened, what it may take from the Form family, a released Form app's source read, its spec sections written, its Form App Contract check run and fixed, its build steps run, or its submission to formanything-registry prepared and checked. Covers the steps Family, Spec, Check, Build and Submit, tools such as formanything_projects_new, formanything_family_rights, formanything_spec_write, formanything_check, formanything_build_start and formanything_submit_prepare, the agent dock's Claude Code, Codex, Cursor and Antigravity tabs, the person's approval in the window, and refusal codes. Not for changing FormAnything's own source code (use formanything-harness) and not for how a Form app's engine, window, commands or skill packs are written (use form-app-author)."
 license: GPL-3.0-only
 metadata:
   product: FormAnything
-  pack-version: "0.4.0"
+  pack-version: "0.5.0"
   audience: operating agent
 ---
 
@@ -79,7 +79,7 @@ For a whole app from an idea, follow the loop above and load each sub-skill as i
 
 ## Versions
 
-This pack is written for FormAnything 0.4.0: 40 tools, twelve of them waiting for the person, with the Family, Spec, Build and Submit steps in the window and the agent dock's four programs. 0.3.0 had 27 tools and no `family_rights`, `source_search_all`, `spec_write`, `spec_undo`, `spec_borrow`, `build_steps` or `submit_` tools, and ran a build as one job. If a tool this pack names is missing, the FormAnything in use is older or its engine started before an update (`connect`): use what exists and tell the person.
+This pack is written for FormAnything 0.5.0: 41 tools, twelve of them waiting for the person, with the Family, Spec, Build and Submit steps in the window and the agent dock's four programs. 0.4.0 had 40 tools, without `projects_licences`; 0.3.0 had 27 tools and no `family_rights`, `source_search_all`, `spec_write`, `spec_undo`, `spec_borrow`, `build_steps` or `submit_` tools, and ran a build as one job. If a tool this pack names is missing, the FormAnything in use is older or its engine started before an update (`connect`): use what exists and tell the person.
 
 ## References
 

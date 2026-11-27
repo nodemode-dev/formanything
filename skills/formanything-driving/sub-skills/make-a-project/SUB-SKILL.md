@@ -24,7 +24,7 @@ The engine passes the values to the kit's tool, and the kit's rules are stricter
 | identifier | Reverse domain, lower case. Default `ai.nodemode.[id]`; an outside author uses their own domain. | `io.example.tidechart` |
 | kind | The catalogue group, 2 to 24 lower-case letters and hyphens. | `charts` |
 | summary | One plain line, at most 160 characters. No quotes, backslashes, angle brackets, `&`, backticks, `$`, long dashes or pictographs. | `Draws tide tables as charts you can print.` |
-| licence | `Apache-2.0`, the only licence the kit can write today. | `Apache-2.0` |
+| licence | Default `Apache-2.0`. One of the registry's eight (`Apache-2.0`, `MIT`, `BSD-2-Clause`, `BSD-3-Clause`, `ISC`, `MPL-2.0`, `GPL-3.0-only`, `GPL-3.0-or-later`; `formanything_projects_licences` lists them with the sentence on review and whether each is copyleft), or any other SPDX id, which is allowed and marked for the owners, never refused. Ask the person; do not choose for them. | `MIT` |
 | window port | 1024 to 65535; the preview takes the next port. | `6300` |
 | engine port | 1024 to 65535, not the window's or the preview's. | `8300` |
 
@@ -32,7 +32,7 @@ Names that are refused whatever the spelling: the template's own id, name and id
 
 ### Ports
 
-Choose them; do not take the defaults. Left out, the window and engine ports are the template's (6280 and 8280), so a second app made the same way collides with the first. The family keeps its port blocks by tens. Ports already used on this computer by the family include 5620 to 5659, 5330 to 5331 and 8330 (FormBlocks), 6269, 6270 and 8269 (FormAnything itself), and 6280, 6281 and 8280 (the template). Pick a free ten, such as window 6300 with engine 8300, and check neither is listening before the person boots the app.
+Take the pair `formanything_projects_ports` proposes, or choose your own. Left out, the window and engine ports are that proposal: the first block from 6300 and 8300 that no family app, no other project and nothing running here uses (the template's own 6280 and 8280 are never the default). The family keeps its port blocks by tens. Ports already used on this computer by the family include 5620 to 5659, 5330 to 5331 and 8330 (FormBlocks), 6269, 6270 and 8269 (FormAnything itself), and 6280, 6281 and 8280 (the template). Pick a free ten, such as window 6300 with engine 8300, and check neither is listening before the person boots the app.
 
 ### The folder
 
@@ -49,7 +49,9 @@ The app is made at `[folder]/[id]`. The parent folder must exist; `[folder]/[id]
      --window-port 6300 --engine-port 8300
    ```
 
-   Through MCP the same values go to `formanything_projects_new` as `name`, `id`, `folder` (an absolute path), `kind`, `summary`, `window_port` and `engine_port`; `references/tools.md` has every argument. Leave both ports out and the app gets the block `formanything_projects_ports` answers: the first from 6300 and 8300 that no family app, no other project and nothing running uses, so two made apps never clash. Making an app writes a new folder, so it waits for the person to allow it in the FormAnything window, from the MCP server and from the command line alike; with no window open it is refused as `no_window` (`connect`). Opening a folder that is not on the list yet waits the same way. The answer is `{project, files, note}`: the row, every file written, and a sentence about review when the licence is not Apache-2.0.
+   Through MCP the same values go to `formanything_projects_new` as `name`, `id`, `folder` (an absolute path), `kind`, `summary`, `licence`, `window_port` and `engine_port`; `references/tools.md` has every argument. Leave both ports out and the app gets the block `formanything_projects_ports` answers: the first from 6300 and 8300 that no family app, no other project and nothing running uses, so two made apps never clash.
+
+   Making an app writes a new folder, so it waits for the person to allow it in the FormAnything window, from the MCP server and from the command line alike; with no window open it is refused as `no_window` (`connect`). Opening a folder that is not on the list yet waits the same way. The answer is `{project, files, licence, copyleft, note, kit_notes}`: the row, every file written, the licence written, whether it is copyleft (such an app cannot share code with the family's Apache-2.0 apps), the sentence about review when the licence is not Apache-2.0, and the kit's own notes. With a licence outside the eight, `LICENSE` is a placeholder: tell the person to replace the whole file with the licence's full text, because clause 8.1 fails on it until they do.
 3. Read back what was made: `projects show [id]`, `projects tree [id]`, `projects file [id] README.md`. The tree leaves out installs and build output. Reading a file outside the project, a symbolic link or a binary file is refused.
 4. Check it at once (`check-and-fix`). A new app passes every MUST clause the tool checks; anything else means the values or the kit went wrong, and is worth reporting.
 5. Tell the person the next steps are the Family step (what the app may take from the family, `family-step`), the Spec step (`spec-step`), then Check and Build, where Doctor, Install and Run boot the app on its own ports (`build-step`). The new app's folder has no git repository yet; the Submit step needs one, committed and pushed to a public GitHub repository.
@@ -68,7 +70,7 @@ The app is made at `[folder]/[id]`. The parent folder must exist; `[folder]/[id]
 | --- | --- | --- |
 | `tool_failed` naming the name | the name has a space or a symbol | one word: `TideChart` |
 | `tool_failed` naming a hyphen | the id holds a hyphen | `tidechart`, not `tide-chart` |
-| `tool_failed` naming the licence | a licence other than Apache-2.0 | Apache-2.0, or tell the person the kit cannot write that licence yet |
+| `invalid_licence` on `licence` | not an SPDX id of the shape a submission takes: a letter or digit, then 1 to 40 letters, digits, dots, plus signs and hyphens | fix the value; any well-formed id is accepted |
 | `folder_exists` | `[folder]/[id]` holds files | another folder or another id; never empty the folder for them |
 | `invalid_folder` | the parent folder does not exist, or the path is relative over MCP | create it with the person's agreement, or pass an absolute path |
 | `id_taken` | the id is on the list for another folder | another id, or forget the old row if the person agrees |

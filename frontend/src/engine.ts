@@ -195,6 +195,7 @@ export async function request<T>(method: string, path: string, body?: unknown, t
 export const engine = {
   get: <T>(path: string, timeoutMs?: number) => request<T>('GET', path, undefined, timeoutMs),
   post: <T>(path: string, body?: unknown, timeoutMs?: number) => request<T>('POST', path, body, timeoutMs),
+  put: <T>(path: string, body?: unknown, timeoutMs?: number) => request<T>('PUT', path, body, timeoutMs),
   del: <T>(path: string) => request<T>('DELETE', path),
   read: <T>(path: string, timeoutMs?: number) => request<T>('GET', path, undefined, timeoutMs, true),
 };

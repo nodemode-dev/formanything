@@ -72,7 +72,7 @@ fa_rust_env() {
 fa_rust_fresh() {
   local target="${CARGO_TARGET_DIR:-$FORMANYTHING_ROOT/src-tauri/target}" now
   now="$(rustc -vV 2>/dev/null | tr '\n' ' ')"
-  if [ -d "$target/release" ] && [ "$(cat "$target/.formanything-rustc" 2>/dev/null)" != "$now" ]; then
+  if [ -f "$target/.formanything-rustc" ] && [ "$(cat "$target/.formanything-rustc")" != "$now" ]; then
     fa_say "the Rust compiler differs from the one that built the Rust folder; cleaning it"
     ( cd "$FORMANYTHING_ROOT/src-tauri" && cargo clean )
   fi

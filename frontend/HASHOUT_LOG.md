@@ -2,7 +2,7 @@
 
 Living log for the window: the shell, the shared styles, the engine client, the build files and the panes. Source files stay comment-free; what they would have said lives here. Newest entry first.
 
-Current build version: v0.4.0
+Current build version: v0.5.0
 
 ## Org-navi-map
 
@@ -22,12 +22,90 @@ frontend/
     ├── dock/             the family's dock module 2.2.1, copied unchanged, checked against its MANIFEST.json
     ├── dock-adapter.ts   the module's adapter: terminals, agent programs, Chat and consent over the engine
     ├── styles/           tokens, base, scrollbars, layout, topbar, sidebar, statusbar, components, controls, lists,
-    │                     dock-tokens (every --dock-* name from tokens.css)
+    │                     palette, dock-tokens (every --dock-* name from tokens.css); docs, markdown and prefs are
+    │                     imported by their panes
+    ├── palette/          the command palette over the overlay root in index.html (layer --z-palette)
     ├── shell/            boot, pane discovery and host, top bar, sidebar, status bar, theme, DOM helpers,
     │                     keyed lists, pane arguments, projects, checks, contract clauses (bundled, then the engine's),
-    │                     folder choice, formats, live channel, the dock's status item
-    └── panes/<name>/     one folder per pane, found by the shell (home, new, project, check, build: its style sheet is styles/build.css, its gate line is shared with project and check)
+    │                     folder choice, formats, live channel, the dock's status item, settings (the engine's),
+    │                     commands (the one catalogue) and command-sets, keys (the one key listener), outside links
+    └── panes/<name>/     one folder per pane, found by the shell (home, new, project, check, build: its style sheet is styles/build.css, its gate line is shared with project and check;
+                          docs and prefs at the sidebar's foot)
 ```
+
+---
+
+## The Docs contents column keeps its rows when the dock opens · 0.5.0 (src/styles/docs.css)
+
+The contents column is a flex column that scrolls. Opening the dock at the bottom made it shorter than its rows, and flex items shrink by default, so the state lines under the title gave up their reserved height and the whole list moved up 32 px, and back down on closing: a layout shift of 0.0019 and 0.0026 each time. The column's children no longer shrink; the column scrolls instead. Checked in the built window at 1280 by 800 and 1000 by 700: Ctrl+J open and closed on Docs, the list stays at the same place and layout shift is 0, with or without recent input; the same toggle on every other pane with the dock at the bottom is 0 too.
+
+---
+
+## New reads the licences once the engine is up · 0.5.0 (src/panes/new/index.ts)
+
+New asked the engine for the licences when it was mounted and again only when another pane opened it with arguments. On a slow start (4x processor, 400 ms network) the engine was not up at mount, the ask failed, and the menu kept only Apache-2.0 and Another SPDX id for the whole session, so it could not open on a listed default either. New now asks whenever the engine comes up until the list has arrived. Checked in the built window on 9170 under 4x CPU and the slow network: Preferences set to BSD-3-Clause, a reload, then New showed BSD-3-Clause; layout shift 0.
+
+---
+
+## New opens on the default licence kept in Preferences · 0.5.0 (src/panes/new/index.ts, ../docs/MANUAL.md)
+
+Preferences said New starts with its default licence, but New always opened on Apache-2.0: it read the licences list, whose `default` is the family's (Apache-2.0), and never the settings. New now watches the settings and starts on their licence: a listed one is chosen in the menu, any other id goes into the box with Another SPDX id chosen, and the note under it follows. Once the person touches the menu or the box, a later settings change leaves the choice alone. Checked in the built window: Preferences set to MIT, then New showed MIT before and after a reload; EUPL-1.2 showed Another SPDX id with EUPL-1.2 in the box and the outside-the-list note; back to Apache-2.0 showed Apache-2.0. The manual said what was seen; it now says what happens.
+
+---
+
+## Submit's credit: a refusal lands on its field, and only typed fields are sent · 0.5.0 (src/panes/submit/index.ts)
+
+One flag, "the person typed in the credit", guarded every credit field: typing in one field before the status arrived kept all of them empty, and Save credit then sent the empty ones, which the engine reads as "forget". The guard is now a set of the fields typed since the last save; the others are filled from each status, and Save credit sends only the typed ones (the engine keeps any value left out), so nothing the person did not touch is changed or marked as given. A refusal names its field (`errorField`): that input gets `aria-invalid` (the red edge the controls already have) and its source line shows the engine's sentence, with the whole sentence as its title, until the person types there again; the typed value stays. Nothing is added, so nothing moves. Checked headless on 9120 with FormBlocks at 1440 wide, 4x CPU and the slow network: login `nodemode-dev` refused on the login field with author and contact still filled, then `nodemode-ai` saved; layout shift 0.
+
+---
+
+## Submit gives the submitted and the original repository, and shows the fork · 0.5.0 (src/panes/submit/)
+
+The credit card had author, contact and login only, so a person could not say which repository is submitted or credited, and the fork was never shown. A second row of the same three-column grid, written by `render` before the first paint, holds Submitted repository, Original repository to credit and a read-only Fork in nodemode-dev, each with its source line; the fork is the engine's (`nodemode-dev/<repo>`, or for an app already in nodemode-dev the repository itself, with that sentence), never typed. Save credit sends a repository or an original repository only when the engine marks it `given` or the person changed it, and an empty field forgets it, so saving the other credit never pins the git remote's address. A value the person saved reads "Given here and saved" instead of "From given in the Submit step". The focus line carries its whole sentence as its title, since the box shows three lines. Checked headless on the engine-served window on 9120 with FormBlocks (read only) and a scratch registry clone with formcompiler, formadaptor and formportal beside it, at 1440 and 1100 wide, 4x CPU, 400 ms and 50 kB/s: load, the pushed, clean, repository, credit, licence and entry rows, an original repository in nodemode-dev that is not FormBlocks' (the credit row turned missing with the registry's sentence) and back, Prepare (five files) and Check (all eight pass); layout shift 0 throughout.
+
+---
+
+## The Preferences pane · 0.5.0 (src/panes/prefs/, src/styles/prefs.css)
+
+Preferences sits under Docs at the sidebar's foot (order 95; Ctrl+comma). Like formvis, every control acts the moment it changes and there is no Save button; a line in each card's head says Saving, Saved or the engine's refusal, in a box of fixed width. Five cards, each a section module (`section.ts`: its markup and its mount) written by the pane in the first paint, with every line that can arrive later reserved:
+
+- Appearance: the theme as two radio buttons (the two the tokens define; the engine's `settings.THEMES` is the same pair), written to the engine at once, and the dock's side, moved through the module's own `setSide` and kept where the module keeps it (`formanything.dock` in this window), because the dock's placement is the window's, and the pre-paint script and the module both read it there before the engine answers. Right is disabled with its reason below 960 px.
+- New apps: the default licence as a select filled from `/api/prefs/choices` (the engine's one list), with Other and a field for any SPDX-shaped id; the engine refuses a malformed one and the refusal shows under the field; the engine's `licence_note` is clamped to three reserved lines with the whole note in its title.
+- Data folder: the path from the settings, Copy path, and the size from `/api/prefs/data`, asked only when the card first comes into view (`seen.ts`, an IntersectionObserver), because walking the folder is not free and every pane mounts at boot. Six rows are reserved for the largest parts.
+- Registry clone: Submit chooses a clone per project and there is no global setting, so the card shows the open project's choice, read from `/api/projects/<id>/submit` when the card is seen, again when the project changes or a `submit.*` event arrives, with a button to Submit, where it is changed.
+- Keys: every keyed command of the catalogue in its group, the chord in a fixed column; titles that depend on state (the theme, the dock's side) are patched when that state changes. This is the list the documents describe.
+
+Checked headless on 9150, throttled, 1280 by 800: each card's paths, layout shift 0 on load and on every change.
+
+---
+
+## Commands, keys and the palette from one catalogue · 0.5.0 (src/shell/commands.ts, src/shell/command-sets.ts, src/shell/keys.ts, src/palette/, src/styles/palette.css, index.html)
+
+`shell/commands.ts` is the window's one list of commands; `command-sets.ts` registers them in four groups at boot (open each pane in sidebar order; project: new app, open a folder, run the check; window: the palette, the dock, the dock's side, the theme, help for this pane, ask the engine again; agents: Claude Code in the open project), and `ctx.commands` hands the list to panes, so Preferences lists the same keys the dispatcher answers. A command may carry `keys` (`mod` is Ctrl, or Cmd on a Mac; matched on `event.code`, so Option on a Mac still works), a `blocked()` that says why it cannot run now, `owner: 'dock'` for a key the dock module answers itself (Ctrl+J is listed, never taken), and `palette: false` for the palette's own command. Panes take Alt with a digit (Ctrl with a digit switches browser tabs) and actions Alt+Shift with a letter, which no browser or platform shortcut uses on these three systems; Preferences takes Ctrl+comma, the family's key for it.
+
+`keys.ts` is one `keydown` listener on the document. It does nothing while a `dialog` is open (Family's question, the agent's consent question) or the dock's tour shows, nor for a key whose target is inside the dock, the consent box or the tour: the module keeps its keys inside the dock already, and this makes sure the window never takes one even if a key escapes. While the palette is open only Ctrl+K reaches it, and closes it.
+
+The palette is markup in index.html, a direct child of `body` after `#app` and `hidden`, so it is outside the shell's grid and opening it adds no node; its layer is `--z-palette`. Its list is nine rows tall whatever it holds. Rows are slots written in place: filtering writes the n-th match into the n-th row and hides the rows after the last, so no row element moves while the person types (the first try right-aligned the keys and put the detail after the title, which moved both as the text changed: 0.0028 of shift after input; now the title and detail are stacked, the keys are one `kbd` with the whole chord in a fixed column, and the count sits at the left of the foot). Up, Down, Page Up and Page Down choose, Enter runs, Escape or a click outside closes and gives the focus back; a blocked command shows its reason and does not run. Checked headless on 9150 at 1280 by 800, throttled: Ctrl+K, typing, the arrows, Enter opening Build, Escape, Alt+1, Alt+9, Alt+Shift+T, no match, and Ctrl+K closing; layout shift 0 without input and 0 after input on each.
+
+---
+
+## The theme is the engine's setting, kept locally for the first paint · 0.5.0 (src/shell/settings.ts, src/shell/theme.ts, src/engine.ts, src/shell/shell.ts, src/shell/types.ts)
+
+The engine has held `theme` since 0.1.0, but the window kept its own copy in `formanything.theme` and never told the engine, so the two could differ and an agent or the command line could not read the person's choice. `shell/settings.ts` is now the window's one view of `GET /api/settings`: read when the engine first answers and again on every `settings.*` live event and live reconnect, written with `PUT /api/settings` (the engine client gained `put`), and handed to panes as `ctx.settings`. The top bar's switch and Preferences both go through it. `localStorage` still holds the theme, because the pre-paint script in index.html must decide it before the engine can answer; it is written whenever the engine's value arrives. So a theme changed elsewhere while this window was closed shows dark (or light) on the first paint and turns once the settings arrive; that turn changes colours only, never sizes. Checked headless on 9150, throttled: the switch wrote `light` to the engine's settings file; a reload with `dark` stored locally painted dark and turned light when the settings arrived; layout shift 0 on load, toggle and that reload.
+
+---
+
+## The Docs pane · 0.5.0 (src/panes/docs/, src/styles/docs.css, src/styles/sidebar.css, index.html)
+
+Docs shows `docs/MANUAL.md` inside the window, read through the engine (`GET /api/manual`, backend log): the window never bundles the manual, so the text is the file's as it is now. The pane sits in the sidebar's foot group (order 90), apart from the work, as formvis and form.ext keep help. Its two columns are in the first paint: the contents column (head, a state line of two reserved lines, the Contents label, the list) and the reading column with one waiting sentence. `sections.ts` splits the manual at its `##` headings outside code fences; the text before the first is the first section, titled by the `#` heading; a section named Contents is left out, because the column is the contents. Each section is rendered once into its own `section` element and all but one are `hidden`, so choosing a section only flips two attributes and scrolls the reading column to the top: it opens in place and nothing is rebuilt. Sections and the contents list are keyed lists (`patchList`) by the section's heading id; a section is rendered again only when its own text changed. `###` headings are listed under their section all the time, never expanded on choice, so the list never changes height when a section is chosen. The last section is remembered in `formanything.docs.section`.
+
+`markdown.ts` is the pane's own renderer for what the manual uses: ATX headings with GitHub-style ids (a repeat gets `-1`, `-2`; the ids are shared across sections so every anchor is unique), paragraphs, bulleted and ordered lists nested by indentation (tight lists without paragraphs), fenced code, tables with alignment, and inline code, strong, emphasis, backslash escapes, links and bare addresses. It builds nodes with `createElement` and text nodes and never parses HTML, so nothing in the manual can become markup; raw HTML in the file shows as text. Links go through the pane's resolver; `javascript:`, `data:`, `vbscript:` and `file:` never become links, and a target the resolver does not know is drawn as text with the target in its title.
+
+---
+
+## New offers the licence: the registry's eight or a typed SPDX id, with its sentence in reserved space · 0.5.0 (src/panes/new/, src/strings.ts, src/styles/tokens.css)
+
+The licence field was a read-only Apache-2.0, because the kit wrote nothing else. It is now a choice beside the value that goes to the engine: a select drawn before the first paint with Apache-2.0 and Another SPDX id, into which the engine's `GET /api/new/licences` inserts the other seven in place (inserting options moves nothing), and the read-only input that shows the id sent. Another SPDX id makes the input editable and empty; a typed id is judged by the same route with `licence`, a quarter second after the last key, and an answer older than the newest keystroke or arriving after a listed choice is dropped. The pane keeps no list and no sentence of its own: the review sentence (not Apache-2.0) and the copyleft sentence (cannot share code with the family's Apache-2.0 apps) are the engine's. They replace the hint in one box whose height, four lines at 12 px (`--new-note-h`), is reserved from the first paint; the longest sentence, an unlisted copyleft id, fills it at 1100 and 1440 wide and scrolls inside it if the main area is narrower. `rules.ts` asks for an id shaped like the engine's `SPDX_RE` before Create, and a refusal by field still lands under the field. Checked headless on the engine-served window on 9120 at 1440 and 1100 wide, 4x CPU, 400 ms and 50 kB/s: load, MIT, GPL-3.0-only, Another with EUPL-1.2 typed, a malformed id, and Create of an Apache-2.0 app that opened Project with Licence Apache-2.0: layout shift 0, none with or without recent input.
 
 ---
 

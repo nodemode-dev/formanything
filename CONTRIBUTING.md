@@ -5,11 +5,12 @@ app from a working template, checks it against the Form App Contract, builds it 
 Contributing here is different from submitting an app, and different again from changing the contract, so first
 find which of these you want to do.
 
-FormAnything is at 0.3.0: it makes a new app from the template in `kit/template/`, keeps a list of projects, checks
-them against the contract, keeps their clean-room papers, builds them with their own launcher and reads the family's
-public apps, from the window, `./formanything cli` or an agent through `./formanything mcp`; the window has the agent
-dock, and `skills/` holds three skill packs. The Family, Spec, Build and Submit panes, the submission, the app icon
-and any desktop build are not there yet. Open an issue before larger work.
+FormAnything is at 0.5.0: it makes a new app from the template in `kit/template/`, keeps a list of projects, checks
+them against the contract, keeps their clean-room papers, builds them with their own launcher, reads the family's
+public apps and prepares and checks a submission, from the window, `./formanything cli` or an agent through
+`./formanything mcp`. The window has a pane for each step (Family, Spec, Check, Build, Submit), the agent dock for four
+agent programs and the owner's icon, and `skills/` holds three skill packs. It never pushes, signs or opens the
+registry's pull request. A first Linux desktop build of FormAnything was made (see `src-tauri/HASHOUT_LOG.md`); none exists for macOS or Windows yet. Open an issue before larger work.
 
 ## Which repository your change belongs in
 
@@ -105,7 +106,8 @@ signatures.
 
 A release is a version, and only a maintainer makes one: the version moves in every place together and the
 `CHANGELOG.md` entry is written in the release commit, the last one on its pull request. The desktop builds are made
-by formcompiler. No push from a contributor starts a release.
+by formcompiler. No push from a contributor starts a release. [`docs/RELEASE.md`](docs/RELEASE.md) describes the path
+from the release commit to the published release.
 
 ## Licensing
 

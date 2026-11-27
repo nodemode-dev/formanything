@@ -6,6 +6,15 @@
 }
 .new-wide { grid-column: 1 / -1; }
 .new-wide .field-hint { max-width: var(--prose-max); }
+.new-wide .new-licence-note {
+  max-width: none;
+  height: var(--new-note-h);
+  overflow-y: auto;
+  color: var(--ink-soft);
+  font-size: var(--fs-12);
+  line-height: var(--line);
+}
+.new-licence-pick { flex: 1; min-width: 0; }
 .new-actions {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

@@ -5,8 +5,12 @@ SPDX_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.+-]{1,40}\Z")
 SHAPE = "licence is an SPDX id such as Apache-2.0: a letter or digit, then 1 to 40 letters, digits, dots, plus signs and hyphens"
 DEFAULT = "Apache-2.0"
 GPL = "GPL-3.0-only"
-REVIEW_NOTE = "Apache-2.0 is the family's default. Any other licence on the registry's list is allowed, and the owners weigh it when they review the app."
+REVIEW_NOTE = "{licence} is on the registry's list, so it is allowed; Apache-2.0 is the family's default, and the owners weigh any other choice when they review the app."
 OUTSIDE_NOTE = "{licence} is not on the registry's list of accepted licences (" + ", ".join(LICENCES) + "). It is not refused here: it is marked for the owners' decision at review. The family's rule for dependencies is unchanged: no AGPL dependency in any app."
+NEW_OUTSIDE_NOTE = "{licence} is not on the registry's list: it is not refused, and the owners decide on it at review. New writes LICENSE as a placeholder that you replace with the full text of {licence}."
+COPYLEFT = ("MPL-2.0", "GPL-3.0-only", "GPL-3.0-or-later")
+COPYLEFT_PREFIXES = ("GPL-", "LGPL-", "AGPL-", "MPL-", "EPL-", "EUPL-", "CDDL-", "OSL-", "CC-BY-SA-")
+COPYLEFT_NOTE = "{licence} is a copyleft licence, so the app cannot share code with the family's Apache-2.0 apps: none of its code may be taken into them."
 TAKE, READ, REVIEW = "take", "read", "review"
 
 
@@ -40,12 +44,41 @@ def well_formed(licence) -> bool:
     return isinstance(licence, str) and SPDX_RE.match(licence) is not None
 
 
-def note(licence: str) -> str | None:
-    if licence == DEFAULT:
-        return None
-    if accepted(licence):
-        return REVIEW_NOTE
-    return OUTSIDE_NOTE.format(licence=licence or "No licence")
+def spelled(licence: str) -> str:
+    return next((lic for lic in LICENCES if lic.lower() == licence.strip().lower()), licence.strip())
+
+
+def copyleft(licence: str | None) -> bool:
+    chosen = (licence or "").strip()
+    return chosen in COPYLEFT or chosen.startswith(COPYLEFT_PREFIXES)
+
+
+def notes(licence: str | None) -> list[str]:
+    chosen = (licence or "").strip()
+    if chosen == DEFAULT:
+        return []
+    out = [(REVIEW_NOTE if accepted(chosen) else OUTSIDE_NOTE).format(licence=chosen or "No licence")]
+    if copyleft(chosen):
+        out.append(COPYLEFT_NOTE.format(licence=chosen))
+    return out
+
+
+def note(licence: str | None) -> str | None:
+    return " ".join(notes(licence)) or None
+
+
+def choices(licence: str | None = None) -> dict:
+    out = {
+        "default": DEFAULT,
+        "licences": [{"id": lic, "copyleft": copyleft(lic), "note": note(lic)} for lic in LICENCES],
+        "shape": SHAPE,
+    }
+    if licence is not None:
+        chosen = spelled(licence)
+        good = well_formed(chosen)
+        said = note(chosen) if accepted(chosen) or chosen == DEFAULT else " ".join([NEW_OUTSIDE_NOTE.format(licence=chosen), *notes(chosen)[1:]])
+        out["chosen"] = {"licence": chosen, "well_formed": good, "listed": accepted(chosen), "copyleft": copyleft(chosen), "note": said if good else None}
+    return out
 
 
 def rights(project: str | None, repository: str | None) -> dict:

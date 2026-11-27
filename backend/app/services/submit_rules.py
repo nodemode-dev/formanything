@@ -43,6 +43,7 @@ MARKED = (
     {"id": "GPL-3.0-or-later", "copyleft": True, "markers": ("GNU GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007"), "absent": ("Version 3, 19 November 2007", "incorporates the terms and conditions of version 3 of the GNU General Public License")},
 )
 ACCEPTED = tuple(r for r in MARKED if r["id"] in licences.LICENCES)
+LICENCE_PLACEHOLDER = "LICENSE PLACEHOLDER"
 LICENCE_FILES = ("LICENSE", "LICENSE.md", "LICENSE.txt", "LICENCE", "LICENCE.md", "LICENCE.txt", "COPYING")
 
 
@@ -79,6 +80,26 @@ def parse_repository(url: str) -> tuple[str, str] | None:
 def fork_of(url: str) -> str | None:
     parsed = parse_repository(url)
     return f"{FORK_OWNER}/{parsed[1]}" if parsed else None
+
+
+def in_organisation(url: str | None) -> bool:
+    parsed = parse_repository(url or "")
+    return bool(parsed) and parsed[0].lower() == FORK_OWNER.lower()
+
+
+def address(text: str) -> str | None:
+    value = text.strip().rstrip("/")
+    value = value[:-4] if value.endswith(".git") else value
+    parsed = parse_repository(value)
+    return f"https://github.com/{parsed[0]}/{parsed[1]}" if parsed else None
+
+
+def origin_problems(repository: str | None, origin: str | None) -> list[str]:
+    if not repository or not origin:
+        return []
+    if in_organisation(origin) and origin.lower() != repository.lower():
+        return [f"the original repository {origin} is in {FORK_OWNER}, but the submitted repository is {repository}: an app already in {FORK_OWNER} is submitted from that repository and names it in both, and an app from elsewhere credits the repository it was written in"]
+    return []
 
 
 def version_advice(version: str) -> str:

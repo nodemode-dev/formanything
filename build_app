@@ -63,7 +63,7 @@ command -v rustc >/dev/null 2>&1 && command -v cargo >/dev/null 2>&1 || fa_die "
 [ "$(dirname "$(command -v rustc)")" = "$(dirname "$(command -v cargo)")" ] \
   || fa_die "rustc ($(command -v rustc)) and cargo ($(command -v cargo)) come from different installs; remove one and run ./build_app again"
 if [ "$os" = linux ] && ! pkg-config --exists webkit2gtk-4.1 2>/dev/null; then
-  fa_die "Tauri needs system libraries; on Debian or Ubuntu: sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf"
+  fa_die "Tauri needs system libraries; on Debian or Ubuntu: sudo apt install build-essential pkg-config libwebkit2gtk-4.1-dev"
 fi
 read_conf() { "$py" -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' src-tauri/tauri.conf.json "$1"; }
 version="$(read_conf version)"

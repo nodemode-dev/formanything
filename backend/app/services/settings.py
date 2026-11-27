@@ -40,6 +40,10 @@ def get() -> dict:
         return {**copy.deepcopy(DEFAULTS), **_known(_read())}
 
 
+def choices() -> dict:
+    return {"theme": list(THEMES), "licence": list(licences.LICENCES), "defaults": copy.deepcopy(DEFAULTS)}
+
+
 def update(patch: dict) -> dict:
     if not isinstance(patch, dict):
         raise ValueError("settings must be an object")
@@ -51,8 +55,11 @@ def update(patch: dict) -> dict:
     if "licence" in patch and not licences.well_formed(patch["licence"]):
         raise ValueError(licences.SHAPE)
     with _lock:
-        stored = {**_known(_read()), **patch}
-        _write(stored)
+        before = _known(_read())
+        stored = {**before, **patch}
         merged = {**copy.deepcopy(DEFAULTS), **stored}
+        if stored == before:
+            return merged
+        _write(stored)
     bus.emit("settings.changed", merged)
     return merged

@@ -11,6 +11,7 @@ export interface StatusItem {
 export interface CreditValue {
   value: string | null;
   source: string | null;
+  given?: boolean;
 }
 
 export interface RegistryInfo {
@@ -72,7 +73,7 @@ export interface SubmitStatus {
   prepared: Prepared | null;
   check: CheckResult | null;
   stale: { prepared: boolean; check: boolean };
-  credit: Record<'author' | 'contact' | 'login', CreditValue>;
+  credit: Record<'author' | 'contact' | 'login' | 'repository' | 'origin' | 'fork', CreditValue>;
 }
 
 export interface SubmitFiles {

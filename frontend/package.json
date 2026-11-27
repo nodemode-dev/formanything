@@ -1,7 +1,7 @@
 {
   "name": "formanything-frontend",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "FormAnything: the Form family's app studio, its window",
   "license": "GPL-3.0-only",
   "type": "module",
@@ -17,12 +17,12 @@
   "dependencies": {
     "@fontsource/inter": "5.3.0",
     "@fontsource/jetbrains-mono": "5.3.0",
-    "@tauri-apps/api": "2.11.1",
+    "@tauri-apps/api": "2.12.4",
     "@xterm/addon-fit": "0.11.0",
     "@xterm/xterm": "6.0.0"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "2.11.4",
+    "@tauri-apps/cli": "2.12.6",
     "typescript": "7.0.2",
     "vite": "8.3.5"
   }

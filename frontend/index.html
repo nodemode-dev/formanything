@@ -68,6 +68,9 @@
         <div class="fa-side-title" id="fa-side-steps">Steps</div>
         <nav class="fa-side-nav" aria-labelledby="fa-side-steps"></nav>
       </div>
+      <div class="fa-side-group fa-side-foot" data-group="foot">
+        <nav class="fa-side-nav" aria-label="Manual and preferences"></nav>
+      </div>
     </aside>
     <main class="fa-main"></main>
     <div class="fa-dock-host"></div>
@@ -77,6 +80,14 @@
       <span class="item" data-status="version">&nbsp;</span>
       <button class="item" type="button" data-status="dock" aria-pressed="false"><span class="glyph"></span><span class="label">Agents</span></button>
     </footer>
+  </div>
+  <div class="fa-palette-root" hidden>
+    <div class="fa-palette-veil"></div>
+    <div class="fa-palette" role="dialog" aria-modal="true">
+      <div class="fa-palette-input"><span class="glyph"></span><input type="text" role="combobox" aria-expanded="true" aria-controls="fa-palette-list" aria-autocomplete="list" autocomplete="off" spellcheck="false"></div>
+      <ul class="fa-palette-list" id="fa-palette-list" role="listbox"></ul>
+      <div class="fa-palette-foot"><span class="fa-palette-hint"></span><span class="fa-palette-count" role="status"></span></div>
+    </div>
   </div>
   <script type="module" src="/src/main.ts"></script>
 </body>

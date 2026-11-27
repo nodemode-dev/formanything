@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The page talks HTTP to its engine on 127.0.0.1 (a remote origin to Tauri, so the capability lists it, and the Vite address for development). Through Tauri it tells the shell its first paint is ready, asks the engine's address, sets the window title, opens links and folders with the system, and uses the system's open and save panels.",
+  "description": "The page talks HTTP to its engine on 127.0.0.1 (a remote origin to Tauri, so the capability lists it, and the Vite address for development). Through Tauri it tells the shell its first paint is ready, asks the engine's address, sets the window title, opens http, https and mailto links with the system (the scope is plugins.shell.open in tauri.conf.json), and uses the system's open and save panels.",
   "windows": ["splash", "main"],
   "remote": { "urls": ["http://127.0.0.1:*", "http://localhost:6269"] },
   "permissions": [

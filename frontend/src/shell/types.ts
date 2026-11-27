@@ -3,8 +3,10 @@ import type { PaneArgs } from './bus';
 import type { ProjectsApi } from './projects';
 import type { ChecksApi } from './checks';
 import type { LiveApi } from './live';
+import type { SettingsApi } from './settings';
+import type { CommandsApi } from './commands';
 
-export type PaneGroup = 'studio' | 'steps';
+export type PaneGroup = 'studio' | 'steps' | 'foot';
 
 export interface PaneDef {
   id: string;
@@ -15,11 +17,19 @@ export interface PaneDef {
   mount(el: HTMLElement, ctx: ShellContext): void | (() => void);
 }
 
+export type DockSide = 'bottom' | 'right';
+
 export interface DockApi {
   open(): void;
   toggle(): void;
   isOpen(): boolean;
   claude(prompt?: string): Promise<boolean>;
+  side(): DockSide;
+  storedSide(): DockSide;
+  canRight(): boolean;
+  setSide(side: DockSide): void;
+  chord(): string;
+  watch(cb: () => void): () => void;
 }
 
 export interface ShellContext {
@@ -35,6 +45,8 @@ export interface ShellContext {
   projects: ProjectsApi;
   checks: ChecksApi;
   live: LiveApi;
+  settings: SettingsApi;
+  commands: CommandsApi;
   dock: DockApi;
   version: string;
 }

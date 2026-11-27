@@ -11,7 +11,12 @@ import type { PaneArgs } from './bus';
 import { projects } from './projects';
 import { checks } from './checks';
 import { live } from './live';
-import { dockChord, windowDock } from '../dock-adapter';
+import { settings } from './settings';
+import { commands } from './commands';
+import { paneCommands, projectCommands, windowCommands } from './command-sets';
+import { palette } from '../palette/palette';
+import { mountKeys } from './keys';
+import { DOCK_RIGHT_MIN, dockChord, windowDock } from '../dock-adapter';
 import type { WindowDock } from '../dock-adapter';
 import type { DockApi } from './types';
 import { mountDockItem } from './dockbar';
@@ -22,12 +27,22 @@ import { holdWindow } from './hold';
 const REVEAL_WAIT_MS = 600;
 
 let theDock: WindowDock['dock'] | null = null;
+const dockWatchers = new Set<() => void>();
 
 const dockApi: DockApi = {
   open: () => theDock?.toggle(true),
   toggle: () => theDock?.toggle(),
   isOpen: () => theDock?.isOpen() ?? false,
   claude: (prompt) => (theDock ? theDock.claude(prompt) : Promise.resolve(false)),
+  side: () => theDock?.side() ?? 'bottom',
+  storedSide: () => theDock?.storedSide() ?? 'bottom',
+  canRight: () => window.innerWidth >= DOCK_RIGHT_MIN,
+  setSide: (side) => theDock?.setSide(side),
+  chord: dockChord,
+  watch: (cb) => {
+    dockWatchers.add(cb);
+    return () => dockWatchers.delete(cb);
+  },
 };
 
 export function openPane(id: string, args?: PaneArgs): void {
@@ -50,6 +65,8 @@ const ctx: ShellContext = {
   projects,
   checks,
   live,
+  settings,
+  commands,
   dock: dockApi,
   version: VERSION,
 };
@@ -65,8 +82,13 @@ function reveal(): void {
 
 export function boot(): void {
   const defs = discoverPanes();
+  commands.register(paneCommands(defs, ctx));
+  commands.register(projectCommands(ctx));
+  commands.register(windowCommands(ctx, defs, () => palette.open()));
   buildPaneHost(defs);
   buildSidebar(defs, openPane);
+  palette.mount();
+  mountKeys({ paletteOpen: palette.isOpen, togglePalette: palette.open });
   mountTopBar(goHome);
   mountThemeSwitch();
   mountStatusBar();
@@ -77,6 +99,7 @@ export function boot(): void {
   made.dock.onChange = () => {
     paintDock();
     made.prime();
+    for (const cb of dockWatchers) cb();
   };
   made.dock.onTab = paintDock;
   mountAll(ctx);
@@ -94,6 +117,7 @@ export function boot(): void {
   startEngineWatch();
   projects.start();
   live.start();
+  settings.start();
   watchEngine((s) => {
     if (s.state === 'up') void loadContract((path) => engine.get<unknown>(path));
   });

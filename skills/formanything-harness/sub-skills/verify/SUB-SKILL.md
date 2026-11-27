@@ -84,7 +84,7 @@ After editing anything under `skills/`, run the skill creator's validator on eac
 
 ## What cannot run here
 
-Say so in the report rather than skipping silently: no Tauri or Rust desktop build without WebKitGTK and the app icons, no `.bat` script without Windows, no macOS, no workflow on GitHub.
+Say so in the report rather than skipping silently: no Tauri or Rust desktop build without Rust and the WebKitGTK development files (`./formanything doctor` names what is missing), no desktop build on macOS or Windows, no `.bat` script without Windows, no macOS, no workflow on GitHub.
 
 ## Gate
 

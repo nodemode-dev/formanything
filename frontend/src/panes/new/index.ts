@@ -14,9 +14,23 @@ interface FieldView {
   placeholder?: string;
   max?: number;
   numeric?: boolean;
-  readonly?: string;
+  licence?: boolean;
   choose?: boolean;
 }
+
+interface LicenceRow {
+  id: string;
+  copyleft: boolean;
+  note: string | null;
+}
+
+interface LicenceAnswer {
+  default?: string;
+  licences?: LicenceRow[];
+  chosen?: { licence: string; well_formed: boolean; note: string | null };
+}
+
+const JUDGE_MS = 250;
 
 function views(desktop: boolean): Record<FieldName, FieldView> {
   return {
@@ -26,7 +40,7 @@ function views(desktop: boolean): Record<FieldName, FieldView> {
     identifier: { label: N.identifier, hint: N.identifierHint, mono: true, max: 128 },
     kind: { label: N.kind, hint: N.kindHint, mono: true, max: 24 },
     summary: { label: N.summary, hint: N.summaryHint, wide: true, max: 160 },
-    licence: { label: N.licence, hint: N.licenceHint, wide: true, readonly: N.licenceValue },
+    licence: { label: N.licence, hint: N.licenceHint, wide: true, mono: true, max: 41, placeholder: N.licencePlaceholder, licence: true },
     window_port: { label: N.windowPort, hint: N.portHint, mono: true, numeric: true, placeholder: N.portPlaceholder },
     engine_port: { label: N.enginePort, hint: N.portHint, mono: true, numeric: true, placeholder: N.portPlaceholder },
   };
@@ -44,16 +58,21 @@ function fieldHtml(name: FieldName, v: FieldView): string {
     v.max ? `maxlength="${v.max}"` : '',
     v.numeric ? 'inputmode="numeric"' : '',
     v.placeholder ? `placeholder="${esc(v.placeholder)}"` : '',
-    v.readonly ? `readonly value="${esc(v.readonly)}"` : '',
+    v.licence ? `readonly value="${esc(N.licenceValue)}"` : '',
   ]
     .filter(Boolean)
     .join(' ');
   const input = `<input ${attrs} />`;
-  const control = v.choose ? `<div class="field-line">${input}<button class="btn" type="button" data-act="choose">${icon('folder-open')}<span>${esc(N.choose)}</span></button></div>` : input;
+  const pick = `<select class="input new-licence-pick" aria-label="${esc(N.licencePick)}" aria-controls="${id}"><option value="${esc(N.licenceValue)}" selected>${esc(N.licenceValue)}</option><option value="">${esc(N.licenceOther)}</option></select>`;
+  const control = v.choose
+    ? `<div class="field-line">${input}<button class="btn" type="button" data-act="choose">${icon('folder-open')}<span>${esc(N.choose)}</span></button></div>`
+    : v.licence
+      ? `<div class="field-line">${pick}${input}</div>`
+      : input;
   return `<div class="field${v.wide ? ' new-wide' : ''}" data-field="${name}">
     <label for="${id}">${esc(v.label)}</label>
     ${control}
-    <div class="field-hint" id="${id}-hint">${esc(v.hint)}</div>
+    <div class="field-hint${v.licence ? ' new-licence-note' : ''}" id="${id}-hint"${v.licence ? ' aria-live="polite"' : ''}>${esc(v.hint)}</div>
     <div class="field-error" id="${id}-error"></div>
   </div>`;
 }
@@ -104,7 +123,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   }
 
   function body(vals: Record<FieldName, string>): NewProject {
-    const out: NewProject = { name: vals.name, id: vals.id, folder: vals.folder, licence: N.licenceValue };
+    const out: NewProject = { name: vals.name, id: vals.id, folder: vals.folder, licence: vals.licence };
     if (vals.identifier) out.identifier = vals.identifier;
     if (vals.kind) out.kind = vals.kind;
     if (vals.summary) out.summary = vals.summary;
@@ -119,10 +138,105 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setText(qs(el, '.new-create-label'), on ? N.creating : N.create);
   }
 
+  const pick = qs<HTMLSelectElement>(el, '.new-licence-pick');
+  const note = qs(el, '#new-licence-hint');
+  let listed: LicenceRow[] = [];
+  let judged = 0;
+  let judgeTimer = 0;
+
+  function fillLicences(rows: LicenceRow[]): void {
+    const other = pick.options[pick.options.length - 1];
+    const have = new Set(Array.from(pick.options, (o) => o.value));
+    for (const row of rows) {
+      if (have.has(row.id)) continue;
+      const option = document.createElement('option');
+      option.value = row.id;
+      option.textContent = row.id;
+      pick.insertBefore(option, other);
+    }
+  }
+
+  function judge(value: string): void {
+    const ticket = ++judged;
+    window.clearTimeout(judgeTimer);
+    judgeTimer = window.setTimeout(async () => {
+      try {
+        const answer = await ctx.engine.get<LicenceAnswer>(`/api/new/licences?licence=${encodeURIComponent(value)}`);
+        if (ticket !== judged || pick.value !== '') return;
+        setText(note, answer.chosen?.well_formed && answer.chosen.note ? answer.chosen.note : N.licenceTyping);
+      } catch {
+        return;
+      }
+    }, JUDGE_MS);
+  }
+
+  function showNote(): void {
+    if (pick.value === '') {
+      const typed = input('licence').value.trim();
+      if (!typed) {
+        judged++;
+        setText(note, N.licenceTyping);
+      } else {
+        judge(typed);
+      }
+      return;
+    }
+    judged++;
+    setText(note, listed.find((row) => row.id === pick.value)?.note ?? N.licenceHint);
+  }
+
+  function choosePick(): void {
+    const field = input('licence');
+    if (pick.value) {
+      field.value = pick.value;
+      field.readOnly = true;
+    } else {
+      field.readOnly = false;
+      field.value = '';
+      field.focus();
+    }
+  }
+
+  let licenceTouched = false;
+  let preferred = '';
+
+  function startOn(licence: string): void {
+    if (licenceTouched || !licence) return;
+    const field = input('licence');
+    const listedHere = Array.from(pick.options).some((o) => o.value === licence);
+    if (listedHere) {
+      pick.value = licence;
+      field.readOnly = true;
+    } else if (listed.length) {
+      pick.value = '';
+      field.readOnly = false;
+    } else {
+      return;
+    }
+    if (field.value !== licence) field.value = licence;
+    showNote();
+  }
+
+  async function loadLicences(): Promise<void> {
+    if (listed.length) return;
+    try {
+      const answer = await ctx.engine.get<LicenceAnswer>('/api/new/licences');
+      listed = Array.isArray(answer.licences) ? answer.licences : [];
+      fillLicences(listed);
+      if (pick.value) showNote();
+      startOn(preferred);
+    } catch {
+      return;
+    }
+  }
+
   form.addEventListener('input', (ev) => {
     const name = (ev.target as HTMLInputElement).name as FieldName;
     if (name === 'id') touched.id = input('id').value.trim() !== '';
     if (name === 'identifier') touched.identifier = input('identifier').value.trim() !== '';
+    if (ev.target === pick || name === 'licence') licenceTouched = true;
+    if (ev.target === pick) choosePick();
+    if (ev.target === pick || name === 'licence') showNote();
     derive();
     if (tried) showErrors(problems(values()));
     if (status.textContent) setText(status, '');
@@ -194,8 +308,19 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const offOpen = ctx.onOpen('new', () => {
     input('name').focus();
     void propose();
+    void loadLicences();
+  });
+  const offEngine = ctx.engine.watch((s) => {
+    if (s.state === 'up') void loadLicences();
+  });
+  const offSettings = ctx.settings.watch((st) => {
+    preferred = st.values?.licence ?? '';
+    startOn(preferred);
   });
   return () => {
+    window.clearTimeout(judgeTimer);
+    offSettings();
+    offEngine();
     offOpen();
     offProjects();
   };

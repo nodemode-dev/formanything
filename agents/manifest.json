@@ -7,6 +7,7 @@
       "formanything_projects_list",
       "formanything_projects_new",
       "formanything_projects_ports",
+      "formanything_projects_licences",
       "formanything_projects_open",
       "formanything_projects_show",
       "formanything_projects_forget",
@@ -48,6 +49,7 @@
     "read_only": [
       "formanything_projects_list",
       "formanything_projects_ports",
+      "formanything_projects_licences",
       "formanything_projects_show",
       "formanything_build_steps",
       "formanything_build_status",

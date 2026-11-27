@@ -66,5 +66,5 @@
       "linux": "glibc 2.35"
     }
   },
-  "notes_for_owner": "The first formcompiler build of FormAnything. The release stays a draft on the private repository until 13 December 2026. The desktop build stops until the owner supplies the app icon: src-tauri/icons/ is empty and ./formanything doctor names the five files. Windows runs ./formanything in Git Bash, as formCAD does; if that path fails on its first run, set windows_shell to cmd, which runs formanything.bat. The app has no project file of its own, so project_extensions is empty."
+  "notes_for_owner": "The first formcompiler build of FormAnything. The release stays a draft on the private repository until 13 December 2026. The owner's icon is in src-tauri/icons/. The contract build ran once on Linux (Ubuntu 24.04, 27 November 2026, install --lite, install-desktop, desktop build --config with this entry's tauri_config): deb, rpm and AppImage were made and the app started from the unpacked deb; macOS and Windows have not been built. Windows runs ./formanything in Git Bash, as formCAD does; if that path fails on its first run, set windows_shell to cmd, which runs formanything.bat. The app has no project file of its own, so project_extensions is empty."
 }

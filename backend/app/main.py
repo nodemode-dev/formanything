@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from app import __version__, routers
 from app.services import paths
 from app.services.bus import bus
-from app.services.origin import ORIGINS, OriginGuard
+from app.services.origin import ORIGINS, OriginGuard, window_policy
 from app.services.window_key import WindowKeyGuard
 
 log = logging.getLogger("formanything")
@@ -72,6 +72,7 @@ DIST = paths.frontend_dist()
 
 if DIST is not None:
     dist_root = DIST.resolve()
+    page_headers = {"Cache-Control": "no-cache", "Content-Security-Policy": window_policy(dist_root)}
 
     @app.get("/{rel:path}", include_in_schema=False)
     def frontend(rel: str):
@@ -79,9 +80,9 @@ if DIST is not None:
             return JSONResponse({"detail": "Not Found"}, status_code=404)
         target = (dist_root / rel).resolve() if rel else dist_root / "index.html"
         if rel and (dist_root in target.parents) and target.is_file():
-            headers = {"Cache-Control": "public, max-age=31536000, immutable"} if rel.startswith("assets/") else {"Cache-Control": "no-cache"}
+            headers = {"Cache-Control": "public, max-age=31536000, immutable"} if rel.startswith("assets/") else page_headers if target.suffix == ".html" else {"Cache-Control": "no-cache"}
             return FileResponse(target, headers=headers)
         index = dist_root / "index.html"
         if index.is_file():
-            return FileResponse(index, headers={"Cache-Control": "no-cache"})
+            return FileResponse(index, headers=page_headers)
         return Response(status_code=404)

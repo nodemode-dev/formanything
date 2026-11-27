@@ -16,6 +16,16 @@
                    registered for that run only: Claude Code by an inline --mcp-config with the packs as a session
                    plugin, Codex by its -c overrides, Cursor and Antigravity by an entry lent
                    into the folder's .cursor/mcp.json or .agents/mcp_config.json and taken out when the program ends
+  arm claude|codex|cursor|antigravity [--in <folder or project id>] [args ...]
+                   what ./formanything claude|codex|cursor|antigravity runs: launch, except that claude without --in
+                   opens Claude Code in this repository with .mcp.json and the read-only tools allowed
+  launcher <command> [args ...]
+                   what formanything.bat runs for agents and the four arms, with its whole line, command word first
+
+  A first message for the program, on any arm: after -- on the line (./formanything claude --in formdemo -- "text"),
+  or, from formanything.bat or another program, in FORMANYTHING_MESSAGE or in a file named by FORMANYTHING_MESSAGE_FILE
+  that only you can write, so the command interpreter never reads it. It is given as each program reads one: after -- for
+  Claude Code and Codex, as agent -- <text> for Cursor, as --prompt-interactive=<text> for Antigravity.
 """
 
 import ast
@@ -26,6 +36,7 @@ import queue
 import re
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import threading
@@ -286,24 +297,51 @@ def kind(spec: dict) -> str:
     return str(value or "value")
 
 
+WRAP = 100
+BLOCK_START = re.compile(r"(?:[-+*>|=#~]|\d{1,9}[.)]|```)")
+
+
+def wrapped(text: str, lead: str = "", more: str = "") -> list[str]:
+    lines: list[str] = []
+    line = lead
+    fresh = True
+    for word in str(text).split():
+        if fresh:
+            line += word
+            fresh = False
+        elif len(line) + 1 + len(word) > WRAP and not BLOCK_START.match(word):
+            lines.append(line)
+            line = more + word
+        else:
+            line += " " + word
+    lines.append(line)
+    return lines
+
+
+def paragraphs(text: str) -> list[str]:
+    out: list[str] = []
+    for part in re.split(r"\n\s*\n", str(text)):
+        if part.strip():
+            out += [*wrapped(part), ""]
+    return out
+
+
 def reference(hello: dict, tools: list[dict]) -> str:
     ro = sum(1 for t in tools if read_only(t))
     gated = sum(1 for t in tools if approval_gated(t))
     out = [
         "# FormAnything MCP tools",
         "",
-        "Written by `./formanything agents sync` from the answer of FormAnything's own MCP server (`./formanything mcp`, `tools/list`). Never edit it by hand: change the engine, then run the sync; `./formanything agents check` fails while this file and the server differ.",
-        "",
-        f"{len(tools)} tools: {ro} only read, {len(tools) - ro} can change something" + (f", {gated} of which {'waits' if gated == 1 else 'wait'} for the person's approval in the window." if gated else "."),
-        "",
+        *paragraphs("Written by `./formanything agents sync` from the answer of FormAnything's own MCP server (`./formanything mcp`, `tools/list`). Never edit it by hand: change the engine, then run the sync; `./formanything agents check` fails while this file and the server differ."),
+        *paragraphs(f"{len(tools)} tools: {ro} only read, {len(tools) - ro} can change something" + (f", {gated} of which {'waits' if gated == 1 else 'wait'} for the person's approval in the window." if gated else ".")),
     ]
     said = plain(hello.get("instructions"))
     if said:
-        out += ["## What the server tells an agent first", "", said, ""]
-    out += ["## Contents", "", "| Tool | Reads only | What it does |", "| --- | --- | --- |"]
+        out += ["## What the server tells an agent first", "", *paragraphs(said)]
+    out += ["## Contents", ""]
     for t in tools:
         first = plain(t.get("description")).split("\n")[0]
-        out.append(f"| `{t['name']}` | {'yes' if read_only(t) else 'no'} | {cell(first)} |")
+        out += wrapped(f"`{t['name']}` ({'reads only' if read_only(t) else 'can change something'}): {first}", "- ", "  ")
     out.append("")
     for t in tools:
         notes = (t.get("annotations") or {})
@@ -311,7 +349,7 @@ def reference(hello: dict, tools: list[dict]) -> str:
         title = t.get("title") or notes.get("title")
         if title:
             out += [f"**{cell(plain(title))}**", ""]
-        out += [plain(t.get("description")) or "No description.", ""]
+        out += paragraphs(plain(t.get("description")) or "No description.")
         flags = ["reads only" if read_only(t) else "can change something"]
         if notes.get("destructiveHint") is True and not read_only(t):
             flags.append("may remove or replace something")
@@ -319,18 +357,18 @@ def reference(hello: dict, tools: list[dict]) -> str:
             flags.append("the same call twice has the effect of one")
         if approval_gated(t):
             flags.append("waits for the person's approval in the window")
-        out += ["This tool " + ", ".join(flags) + ".", ""]
+        out += [*wrapped("This tool " + ", ".join(flags) + "."), ""]
         schema = t.get("inputSchema") or {}
         props = schema.get("properties") or {}
         needed = set(schema.get("required") or [])
         if props:
-            out += ["| Argument | Type | Required | What it is |", "| --- | --- | --- | --- |"]
+            out += ["Arguments:", ""]
             for name, spec in props.items():
                 spec = spec if isinstance(spec, dict) else {}
                 what = plain(spec.get("description"))
                 if "default" in spec:
                     what = (what + " " if what else "") + f"Default `{json.dumps(spec['default'])}`."
-                out.append(f"| `{name}` | {cell(kind(spec))} | {'yes' if name in needed else 'no'} | {cell(what)} |")
+                out += wrapped(f"`{name}` ({kind(spec)}, {'required' if name in needed else 'optional'}): {what or 'no description.'}", "- ", "  ")
         else:
             out.append("No arguments.")
         out.append("")
@@ -464,6 +502,13 @@ def config_problems() -> list[str]:
             out.append(f"{APP}: the launcher does not dispatch {arm}")
         if f'"%CMD%"=="{arm}"' not in twin:
             out.append(f"{APP}.bat: the launcher does not dispatch {arm}")
+    for batch in [ROOT / f"{APP}.bat", *[ROOT / "setup" / f"{a}.bat" for a in (*CLIENTS, "cli", "mcp", "agents")]]:
+        text = batch.read_text(encoding="utf-8", errors="replace") if batch.is_file() else ""
+        if text and "DisableDelayedExpansion" not in text:
+            out.append(f"{rel(batch)}: delayed expansion is not turned off, so a ! in a message could be expanded")
+        for row in text.splitlines():
+            if "%REST%" in row or ("%*" in row and re.match(r"(?i)\s*@?(call|set|for|if|shift|echo)\b", row)):
+                out.append(f"{rel(batch)}: '{row.strip()[:70]}' reads the person's words again instead of handing %* to Python once (setup/HASHOUT_LOG.md)")
     adapter = ADAPTER.read_text(encoding="utf-8") if ADAPTER.is_file() else ""
     offered = re.search(r"const PROGRAMS[^=]*=\s*\[([^\]]*)\]", adapter)
     for arm in CLIENTS:
@@ -552,8 +597,15 @@ def hub_command() -> list[str] | None:
     return None
 
 
+def own_server() -> list:
+    venv = ROOT / "backend" / "venv" / "Scripts" / "python.exe"
+    if os.name == "nt" and venv.is_file():
+        return [str(venv), [str(ENGINE), "mcp"]]
+    return [LAUNCH, ["mcp"]]
+
+
 def servers() -> dict:
-    out = {APP: [LAUNCH, ["mcp"]]}
+    out = {APP: own_server()}
     hub = hub_command()
     if hub:
         out[HUB] = [hub[0], hub[1:]]
@@ -570,10 +622,18 @@ def claude_program(home: Path) -> str | None:
     return None
 
 
+def claude_file(home: Path) -> Path:
+    return Path(os.environ["CLAUDE_CONFIG_DIR"]) / ".claude.json" if os.environ.get("CLAUDE_CONFIG_DIR") else home / ".claude.json"
+
+
+def claude_user_servers(home: Path) -> dict:
+    return json_names(claude_file(home))
+
+
 def run(cmd: list[str], home: Path) -> subprocess.CompletedProcess:
     env = dict(os.environ, HOME=str(home))
     try:
-        return subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+        return subprocess.run(cmd, env=env, cwd=str(home) if home.is_dir() else None, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired) as err:
         return subprocess.CompletedProcess(cmd, 1, "", str(err))
 
@@ -604,21 +664,22 @@ def copy_packs(root: Path, dry: bool, said: list) -> None:
 def install_claude(home: Path, dry: bool, said: list) -> None:
     said.append("Claude Code:")
     claude = claude_program(home)
+    held = claude_user_servers(home)
     if claude:
         for name, (cmd, args) in servers().items():
-            have = run([claude, "mcp", "get", name], home)
-            if have.returncode == 0 and cmd in have.stdout:
-                said.append(f"  MCP server {name} already set (user scope)")
+            have = held.get(name)
+            if isinstance(have, dict) and have.get("command") == cmd and have.get("args") == args:
+                said.append(f"  MCP server {name} already set (user scope, {claude_file(home)})")
                 continue
-            said.append(f"  claude mcp add --scope user {name} -- {cmd} {' '.join(args)}")
+            said.append(f"  claude mcp add --scope user {name} -- {subprocess.list2cmdline([cmd, *args])}")
             if not dry:
-                if have.returncode == 0:
+                if have is not None:
                     run([claude, "mcp", "remove", name, "--scope", "user"], home)
                 done = run([claude, "mcp", "add", "--scope", "user", name, "--", cmd, *args], home)
                 if done.returncode != 0:
                     said.append(f"  that failed: {(done.stderr or done.stdout).strip()[:200]}")
     else:
-        said.append(f"  the claude command is not installed (https://claude.com/claude-code); once it is: claude mcp add --scope user {APP} -- {LAUNCH} mcp")
+        said.append(f"  the claude command is not installed (https://claude.com/claude-code); once it is: claude mcp add --scope user {APP} -- {subprocess.list2cmdline([own_server()[0], *own_server()[1]])}")
     copy_packs(home / ".claude" / "skills", dry, said)
 
 
@@ -677,7 +738,7 @@ def install_cursor(home: Path, dry: bool, said: list) -> None:
 def install_antigravity(home: Path, dry: bool, said: list) -> None:
     said.append("Antigravity:")
     json_servers(home / ".gemini" / "config" / "mcp_config.json", dry, said, True)
-    said.append("  skills: Antigravity gets the MCP servers only")
+    copy_packs(home / ".gemini" / "config" / "skills", dry, said)
 
 
 def installed_packs(root: Path) -> int:
@@ -698,7 +759,7 @@ def status() -> int:
     hub = hub_command()
     count = len(user_packs())
     print(f"FormAnything at {ROOT}")
-    print(f"MCP server: {LAUNCH} mcp")
+    print(f"MCP server: {subprocess.list2cmdline([own_server()[0], *own_server()[1]])}")
     print(f"formMCP: {' '.join(hub) if hub else 'not installed (the family hub that reaches every installed Form app)'}")
     print(f"skill packs in skills/: {len(packs())}, of which {count} are copied to an agent program ({', '.join(user_packs()) or 'none'})")
     try:
@@ -714,46 +775,54 @@ def status() -> int:
             return
         if f.state == "runs":
             signed = programs.signed_in(kind, f.path)
-            said = "signed in" if signed else "not signed in" if signed is False else "sign-in state not known here"
+            said = "signed in" if signed else "not signed in" if signed is False else "sign-in state not known (it has no status command)"
             print(f"  program: {f.path}, version {f.version or 'unknown'}, {said}")
         elif f.state == "broken":
             print(f"  program: {f.path}, does not start: {f.error}")
         else:
-            print(f"  program: not installed; {programs.install(kind)}")
-        print(f"  here: {arm}; in the window, the dock's {f.title} button opens a tab in the open project with its own token")
+            print(f"  program: not installed; looked in {', '.join(f.looked)}; install it with: {programs.install(kind)}")
+        print(f"  start it: {arm} [-- first message]; or the dock's {f.title} button, in the open project with a token of its own")
+
+    def line(name: str, there: bool, where: Path, kind: str) -> None:
+        print(f"  MCP {name}: " + (f"set in {where}" if there else f"not set in {where} (./formanything agents install {kind} sets it)"))
+
+    def packs_line(root: Path) -> None:
+        have = installed_packs(root)
+        print(f"  skills in {root}: {have} of {count} current" + ("" if have == count else f" (./formanything agents install copies {', '.join(user_packs())})"))
 
     claude = claude_program(home)
     print("Claude Code:")
-    program("claude", "./formanything claude (this repository)")
+    program("claude", "./formanything claude [--in <folder or project id>]")
     if not found:
         print(f"  program: {claude or 'not installed'}")
-    for name in want:
-        if claude:
-            print(f"  MCP {name}: {'set (user scope)' if run([claude, 'mcp', 'get', name], home).returncode == 0 else 'not set'}")
-        else:
-            print(f"  MCP {name}: unknown without the claude command")
-    print(f"  skills in {home / '.claude' / 'skills'}: {installed_packs(home / '.claude' / 'skills')} of {count} current")
+    held = claude_user_servers(home)
+    for name, (cmd, args) in want.items():
+        same = isinstance(held.get(name), dict) and held[name].get("command") == cmd and held[name].get("args") == args
+        line(name, same, claude_file(home), "claude")
+    packs_line(home / ".claude" / "skills")
     cfg = Path(os.environ.get("CODEX_HOME") or home / ".codex") / "config.toml"
     text = cfg.read_text(encoding="utf-8") if cfg.is_file() else ""
     print("Codex:")
     program("codex", "./formanything codex [--in <folder or project id>]")
     for name in want:
-        print(f"  MCP {name}: {'set' if f'[mcp_servers.{name}]' in text else 'not set'} in {cfg}")
-    print(f"  skills in {home / '.agents' / 'skills'}: {installed_packs(home / '.agents' / 'skills')} of {count} current")
+        line(name, f"[mcp_servers.{name}]" in text, cfg, "codex")
+    packs_line(home / ".agents" / "skills")
     cur = home / ".cursor" / "mcp.json"
     held = json_names(cur)
     print("Cursor:")
     program("cursor", "./formanything cursor [--in <folder or project id>]")
     for name in want:
-        print(f"  MCP {name}: {'set' if name in held else 'not set'} in {cur}")
-    print(f"  skills: Cursor reads {home / '.agents' / 'skills'}, counted above")
+        line(name, name in held, cur, "cursor")
+    print(f"  skills: Cursor reads {home / '.agents' / 'skills'}, the folder counted under Codex")
     gem = home / ".gemini" / "config" / "mcp_config.json"
     held = json_names(gem)
     print("Antigravity:")
     program("antigravity", "./formanything antigravity [--in <folder or project id>]")
     for name in want:
-        print(f"  MCP {name}: {'set' if name in held else 'not set'} in {gem}")
-    print("This repository's own .mcp.json, .codex/config.toml, .cursor/mcp.json and .cursor/rules are read when an agent program starts in this folder.")
+        line(name, name in held, gem, "antigravity")
+    packs_line(home / ".gemini" / "config" / "skills")
+    print("In this repository, .mcp.json, .codex/config.toml, .cursor/mcp.json with .cursor/rules, and .agents/mcp_config.json name the server for a program started here, whatever is set above.")
+    print(f"On Windows give a first message in {MESSAGE_VAR}, or in a file named by {MESSAGE_FILE_VAR}, rather than on the command line.")
     return 0
 
 
@@ -819,6 +888,84 @@ def arm_folder(given: str | None) -> Path:
         raise SystemExit(f"agents: {given} is neither a folder nor a project FormAnything lists")
 
 
+QUIET_SIGNALS = tuple(getattr(signal, name) for name in ("SIGINT", "SIGHUP") if hasattr(signal, name))
+MESSAGE_VAR = "FORMANYTHING_MESSAGE"
+MESSAGE_FILE_VAR = "FORMANYTHING_MESSAGE_FILE"
+
+
+def first_message() -> str | None:
+    text = os.environ.pop(MESSAGE_VAR, None)
+    name = os.environ.pop(MESSAGE_FILE_VAR, None)
+    if name:
+        path = Path(name).expanduser()
+        try:
+            with open(path, "rb") as handle:
+                st = os.fstat(handle.fileno())
+                if os.name != "nt" and (st.st_uid != os.getuid() or st.st_mode & 0o022 or not stat.S_ISREG(st.st_mode)):
+                    raise SystemExit(f"agents: {path} can be changed by another account; a first message is read only from a file only you can write (chmod 600 it)")
+                text = handle.read().decode("utf-8-sig")
+        except (OSError, UnicodeDecodeError) as err:
+            raise SystemExit(f"agents: the first message in {path} could not be read: {err}")
+        text = text[:-2] if text.endswith("\r\n") else text[:-1] if text.endswith("\n") else text
+    return text or None
+
+
+def with_message(kind: str, args: list[str], message: str | None) -> list[str]:
+    if message is None:
+        return args
+    if kind == "cursor":
+        return ["agent", *args, "--", message]
+    if kind == "antigravity":
+        return [f"--prompt-interactive={message}", *args]
+    return [*args, "--", message]
+
+
+def here_claude(args: list[str]) -> int:
+    message = first_message()
+    if message is not None and "--" in args:
+        print(f"agents: give the first message either after -- or in {MESSAGE_VAR} or {MESSAGE_FILE_VAR}, not both", file=sys.stderr)
+        return 2
+    programs = engine_module("agent_programs")
+    found = programs.usable("claude")
+    if found.state != "runs" or not found.path:
+        print(f"agents: {programs.sentence(found)}", file=sys.stderr)
+        return 1
+    if not MANIFEST.is_file():
+        print("agents: agents/manifest.json is missing; run ./formanything agents sync first", file=sys.stderr)
+        return 1
+    reads = [f"mcp__{APP}__{n}" for n in json.loads(MANIFEST.read_text(encoding="utf-8"))["mcp"]["read_only"]]
+    if hub_command():
+        reads += [f"mcp__{HUB}__{n}" for n in HUB_READS]
+    env = programs.child_env(found.path, extra={"CLAUDE_PROJECT_DIR": str(ROOT)})
+    words = [found.path, "--mcp-config", str(ROOT / ".mcp.json"), *(["--allowedTools", *reads] if reads else []), *with_message("claude", args, message)]
+    try:
+        argv = programs.windows_argv(words, env) if os.name == "nt" else words
+    except programs.Unsafe as err:
+        print(f"agents: {err}. Put a first message in {MESSAGE_FILE_VAR} instead.", file=sys.stderr)
+        return 1
+    kept = {s: signal.signal(s, lambda _signum, _frame: None) for s in QUIET_SIGNALS}
+    try:
+        return subprocess.call(argv, cwd=str(ROOT), env=env)
+    except OSError as err:
+        print(f"agents: Claude Code did not start: {err}", file=sys.stderr)
+        return 1
+    finally:
+        for sig, handler in kept.items():
+            signal.signal(sig, handler)
+
+
+def arm(rest: list[str]) -> int:
+    if rest[:1] == ["claude"] and rest[1:2] != ["--in"]:
+        return here_claude(rest[1:])
+    return launch(rest)
+
+
+def launcher(rest: list[str]) -> int:
+    if rest[:1] == ["agents"]:
+        return main(rest[1:])
+    return arm(rest)
+
+
 def launch(rest: list[str]) -> int:
     if not rest or rest[0] not in ARMS:
         print(f"agents: launch takes one of {', '.join(ARMS)}", file=sys.stderr)
@@ -830,6 +977,10 @@ def launch(rest: list[str]) -> int:
             print("agents: --in needs a folder or a project id", file=sys.stderr)
             return 2
         given, args = args[1], args[2:]
+    message = first_message()
+    if message is not None and "--" in args:
+        print(f"agents: give the first message either after -- or in {MESSAGE_VAR} or {MESSAGE_FILE_VAR}, not both", file=sys.stderr)
+        return 2
     folder = arm_folder(given)
     programs = engine_module("agent_programs")
     found = programs.usable(kind)
@@ -839,7 +990,8 @@ def launch(rest: list[str]) -> int:
     passed = [n for n in PASSED if os.environ.get(n)]
     extra: list[str] = []
     lent = None
-    entry = {"command": LAUNCH, "args": ["mcp"]}
+    command, command_args = own_server()
+    entry = {"command": command, "args": command_args}
     if kind == "claude":
         if passed:
             entry["env"] = {n: os.environ[n] for n in passed}
@@ -852,11 +1004,18 @@ def launch(rest: list[str]) -> int:
                  *(["--plugin-dir", str(skills)] if skills else []), "--append-system-prompt", note]
     elif kind == "codex":
         key = f"mcp_servers.{APP}"
-        extra = ["-c", f"{key}.command={json.dumps(LAUNCH)}", "-c", f'{key}.args=["mcp"]', "-c", f"{key}.env_vars={json.dumps(passed)}",
+        extra = ["-c", f"{key}.command={json.dumps(command)}", "-c", f"{key}.args={json.dumps(command_args)}", "-c", f"{key}.env_vars={json.dumps(passed)}",
                  "-c", f"{key}.startup_timeout_sec=90", "-c", f"{key}.tool_timeout_sec=600"]
-    else:
-        if passed:
-            entry["env"] = {n: os.environ[n] for n in passed}
+    elif passed:
+        entry["env"] = {n: os.environ[n] for n in passed}
+    env = programs.child_env(found.path)
+    try:
+        words = [found.path, *extra, *with_message(kind, args, message)]
+        argv = programs.windows_argv(words, env) if os.name == "nt" else words
+    except programs.Unsafe as err:
+        print(f"agents: {err}. Put a first message in {MESSAGE_FILE_VAR} instead, or start {found.title} from its own folder.", file=sys.stderr)
+        return 1
+    if kind not in ("claude", "codex"):
         lent = programs.servers_file(kind, folder)
         try:
             programs.lend(lent, APP, entry)
@@ -864,17 +1023,26 @@ def launch(rest: list[str]) -> int:
             print(f"agents: {err}", file=sys.stderr)
             return 1
     print(f"[formanything] {found.title} in {folder}, with the {APP} server" + (f" lent into {lent} until it ends" if lent else " given for this run"), file=sys.stderr)
-    before = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    child: list[subprocess.Popen] = []
+
+    def forward(signum, _frame) -> None:
+        if child and child[0].poll() is None:
+            child[0].send_signal(signum)
+
+    kept = {s: signal.signal(s, lambda _signum, _frame: None) for s in QUIET_SIGNALS}
+    kept[signal.SIGTERM] = signal.signal(signal.SIGTERM, forward)
     try:
-        code = subprocess.call([found.path, *extra, *args], cwd=str(folder), env=programs.child_env(found.path))
+        child.append(subprocess.Popen(argv, cwd=str(folder), env=env))
+        code = child[0].wait()
     except OSError as err:
         print(f"agents: {found.title} did not start: {err}", file=sys.stderr)
         code = 1
     finally:
-        signal.signal(signal.SIGINT, before)
+        for sig, handler in kept.items():
+            signal.signal(sig, handler)
         if lent:
             programs.give_back(lent, APP, entry)
-    return code
+    return 128 - code if code < 0 else code
 
 
 def main(argv: list[str]) -> int:
@@ -896,6 +1064,10 @@ def main(argv: list[str]) -> int:
         return install(rest)
     if cmd == "launch":
         return launch(rest)
+    if cmd == "arm":
+        return arm(rest)
+    if cmd == "launcher":
+        return launcher(rest)
     print(__doc__.strip())
     return 0 if cmd in ("help", "-h", "--help") else 2
 

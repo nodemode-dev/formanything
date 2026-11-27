@@ -40,7 +40,9 @@ def selfcheck() -> int:
         info["data_folder"] = str(paths.home())
         info["kit"] = paths.kit_dir().is_dir()
         info["frontend"] = str(paths.frontend_dist() or "")
-        from app.services import kit_tool
+        from app.services import kit_tool, manual
+
+        info["manual"] = manual.location().is_file()
 
         info["cli"] = hasattr(importlib.import_module("app.cli"), "main")
         from app import operations
@@ -58,7 +60,7 @@ def selfcheck() -> int:
         return 1
     print(json.dumps(info))
     missing = [name for name in LIBRARIES if str(info[name]).startswith("missing")]
-    return 0 if not info["router_errors"] and not info["feature_errors"] and not missing else 1
+    return 0 if not info["router_errors"] and not info["feature_errors"] and not missing and info["manual"] else 1
 
 
 def watch_shell(data) -> None:

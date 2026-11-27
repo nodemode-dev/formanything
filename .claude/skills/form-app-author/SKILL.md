@@ -1,10 +1,10 @@
 ---
 name: form-app-author
-description: "Turns an idea into a new Form family desktop app that keeps the Form App Contract and can be submitted to formanything-registry. Use whenever someone wants to make, start, scaffold or plan a new Form app, run formapp.py new, validate or entry, read a contract report or clause, write the clean-room spec/SPEC.md and PROVENANCE.md, add a command to an app's engine catalogue, add a pane with tokens and zero DOM flash, keep the shared agent dock and meet its sixteen-clause contract for Claude Code, Codex, Cursor and Antigravity, wire the MCP server, agents sync and agents/manifest.json, write an app's harness and driving skill packs, host form.ext extensions, fill NOTICE.md, or prepare apps/[id].json, the products row and a submissions folder under the registry's settled rules. Not for operating FormAnything's own window or changing FormAnything's source (formanything-driving, formanything-harness), and not for using a finished app through its tools (that app's own driving pack)."
+description: "Turns an idea into a new Form family desktop app that keeps the Form App Contract and can be submitted to formanything-registry. Use whenever someone wants to make, start, scaffold or plan a new Form app, run formapp.py new, validate or entry, read a contract report or clause, write the clean-room spec/SPEC.md and PROVENANCE.md, add a command to an app's engine catalogue, add a pane with tokens and zero DOM flash, keep the shared agent dock and meet its sixteen-clause contract for Claude Code, Codex, Cursor and Antigravity, wire the MCP server, agents sync and agents/manifest.json, write an app's harness and driving skill packs, host form.ext extensions, fill NOTICE.md, or prepare apps/[id].json, the products row and a submissions folder under the registry's settled rules. Not for operating FormAnything's own window or changing FormAnything's source (formanything-driving, formanything-harness), and not for using a finished app through its tools (its own driving pack)."
 license: Apache-2.0
 metadata:
   product: FormAnything
-  pack-version: "0.4.0"
+  pack-version: "0.5.0"
   audience: app author and their agent
 ---
 

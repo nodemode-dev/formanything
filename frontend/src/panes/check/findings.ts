@@ -28,6 +28,9 @@ export function rowsOf(report: ContractReport): Row[] {
   for (const r of report.review) {
     out.push({ key: `r|${r.clause}`, section: sectionOf(r.clause), clause: r.clause, level: 'REVIEW', rule: r.rule, message: C.reviewMessage, file: null, line: null });
   }
+  for (const m of Array.isArray(report.marked) ? report.marked : []) {
+    out.push({ key: `m|${m.clause}|${m.file ?? ''}|${m.message}`, section: sectionOf(m.clause), clause: m.clause, level: 'REVIEW', rule: C.markedRule, message: m.message, file: m.file ?? null, line: m.line ?? null });
+  }
   return out;
 }
 

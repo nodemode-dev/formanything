@@ -33,14 +33,23 @@ def commands(pid: str) -> dict:
     gh = shutil.which("gh") is not None
     steps: list[dict] = []
     add = lambda key, command, note="", gh_form="": steps.append({"key": key, "command": command, "note": note, "gh": gh_form if gh else ""})
-    own = login and login.lower() == rules.FORK_OWNER
+    own = rules.in_organisation(found["facts"].get("repository")) or bool(login and login.lower() == rules.FORK_OWNER)
     fork_owner = rules.FORK_OWNER if own else (login or "<your-login>")
+    facts = found["facts"]
+    if facts.get("head") and facts.get("branch") and facts.get("remote") and facts.get("pushed") is False:
+        from app.services.submit_status import push_step
+
+        lead, push = push_step(facts)
+        add("app", f"cd {_q(str(found['root']))} && {push}", f"First the app's own commit, which the registry fetches from {facts.get('repository')}. {lead}")
     if info:
         clone = info["path"]
         upstream = _remote_for(info, rules.FORK_OWNER)
         fork = upstream if own else _remote_for(info, fork_owner)
         add("enter", f"cd {_q(clone)}", "The registry clone the submission was prepared in.")
-        if not fork:
+        if not fork and own:
+            fork = upstream = "registry"
+            add("fork", f"git remote add registry {rules.REGISTRY_URL}.git", f"The registry itself: an app already in {rules.FORK_OWNER} is proposed from a branch of {rules.REGISTRY}, with no fork of it.")
+        elif not fork:
             fork = "fork"
             add("fork", f"git remote add fork https://github.com/{fork_owner}/{UPSTREAM_REPO}.git", f"Your fork of {rules.REGISTRY}, made on GitHub first if you have none.", f"gh repo fork {rules.REGISTRY} --remote=false")
         base = f"{upstream}/main" if upstream else ""
@@ -49,14 +58,17 @@ def commands(pid: str) -> dict:
         add("branch", f"git switch -c {_q(branch)}{' ' + _q(base) if base else ''}", "A branch for this one submission.")
     else:
         folder = str(submit.target(found))
-        add("fork", f"git clone https://github.com/{fork_owner}/{UPSTREAM_REPO}.git", f"Your fork of {rules.REGISTRY}, made on GitHub first.", f"gh repo fork {rules.REGISTRY} --clone")
+        if own:
+            add("fork", f"git clone {rules.REGISTRY_URL}.git", f"The registry itself: an app already in {rules.FORK_OWNER} is proposed from a branch of {rules.REGISTRY}, with no fork of it.")
+        else:
+            add("fork", f"git clone https://github.com/{fork_owner}/{UPSTREAM_REPO}.git", f"Your fork of {rules.REGISTRY}, made on GitHub first.", f"gh repo fork {rules.REGISTRY} --clone")
         add("enter", f"cd {UPSTREAM_REPO}")
         add("copy", f"mkdir -p submissions/{_q(app_id)} && cp -R {_q(folder + '/.')} submissions/{_q(app_id)}/", "The prepared folder, into the clone. These are bash commands; on Windows run them in Git Bash, which the family's launchers use too.")
         add("branch", f"git switch -c {_q(branch)}", "A branch for this one submission.")
         fork = "origin"
     add("add", f"git add -- submissions/{_q(app_id)}", "Only the submission's folder.")
     add("commit", f"git commit -m {_q(f'feat(submissions): propose {app_id} {version}')} -- submissions/{_q(app_id)}", "Your commit, made and signed (or not) by your own git.")
-    add("push", f"git push -u {_q(fork)} {_q(branch)}", "To your fork; the pull request is opened from there.")
+    add("push", f"git push -u {_q(fork)} {_q(branch)}", f"To a branch of {rules.REGISTRY} itself; the pull request is opened from there." if own else "To your fork; the pull request is opened from there.")
     head = branch if own else f"{fork_owner}:{branch}"
     compare = f"{rules.REGISTRY_URL}/compare/main...{head if own else f'{fork_owner}:{UPSTREAM_REPO}:{branch}'}?expand=1"
     title = f"Submit {name} {version}"

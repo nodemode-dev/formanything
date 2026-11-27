@@ -65,7 +65,10 @@ def rights(id: str) -> dict:
 
 register(
     "family",
-    Op("family", "Form family", "Every public Form app as formadaptor publishes it in family.json: its id, name, repository, kind, launcher, licence, what it offers (MCP tools, skill packs, the agent dock, an extension host; null where its manifest does not say), and its newest release with tag and date. Read from the network at most every ten minutes and kept in the data folder; with cached the network is never reached. When the file cannot be reached the answer says so plainly and gives the kept copy, or no app when there is none.", listing, [
+    Op("family", "Form family", "Every public Form app as formadaptor publishes it in family.json: its id, name, repository, kind, launcher, licence, "
+       "what it offers (MCP tools, skill packs, the agent dock, an extension host; null where its manifest does not say), and its newest release with tag and date. "
+       "Read from the network at most every ten minutes and kept in the data folder; with cached the network is never reached. "
+       "When the file cannot be reached the answer says so plainly and gives the kept copy, or no app when there is none.", listing, [
         Param("refresh", "boolean", "Fetch the file now even when the kept copy is recent."),
         Param("query", help="Only apps whose id, name, kind or summary holds every one of these words, such as \"3d model\"."),
         Param("kind", help="Only apps of this catalogue kind, such as cad."),
@@ -75,5 +78,10 @@ register(
     Op("family_app", "Family app", "One public Form app from family.json, found by its id, registry name, repository name or launcher, such as formcad or formCAD.", one, [
         Param("app", help="The app's id, registry name or repository name.", required=True, positional=True),
     ], open_world=True, route=("GET", "/api/family/{app}"), cli=("family-app",)),
-    Op("family_rights", "Where code may come from", "For one project, every family app from the kept family list with its licence and a verdict by the family's licence rule: take (its code may be copied and adapted, keeping attribution), read (read it and describe it in your own words; copy nothing) or review (the owners decide). The rule: an Apache-2.0 project takes code only from Apache-2.0 repositories; a GPL-3.0-only project may take from any; anything else is for review. Where an app's source has been pulled, folders whose own licence file names another licence (such as form.ext's Apache-2.0 sdk/ and templates/) get a verdict of their own in folders. Never reaches the network; fetch the list with family first.", rights, [P_ID], route=("GET", "/api/projects/{id}/family"), cli=("family-rights",)),
+    Op("family_rights", "Where code may come from", "For one project, every family app from the kept family list with its licence and a verdict by the family's licence rule: "
+       "take (its code may be copied and adapted, keeping attribution), read (read it and describe it in your own words; copy nothing) or review (the owners decide). "
+       "The rule: an Apache-2.0 project takes code only from Apache-2.0 repositories; a GPL-3.0-only project may take from any; anything else is for review. "
+       "Where an app's source has been pulled, folders whose own licence file names another licence (such as form.ext's Apache-2.0 sdk/ and templates/) get a verdict of their own in folders. "
+       "Never reaches the network; fetch the list with family first.",
+       rights, [P_ID], route=("GET", "/api/projects/{id}/family"), cli=("family-rights",)),
 )

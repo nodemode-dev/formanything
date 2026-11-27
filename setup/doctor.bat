@@ -17,5 +17,6 @@ where cargo >nul 2>nul && ( echo   ok     rust for desktop builds ) || ( echo   
 set "ICONS="
 for %%i in (32x32.png 128x128.png 128x128@2x.png icon.icns icon.ico) do if not exist src-tauri\icons\%%i call set "ICONS=%%ICONS%% icons/%%i"
 if defined ICONS ( echo   warn   desktop icons, missing from src-tauri:%ICONS%; desktop builds stop until the owner supplies them, see README, Desktop icons ) else ( echo   ok     desktop icons )
+if exist backend\venv\Scripts\python.exe ( backend\venv\Scripts\python.exe -c "import PyInstaller" >nul 2>nul && ( echo   ok     pyinstaller for the engine freeze ) || ( echo   warn   pyinstaller, run formanything.bat install-desktop before freeze or desktop build ) )
 if "%FAIL%"=="0" ( echo [formanything] ready ) else ( echo [formanything] fix the FAIL lines above )
 exit /b %FAIL%

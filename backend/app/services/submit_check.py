@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from app.services import kit_tool, paths, submit
+from app.services import kit_tool, licences, paths, submit
 from app.services import submit_deps as deps
 from app.services import submit_git as gitfacts
 from app.services import submit_rules as rules
@@ -189,8 +189,14 @@ def _shape(folder: Path, doc: dict | None, text: str) -> dict:
         if not rules.VERSION_RE.match(str(doc.get("version", ""))):
             err("shape.version", f"version {doc.get('version')!r} is not a released version, x.yy.z with no suffix", "submission.json")
         fork = rules.fork_of(doc.get("repository", ""))
-        if (doc.get("origin") or {}).get("fork") != fork:
-            err("shape.origin", f"origin.fork must be {fork}, the fork kept under the original repository's name", "submission.json")
+        origin = doc.get("origin") or {}
+        if origin.get("fork") != fork:
+            if rules.in_organisation(doc.get("repository")):
+                err("shape.origin", f"origin.fork must be {fork}: the repository is already in {rules.FORK_OWNER}, so no fork is made and origin.fork names the repository itself", "submission.json")
+            else:
+                err("shape.origin", f"origin.fork must be {fork}, the fork kept under the original repository's name", "submission.json")
+        for problem in rules.origin_problems(doc.get("repository"), origin.get("repository")):
+            err("shape.origin", problem, "submission.json")
     readme = sources.read(folder, "README.md") or ""
     if readme:
         body = re.sub(r"^#.*$", "", readme, flags=re.M).strip()
@@ -217,18 +223,23 @@ def _repository(found: dict, doc: dict, tree: Path | None, tree_error: str) -> d
     spdx = doc.get("licence")
     row = rules.licence_row(rules.ACCEPTED, spdx)
     if row is None:
-        errors.append({"rule": "repository.licence-list", "message": f"{spdx} is not on the registry's licence list", "file": "submission.json", "line": 0})
-    elif row["copyleft"]:
+        notes.append(f"{spdx} is not on the registry's licence list; it is not refused, and it is marked for the owners' decision at review")
+    if row is not None and row["copyleft"] or row is None and licences.copyleft(spdx):
         notes.append(f"{spdx} is copyleft: if approved, the app cannot share code with the Apache-2.0 apps, and the review says so")
+    if rules.in_organisation(doc.get("repository")):
+        notes.append(f"{rules.fork_of(doc.get('repository', ''))} is already in {rules.FORK_OWNER}: no fork is made, the repository is its own origin, and it may stay private until its release")
     if tree is None:
         errors.append({"rule": "repository.commit", "message": tree_error or "the commit could not be read", "file": "submission.json", "line": 0})
         return _outcome(2, FAIL, errors, notes)
     lf = sources.licence_file(tree)
+    text = sources.read(tree, lf["file"]) or "" if lf["file"] else ""
     if not lf["file"]:
         errors.append({"rule": "repository.licence-file", "message": "no LICENSE at the root of the repository", "file": "LICENSE", "line": 0})
-    elif not lf["matches"]:
+    elif text.lstrip().startswith(rules.LICENCE_PLACEHOLDER):
+        errors.append({"rule": "repository.licence-file", "message": f"LICENSE is still the kit's placeholder: replace it with the full text of {spdx}", "file": lf["file"], "line": 1})
+    elif not lf["matches"] and row is not None:
         errors.append({"rule": "repository.licence-file", "message": "the text does not read as any licence on the registry's list", "file": lf["file"], "line": 1})
-    elif row is not None and spdx not in lf["matches"]:
+    elif lf["matches"] and spdx not in lf["matches"]:
         errors.append({"rule": "repository.licence-match", "message": f"the text reads as {' or '.join(lf['matches'])} but submission.json declares {spdx}", "file": lf["file"], "line": 1})
     return _outcome(2, FAIL if errors else PASS, errors, notes)
 

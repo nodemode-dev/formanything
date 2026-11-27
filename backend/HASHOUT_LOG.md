@@ -2,7 +2,7 @@
 
 Living log for the engine (Python, FastAPI). Source files stay comment-free; what they would have said lives here, newest entry first.
 
-Current build version: v0.4.0
+Current build version: v0.5.0
 
 ## Map
 
@@ -21,7 +21,8 @@ backend/
     ├── templates/spec/       SPEC.md and PROVENANCE.md, filled by spec_init
     ├── cli.py                the command line made from the table; writes go through a running engine's /mcp
     ├── mcp.py                the MCP server made from the table, on stdio (#mcp)
-    ├── routers/              health, window, settings, live, consent, mcp (POST /mcp and /api/mcp), and one
+    ├── routers/              health, window, settings, live, consent, mcp (POST /mcp and /api/mcp), manual
+    │                         (GET /api/manual), prefs (the data folder's size, the settings' choices), and one
     │                         two-line router per feature made by op_routes
     └── services/             paths, bus, origin, window_key, settings, startup, runtime, errors, kit_tool,
                               projects, project_files, contract, family, sources, source_read, skills, spec,
@@ -39,6 +40,128 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
     services/claude_code.py   the 0600 MCP config file with formanything_tab and formmcp, the Claude Code tab
     services/chat.py          the stream-JSON conversation, permission answers, replay
 ```
+
+---
+
+## A new copyleft app is told it is copyleft once · 0.5.0 (app/services/projects.py)
+
+`projects_new` answers the engine's licence note and the kit's own notes, and the Project pane lists both. For a copyleft licence both said that the app cannot share code with the family's Apache-2.0 apps, so a GPL-3.0-only or EUPL-1.2 app showed the sentence twice, once in each wording. When the kit's notes already carry the copyleft sentence the engine's note keeps only its first sentence (on the list and weighed at review, or outside the list and marked); with no kit note it still says both. Checked in the built window on 9170: GPL-3.0-only, EUPL-1.2 and Apache-2.0 apps made in New, each Project pane read.
+
+---
+
+## The built window is served with a content security policy · 0.5.0 (app/main.py, app/services/origin.py)
+
+The review item open since 0.1.0 (`src-tauri/HASHOUT_LOG.md`, `#csp`) asked for a policy on the main window. The desktop shell loads that window from the engine's own address, so Tauri's `app.security.csp` never reaches it; the engine sends the policy as a header with every page of the built window (`index.html`, the fallback for any path, and any other `.html` at the top of `frontend/dist`). `origin.window_policy` builds it once at start: scripts from the engine only, plus the SHA-256 of each inline script in the built pages (the pre-paint theme script and the splash's), so no `'unsafe-inline'` for scripts and no `eval`; styles from the engine and inline (the panes set `style` attributes); images and fonts from the engine and `data:` (and `blob:` for images); connections to the engine itself, which covers `/api/live` and the terminal sockets, and to `ipc:` and `http://ipc.localhost`, Tauri 2's command channel; workers from the engine or `blob:`; no plugins, frames, `<base>` or embedding in another page; forms post only to the engine. Hashes are computed from the bytes on disk, so a rebuilt window gets a matching policy at the next start.
+
+Checked: served on 127.0.0.1:9140 to headless Chrome, every sidebar pane and the dock opened with no `securitypolicyviolation` event and `/api/live` connected; in the built Linux app (WebKitGTK 2.52, Xvfb) the page painted, `app_ready` reached the shell, the live socket was accepted, the window key's writes answered 200, and the web inspector's console listed no policy error. Assets keep their own cache header and no policy (they are not documents).
+
+---
+
+## The programs' status is checked in parallel, and Cursor's slow sign-in check is left to agents status · 0.5.0 (app/services/agent_programs.py)
+
+With the four real programs on the engine's PATH for the first time, `status` took about 19 seconds cold, one program after another: Claude Code's `--version` 0.1 s and `auth status` 2.0 s, Codex 0.2 s and 0.4 s, Antigravity 2.2 s, Cursor's `--version` 4.7 s and `status` 9.2 s (its own Node runtime starting twice on this loaded machine). The window under a 4x slower processor and a slow network then showed no Codex, Cursor or Antigravity button and empty More agents rows for as long. The four are now checked at once in a pool of four threads (the caches were already guarded by the module's lock, and each check is its own child process), and the dock's status asks only Claude Code and Codex whether they are signed in: the module shows sign-in wording for Claude Code alone (Chat and the guide), so Cursor's nine seconds bought the window nothing. `./formanything agents status` still asks Cursor, through `signed_in`, and prints the answer. Checked on port 9130 with the real four: a fresh status in 6.3 s (Cursor's `--version` is the longest part); in headless Chrome at 1280 by 800 with the processor slowed four times and the network at 400 ms and 50 kB/s, the three head buttons appeared 2.4 s after the dock opened (the status had been warmed by the tab list), each More agents row said its program is installed, an Antigravity tab opened from the menu showed the real program's sign-in screen and closed again, with no layout shift at load, on opening the dock, on the menu, on the tab or on closing it (0 entries with or without recent input).
+
+---
+
+## Cursor says whether it is signed in · 0.5.0 (app/services/agent_programs.py)
+
+Cursor's sign-in state was reported as not known (null) because 0.4.0 had only stand-ins for it. The real `cursor-agent` 2026.11.22-e9042b2, installed this turn with its own installer into a scratch home, has `status` (also `whoami`), which answered `Not logged in` with exit 0, offline and at once. `cursor_signed_in` runs it through the same `run` as the version check: `not logged in` or `not authenticated` is false, any other answer containing `logged in` with exit 0 is true, anything else stays null; `CURSOR_API_KEY` in the environment counts as signed in. Antigravity still has no status command (`agy` 1.5.18 lists none), so it stays null. A program whose path the command interpreter could not be given (`Unsafe`) is now shown as found but not starting, with the reason, instead of failing the whole status. Checked: `/api/agents/status?fresh=true` on the engine at 9130 with the real four on its PATH answered Cursor `signedIn: false`, Claude Code and Codex false, Antigravity null. The window's More agents row words a Cursor row from `installed` alone, so nothing there changes. (Logged in its own commit: the commit that made the change raced another lane's edit of this file.)
+
+---
+
+## The pull request commands start with the app's own push when it is missing · 0.5.0 (app/services/submit_commands.py, submit_status.py)
+
+The commands began in the registry clone, though the registry's check fetches the app's commit from its repository first, so a person who ran them in order opened a pull request whose Repository check could not find the commit. When the pushed item is missing and the app is on a branch with a remote, the first command is now `cd <app> && <push>`, the same command the pushed item names (both come from `submit_status.push_step`), with its reason. A detached HEAD or an unknown remote stays in the checklist, whose sentence says how, since its command holds a placeholder. With the fork step the list is at most nine commands, inside the pane's ten slots. Run with `cli submit commands --local` on FormBlocks (the push of its working branch first) and on a scratch clone with a local commit.
+
+---
+
+## A listed licence typed in another case is the listed one · 0.5.0 (app/services/licences.py, projects.py)
+
+SPDX ids match without regard to case, but the kit matches the eight exactly, so `mit` typed into New's Another SPDX id would have been an unlisted licence with a placeholder LICENSE and a note for the owners. `licences.spelled` gives the registry's spelling of a listed id whatever its case (anything else is only trimmed); New's validation and `projects_licences` judging a typed id both use it, so `mit` is made as MIT with the MIT text and judged as listed. Run on a scratch data folder: `gpl-3.0-ONLY` judged as GPL-3.0-only, and an app made with `mit` has LICENSE "MIT License" and licence MIT everywhere.
+
+---
+
+## New says before Create that an unlisted licence gets a placeholder LICENSE · 0.5.0 (app/services/licences.py)
+
+The kit writes a placeholder LICENSE for an SPDX id off the registry's list and says so in its `notes`, but the window's `projects.create` keeps only the project, so the person learned it only when Check failed clause 8.1. `projects_licences` judging a typed id now answers New's own sentence: not on the list, not refused, the owners decide, and New writes LICENSE as a placeholder to replace with that licence's full text, then the copyleft sentence when it is one. It is shorter than the general outside note (which lists the eight, already in the select beside it), so the longest case still fits the four reserved lines at 1100 wide. `note` itself is unchanged for the settings route, Family and the operation's answer. Run end to end through the engine on a scratch data folder: MIT, GPL-3.0-only and EUPL-1.2 apps made; MIT's and GPL's LICENSE and declared licence matched and the contract passed with 0 MUST; EUPL's placeholder failed 8.1 and Submit's licence item said to replace it; with a stand-in text in its place the contract passed and the licence item was a note for the owners. In the window, a GPL-3.0-only app made from New showed GPL-3.0-only in Project and passed in Check.
+
+---
+
+## A lent MCP entry is taken out at the next start when its engine or arm died · 0.5.0 (app/services/agent_programs.py, app/routers/agents.py)
+
+An Antigravity tab lends its `formanything_tab` entry into the project's `.agents/mcp_config.json` (with the tab's token: module 2.2.0 says Antigravity reads its servers from the working folder), a Cursor tab into the person's `~/.cursor/mcp.json`, and the Cursor and Antigravity arms `formanything` into the folder's file; `give_back` takes each out when the last user ends. An engine or arm that was killed, or a computer that lost power, never gave it back, and nothing ever would. Now every first lend of a file writes a record of its own, `AgentTokens/lent-<lease>.json` in the data folder (mode 0600, folder 0700): the file, the entry's name, a random lease, the process id, whether the lend made the file and its folder, the file's mode and the entry it replaced. The lent entry carries the lease as `FORMANYTHING_DOCK_LEASE` in its `env`, a mark nobody else writes, and the record goes when the entry is given back. `sweep_lent` reads the records: one whose process still runs is left alone (an open tab of this engine, an arm still running); for the others, when the file still holds an entry of that name carrying that lease, the entry is taken out (or the one it replaced is put back), and a file the lend made is removed with its folder when nothing else is left in it, otherwise it is written back with the mode it had. An entry without the lease, or with another one, is the person's or a later lend's and is never touched. The sweep runs once per process: when the agents router is loaded (the engine's start) and before the first lend (an arm's start). A record per file instead of one ledger means two processes never rewrite one file. A process id taken again by another program only keeps a record longer, never removes an entry that is in use.
+
+Why not take the token out of the file instead: Antigravity 1.5.18 (real, installed here this turn, not signed in) passes its own environment to a stdio server (a recorder entry in its user file saw `FORMANYTHING_TAB_TOKEN` from agy's environment) and does not expand `${NAME}` in an entry's `env` (the recorder saw the text `${FORMANYTHING_TAB_TOKEN}`), so an entry with no token would work for a server it reads from its user file. Whether it reads the project's `.agents/mcp_config.json` at all could not be seen: before sign-in it started the user file's server only, and its own help names the user file and `.agents/plugins/<name>/mcp_config.json`, with "MCP Servers (`mcp_config.json`)" among what a customization root such as `.agents/` may hold. Until a signed-in run shows which, the entry stays as the module describes it.
+
+Checked here with the engine on port 9130 and stand-ins: an Antigravity and a Cursor tab open (two records, the project's file and the scratch home's `~/.cursor/mcp.json` holding the entries), the engine killed with SIGKILL (both entries left), the engine started again: no record left, the project's `.agents/` folder gone, `git status` clean, the home file holding only the person's own entry with its mode 0644. With an Antigravity tab open, the Cursor arm started in the same project swept on its own first lend and left the tab's record and entry alone; closing the tab left no record and no folder.
+
+---
+
+## On Windows the formanything server is the engine's own Python, not the batch launcher · 0.5.0 (app/services/claude_code.py, ../setup/agents.py)
+
+A dock tab's `formanything_tab` entry, the arms' `formanything` entry and what `agents install` registers named `formanything.bat mcp` on Windows. Claude Code and Cursor are Node programs, and Node refuses to start a `.bat` or `.cmd` without a shell (the change made for the batch file argument advisory of April 2024: the call fails with EINVAL), so on Windows those two could not have started the server at all; Codex and Antigravity would have reached it through the interpreter. `claude_code.own_command` and `agents.own_server` now give `backend\venv\Scripts\python.exe backend\formanything_engine.py mcp` when that venv exists: an executable that takes its arguments without any interpreter, and the same entry the launcher's `mcp` arm ends in (the script puts `backend` on its own import path, so the folder it starts in does not matter). Without the venv the launcher stays, as before; the frozen engine was already its own executable. macOS and Linux are unchanged. Checked here: `agents.own_server` with the platform set to Windows against a scratch tree holding the venv's `python.exe` gave the Python and the engine script, and on Linux the launcher; the tab path reads the same two lines. Not run on Windows.
+
+---
+
+## A program is started with the person's words exactly, and never through the command interpreter with them · 0.5.0 (app/services/agent_programs.py, claude_code.py, chat.py, terminal.py)
+
+The 0.4.0 start put `cmd.exe /c` in front of a `.cmd` or `.bat` program on Windows and gave it every word, so a first message, the tab note (which names the folder) or a Codex `-c` value holding `&`, `|`, `%`, `^`, `"` or `!` was read by the interpreter: run as a second command, expanded or mangled. pywinpty joins the words with `subprocess.list2cmdline`, which quotes for a program's own parser and writes an inner quote as `\"`, a sequence the interpreter does not know, so a quote in the text turned the rest of it into the interpreter's syntax. What a program receives is now decided in `start_argv`:
+
+- A `.cmd` or `.bat` that is a package manager's shim (npm's two layouts and pnpm's: a line that runs `"%dp0%\<script>" %*` or `"%~dp0\<script>" %*`) is started as what the shim would start: the script with the `node.exe` beside the shim or the `node` on the tab's PATH, or the `.exe` it names. This is how Codex from npm (`codex.cmd`) and Claude Code from npm are installed on Windows, so they never meet the interpreter. A program found as an `.exe` (Claude Code's own installer) never did.
+- Any other batch file still needs the interpreter. It is started as `cmd.exe /d /v:off /c call <file> <words>` only when every word is one the interpreter reads literally: none holds `"`, `%`, `^`, `!`, a line break or a NUL, and a word with `&`, `|`, `<`, `>`, `(` or `)` also holds a space or a tab, so `list2cmdline` quotes it. `/d` skips AutoRun, `/v:off` keeps `!` plain whatever the registry says, and `call` makes the first character after `/c` a letter, so the interpreter's rule that strips the first and last quote of the line never applies. `call` expands `%` a second time and doubles `^`, which is harmless because neither can be in a word. Otherwise `Unsafe` is raised and the tab is refused with a sentence naming the batch file; nothing starts.
+- A Claude Code tab whose first message cannot go to a batch file starts without it and the engine types it into the tab once the program has drawn its screen and been quiet for 1.5 seconds (`terminal.type_when_ready`), the same way a message reaches a Claude Code tab that is already running.
+- On macOS and Linux the program is started through the login shell as `exec "$0" "$@"` with the words as the shell's own arguments, so they are never quoted into a script, and a shell that is not of the `sh` family (fish, csh, tcsh, nushell) is not asked to parse anything: `/bin/sh` starts the program instead, with the login shell's PATH already in the environment from `child_env`. The old quoting was right for `sh` but not for fish (a backslash before a closing quote) or csh (`!` inside single quotes).
+- The first message to Claude Code follows `--`. Claude Code reads a first message that starts with a dash as an option: `claude -p "--version"` printed the version, `claude -p -- "--version"` sent it as the message (Claude Code 2.1.332 here). A message such as `--dangerously-skip-permissions` would have turned that option on.
+
+Checked here on Linux: the four kinds opened through the engine on port 9130 with stand-ins in a project under a folder named `weird & 100% !x`, and a Claude Code message holding quotes, `&`, `|`, `%PATH%`, `^`, `!`, a newline and a leading `--dangerously-skip-permissions` arrived as one argument after `--`, byte for byte; `start_argv` through bash, dash and the `/bin/sh` fallback delivered words with `$(id)`, backticks, quotes, a newline, a trailing backslash and an empty word unchanged; `windows_argv` was called with npm 7, npm 6 and pnpm shims written as those tools write them (the script and node found, the message untouched) and with another batch file (a folder with spaces, parentheses and `&` passed, quoted; `100%`, `a&b` and the message refused). The Windows start itself was not run: there is no Windows here.
+
+---
+
+## FormAnything's own checks follow the registry's licence and fork rules · 0.5.0 (app/services/submit_check.py)
+
+Without a registry clone, Submit runs its own Shape and Repository. Both lagged the registry: Repository failed any licence off the list and any LICENSE text it could not read as a listed one, and Shape knew only the outside fork rule. Now, as POLICY.md says, a declared licence off the list is a note marked for the owners (with the copyleft note when it is one), a LICENSE that reads as a listed licence must be the declared one, LICENSE still the kit's placeholder fails, and an unlisted licence's own text is left to the owners. Shape words `origin.fork` for an app already in nodemode-dev as naming the repository itself and applies `rules.origin_problems`; Repository notes that no fork is made and that such a repository may stay private until its release. Run on a scratch clone of FormBlocks with no registry clone: Shape, Repository, the contract and Dependencies passed, with the organisation note.
+
+---
+
+## The checklist says what to do: the push command, the organisation, an unlisted licence, the dock's entry · 0.5.0 (app/services/submit_status.py)
+
+"Push it" did not say how. The pushed item now names the commit and the one command for this repository's state, to run in the app's folder: `git push` when the branch tracks a branch of the remote that lacks the commit (with how many commits ahead), `git push -u <remote> <branch>` when it tracks none there, `git switch -c <branch>` first when HEAD is detached, `git remote add origin <url>` first when there is no remote, and `git remote add submit <url>` when the repository given in Submit is no remote's; then Read again, since the item reads the remote branches this computer knows. The repository, entry and credit items say, for an app already in nodemode-dev, that no fork is made, that the repository is what the family builds and may stay private until its release, and who is credited as its maintainer; the credit item asks for a person's login when the owner is the organisation, and refuses an original repository in nodemode-dev that is not the submitted one, with the registry's own sentence. A declared licence off the registry's list is now `warn` (not refused, marked for the owners' decision, with the copyleft sentence when it is one), as the owners ruled; it was `missing`. LICENSE still holding the kit's placeholder (`LICENSE PLACEHOLDER`, written by `new` for an unlisted id) is `missing` with "replace the whole file". The clean item's sentence for an open Antigravity tab's lent entry said it was "never part of the commit", which is only true if the person does not commit it: it now says do not commit it, close the tab first or commit only your own files, and the sentence also appears beside real changes. A commit that already holds `formanything_tab` in `.agents/mcp_config.json` or `.cursor/mcp.json` (read with `git show`) makes the item `missing`, since a tab's token must never be submitted. Each state of the pushed item was run on a scratch clone of FormBlocks: ahead of its upstream, a new branch, a detached HEAD, and a given repository no remote names.
+
+---
+
+## Submit takes the credit login, the submitted and the original repository, and knows an app already in nodemode-dev · 0.5.0 (app/services/submit.py, submit_rules.py, submit_commands.py, app/features/submit.py)
+
+For FormBlocks, 0.4.0 named the credit login as the repository's owner, `nodemode-dev`, an organisation that cannot be made a maintainer, and offered no way to say which repository is submitted or credited. `submit_choose` now also takes `repository` (the public repository, when it is not the git remote's) and `origin` (the original repository to credit, when the submitted one is a fork of it), each normalised to `https://github.com/<owner>/<repo>` and kept, like the login, in the data folder's `submit/<id>.json`; an empty value forgets it. A login of `nodemode-dev` is refused with the reason, a leading `@` is dropped, and the login is no longer guessed from a repository owned by `nodemode-dev`, so the credit item asks for a person. The fork is never given: it is `nodemode-dev/<repo>` after the submitted repository, which for an app already in the organisation is that repository itself, the registry's rule since its "hold the fork rule for an app already in nodemode-dev" commit; `rules.origin_problems` holds that rule's second half (an original repository in nodemode-dev must be the submitted one). `credit` answers `repository`, `origin` and `fork` with their sources beside author, contact and login. With a given repository, the remote pointing at it decides whether the commit is pushed; with none, pushed is unknown, not a guess from another remote. The pull request commands for an app in the organisation push a branch of the registry itself, as a member would, instead of a personal fork. Run on FormBlocks (read only) against a scratch copy of the registry: login `nodemode-dev` refused, `@nodemode-ai` kept as `nodemode-ai`, a foreign `origin` in nodemode-dev flagged, then Prepare wrote the four files and the screenshot and the registry's own `tools/check.py` passed Shape, Repository, the contract, Dependencies, Refusals and the Block list with the note that no fork is made; 4 and 7 not run without formcompiler and formportal beside it.
+
+---
+
+## New offers the licence from the one list, and says what a choice means · 0.5.0 (app/services/licences.py, projects.py, app/features/projects.py)
+
+The kit's `new` now writes any of the eight accepted licences, and a placeholder LICENSE for another SPDX id, so the engine had to offer the choice everywhere it makes an app, from `licences.LICENCES` alone. `projects_licences` (GET `/api/new/licences`, `cli projects licences`) answers the eight with the default, whether each is copyleft and its sentence, and with `licence` judges a typed id the same way, so the window never keeps a list or a sentence of its own. `licences.notes` gives the sentences in order: the review sentence for a listed licence that is not Apache-2.0 (naming it), the outside sentence for an unlisted one, and for a copyleft licence a second sentence that the app cannot share code with the family's Apache-2.0 apps. Copyleft is the three listed ones (MPL-2.0 counts: a file under it cannot go into an Apache-2.0 app as Apache-2.0) and, for typed ids, the GPL, LGPL, AGPL, MPL, EPL, EUPL, CDDL, OSL and CC-BY-SA families by prefix; anything else is not called copyleft, which errs toward the owners' review sentence rather than a wrong claim. `projects_new` names the eight in its `licence` help, trims the value, and answers the licence the kit says it wrote, `copyleft`, the engine's `note` and the kit's own `kit_notes` (such as that LICENSE is a placeholder to replace). `note` keeps its old shape, a string or null, for the settings route and Family.
+
+---
+
+## No source line of a feature module is over 400 characters · 0.5.0 (app/features/build.py, family.py, spec.py, submit.py)
+
+Eleven operation summaries were single source lines of 429 to 948 characters. The registry treats a line over 1000 characters as generated, and the family's rule for code written by hand is under 400, so each summary is now adjacent string pieces inside the call, broken at a sentence or a clause, with the rest of the declaration on its own line where the last piece would have pushed it over. Python joins adjacent strings at compile time, so the text is the same: a SHA-256 over every operation's title, summary and parameters, taken from the loaded table, was unchanged after each module, and `./formanything agents check` stayed in step with the generated tool reference and manifest. A new summary is written this way from the start.
+
+---
+
+## The settings' choices come from the engine, and a setting that does not change is not written · 0.5.0 (app/services/settings.py, app/routers/prefs.py)
+
+Preferences offers the themes and licences the engine accepts, so the window never keeps its own list: `GET /api/prefs/choices` answers `settings.THEMES`, `licences.LICENCES` (the registry's eight, the one list) and the defaults. A licence outside the list is still accepted by `PUT /api/settings` when it is shaped like an SPDX id, as New accepts it; the pane offers it as Other. Preferences saves each change at once, so the same value can arrive twice (a select changed and changed back, or two windows); `update` now compares with what is stored and, when nothing changes, writes no file and emits no `settings.changed`, so a window does not repaint for its own echo. Checked with curl on 9150: a theme set twice wrote the file once, and a PUT without the window key was refused 403.
+
+---
+
+## The data folder's size · 0.5.0 (app/services/data_folder.py, app/routers/prefs.py)
+
+Preferences shows where FormAnything keeps its data and how much it holds, so pulled sources and kept logs can be seen growing. `GET /api/prefs/data` walks `FORMANYTHING_HOME` (or the system's app data folder) once per call: the total, the file count and each top-level folder's share, largest first. Links are never followed, so a pulled source that links outside is not counted twice or counted at all; an entry that cannot be read is counted in `skipped`. A walk stops after 400 000 entries or 8 seconds and says `partial`, so a huge folder cannot hold a request thread. It is computed on demand, never kept, since nothing else needs it. Checked on a made-up folder with a file, a settings file and a link to `/etc`: 5003 bytes in 2 files, the link left out.
+
+---
+
+## The manual is read through the engine · 0.5.0 (app/services/manual.py, app/routers/manual.py)
+
+The window's Docs pane shows `docs/MANUAL.md`, and the engine owns files, so the window asks `GET /api/manual` instead of bundling a copy: a manual edited while FormAnything runs is read again by the pane's Read again, and a window and engine from different commits cannot show different manuals. The route answers `found`, the text with line ends made `\n`, its size, its time and the first 16 hex digits of its SHA-256 (the pane redraws only when that digest changes), or `problem` with the reason (missing, a symbolic link, over 2 MB, not UTF-8). The frozen engine looks for `docs/MANUAL.md` beside its resources first, then in the repository; `setup/freeze_backend` does not yet carry the file, so a frozen engine answers `found: false` until it does. A read route needs no window key.
 
 ---
 

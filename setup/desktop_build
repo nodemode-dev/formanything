@@ -3,6 +3,7 @@ set -e
 source "$(dirname "$0")/lib.sh"
 fa_rust_env
 command -v cargo >/dev/null 2>&1 || fa_die "Rust not found; run ./formanything install-desktop"
+[ -z "${FORMANYTHING_CARGO_TARGET:-}" ] || export CARGO_TARGET_DIR="$FORMANYTHING_CARGO_TARGET"
 args=()
 while [ $# -gt 0 ]; do
   case "$1" in

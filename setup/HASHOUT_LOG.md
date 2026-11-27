@@ -2,7 +2,106 @@
 
 Living record of decisions for the install, boot, build and check scripts, newest entry first. The scripts carry no comments; what they would have said is here. Read before editing.
 
-Current build version: v0.4.0
+Current build version: v0.5.0
+
+---
+
+## A first message file is checked on the file that is read · 0.5.0 (setup/agents.py)
+
+The arm checked `FORMANYTHING_MESSAGE_FILE` by its path (owner, and no write for group or others) and then opened the path again to read it, so the file read need not be the file checked: another account able to rename in that folder could swap it between the two. The arm now opens the file once, checks the open file (`fstat`: owned by the person, writable by no one else, a regular file) and reads from the same handle. Checked with a recording stand-in for Codex through `./formanything codex --in`: a 0600 file and a link to it gave the message byte for byte; a 0622 file was refused with the sentence; a folder was refused as unreadable.
+
+---
+
+## The tool reference is written in lines of at most 100 characters · 0.5.0 (setup/agents.py)
+
+`agents sync` wrote `references/tools.md` with the server's instructions as one line of 1556 characters and every tool and argument as a table row, up to 918 characters; a reader that refuses long lines as generated would refuse it, and the 400 rule is broken by the file the repository writes itself. The contents and the arguments are now lists, one item per tool and per argument (name, type, required or optional, then what it is), and every paragraph and item is wrapped at 100 characters on spaces. A line is never broken before a word that would start a list, a heading, a quote, a table or a fence, so wrapping cannot change what the markdown means. Checked: `agents sync`, then no line of the file over 101 characters and `agents check` in step.
+
+---
+
+## The freeze's self-check leaves no folder behind · 0.5.0 (setup/freeze_backend)
+
+The frozen engine's self-check runs on a fresh data folder made with `mktemp -d`, which was never removed, so every freeze left one empty folder in the system's temporary folder (six after this turn's builds). The freeze now names it, removes it after the check and before stopping on a failed check. Checked: `./formanything freeze` exit 0, and the count of `tmp.*` folders in `/tmp` was the same before and after.
+
+---
+
+## ci.yml type checks the desktop shell on Linux · 0.5.0 (../.github/workflows/ci.yml)
+
+Until this turn no machine of the project could compile the shell, so `ci.yml` had no Rust job and a broken `lib.rs` would first be seen by formcompiler's release build. The first desktop build showed it can be checked on Ubuntu: the new `shell` job installs `libwebkit2gtk-4.1-dev` (which brings GTK, libsoup, JavaScriptCore and D-Bus's development files; the runner has a compiler and `pkg-config`), Rust stable through `dtolnay/rust-toolchain` and the cache through `Swatinem/rust-cache`, both pinned to the commits formcompiler pins, then runs `cargo check --locked` in `src-tauri`. Tauri's build step needs two things a fresh checkout lacks: `frontend/dist` (the bundled window) and the sidecar `src-tauri/binaries/formanything-engine-<host triple>`, refused otherwise with "resource path `binaries/formanything-engine-x86_64-unknown-linux-gnu` doesn't exist"; the job writes an empty page and an empty file in their place, as FormCAD's `shell` job does. It checks; it does not build or bundle (formcompiler does). Checked here on a clean `git archive` of `src-tauri` with the same two stand-ins: without the sidecar stand-in the build step stops with that message, with both `cargo check --locked` passes. The workflow was not run on GitHub.
+
+---
+
+## The doctor says what a Linux desktop build needs, from the build itself · 0.5.0 (setup/doctor, setup/doctor.bat, setup/install_desktop, ../build_app)
+
+The doctor checked only `webkit2gtk-4.1`, and `install_desktop` and `build_app` named Tauri's general list of packages (`libxdo-dev`, `libssl-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `patchelf`, `curl`, `wget`, `file`), written before any build of this app had run. The first build (27 November 2026, Ubuntu 24.04) says otherwise. `cargo tree` for the Linux target has these system crates: webkit2gtk-sys, javascriptcore-rs-sys, soup3-sys, gtk-sys, gdk-sys and its X11 and Wayland parts, and libdbus-sys (tao's `dbus` feature, on through Tauri's defaults); no xdo, appindicator, OpenSSL or librsvg crate; and `ldd` of the built shell lists libwebkit2gtk-4.1, libgtk-3, libsoup-3.0 and libdbus-1 and none of those four. So on Linux the doctor now checks a C compiler and linker (`cc`), `pkg-config`, and through it `webkit2gtk-4.1`, `javascriptcoregtk-4.1`, `libsoup-3.0`, `gtk+-3.0` and `dbus-1`, each with its version or the one apt package that brings it; and the two scripts name `build-essential pkg-config libwebkit2gtk-4.1-dev`, which on Ubuntu pulls the GTK, libsoup, JavaScriptCore and (through GTK's accessibility bridge) D-Bus development files. The AppImage needs no package more here: Tauri downloads linuxdeploy and its plugins into `~/.cache/tauri` on the first AppImage build, so that build needs the network once. `doctor.bat` gains the PyInstaller line the bash doctor already had; it has no Linux lines to follow. Checked: `./formanything doctor` on this machine (every line ok); the `.bat` was not run.
+
+---
+
+## agents check fails when a batch file reads a person's words again · 0.5.0 (setup/agents.py)
+
+The fix of this turn (the entry on `%*` below) holds only while every batch file that carries a person's words keeps two habits: delayed expansion off, and `%*` handed to Python once. `agents check`, which `ci.yml` runs, now reads `formanything.bat` and the twins of the four arms, `cli`, `mcp` and `agents`, and names a file without `DisableDelayedExpansion` and any line that holds `%REST%` or gives `%*` to `call`, `set`, `for`, `if`, `shift` or `echo`, the forms that expand or split the words again. A line that runs Python with `%*` passes, whichever Python it names. Checked: this tree reports nothing; the 0.4.0 `formanything.bat`, `claude.bat` and `codex.bat` (from git) in a scratch tree were named for delayed expansion, `set REST=%REST% %1`, `call setup\%SCRIPT%.bat %REST%` and the `if ... launch claude %* & exit` line. The rest of `agents check` currently reports the skill mirrors drifted by another lane's change to `skills/`, which is that lane's sync to run.
+
+---
+
+## agents status and install tell the truth about Claude Code, copy Antigravity's packs, and say how to start each program · 0.5.0 (setup/agents.py)
+
+Run for real against empty scratch homes (`HOME=/home/claude/w/scratch/A3/fakehome...`), the two commands had three faults. `agents status` said the `formanything` server was "set (user scope)" for Claude Code in a home that had nothing: `claude mcp get formanything` ran in the folder the launcher had moved to, this repository, found the project's `.mcp.json` and answered 0 (its own output said "Scope: Project config"). `agents install --dry-run` left Claude Code's state file and a backup of it in the home, because asking Claude Code anything makes it write that file. And `install antigravity` said Antigravity gets the servers only, while `agy` 1.5.18's own help names `~/.gemini/config/skills/<name>/SKILL.md` as its global skills folder (and `~/.gemini/config/mcp_config.json`, which `agy mcp add` wrote here, as its servers file).
+
+Claude Code keeps user-scope servers in the top-level `mcpServers` of `~/.claude.json` (`$CLAUDE_CONFIG_DIR/.claude.json` when set; seen by `claude mcp add --scope user` in a scratch home), so `status` and the "already set" test of `install` read that file and run no program: a dry run now writes nothing, and the answer cannot come from a project's file. A real `install` still uses `claude mcp add` and `remove`, now run in the home folder, never in a project. `install antigravity` copies the packs to `~/.gemini/config/skills`. `status` also says where it looked for a missing program, which command sets a missing entry or copies missing packs, that `--in` and `-- first message` work on every arm, and, last, that on Windows a first message belongs in `FORMANYTHING_MESSAGE` or a file named by `FORMANYTHING_MESSAGE_FILE`; it names `.agents/mcp_config.json` among the repository's own files.
+
+Checked: in an empty home a dry run wrote no file; `install` then wrote all four programs' entries and packs, and a second run printed `already` on all twelve lines; `status` read each back as set and current; and each real program read what install wrote, from that home: `claude mcp list` (connected), `codex mcp list`, `cursor-agent mcp list` (ready) and `agy mcp list` (enabled). Whether Antigravity loads the copied packs needs a signed-in session and was not seen. Logged after the change's own commit, which went in while another lane's edit held this file.
+
+---
+
+## An arm gives its lent entry back when its terminal hangs up or it is told to stop · 0.5.0 (setup/agents.py)
+
+An arm ignored Ctrl+C with `SIG_IGN` while its program ran, so that the program got the key and the arm lived on to give the entry back. A hangup (the terminal window closed) or a terminate still killed the arm at once, and an Antigravity or Cursor arm then left its `formanything` entry in the folder's file. There was also a quiet fault: an ignored signal stays ignored across `exec`, so the program itself started with Ctrl+C ignored (an interactive program that reads raw keys did not notice; `claude -p` through the arm could not be interrupted).
+
+The arm now sets a Python handler that does nothing for SIGINT and SIGHUP (a caught signal is reset to its default in the child, so the program gets its own), and a handler for SIGTERM that passes it on to the program; it waits for the program, gives the entry back, and exits as a shell would, 128 plus the signal, for a program ended by one. `arm claude` without `--in` does the same. A SIGKILL still cannot be caught: that entry is left for the sweep (backend/HASHOUT_LOG.md, the lease).
+
+Checked with an Antigravity stand-in that sleeps: a hangup to the arm's group, a terminate to the arm and an interrupt to the group each ended the program and left no entry (exit 129, 143 and 130); a SIGKILL to the arm left it, and the next arm's first lend swept it, the project's `git status` clean. On Windows SIGHUP does not exist and is skipped; that was not run. Logged after the change's own commit, which went in while another lane's edit held this file.
+
+---
+
+## A person's words reach Python through one expansion of %*, and a first message can skip the command line · 0.5.0 (../formanything.bat, claude, claude.bat, codex.bat, cursor.bat, antigravity.bat, cli.bat, mcp.bat, agents.bat, agents.py)
+
+What 0.4.0 did on Windows: `formanything.bat` ran `set "ARG=%~2"` for every command, then for `cli`, `mcp`, `agents` and the four arms gathered the words with `shift` and `set REST=%REST% %1` and ran `call setup\<script>.bat %REST%`; `claude.bat` read the allowed tools through `for /f` and ran `claude ... %*`; the Python arm started the program with `subprocess.call`, and for a `.cmd` such as Codex from npm, Windows puts the interpreter in front of that too.
+
+How the interpreter reads a line, in the order that matters here: first every `%...%` and `%*` is expanded, once, left to right, and the text it produced is not scanned for `%` again; then `& | < > ( )` and `^` are acted on, but only outside double quotes, each `"` switching between inside and outside; `!` is expanded last, and only when delayed expansion is on, which the registry value `DelayedExpansion` can make the default. `call` runs the first step a second time over the line it was given and doubles every caret, quoted or not.
+
+So in 0.4.0: `call` expanded a `%PATH%` written inside a message, cut `100% done` up to the next percent sign, and turned a quoted `^` into `^^`; `set "ARG=%~2"` ran before the arms were dispatched, on the message itself with its outer quotes removed; `set REST=%REST% %1` was unquoted, and an empty `""` argument ended the list and dropped everything after it; with delayed expansion on, `!name!` in a message was expanded and a lone `!` vanished; and the arm's `subprocess.call` gave Codex's shim a line quoted by `list2cmdline`, whose `\"` the interpreter does not know.
+
+Now:
+
+- `formanything.bat` starts with `setlocal EnableExtensions DisableDelayedExpansion`, reads only `%~1` (the command word), and before anything reads `%~2` sends `cli` and `mcp` to `"%PYEXE%" backend\formanything_engine.py %*` and `agents` and the four arms to `"%PYEXE%" setup\agents.py launcher %*`. No `call`, no `shift`, no `set` holds a person's word. `%*` is the launcher's own line, command word first, which is already the engine script's syntax for `cli` and `mcp`; `launcher` hands `agents ...` to the agents script and an arm to `arm`. `cli` still needs the venv, as `cli.bat` does; `PYEXE` is the venv's Python, or `python` so that `mcp` can say why it does not start.
+- `claude.bat`, `codex.bat`, `cursor.bat` and `antigravity.bat` do the same with `"%PYEXE%" setup\agents.py arm <kind> %*`; `claude.bat`'s `where claude`, `for /f` and `%ALLOWED%` are gone, because `arm claude` without `--in` does in Python what they did (Claude Code found as the engine finds it, `.mcp.json`, the read-only tools from the manifest, `CLAUDE_PROJECT_DIR`). `setup/claude` hands over to the same `arm claude`, so the two twins cannot drift. `cli.bat`, `mcp.bat` and `agents.bat` already handed `%*` over once; they gain `DisableDelayedExpansion` and `if not defined`, which reads the caller's folder without expanding it.
+- `%*` is expanded once: a `%` in a quoted message stays as typed, a quoted `& | < > ( ) ^` stays literal, `!` is plain. Python receives the words split by the C runtime's rules, which is what `"..."` and `\"` were written for.
+- Python starts the program through `agent_programs.windows_argv` (see backend/HASHOUT_LOG.md): an npm or pnpm shim as `node` and its script, any other batch file only with words the interpreter reads literally, otherwise a sentence and exit 1, before anything is lent.
+
+What `%*` still cannot carry safely, and no batch file can: the interpreter counts quotes its own way, and the line reaches the batch file already quoted by whoever started it. PowerShell and most programs write an inner quote as `\"`, so `"5\" screen & more"` leaves ` screen & more` outside quotes and `more` runs; a caret typed at the interpreter's prompt (`^&`) is spent there and arrives as a bare `&`; a line break cannot be passed at all.
+For a first message there is therefore a way around the command line: `FORMANYTHING_MESSAGE`, or a file named by `FORMANYTHING_MESSAGE_FILE` (on macOS and Linux it must belong to the person and not be writable by group or others; one final line break is dropped; UTF-8, a byte order mark allowed). No batch file names either variable, so the interpreter never expands them; they are only inherited, Python reads them in `first_message` and removes both from the program's environment. Given together with `--` on the line, the arm refuses with exit 2.
+
+Python puts the first message where each program reads one, which was looked up on the real programs here: after `--` for Claude Code (2.1.332: `claude -p "--version"` printed the version, `claude -p -- "--version"` sent it as the message) and Codex (0.172.0: `codex -- --version` and `codex -- login` both went to the prompt); `agent -- <text>` for Cursor (2026.11.22-e9042b2: `cursor-agent -p -- status` ran its status command, `cursor-agent -p agent -- status` sent "status" as a prompt); `--prompt-interactive=<text>` for Antigravity (1.5.18: prompts come only from `-p`, `-i` or stdin, `agy -p -- hello` was refused as an unexpected argument, and `agy -p --version` took the next word as a flag, so the message is attached to the flag with `=`).
+
+Checked on Linux, where the Unix twins and the Python side run for real: with stand-ins that record their argv and environment, `./formanything claude --in formodd -- "<message>"`, `FORMANYTHING_MESSAGE=... ./formanything codex --in formodd`, `FORMANYTHING_MESSAGE_FILE=<0600 file> ./formanything cursor|antigravity --in formodd` and `FORMANYTHING_MESSAGE=... ./formanything claude`, with a message holding a leading `--yolo`, quotes, `&`, `|`, `%PATH%`, `^`, `!`, `$(id)` and a newline, in a project under a folder named `weird & 100% !x`: each program started in the project with the message as one argument in its place, byte for byte, and neither variable in its environment; a 0666 message file was refused (exit 1); a message in the variable and after `--` was refused (exit 2).
+`setup/agents.py launcher codex|claude ...` and `launcher agents allowed|status` (what `formanything.bat` runs) did the same. With the real programs, the same message through the arms reached Claude Code after `--`, Codex after `--`, Cursor as `agent -- <message>` and Antigravity as `--prompt-interactive=<message>` (read from `/proc/<pid>/cmdline`), each at its own sign-in or first-run screen. `./formanything agents check` is in step (it looks for each arm's `"%CMD%"=="<arm>"` in `formanything.bat`). Not run: any `.bat` file, since there is no Windows and no Wine here; the reading of the batch files above is reasoned from the interpreter's documented order, not observed. Logged after the change's own commit, which went in while another lane's edit held this file.
+
+---
+
+## The frozen engine carries the manual, and its self-check says so · 0.5.0 (setup/freeze_backend, ../backend/formanything_engine.py)
+
+The first desktop app run (the `.deb` unpacked into a scratch folder, under Xvfb, 27 November 2026) showed the Docs pane's error "The manual could not be read: docs/MANUAL.md is not in this build". `app/services/manual.py` looks for `docs/MANUAL.md` in the frozen engine's resource folder first, and the freeze packed only the built window and the kit. The freeze now adds `docs/MANUAL.md` as `docs/`, and `--selfcheck` reports `manual` and fails without it, so a freeze that loses the manual stops at its own self-check instead of reaching a person. `freeze_backend.bat` hands over to this script, so it needs no change. Checked: `./formanything freeze`, then the frozen engine's and the source engine's `--selfcheck` both exit 0 with `"manual": true`.
+
+---
+
+## The desktop build honours FORMANYTHING_CARGO_TARGET as build_app does · 0.5.0 (setup/desktop_build, setup/desktop_build.bat)
+
+`fa_rust_env` unsets `CARGO_TARGET_DIR` (a stale value in a person's shell must not send the build elsewhere), and `build_app` gives the folder back through `FORMANYTHING_CARGO_TARGET`. `desktop_build` did not, so `./formanything desktop build` always built into `src-tauri/target` and a machine that keeps one Rust folder for several apps compiled Tauri's 490 crates again. It now sets `CARGO_TARGET_DIR` from `FORMANYTHING_CARGO_TARGET` after `fa_rust_env`, and its closing line names that folder; formcompiler sets neither, so its builds are unchanged. The twin does the same with `if defined`; it was not run (no Windows here). Checked: with `FORMANYTHING_CARGO_TARGET=/home/claude/w/scratch/cargo-target`, `./formanything desktop build --config <file>` compiled only this crate (1 min 36 s) and wrote the bundles there.
+
+---
+
+## A Rust folder shared with another build is never cleaned for want of this app's mark · 0.5.0 (setup/lib.sh)
+
+`fa_rust_fresh` cleaned the Rust folder whenever it held a `release` folder and no `.formanything-rustc` mark naming the current compiler. A folder that another app's build had filled (a shared `CARGO_TARGET_DIR`, as on the build machine of 27 November 2026, where FormBlocks builds into the same folder) has no FormAnything mark, so the first FormAnything build would have run `cargo clean` on the other app's work. It now cleans only when the mark exists and names another compiler; a folder without the mark gets one and is used as it is, since cargo itself rebuilds what an older compiler made. Checked: the first desktop build into the shared folder kept it and wrote the mark.
 
 ---
 

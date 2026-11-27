@@ -47,13 +47,11 @@
   padding-top: var(--sp-2);
 }
 .sub-focus-text {
-  display: -webkit-box;
   height: var(--sub-focus-h);
   margin: 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
 }
 .sub-fix { min-width: var(--sub-fix-w); max-width: var(--sub-fix-w); justify-content: flex-start; }
 .sub-fix-label { overflow: hidden; text-overflow: ellipsis; }
