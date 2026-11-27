@@ -76,6 +76,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## The contract narrowed by section, level and checker · 0.3.0 (app/features/contract.py)
+
+An agent that wants the review clauses of the agents section had to read all 104. `contract` takes `section`, `level` (`MUST` or `SHOULD`) and `checked_by` (`tool` or `review`), together or alone; the answer keeps the whole contract's `counts`, adds `filtered` and `shown`, and leaves out sections with no clause left. With none of them it is the 0.3.0 shape the window reads. Checked on 8271 and through the command line: section 6, MUST, review gives 6.4 and 6.16; section 2's SHOULD clauses are five; an unknown level is refused.
+
+---
+
 ## Skills of an app whose source is not here · 0.3.0 (app/services/skills.py)
 
 `skills_list` refused an app whose source was not pulled (`no_source`), although `family.json` already names the skills its release ships. It now answers those names with `pulled: false`, the skills folder the family names, no packs, and a note that `source_get` pulls the source to read them; a pulled source answers `pulled: true` as before. `skills_read` still needs the source and says so with that note. Checked on 8271: formVis (not pulled) lists its four released skills, its `formvis-driving` read is `no_source`, formCAD reads as before, an unknown app is `not_found`.
