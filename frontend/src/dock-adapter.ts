@@ -163,6 +163,26 @@ export function windowDock(ctx: ShellContext): WindowDock {
   };
 
   const chatLead = (s: ChatStatus): string => S.dock.chatLead(s.folder ?? null, s.formmcp === true);
+  let chatRead: Promise<unknown> = Promise.resolve();
+  const readChat = async (): Promise<DockChatStatus | null> => {
+    const id = project();
+    try {
+      const s = await engine.read<ChatStatus>(`/api/chat/status${id ? `?project=${encodeURIComponent(id)}` : ''}`, 30000);
+      return {
+        installed: s.installed === true,
+        version: s.version ?? null,
+        signedIn: s.signedIn ?? null,
+        install: s.install ?? '',
+        running: s.running,
+        state: s.state,
+        session: s.session ?? null,
+        ...(s.mode ? { mode: s.mode } : {}),
+        lead: chatLead(s),
+      };
+    } catch {
+      return null;
+    }
+  };
 
   const adapter: DockAdapter<Extra> = {
     words: { app: S.dock.app, noun: S.dock.noun, example: S.dock.example, start: S.dock.start, lead: S.dock.lead },
@@ -229,24 +249,10 @@ export function windowDock(ctx: ShellContext): WindowDock {
     },
     chat: {
       modes: ['ask', 'auto-edits', 'plan'],
-      status: async (): Promise<DockChatStatus | null> => {
-        const id = project();
-        try {
-          const s = await engine.read<ChatStatus>(`/api/chat/status${id ? `?project=${encodeURIComponent(id)}` : ''}`, 30000);
-          return {
-            installed: s.installed === true,
-            version: s.version ?? null,
-            signedIn: s.signedIn ?? null,
-            install: s.install ?? '',
-            running: s.running,
-            state: s.state,
-            session: s.session ?? null,
-            ...(s.mode ? { mode: s.mode } : {}),
-            lead: chatLead(s),
-          };
-        } catch {
-          return null;
-        }
+      status: (): Promise<DockChatStatus | null> => {
+        const asked = readChat();
+        chatRead = asked;
+        return asked;
       },
       send: async (text) => {
         await engine.post('/api/chat/send', { text });
@@ -263,6 +269,7 @@ export function windowDock(ctx: ShellContext): WindowDock {
       subscribe: (handlers) => {
         let socket: WebSocket | null = null;
         let off = false;
+        let queue: Promise<unknown> = Promise.resolve();
         void windowHello().then((hello) => {
           if (off) return;
           const made = new WebSocket(socketUrl('/api/chat/stream'));
@@ -278,7 +285,9 @@ export function windowDock(ctx: ShellContext): WindowDock {
             } catch {
               return;
             }
-            handlers.event(event);
+            queue = queue.then(() => chatRead).then(() => {
+              if (!off) handlers.event(event);
+            });
           });
           made.addEventListener('close', () => {
             if (!off) handlers.close();
