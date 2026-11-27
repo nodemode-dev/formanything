@@ -111,6 +111,7 @@
         "build-the-app",
         "check-and-fix",
         "connect",
+        "family-step",
         "make-a-project",
         "read-the-family",
         "submit",
