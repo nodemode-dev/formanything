@@ -21,6 +21,8 @@
 }
 
 .fa-side-group + .fa-side-group { margin-top: var(--sp-4); }
+.fa-side-group:has(+ .fa-side-foot) { margin-bottom: var(--sp-4); }
+.fa-side-group.fa-side-foot { margin-top: auto; padding-top: var(--sp-2); border-top: 1px solid var(--edge); }
 .fa-side-nav { display: flex; flex-direction: column; gap: var(--sp-hair); }
 
 .fa-nav {

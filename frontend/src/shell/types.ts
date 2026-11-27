@@ -4,7 +4,7 @@ import type { ProjectsApi } from './projects';
 import type { ChecksApi } from './checks';
 import type { LiveApi } from './live';
 
-export type PaneGroup = 'studio' | 'steps';
+export type PaneGroup = 'studio' | 'steps' | 'foot';
 
 export interface PaneDef {
   id: string;
