@@ -29,7 +29,10 @@
   "licence": {
     "file": "LICENSE",
     "holder": "NodeAgentc, Inc.",
-    "kept_as": "LICENSES/Apache-2.0.txt"
+    "kept_as": "LICENSES/Apache-2.0.txt",
+    "statements": [
+      {"files": ["README.md"], "text": "<img alt=\"License: Apache-2.0\" src=\"https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square\">", "with": "<img alt=\"License: {id}\" src=\"https://img.shields.io/badge/license-{badge}-3a3a3a?style=flat-square\">"}
+    ]
   },
   "names": ["formstarter", "FormStarter"],
   "locks": ["frontend/package-lock.json", "src-tauri/Cargo.lock"],

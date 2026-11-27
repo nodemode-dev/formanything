@@ -7,6 +7,7 @@ import re
 import sys
 from datetime import date
 from pathlib import Path
+from urllib.parse import quote
 
 CONTRACT_VERSION = 1
 REPORT_FORMAT = "form-app-contract-report"
@@ -1733,7 +1734,33 @@ def licence_notes(licence: str, row: dict | None) -> list[str]:
     return notes
 
 
-def licence_plan(template: Path, data: dict, values: dict[str, str], licences: dict, folder: Path) -> tuple[dict[str, bytes], dict[str, bytes], dict | None]:
+def badge_label(licence: str) -> str:
+    return quote(licence.replace("-", "--").replace("_", "__").replace(" ", "_"), safe="-_.")
+
+
+def licence_statements(template: Path, block: dict, words: dict[str, str]) -> dict[str, list[tuple[str, str]]]:
+    statements = block.get("statements", [])
+    if not isinstance(statements, list):
+        raise NewError(f"{TEMPLATE_MAP}: licence.statements must be a list")
+    edits: dict[str, list[tuple[str, str]]] = {}
+    for s in statements:
+        if not isinstance(s, dict) or not isinstance(s.get("files"), list) or not s["files"] or not isinstance(s.get("text"), str) or not s["text"] or not isinstance(s.get("with"), str):
+            raise NewError(f"{TEMPLATE_MAP}: each licence statement needs files, text and with")
+        new = s["with"]
+        for key, word in words.items():
+            new = new.replace("{" + key + "}", word)
+        for rel in s["files"]:
+            path = template / rel
+            if not isinstance(rel, str) or path.is_symlink() or not path.is_file():
+                raise NewError(f"{TEMPLATE_MAP}: the licence statement's file {rel} is not in the template")
+            count = path.read_text(encoding="utf-8").count(s["text"])
+            if count != 1:
+                raise NewError(f"{TEMPLATE_MAP}: {rel} holds the licence statement {s['text'][:60]!r} {count} times, not once")
+            edits.setdefault(rel, []).append((s["text"], new))
+    return edits
+
+
+def licence_plan(template: Path, data: dict, values: dict[str, str], licences: dict, folder: Path) -> dict:
     block = data.get("licence")
     if not isinstance(block, dict) or not isinstance(block.get("file"), str) or not isinstance(block.get("holder"), str):
         raise NewError(f"{TEMPLATE_MAP}: licence must name the licence file and the copyright holder")
@@ -1743,7 +1770,7 @@ def licence_plan(template: Path, data: dict, values: dict[str, str], licences: d
     licence = values["licence"]
     row = licences["rows"].get(licence)
     if licence == str(data["template"]["licence"]):
-        return {}, {}, row
+        return {"overrides": {}, "added": {}, "edits": {}, "row": row}
     source = template / block["file"]
     if source.is_symlink() or not source.is_file():
         raise NewError(f"the template's licence file {block['file']} is missing")
@@ -1756,7 +1783,11 @@ def licence_plan(template: Path, data: dict, values: dict[str, str], licences: d
     else:
         unlisted = licences["unlisted"]
         text = filled(licence_text(folder, unlisted["text"]), unlisted.get("fill", {}), fill_values)
-    return {block["file"]: text.encode("utf-8")}, added, row
+    words = {"id": licence, "name": row["name"] if row is not None else licence, "badge": badge_label(licence)}
+    edits = licence_statements(template, block, words)
+    if block["file"] in edits:
+        raise NewError(f"{TEMPLATE_MAP}: a licence statement names {block['file']}, which new writes whole")
+    return {"overrides": {block["file"]: text.encode("utf-8")}, "added": added, "edits": edits, "row": row}
 
 
 def port_value(label: str, value: int) -> int:
@@ -1882,7 +1913,11 @@ def make_dirs(root: Path, rel_dir: str) -> None:
             raise NewError(f"{at} is not a folder")
 
 
-def write_new(template: Path, root: Path, plan: list[tuple[str, str]], renamer: Renamer, overrides: dict[str, bytes], added: dict[str, bytes]) -> list[str]:
+def write_new(template: Path, root: Path, plan: list[tuple[str, str]], renamer: Renamer, chosen: dict) -> list[str]:
+    overrides, added, edits = chosen["overrides"], chosen["added"], chosen["edits"]
+    unplanned = sorted(set(edits) - {rel for rel, kind in plan if kind == "renamed"})
+    if unplanned:
+        raise NewError(f"{TEMPLATE_MAP}: the licence statements name {', '.join(unplanned)}, which new does not copy with its names replaced")
     targets: dict[str, str] = {}
     for rel, _ in plan:
         out = renamer.rel(rel)
@@ -1902,7 +1937,10 @@ def write_new(template: Path, root: Path, plan: list[tuple[str, str]], renamer: 
         src = template / rel
         data = overrides[rel] if rel in overrides else src.read_bytes()
         if rel not in overrides and kind != "verbatim" and not is_binary(data):
-            data = renamer.contents(data.decode("utf-8"), kind).encode("utf-8")
+            text = data.decode("utf-8")
+            for old, new in edits.get(rel, []):
+                text = text.replace(old, new, 1)
+            data = renamer.contents(text, kind).encode("utf-8")
         jobs.append((renamer.rel(rel), data, src.lstat().st_mode & 0o777))
     jobs.extend((out, data, 0o644) for out, data in sorted(added.items()))
     for out, data, mode in jobs:
@@ -1927,14 +1965,15 @@ def cmd_new(args: argparse.Namespace) -> int:
         taken = family_ids(Path(args.family_ids)) if args.family_ids else set()
         values = new_values(args, data, taken)
         licences = load_licences(LICENCES_DIR)
-        overrides, added, licence_row = licence_plan(template, data, values, licences, LICENCES_DIR)
+        chosen = licence_plan(template, data, values, licences, LICENCES_DIR)
+        overrides, licence_row = chosen["overrides"], chosen["row"]
         renamer = Renamer(data["tokens"], values, data["names"])
         plan = plan_copy(template, data)
         absent = sorted(set(overrides) - {rel for rel, _ in plan})
         if absent:
             raise NewError(f"{TEMPLATE_MAP} names {', '.join(absent)} as the licence file, but the template holds no such file")
         root = open_destination(Path(args.dest), template)
-        files = write_new(template, root, plan, renamer, overrides, added)
+        files = write_new(template, root, plan, renamer, chosen)
     except (NewError, OSError) as e:
         if args.json:
             print(json.dumps({"error": str(e)}, ensure_ascii=False))
