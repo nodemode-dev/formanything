@@ -6,6 +6,12 @@ Current build version: v0.5.0
 
 ---
 
+## build_app.bat stops early without the C++ build tools and says where the installers are · 0.6.0 (../build_app.bat)
+
+Read against `build_app` and `setup/desktop_build.bat`, the Windows twin had two faults. It checked for cargo but not for the C++ build tools, so a computer without them installed the engine and the window, froze the engine and only then failed inside cargo with a linker error in the log; it now asks `vswhere` first, as `doctor.bat` does, and stops with the sentence and the link. And it left any `CARGO_TARGET_DIR` in the person's environment in force while telling them the installer was in `src-tauri\target`, and ignored `FORMANYTHING_CARGO_TARGET`, which `build_app` and both `desktop_build` twins honour; it now clears the first, takes the second when set, and names that folder in its last lines and for `--open`. Not run: no `.bat` can run here.
+
+---
+
 ## The doctor names the native build tools of macOS and Windows · 0.6.0 (setup/doctor, setup/doctor.bat)
 
 The doctor said what a Linux desktop build links and nothing of the other two systems, where Rust needs the platform's own compiler and linker before the first crate builds. On macOS that is the Xcode command line tools, which `build_app` already asks for in the family's words (`xcode-select --install`); on Windows it is the C++ build tools with the "Desktop development with C++" workload, without which cargo stops at the first link with `link.exe` not found. The doctor (also under Git Bash, which is how formcompiler builds this app on Windows) and `doctor.bat` now check them: `xcode-select -p`, and on Windows `vswhere.exe` from its fixed folder under `ProgramFiles(x86)` asked for an installation with the x64 C++ tools, in the form the tool's own documentation gives for a batch file. `doctor.bat` also checks for bash, which the freeze and the desktop build need on Windows (`freeze_backend.bat` hands over to it). Checked: the doctor on Linux prints what it printed before. The macOS and Windows lines were not run; no `.bat` was run.
