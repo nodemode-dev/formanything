@@ -36,6 +36,10 @@ It is not a code generator and not a code editor. It gives a working app shell a
 - **An agent program** that is asked to make an app. It gets the same steps as tools, three skill packs that say how to use them, and a dock in the window where you can watch it work. Anything that changes your disk or runs a program waits for you to allow it.
 - **Someone adding a Form app to the family.** The contract, its checker and the template are in `kit/` and work on their own with Python, without the window.
 
+## The family it belongs to
+
+The Form family is a set of desktop apps that run on your own machine, each for one kind of work: images, video, audio, documents, CAD, notes and more. Every one has the same shape (a window, a local engine, an MCP server and an agent dock) and keeps the same contract. [FormPortal](https://github.com/nodemode-dev/formportal) installs and updates them, formcompiler builds them, and [formanything-registry](https://github.com/nodemode-dev/formanything-registry) takes in new ones. FormAnything is where a new one is made. Its Family pane lists the public apps with their licences and says which of them your app may take code from.
+
 ## What it will not do
 
 - It does not push, sign or open a pull request for you. Submit prepares the folder, checks it and prints the commands; you run them.
