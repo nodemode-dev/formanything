@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## The template's engine writes outside agents' calls into a read-only tab · 0.4.0 (template/backend/app/services/agent_feed.py, terminal.py, routers/terminal.py, main.py)
+
+Taken from FormBlocks 0.4.0. A middleware on `POST /mcp` reads each `tools/call` from an agent outside the window (never one from a dock tab, whose caller is `tab:`), and writes the call and its outcome into one terminal session of kind `agent` with no process, made at the first call and announced with a `terminals` event so the window adopts it. The session carries a status line ("2 calls running"), sent on its stream as a `status` frame and in its record. `/api/terminal/contract` lists `agent` among the kinds. A child's environment also loses an inherited tab token and MCP address, so a shell started from a dock tab cannot act as that tab.
+
 ## FormStarter's agent tabs catch up with FormBlocks · 0.4.0 (template/backend/app/services/agent_programs.py)
 
 FormBlocks (Apache-2.0, made from this template) brought its dock up to all sixteen clauses for the four programs in 0.4.0, and the template takes every generic part of it under its own names. A Cursor tab now starts in its own folder in the data folder (mode 0700), like Antigravity's, so it never rewrites the repository's `.cursor/mcp.json`; that folder gets an `AGENTS.md`, `.cursor/rules/formstarter.mdc` (always applied) and a copy of the driving pack written at each open. A Codex tab gets the dock's note through `developer_instructions`, and Codex's sign-in is read from `codex login status`. A missing program's note is one short sentence naming the override variable, not the finder's record. A Claude Code tab opened with a prompt restarts without sending that prompt again.
