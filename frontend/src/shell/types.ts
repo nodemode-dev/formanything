@@ -12,6 +12,13 @@ export interface PaneDef {
   mount(el: HTMLElement, ctx: ShellContext): void | (() => void);
 }
 
+export interface DockApi {
+  open(): void;
+  toggle(): void;
+  isOpen(): boolean;
+  claude(prompt?: string): Promise<boolean>;
+}
+
 export interface ShellContext {
   engine: {
     get<T>(path: string, timeoutMs?: number): Promise<T>;
@@ -25,5 +32,6 @@ export interface ShellContext {
   projects: ProjectsApi;
   checks: ChecksApi;
   live: LiveApi;
+  dock: DockApi;
   version: string;
 }

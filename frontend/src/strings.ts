@@ -18,6 +18,9 @@ export const S = {
     noPanes: 'No panes',
     noPanesText: 'A pane is a folder under frontend/src/panes/ whose index.ts exports pane.',
     paneFailed: (title: string) => `${title} could not start`,
+    dock: (tabs: number) => (tabs ? `Agents · ${tabs}` : 'Agents'),
+    dockOpen: (chord: string) => `Close the agent dock (${chord})`,
+    dockClosed: (chord: string) => `Open the agent dock: terminals, Claude Code and Chat (${chord})`,
   },
   common: {
     noProject: 'The engine answered without a project.',

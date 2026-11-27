@@ -27,6 +27,14 @@ frontend/
 
 ---
 
+## The dock in the status bar and on the pane context · 0.3.0 (index.html, src/shell/dockbar.ts, src/shell/shell.ts, src/shell/types.ts, src/styles/statusbar.css, src/icons.ts, src/strings.ts, src/dock-adapter.ts)
+
+A dock you can only open with a chord is hidden from anyone who does not know the chord. The status bar's last item is now Agents, with a terminal glyph (a new hand-drawn `terminal` icon): a button whose label carries the number of tabs open ("Agents · 2"), pressed (accent colour, `aria-pressed`) while the dock is open, and whose tooltip says what the dock holds and gives the chord. It is in `index.html` from the start, so it paints with the bar; `mountDockItem` fills the glyph and returns the painter, which the shell hands to the dock's `onChange` and `onTab` hooks. The label sits in a box 11 characters wide, enough for "Agents · 16", the most tabs the engine keeps: measured headless, the first version moved the glyph 5 px left when the count appeared (a shift of 0.0000009, after input); with the fixed box opening, adding tabs and closing measured none.
+
+Panes reach the dock through `ctx.dock` (`open`, `toggle`, `isOpen`, `claude(prompt)`), not the module, so a pane never imports from `src/dock/`. The shell builds the dock before the panes mount, so the context is whole when they run, and mounts its root after them.
+
+---
+
 ## Outside agents are asked in the window · 0.3.0 (src/dock-adapter.ts, src/strings.ts)
 
 The engine asks the person before an outside agent runs an operation that needs approval: it keeps the request, announces `consent.asked` on the live channel and waits; `GET /api/consent/pending` lists `{windows, pending: [{id, tool, operation, title, summary, agent, project, arguments, at, expires}]}` and `POST /api/consent/answer` takes `{id, answer}` with `allow` or `deny`; `consent.answered` says a request is gone (answered here or in another window, or timed out). The adapter gives the module `consent` (clause 15, the in-window kind): on every live hello (the first connect, a reconnect, an engine restart, a reload) and on each `consent.asked` it reads the waiting list, adds each request it has not shown and withdraws each it showed that is no longer listed; `consent.answered` withdraws by id at once. A request becomes the module's question with the program's name, "run <title> in the project <id>", the operation's own summary and one sentence on what Allow once means as its notes, the engine's expiry, and Escape as a refusal. The engine knows only allow and deny, so the dialog offers Deny and Allow once and no Always; `storedChoice` is not given, so the dock's menu has no Outside agents entry. Allow once is sent as `allow`.

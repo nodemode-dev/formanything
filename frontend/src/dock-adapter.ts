@@ -26,6 +26,7 @@ const PROGRAMS: Program[] = ['claude', 'codex', 'cursor', 'antigravity'];
 const ALL_TABS: Array<DockKind | Extra> = ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity'];
 const REFUSED = new Set(['window_key', 'origin', 'refused']);
 const mac = (): boolean => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+export const dockChord = (): string => S.dock.chord(mac());
 
 function request(r: Ask): ConsentRequest {
   const title = r.title || r.tool || r.operation || '';
