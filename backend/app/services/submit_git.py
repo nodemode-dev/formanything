@@ -55,7 +55,7 @@ def https_address(remote: str | None) -> str | None:
 
 
 def facts(folder: Path) -> dict:
-    out: dict = {"git": bool(git()), "repo": False, "root": False, "head": None, "branch": None, "dirty": [], "remote": None, "remote_url": None, "repository": None, "pushed": None, "pushed_on": [], "upstream": None, "ahead": None, "tags": []}
+    out: dict = {"git": bool(git()), "repo": False, "root": False, "head": None, "branch": None, "dirty": [], "untracked": [], "remote": None, "remote_url": None, "repository": None, "pushed": None, "pushed_on": [], "upstream": None, "ahead": None, "tags": []}
     if not out["git"]:
         return out
     top = text(folder, "rev-parse", "--show-toplevel")
@@ -73,6 +73,7 @@ def facts(folder: Path) -> dict:
     if status.returncode == 0:
         entries = [e for e in status.stdout.decode("utf-8", "replace").split("\0") if e]
         out["dirty"] = [e[3:] for e in entries if len(e) > 3 and e[2] == " "]
+        out["untracked"] = [e[3:] for e in entries if e.startswith("?? ")]
     remote = None
     if branch:
         remote = text(folder, "config", "--get", f"branch.{branch}.remote")

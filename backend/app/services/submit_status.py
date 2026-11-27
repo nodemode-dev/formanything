@@ -52,7 +52,9 @@ def dock_entries(f: dict) -> list[dict]:
 def _clean(f: dict) -> dict:
     lent = f.get("dock_entries") or []
     own = {e["file"] for e in lent} | {d for e in lent for d in e["folders"]}
-    dirty = [d for d in f["facts"]["dirty"] if d not in own]
+    loose = set(f["facts"].get("untracked") or [])
+    dirty = [d for d in f["facts"]["dirty"] if d not in own and d not in loose]
+    untracked = [d for d in f["facts"]["dirty"] if d not in own and d in loose]
     if not f["facts"]["head"]:
         return item("clean", "missing", "", "There is no commit to compare with.")
     committed = committed_entries(f)
@@ -67,6 +69,8 @@ def _clean(f: dict) -> dict:
     tracked = [e["file"] for e in lent if gitfacts.run(Path(f["root"]), "ls-files", "--error-unmatch", "--", e["file"]).returncode == 0]
     if tracked and (f.get("registry") or {}).get("ok"):
         return item("clean", "missing", f"{len(tracked)} lent", f"{_shown(tracked)} is a file of the commit that an open dock tab has changed. The registry's checker reads this folder with --source and refuses a checkout whose tracked files differ from the commit, so close the tab before Check.{dock}")
+    if untracked:
+        return item("clean", "warn", f"{len(untracked)} untracked", f"No file of the commit is changed, but these are not in git: {_shown(untracked)}. They are not submitted, and the registry's check only notes them; if one belongs to the app, commit it and push, otherwise add it to .gitignore or leave it.{dock}")
     if lent:
         return item("clean", "ready", "clean", f"Nothing of yours is changed.{dock}")
     return item("clean", "ready", "clean", "Nothing is changed or left out of the commit (dist/submission/ aside).")
