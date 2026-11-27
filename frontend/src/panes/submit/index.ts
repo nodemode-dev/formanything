@@ -1,5 +1,5 @@
 import '../../styles/submit.css';
-import { ago, errorText, esc, icon, qs, S, setAttr, setText } from '../../shell';
+import { ago, errorField, errorText, esc, icon, qs, S, setAttr, setText } from '../../shell';
 import type { PaneDef, Project, ShellContext } from '../../shell';
 import { fixLabel, itemsHtml, paintItem } from './items';
 import { checksHtml, outcome, paintCheck, sentences } from './checks';
@@ -112,7 +112,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   let fileTab: string = FILE_NAMES[0];
   let generation = 0;
   let typedRegistry = false;
-  let typedCredit = false;
+  const typedCredit = new Set<string>();
+  let failedField = '';
   let first = true;
 
   function note(tone: string, glyph: string, text: string): void {
@@ -178,12 +179,12 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (!typedRegistry) registryInput.value = reg?.path ?? '';
     for (const k of CREDIT) {
       const c = status?.credit[k];
-      if (!typedCredit) creditInputs.get(k)!.value = c?.value ?? '';
+      if (!typedCredit.has(k)) creditInputs.get(k)!.value = c?.value ?? '';
       setText($(`[data-source="${k}"]`), c?.value ? (c.given ? t.given : t.from(c.source ?? '')) : t.creditNone);
     }
     for (const k of PLACES) {
       const c = status?.credit[k];
-      if (!typedCredit) placeInputs.get(k)!.value = c?.value ?? '';
+      if (!typedCredit.has(k)) placeInputs.get(k)!.value = c?.value ?? '';
       setText($(`[data-source="${k}"]`), c?.value ? (c.given ? t.given : t.from(c.source ?? '')) : t.creditNone);
     }
     const fork = status?.credit.fork;
@@ -302,12 +303,14 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     let said = '';
     let good = true;
     let failed = false;
+    failedField = '';
     try {
       [said, good] = done(await run());
     } catch (err) {
       failed = true;
       good = false;
       said = errorText(err);
+      failedField = errorField(err);
     }
     busy = '';
     await readAll();
@@ -326,7 +329,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     focusKey = '';
     focusCheck = 0;
     typedRegistry = false;
-    typedCredit = false;
+    typedCredit.clear();
     generation++;
     busy = '';
     paintStatus();
@@ -361,15 +364,26 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     void choose({ registry: '' });
   });
   saveBtn.addEventListener('click', () => {
-    typedCredit = false;
     const body: Record<string, string> = {};
-    for (const [k, input] of creditInputs) body[k] = input.value.trim();
+    for (const [k, input] of creditInputs) if (typedCredit.has(k)) body[k] = input.value.trim();
     for (const [k, input] of placeInputs) {
+      if (!typedCredit.has(k)) continue;
       const was = status?.credit[k];
       const typed = input.value.trim();
       body[k] = typed && (was?.given || typed !== (was?.value ?? '')) ? typed : '';
     }
-    void choose(body);
+    void choose(body).then((problem) => {
+      if (!problem) {
+        typedCredit.clear();
+        paintStatus();
+      }
+      for (const [k, input] of [...creditInputs, ...placeInputs] as [string, HTMLInputElement][]) {
+        const bad = !!problem && k === failedField;
+        setAttr(input, 'aria-invalid', bad ? 'true' : null);
+        setAttr($(`[data-source="${k}"]`), 'title', bad ? problem : null);
+        if (bad) setText($(`[data-source="${k}"]`), problem);
+      }
+    });
   });
   registryInput.addEventListener('input', () => {
     typedRegistry = true;
@@ -378,7 +392,12 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   registryInput.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter' && !useBtn.disabled) useBtn.click();
   });
-  for (const input of [...creditInputs.values(), ...placeInputs.values()]) input.addEventListener('input', () => (typedCredit = true));
+  for (const [k, input] of [...creditInputs, ...placeInputs] as [string, HTMLInputElement][]) {
+    input.addEventListener('input', () => {
+      typedCredit.add(k);
+      setAttr(input, 'aria-invalid', null);
+    });
+  }
 
   $('.sub-items').addEventListener('click', (ev) => {
     const li = (ev.target as HTMLElement).closest<HTMLElement>('.sub-item');
