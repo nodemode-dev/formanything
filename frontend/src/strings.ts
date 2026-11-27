@@ -22,6 +22,12 @@ export const S = {
     dock: (tabs: number) => (tabs ? `Agents · ${tabs}` : 'Agents'),
     dockOpen: (chord: string) => `Close the agent dock (${chord})`,
     dockClosed: (chord: string) => `Open the agent dock: Chat, terminals, and Claude Code, Codex, Cursor or Antigravity when installed (${chord})`,
+    engineNotYet: 'The engine is not answering yet. The window keeps asking and fills in by itself when it answers.',
+    engineLost: 'The engine stopped answering. What you see stays as it was, and the window picks up again by itself when the engine is back.',
+    engineBack: 'The engine answers again.',
+    checkDone: (name: string, must: number, should: number) =>
+      must ? `The check of ${name} finished: ${must === 1 ? '1 MUST clause fails' : `${must} MUST clauses fail`}.` : `The check of ${name} finished: the contract passes${should ? `, with ${should === 1 ? '1 SHOULD clause' : `${should} SHOULD clauses`} not held` : ''}.`,
+    checkFailed: (name: string, why: string) => `The check of ${name} could not run: ${why}`,
   },
   common: {
     noProject: 'The engine answered without a project.',
