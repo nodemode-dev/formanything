@@ -32,6 +32,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Chat may read without asking too · 0.3.0 (app/services/chat.py)
+
+Chat runs the same program in print mode, where every permission question becomes a `permission` event the person answers in the dock. Asking before each read-only FormAnything tool would bury the questions that matter, so Chat is started with the same `--allowedTools` list as a tab. Checked on 8273: Chat started for `dockdemo` in plan mode carried 17 names, took a message, came back to `ready` with a session id, and worked in the project's folder.
+
+---
+
 ## A Claude Code tab may read without asking · 0.3.0 (app/services/claude_code.py)
 
 form.ext starts its Claude Code tab with `--allowedTools` naming its own tools, so the person is not asked by Claude Code before every look at a project. The MCP server now marks which of FormAnything's tools only read (its `readOnlyHint`, the same flag `formanything mcp --allowed-tools` prints), so the tab is started with `--allowedTools` and each read-only tool as the tab's server names it, `mcp__formanything_tab__<tool>`. Tools that change something still go through Claude Code's own question, and through the window's consent where that lane asks. The list is read from the engine's own tool table in the same process; when the MCP module cannot be loaded the flag is left out. Tool names are not secrets, so the command line is the right place for them. Checked on 8273: a tab opened for `dockdemo` with a prompt carried 17 `mcp__formanything_tab__` names and the prompt on its command line.

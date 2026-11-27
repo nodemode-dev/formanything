@@ -276,6 +276,9 @@ def start(mode: str, fresh: bool, port: int, project: str | None) -> dict:
     args = [path, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
             "--permission-prompt-tool", "stdio", "--permission-mode", MODES[mode], "--append-system-prompt", claude_code.note(folder, project),
             "--mcp-config", AGENT.mcp_file]
+    allowed = claude_code.read_only_tools()
+    if allowed:
+        args += ["--allowedTools", *allowed]
     if AGENT.session:
         args += ["--resume", AGENT.session]
     AGENT.gen += 1
