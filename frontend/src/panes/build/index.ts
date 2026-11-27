@@ -390,7 +390,6 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (act) {
       if (act.dataset.act === 'cancel') void cancel();
       else void start(key);
-      if (log.step !== key) void loadLog(key);
       return;
     }
     if (target.closest('.step-main') && log.step !== key) void loadLog(key);
@@ -398,7 +397,6 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   runBtn.addEventListener('click', () => {
     if (rows.get('run')?.state === 'running') void cancel();
     else void start('run');
-    if (log.step !== 'run') void loadLog('run');
   });
   openBtn.addEventListener('click', () => {
     const address = rows.get('run')?.address;
@@ -427,7 +425,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
         }
         paintRows();
       }
-      if (d.state === 'running' && d.step !== log.step && !('address' in d && d.address)) void loadLog(d.step);
+      if (d.state === 'running' && !d.address) void loadLog(d.step);
       else if (d.step === log.step) noteFor(d.step);
       if (d.state !== 'running') void refresh();
       return;
