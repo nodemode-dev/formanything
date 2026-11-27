@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the desktop shell, newest first. Read before editing.
 
+## A start that fails ends with exit code 1 · 0.5.0 (src/main.rs)
+
+`fail` closed the splash, showed its dialog and asked for `exit(1)`. The splash is the shell's only window until the main one is built, so closing it made Tauri end the app with code 0 on its own, before the exit request was read: FormAnything's first Linux build saw a second copy, refused by the engine's lock, leave with 0. A launcher or a test of the installed app could not tell a failed start from a clean one. `fail` now leaves the splash open under its dialog; `exit(1)` closes every window and the code stays 1. `close_splash`, used nowhere else, is gone. Checked in this pass's Linux build of an app made by `new` (see the entry on that build).
+
 ## Cargo.lock from FormCAD's, and what cargo check says here · 0.2.0 (Cargo.lock)
 
 The lock file was started from FormCAD's `Cargo.lock` and settled by `cargo metadata`, so every crate keeps the version FormCAD ships; the only difference between the two files' package lists is the shell's own entry, `formstarter 0.1.0` in place of `formcad 0.31.0` (contract 4.11 and 7.2 read both). It is generated, so it is replaced by cargo, never edited by hand.
