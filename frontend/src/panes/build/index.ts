@@ -342,8 +342,10 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     try {
       await ctx.engine.post(`/api/projects/${encodeURIComponent(id)}/build`, { steps: step }, START_WAIT_MS);
     } catch (err) {
+      if (log.step !== step) await loadLog(step);
       note = { text: errorText(err), tone: 'down', glyph: 'error' };
       paintNote();
+      return;
     }
     void refresh();
   }
