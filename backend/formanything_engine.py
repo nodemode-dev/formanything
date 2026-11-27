@@ -44,6 +44,7 @@ def selfcheck() -> int:
 
         info["manual"] = manual.location().is_file()
         info["terminal"] = importlib.import_module("app.services.terminal").PtyProcess is not None
+        info["skills"] = (paths.resource_dir() / "skills" / "formanything-driving" / "SKILL.md").is_file()
 
         info["cli"] = hasattr(importlib.import_module("app.cli"), "main")
         from app import operations
@@ -62,7 +63,7 @@ def selfcheck() -> int:
     print(json.dumps(info))
     missing = [name for name in LIBRARIES if str(info[name]).startswith("missing")]
     if info["frozen"]:
-        missing += [name for name in ("kit", "frontend", "terminal") if not info[name]]
+        missing += [name for name in ("kit", "frontend", "terminal", "skills") if not info[name]]
     return 0 if not info["router_errors"] and not info["feature_errors"] and not missing and info["manual"] else 1
 
 
