@@ -15,6 +15,7 @@ DEFAULT_PORT = "8269"
 PORT_ENV = "FORMANYTHING_PORT"
 CALLER_ENV = "FORMANYTHING_CALLER_DIR"
 AGENT = "the formanything command line"
+ASKS = "The command line counts as an agent: when this command needs the person's approval it waits for them in the FormAnything window, and with no engine running or no window open it is refused."
 PROBE_WAIT = 1.5
 CALL_WAIT = 600
 
@@ -212,14 +213,15 @@ def _parser() -> argparse.ArgumentParser:
         words = op.words()
         if not words:
             continue
+        about = op.summary + (f" {ASKS}" if op.approval else "")
         if len(words) == 1:
-            sp = subs.add_parser(words[0], help=op.title, description=op.summary, parents=[common])
+            sp = subs.add_parser(words[0], help=op.title, description=about, parents=[common])
         else:
             if words[0] not in groups:
                 listed = ", ".join(actions[words[0]])
                 group = subs.add_parser(words[0], help=listed, description=f"{APP} cli {words[0]} <action>: {listed}", parents=[common])
                 groups[words[0]] = group.add_subparsers(dest="action", metavar="action")
-            sp = groups[words[0]].add_parser(words[1], help=op.title, description=op.summary, parents=[common])
+            sp = groups[words[0]].add_parser(words[1], help=op.title, description=about, parents=[common])
         sp.set_defaults(op=op.name)
         for p in op.params:
             _argument(sp, p)

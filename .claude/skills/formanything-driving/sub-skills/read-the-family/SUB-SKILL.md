@@ -11,7 +11,7 @@ Ground the work in what a real Form app does, read live, instead of in memory. H
 
 ## Preconditions
 
-`connect` is done. None of these waits for approval. The family list and a source pull reach the network; everything else reads files already on this computer.
+`connect` is done. Only a source pull that fetches waits for the person's approval in the FormAnything window, because it brings an app's code from the network onto this computer; a pull of a tag already here, the family list (one public index file) and every read answer at once.
 
 ## The operations
 

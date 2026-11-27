@@ -32,7 +32,9 @@ INSTRUCTIONS = (
     "To learn how a real Form app does something, formanything_family lists the public apps, formanything_source_get pulls one at its released tag "
     "into FormAnything's data folder (read only, never into the project), and formanything_source_search, formanything_source_read and "
     "formanything_skills_list read it. Never copy another vendor's product; cite only public pages, documents, standards, videos or the author's own use. "
-    "Tools marked read-only change nothing. formanything_build_start waits for the person to allow it in the FormAnything window, and is refused when no "
+    "Tools marked read-only change nothing and never ask. A tool that runs a program, brings code from the network or writes outside FormAnything's data folder "
+    "(formanything_projects_new, formanything_projects_open of a folder not yet listed, formanything_spec_init, formanything_spec_cite, a formanything_source_get "
+    "that fetches, formanything_build_start) waits for the person to allow it in the FormAnything window, and is refused when no "
     "window is open or the person declines: say so and do not retry on your own."
 )
 
@@ -66,7 +68,7 @@ def tools() -> list[dict]:
     for op in operations.table():
         if not op.mcp:
             continue
-        description = op.summary + (" Needs the person's approval in the FormAnything window." if op.approval else "")
+        description = op.summary + (" Needs the person's approval in the FormAnything window." if op.approval and op.asks is None else "")
         out.append({
             "name": tool_name(op),
             "title": op.title,
@@ -75,7 +77,7 @@ def tools() -> list[dict]:
             "annotations": {
                 "title": op.title,
                 "readOnlyHint": op.read_only,
-                "destructiveHint": (not op.read_only) and op.approval,
+                "destructiveHint": (not op.read_only) and op.destructive,
                 "idempotentHint": op.read_only,
                 "openWorldHint": op.open_world,
             },

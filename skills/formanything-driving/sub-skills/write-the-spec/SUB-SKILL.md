@@ -11,7 +11,7 @@ Keep the record the registry's review asks for while the work is done, not recon
 
 ## Preconditions
 
-A project exists (`make-a-project`). The spec tools write into the project at once, without waiting for approval; say what you are adding before you call them.
+A project exists (`make-a-project`). `formanything_spec_init` and `formanything_spec_cite` write into the project's folder, so each waits for the person to allow it in the FormAnything window and is refused with no window open (`connect`); say what you are adding before you call them, so the question in the window is no surprise. Reading the papers never waits.
 
 ## The two papers
 

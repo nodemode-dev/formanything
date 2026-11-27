@@ -52,7 +52,12 @@
       "formanything_spec_read"
     ],
     "approval_gated": [
-      "formanything_build_start"
+      "formanything_projects_new",
+      "formanything_projects_open",
+      "formanything_build_start",
+      "formanything_source_get",
+      "formanything_spec_init",
+      "formanything_spec_cite"
     ],
     "transports": [
       "stdio",

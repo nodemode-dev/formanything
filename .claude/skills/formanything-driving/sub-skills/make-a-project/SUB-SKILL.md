@@ -49,7 +49,7 @@ The app is made at `[folder]/[id]`. The parent folder must exist; `[folder]/[id]
      --window-port 6300 --engine-port 8300
    ```
 
-   Through MCP the same values go to `formanything_projects_new` as `name`, `id`, `folder` (an absolute path), `kind`, `summary`, `window_port` and `engine_port`; `references/tools.md` has every argument. The answer is `{project, files, note}`: the row, every file written, and a sentence about review when the licence is not Apache-2.0.
+   Through MCP the same values go to `formanything_projects_new` as `name`, `id`, `folder` (an absolute path), `kind`, `summary`, `window_port` and `engine_port`; `references/tools.md` has every argument. Making an app writes a new folder, so it waits for the person to allow it in the FormAnything window, from the MCP server and from the command line alike; with no window open it is refused as `no_window` (`connect`). Opening a folder that is not on the list yet waits the same way. The answer is `{project, files, note}`: the row, every file written, and a sentence about review when the licence is not Apache-2.0.
 3. Read back what was made: `projects show [id]`, `projects tree [id]`, `projects file [id] README.md`. The tree leaves out installs and build output. Reading a file outside the project, a symbolic link or a binary file is refused.
 4. Check it at once (`check-and-fix`). A new app passes every MUST clause the tool checks; anything else means the values or the kit went wrong, and is worth reporting.
 5. Tell the person the app's next step is its own install, in its own folder: `cd [folder]/[id] && ./[id]_oc_install`, then `./[id]` to boot it (`build-the-app`).

@@ -45,6 +45,8 @@ class Op:
     checks: bool = True
     resolve: Callable[..., tuple[str, dict]] | None = None
     precheck: Callable[..., Any] | None = None
+    asks: Callable[..., bool] | None = None
+    destructive: bool = False
     feature: str = ""
 
     def words(self) -> tuple[str, ...]:
@@ -177,5 +179,6 @@ def call(name: str, raw: dict, agent: str | None = None, text: bool = False) -> 
 
         if op.precheck is not None:
             op.precheck(**args)
-        consent.ask(op, args, agent)
+        if op.asks is None or op.asks(**args):
+            consent.ask(op, args, agent)
     return op.run(**args)

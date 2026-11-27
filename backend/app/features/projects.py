@@ -1,5 +1,8 @@
+from pathlib import Path
+
 from app.operations import Op, Param, register
 from app.services import projects
+from app.services.errors import OpError
 
 P_ID = Param("id", help="The project's id (projects_list lists them).", required=True, positional=True)
 
@@ -14,6 +17,33 @@ def new(**body) -> dict:
 
 def opened(path=None) -> dict:
     return {"project": projects.open_folder(path)}
+
+
+def new_ready(**body) -> None:
+    projects.validate_new(body)
+
+
+def _place(path) -> Path | None:
+    if not isinstance(path, str) or not path.strip() or not Path(path.strip()).expanduser().is_absolute():
+        return None
+    try:
+        return Path(path.strip()).expanduser().resolve()
+    except (OSError, RuntimeError):
+        return None
+
+
+def open_ready(path=None) -> None:
+    place = _place(path)
+    if place is None:
+        raise OpError("invalid_path", "path must be an absolute path", "path")
+    if not place.is_dir():
+        raise OpError("not_found", f"there is no folder at {place}", "path")
+    projects.identity(place)
+
+
+def open_asks(path=None) -> bool:
+    place = _place(path)
+    return place is None or str(place) not in {row["path"] for row in projects.listing()}
 
 
 def show(id: str) -> dict:
@@ -39,10 +69,10 @@ register(
         Param("licence", help="The SPDX licence (default Apache-2.0)."),
         Param("window_port", "integer", "The window's development port, 1024 to 65535.", minimum=1024, maximum=65535),
         Param("engine_port", "integer", "The engine's port, 1024 to 65535.", minimum=1024, maximum=65535),
-    ], read_only=False, checks=False, route=("POST", "/api/projects/new")),
-    Op("projects_open", "Open folder", "Add an existing Form app folder to the projects. A symbolic link is refused; open the folder it points to.", opened, [
+    ], read_only=False, approval=True, precheck=new_ready, checks=False, route=("POST", "/api/projects/new")),
+    Op("projects_open", "Open folder", "Add an existing Form app folder to the projects. A symbolic link is refused; open the folder it points to. A folder FormAnything does not list yet needs the person's approval in the FormAnything window, because its files become readable through these tools; a listed one is opened again at once.", opened, [
         Param("path", help="The app's folder, an absolute path.", required=True, positional=True, local_path=True),
-    ], read_only=False, checks=False, route=("POST", "/api/projects/open")),
+    ], read_only=False, approval=True, precheck=open_ready, asks=open_asks, checks=False, route=("POST", "/api/projects/open")),
     Op("projects_show", "Project", "One project's row: id, name, folder, version, licence, kind, when it was opened and whether its folder is still there.", show, [P_ID], route=("GET", "/api/projects/{id}")),
     Op("projects_forget", "Forget project", "Remove a project from the list. No file is deleted or moved.", forget, [P_ID], read_only=False, route=("DELETE", "/api/projects/{id}")),
 )

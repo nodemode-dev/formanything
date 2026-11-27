@@ -67,9 +67,11 @@ For experiments, point `FORMANYTHING_HOME` at a scratch folder so the person's r
 
 Each tool carries its marks in the tool list: `readOnlyHint` true for a tool that changes nothing, and in `_meta`, `formanything/approval` true for a tool that waits for the person. Its description ends with "Needs the person's approval in the FormAnything window." when it does. The marks win over this page.
 
-- **Reads never wait:** listing and showing projects, the tree and files, the contract, the family, the last check, listing and reading pulled source and skills, reading the spec, a build's status.
-- **Most writes run at once and the person sees them in the window:** making, opening and forgetting a project, a check, pulling or removing source, starting the spec and citing a source, cancelling a build. Say what you are about to change before you call them.
-- **Approval-gated writes wait:** today `formanything_build_start`, because it runs the project's launcher and installs packages. The window asks; the person allows or denies; nobody answering for two minutes counts as no.
+One rule decides: a tool that runs a program, brings code from the network or writes outside FormAnything's data folder waits for the person; a tool that only reads never does.
+
+- **Reads never wait:** listing and showing projects, the tree and files, the contract, the family list (one public index file), the last check, listing and reading pulled source and skills, reading the spec, a build's status.
+- **Writes inside the data folder run at once, and the person sees them in the window:** forgetting a project, a check (FormAnything's own checker reads the project and keeps its report in the data folder), removing pulled source, cancelling a build, opening again a folder already on the list, a `formanything_source_get` whose tag is already here. Say what you are about to change before you call them.
+- **These wait for the person:** `formanything_projects_new` (writes a new folder), `formanything_projects_open` of a folder not on the list yet (its files become readable through the tools), `formanything_spec_init` and `formanything_spec_cite` (write into the project), `formanything_source_get` when it fetches (brings code from the network), and `formanything_build_start` (runs the project's launcher and installs packages). The window asks; the person allows or denies; nobody answering for two minutes counts as no.
 
 A gated tool is refused with one of three codes, each with a sentence to pass on:
 
@@ -79,7 +81,7 @@ A gated tool is refused with one of three codes, each with a sentence to pass on
 | `declined` | the person chose deny | stop; do not call again unless they ask |
 | `unanswered` | nobody answered within two minutes | ask the person to look at the window, then call again |
 
-A gated call from the command line runs in its own process, where no window is open, so it is refused with `no_window`; run gated tools through the MCP server while the window is open, or let the person start them from the window.
+The command line counts as an agent, since a command typed by an agent in a terminal cannot be told from one the person typed. With an engine running it sends a gated command to that engine, which asks in the window like any tool call; with no engine (or `--local`) it runs in its own process, where no window can be open, so a gated command such as `./formanything cli build start` or `cli projects new` is refused with `no_window`. Its help says so on each gated command. Run gated tools while the window is open, or let the person do them from the window, where nothing asks.
 
 ## Errors
 
