@@ -589,7 +589,7 @@ export const S = {
     askPlaceholder: 'Ask Claude Code to work on this app',
     chatPlaceholder: 'Ask Claude about this app (Enter to send)',
     tourAskBody:
-      'When another AI program on this computer asks to change a project through FormAnything, a box in the middle of the window asks you first. Choose Deny, Allow once or Always allow.',
+      'When an AI program on this computer, in a tab here or outside, asks FormAnything to run something, make an app or write outside its own folder, a box in the middle of the window asks you first. Choose Deny or Allow once; only this window can answer.',
     exited: (name: string) => `[${name} ended. Restart runs it again.]`,
     ended: (code: number | null, signal: number | null) =>
       signal !== null ? `Stopped by signal ${signal}` : code !== null && code !== 0 ? `Ended with code ${code}` : 'Ended',
