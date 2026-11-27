@@ -6,12 +6,15 @@ Where each part lives and which sub-skill covers changing it. The tree wins over
 | --- | --- | --- | --- |
 | `formanything`, `formanything.bat` | the launcher, a dispatcher over `setup/`; lists only commands that work | GPL | `install-and-boot` |
 | `formanything_oc_install(.bat)`, `build_app(.bat)` | the install, and the whole desktop build for a person | GPL | `install-and-boot`, `freeze-and-ship` |
-| `setup/` | one script per launcher command, each with its `.bat` twin; `lib.sh` holds the shared helpers and the ports; `agents.py` is the agent kit | GPL | `install-and-boot`, `verify` |
+| `setup/` | one script per launcher command, each with its `.bat` twin (`serve` the built window from the engine, `mcp`, `agents`, `claude` for Claude Code connected to the tools); `lib.sh` holds the shared helpers and the ports; `agents.py` is the agent kit | GPL | `install-and-boot`, `verify` |
 | `backend/app/operations.py`, `op_routes.py` | the operations table and the routes made from it | GPL | `add-an-operation` |
 | `backend/app/features/` | one module per feature, each registering its operations | GPL | `add-an-operation` |
 | `backend/app/services/` | the work: projects, check, contract, family, sources, skills, spec, build, consent, the dock's terminals and agent programs, the window key, origin checks, paths | GPL | `add-an-operation` |
 | `backend/app/routers/` | one router per feature, found by `main.py`; most are `router_for([feature])` | GPL | `add-an-operation` |
 | `backend/app/cli.py` | the command line, made from the table | GPL | `add-an-operation` |
+| `backend/app/mcp.py`, `backend/app/routers/mcp.py` | the stdio MCP server made from the table, and the engine's `/mcp` it forwards to with the agent token | GPL | `add-an-operation` |
+| `backend/app/services/consent.py`, `backend/app/routers/consent.py` | the person's approval of gated tools in the window | GPL | `add-an-operation` |
+| `backend/app/templates/spec/` | the `SPEC.md` and `PROVENANCE.md` a project's spec starts from | GPL | `add-an-operation` |
 | `backend/formanything_engine.py` | the entry the frozen sidecar and the launcher use: serve, `--selfcheck`, `--version`, `cli`, `mcp` | GPL | `verify`, `freeze-and-ship` |
 | `frontend/src/shell/` | boot, pane discovery, the top bar, sidebar, status bar, theme, DOM helpers, keyed lists | GPL | `add-a-pane` |
 | `frontend/src/panes/[name]/` | one folder per pane | GPL | `add-a-pane` |
@@ -40,6 +43,8 @@ Where each part lives and which sub-skill covers changing it. The tree wins over
 | `checks/[id].json` | each project's last check report |
 | `sources/[app]/` | family apps' source pulled at their released tag, read only |
 | `engine.port` | the desktop app's engine address, for the command line and MCP server to find |
+| `builds/[id].log` | the whole log of each project's last build |
+| `agent.token` | the token `./formanything mcp` sends to the engine's `/mcp`; never printed or copied |
 
 ## The operations
 
