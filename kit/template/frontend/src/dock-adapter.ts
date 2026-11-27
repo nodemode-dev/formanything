@@ -9,6 +9,7 @@ import { outsideAgents } from './io/outside-agents';
 import { terminalApi, termSocket } from './io/terminal-api';
 import { commands } from './ui/commands';
 import { anyDialogOpen } from './ui/dialogs';
+import { holdPageFocus } from './ui/dock-focus';
 import { el, isMac, setAttr, setClass } from './ui/dom';
 import { icon } from './ui/icons';
 import { onTheme } from './ui/themes';
@@ -144,6 +145,7 @@ let agentDock: Dock<Extra> | null = null;
 export const theAgentDock = (): Dock<Extra> | null => agentDock;
 
 onShellMounted(({ hosts }) => {
+  const focus = holdPageFocus();
   const dock = new Dock(formstarterDock());
   agentDock = dock;
   dock.mount(hosts.root, hosts.status);
@@ -161,7 +163,10 @@ onShellMounted(({ hosts }) => {
       summary: `Show or hide the agent dock (${isMac ? 'Cmd' : 'Ctrl'}+J): a terminal, Claude Code, Codex, Cursor and Antigravity with FormStarter connected. Tabs keep running while it is hidden.`,
       icon: 'terminal',
       group: 'Window',
-      run: () => { dock.toggle(); },
+      run: () => {
+        focus.invite();
+        dock.toggle();
+      },
     },
     {
       id: 'dock.terminal',
@@ -169,7 +174,10 @@ onShellMounted(({ hosts }) => {
       summary: 'Open a new shell tab in the agent dock.',
       icon: 'terminal',
       group: 'Window',
-      run: () => { void dock.newTerminal(); },
+      run: () => {
+        focus.invite();
+        void dock.newTerminal();
+      },
     },
   );
   const button = el<HTMLButtonElement>(`<button class="ui-icon-btn" type="button" data-cmd="dock.toggle">${icon('terminal')}</button>`);
