@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## new takes a licence id of exactly the shape a submission takes · 0.5.0 (tools/formapp.py)
+
+`new` first accepted any id of up to 64 characters, but `schema/submission.schema.json` gives a submission's `licence` the pattern `^[A-Za-z0-9][A-Za-z0-9.+-]{1,40}$`, so `new` could make an app under an id (one character, or 50) that its own submission could never carry. `new` now uses that pattern, which is also the one FormAnything's engine checks, so the three agree and an id is refused at most once, before anything is made. Checked: `X` and a 45-character id are refused, `EUPL-1.2` and `GPL-2.0+` are made.
+
 ## The template map's schema knows the licence block · 0.5.0 (schema/template.schema.json)
 
 `schema/template.schema.json` closes `TEMPLATE.json` with `additionalProperties: false`, so the `licence` block this version added made the template's own map invalid against the kit's own schema. The schema now describes the block (the licence file, the holder, `kept_as` and the statements with their `{id}`, `{name}` and `{badge}` words) and requires it, as `new` does. Checked: `TEMPLATE.json` validates against the schema with the `jsonschema` package.

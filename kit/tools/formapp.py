@@ -1719,7 +1719,7 @@ KIND_RE = re.compile(r"^[a-z][a-z-]{1,23}\Z")
 SUMMARY_BANNED = set('"\\<>&`$') | {EM_DASH, EN_DASH}
 LICENCES_DIR = Path(__file__).resolve().parent.parent / "licences"
 LICENCES_INDEX = "LICENCES.json"
-SPDX_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.+-]{0,63}\Z")
+SPDX_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.+-]{1,40}\Z")
 COPYLEFT_FAMILIES = ("GPL-", "LGPL-", "AGPL-", "MPL-", "EPL-", "EUPL-", "CDDL-", "OSL-", "CC-BY-SA-")
 
 
@@ -1867,7 +1867,7 @@ def new_values(args: argparse.Namespace, data: dict, taken: set[str]) -> dict[st
         raise NewError("the summary is one printable line of 1 to 160 characters, without quotes, backslashes, <, >, &, `, $, dashes U+2013 or U+2014, or pictographs")
     licence = args.licence or str(base["licence"])
     if not SPDX_ID_RE.match(licence):
-        raise NewError(f"the licence {licence!r} is not an SPDX id: a letter or digit, then up to 63 letters, digits, dots, plus signs and hyphens (MIT, GPL-3.0-only, EUPL-1.2)")
+        raise NewError(f"the licence {licence!r} is not an SPDX id as the registry's submission takes one: a letter or digit, then 1 to 40 letters, digits, dots, plus signs and hyphens (MIT, GPL-3.0-only, EUPL-1.2)")
     window = port_value("window", int(base["window_port"]) if args.window_port is None else args.window_port)
     preview = port_value("preview", window + 1)
     engine = port_value("engine", int(base["engine_port"]) if args.engine_port is None else args.engine_port)
