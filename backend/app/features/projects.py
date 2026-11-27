@@ -60,8 +60,8 @@ register(
         Param("limit", "integer", "Only the newest N projects.", minimum=1, maximum=1000),
     ], route=("GET", "/api/projects")),
     Op("projects_new", "New app", "Make a new Form app from the kit's template in <folder>/<id> and add it to the projects. The app starts Apache-2.0 unless another licence from the registry's list is chosen; any other licence is weighed by the owners at review.", new, [
-        Param("name", help="The app's display name, one word such as FormDemo.", required=True, positional=True),
-        Param("id", help="The app's id: 2 to 32 lower-case letters, digits and hyphens, starting with a letter, such as formdemo.", required=True, flag="--id"),
+        Param("name", help="The app's display name: one word of 2 to 40 letters and digits, starting with a letter, such as FormDemo (\"Form Demo\" is refused).", required=True, positional=True),
+        Param("id", help="The app's id: 2 to 32 lower-case letters and digits, starting with a letter, no hyphen, such as formdemo.", required=True, flag="--id"),
         Param("folder", help="An absolute path of the folder to make <folder>/<id> in.", required=True, local_path=True, cli_default="."),
         Param("identifier", help="The reverse-domain identifier, such as ai.nodemode.formdemo (default: the kit's)."),
         Param("kind", help="The catalogue kind, 2 to 24 lower-case letters and hyphens."),

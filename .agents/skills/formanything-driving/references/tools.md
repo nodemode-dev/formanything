@@ -62,8 +62,8 @@ This tool can change something, waits for the person's approval in the window.
 
 | Argument | Type | Required | What it is |
 | --- | --- | --- | --- |
-| `name` | string | yes | The app's display name, one word such as FormDemo. |
-| `id` | string | yes | The app's id: 2 to 32 lower-case letters, digits and hyphens, starting with a letter, such as formdemo. |
+| `name` | string | yes | The app's display name: one word of 2 to 40 letters and digits, starting with a letter, such as FormDemo ("Form Demo" is refused). |
+| `id` | string | yes | The app's id: 2 to 32 lower-case letters and digits, starting with a letter, no hyphen, such as formdemo. |
 | `folder` | string | yes | An absolute path of the folder to make [folder]/[id] in. |
 | `identifier` | string | no | The reverse-domain identifier, such as ai.nodemode.formdemo (default: the kit's). |
 | `kind` | string | no | The catalogue kind, 2 to 24 lower-case letters and hyphens. |

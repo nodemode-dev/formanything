@@ -3,7 +3,7 @@
 Every refusal from FormAnything's engine, its MCP server and its command line is one shape:
 
 ```json
-{"error": {"code": "invalid_id", "message": "id must be 2 to 32 lower-case letters, digits and hyphens, starting with a letter", "field": "id"}}
+{"error": {"code": "invalid_id", "message": "id must be 2 to 32 lower-case letters and digits, starting with a letter, such as formdemo; no hyphen, since the template writes the id into Python, Rust and tool names", "field": "id"}}
 ```
 
 Branch on `code`. `message` is for the person and may change wording; `field` names the argument at fault, or is null. A code that is not in this table is newer than this page: read its message, act on it, and tell the person.
@@ -13,7 +13,7 @@ Branch on `code`. `message` is for the person and may change wording; `field` na
 | Code | Status | Meaning | Next step |
 | --- | --- | --- | --- |
 | `bad_request` | 400 | the body or an argument is malformed, or the projects list was busy | fix the argument; for a busy list, call once more |
-| `invalid_name` | 400 | the display name is empty or not one plain line | one word of letters and digits (`make-a-project`) |
+| `invalid_name` | 400 | the display name is empty, has a space or anything but letters and digits | one word of letters and digits, such as `TideChart` (`make-a-project`) |
 | `invalid_id` | 400 | the id breaks the id rule | lower-case letters and digits, starting with a letter |
 | `invalid_folder` | 400 | the folder is missing, not absolute, or not a folder | an absolute path to an existing folder |
 | `invalid_identifier` | 400 | not a reverse-domain identifier | such as `io.example.tidechart` |
