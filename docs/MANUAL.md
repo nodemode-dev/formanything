@@ -1,0 +1,34 @@
+# The FormAnything manual
+
+FormAnything is the Form family's app studio: you and your agent make a whole Form app in it, from a working template to a submission to formanything-registry. This manual walks through the window as it is at version 0.4.0, pane by pane, in the order the sidebar lists them, then the agent dock. Every pane is also a set of tools an agent can call; `skills/formanything-driving` tells an agent how, and `AGENTS.md` where to start.
+
+## Contents
+
+- [The window](#the-window)
+- [Home](#home)
+- [New](#new)
+- [Project](#project)
+- [Family](#family)
+- [Spec](#spec)
+- [Check](#check)
+- [Build](#build)
+- [Submit](#submit)
+- [The agent dock](#the-agent-dock)
+
+## The window
+
+Start FormAnything from its folder with `./formanything` (on Windows `formanything.bat`); the window opens on http://localhost:6269 and the engine answers on 127.0.0.1:8269. The desktop app opens the same window.
+
+- **The top bar** shows the owner's mark and the name on the left and the theme switch on the right. The window is dark by default; the switch turns it light and back. A sentence appears in the middle of the bar when something needs saying, such as that the window can only read (below).
+- **The sidebar** has two groups. **Studio** holds Home, New and Project, the places you come back to. **Steps** holds Family, Spec, Check, Build and Submit, in the order an app goes through them. The pane you are on is marked.
+- **The status bar** at the foot shows whether the engine answers and its version, its address, FormAnything's own version, and **Agents**, which opens the agent dock; once tabs are open in the dock it shows how many, as "Agents · 1".
+
+**One window at a time.** The engine works with one window. If FormAnything is already open in another browser tab or window, a second one opens with the sentence "FormAnything is already open in another window. Use that one: this window can look but not change anything." It shows everything but cannot change anything. A few seconds after the first window has closed, the second one takes over on its own: the sentence goes and it works fully. Reloading the window you are using never loses its hold.
+
+## Home
+
+Home is where FormAnything opens. Under the large mark and the version are three cards.
+
+- **Start** has **New app**, which takes you to New with the cursor in the Name field, and **Open folder**, with a **Folder path** field: type the full path of a folder on this computer that already holds a Form app, then **Open**. FormAnything adds it to your projects; nothing in the folder is changed.
+- **Recent projects** lists the projects FormAnything remembers, newest opened first, with each one's version, kind and when it was opened. **Open** makes it the open project and goes to Project. The cross forgets it: the project leaves the list and no file is deleted or moved. With no projects the card says how to make one.
+- **Engine** says whether the engine answers, its address and version, and what it answers as, and whether the window and the engine are the same version.
