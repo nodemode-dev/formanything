@@ -11,6 +11,10 @@
                    before they change, and a second run changes nothing
   status           what is set up on this computer, client by client
   allowed          the read-only tools, as Claude Code names them, that ./formanything claude lets run without asking
+  launch codex|cursor|antigravity [--in <folder or project id>] [args ...]
+                   start the program in that folder (default: the folder you are in) with the formanything server
+                   registered for that run only: Codex by its -c overrides, Cursor and Antigravity by an entry lent
+                   into the folder's .cursor/mcp.json or .agents/mcp_config.json and taken out when the program ends
 """
 
 import ast
@@ -20,6 +24,7 @@ import os
 import queue
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -731,6 +736,80 @@ def install(rest: list[str]) -> int:
     return 0
 
 
+ARMS = ("codex", "cursor", "antigravity")
+PASSED = ("FORMANYTHING_HOME", "FORMANYTHING_PORT")
+
+
+def engine_module(name: str):
+    backend = str(ROOT / "backend")
+    if backend not in sys.path:
+        sys.path.insert(0, backend)
+    __import__(f"app.services.{name}")
+    return sys.modules[f"app.services.{name}"]
+
+
+def arm_folder(given: str | None) -> Path:
+    if not given:
+        return Path(os.environ.get("FORMANYTHING_CALLER_DIR") or os.getcwd()).resolve()
+    place = Path(given).expanduser()
+    if not place.is_absolute():
+        place = Path(os.environ.get("FORMANYTHING_CALLER_DIR") or os.getcwd()) / place
+    if place.is_dir():
+        return place.resolve()
+    try:
+        return Path(engine_module("projects").folder(given)).resolve()
+    except Exception:
+        raise SystemExit(f"agents: {given} is neither a folder nor a project FormAnything lists")
+
+
+def launch(rest: list[str]) -> int:
+    if not rest or rest[0] not in ARMS:
+        print(f"agents: launch takes one of {', '.join(ARMS)}", file=sys.stderr)
+        return 2
+    kind, args = rest[0], rest[1:]
+    given = None
+    if args[:1] == ["--in"]:
+        if len(args) < 2:
+            print("agents: --in needs a folder or a project id", file=sys.stderr)
+            return 2
+        given, args = args[1], args[2:]
+    folder = arm_folder(given)
+    programs = engine_module("agent_programs")
+    found = programs.usable(kind)
+    if found.state != "runs" or not found.path:
+        print(f"agents: {programs.sentence(found)}", file=sys.stderr)
+        return 1
+    passed = [n for n in PASSED if os.environ.get(n)]
+    extra: list[str] = []
+    lent = None
+    entry = {"command": LAUNCH, "args": ["mcp"]}
+    if kind == "codex":
+        key = f"mcp_servers.{APP}"
+        extra = ["-c", f"{key}.command={json.dumps(LAUNCH)}", "-c", f'{key}.args=["mcp"]', "-c", f"{key}.env_vars={json.dumps(passed)}",
+                 "-c", f"{key}.startup_timeout_sec=90", "-c", f"{key}.tool_timeout_sec=600"]
+    else:
+        if passed:
+            entry["env"] = {n: os.environ[n] for n in passed}
+        lent = programs.servers_file(kind, folder)
+        try:
+            programs.lend(lent, APP, entry)
+        except (OSError, ValueError) as err:
+            print(f"agents: {err}", file=sys.stderr)
+            return 1
+    print(f"[formanything] {found.title} in {folder}, with the {APP} server" + (f" lent into {lent} until it ends" if lent else " given for this run"), file=sys.stderr)
+    before = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    try:
+        code = subprocess.call([found.path, *extra, *args], cwd=str(folder), env=programs.child_env(found.path))
+    except OSError as err:
+        print(f"agents: {found.title} did not start: {err}", file=sys.stderr)
+        code = 1
+    finally:
+        signal.signal(signal.SIGINT, before)
+        if lent:
+            programs.give_back(lent, APP, entry)
+    return code
+
+
 def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else "help"
     rest = argv[1:]
@@ -748,6 +827,8 @@ def main(argv: list[str]) -> int:
         return allowed()
     if cmd == "install":
         return install(rest)
+    if cmd == "launch":
+        return launch(rest)
     print(__doc__.strip())
     return 0 if cmd in ("help", "-h", "--help") else 2
 
