@@ -202,7 +202,12 @@ def status(pid: str, since: int = 0, lines: int | None = None) -> dict:
     with _lock:
         job = _jobs.get(pid)
     if job is None:
-        return {"build": None, "from": 0, "lines": [], "next": 0}
+        kept = paths.sub("builds") / f"{pid}.log"
+        if not kept.is_file() or kept.is_symlink():
+            return {"build": None, "from": 0, "lines": [], "next": 0}
+        every = kept.read_text(encoding="utf-8", errors="replace").splitlines()[-KEEP:]
+        chosen = every[since : since + min(lines or READ_MAX, READ_MAX)]
+        return {"build": None, "earlier_log": str(kept), "from": since, "lines": chosen, "next": since + len(chosen)}
     begin, chosen = job.since(since, min(lines or READ_MAX, READ_MAX))
     return {"build": job.view(), "from": begin, "lines": chosen, "next": begin + len(chosen)}
 

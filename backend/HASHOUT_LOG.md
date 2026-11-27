@@ -44,6 +44,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## The last build's log survives a restart · 0.3.0 (app/services/build.py)
+
+A job lives in the engine's memory, so after a restart `build_status` answered nothing although `builds/<id>.log` held the whole last run. With no job in memory it now reads that file (the last 20,000 lines, the same window a job keeps) and answers its lines from `since` with `earlier_log` naming the file and `build` null, so the window and an agent can still show how the last build ended. A log that is a link is not read. Checked on 8271 after a restart: the first three lines of the earlier install, and nothing for a project never built.
+
+---
+
 ## Each family row says whether its source is here · 0.3.0 (app/features/family.py)
 
 The Family pane shows an app's source and skills beside it (Phase 4), so `family` and `family_app` now add `source` to each row: null when it was never pulled, else the tag and commit here, the folder, and `current`, whether that tag is the newest release `family.json` names (false means `source_get` would fetch a newer one). It is joined in the feature rather than in the family service because `sources` already reads `family`, and the family service stays a reader of one file. Checked on 8271: formCAD at v0.31.0 marked current, 31 other apps null, and `family_app formvis` null.
