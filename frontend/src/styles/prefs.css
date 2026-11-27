@@ -69,6 +69,15 @@
 .prefs-parts .name { overflow: hidden; color: var(--ink-soft); font-family: var(--font-code); text-overflow: ellipsis; white-space: nowrap; }
 .prefs-parts .bytes { color: var(--ink-faint); font-variant-numeric: tabular-nums; text-align: right; }
 
+.prefs-two {
+  display: -webkit-box;
+  height: calc(2 * var(--fs-12) * var(--line));
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.prefs-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .seg {
   display: inline-flex;
   padding: var(--sp-hair);

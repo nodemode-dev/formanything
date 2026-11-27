@@ -5,9 +5,10 @@ import type { PrefsSection } from './section';
 import { look } from './look';
 import { licence } from './licence';
 import { data } from './data';
+import { registry } from './registry';
 
 const P = S.prefs;
-const SECTIONS: PrefsSection[] = [look, licence, data];
+const SECTIONS: PrefsSection[] = [look, licence, data, registry];
 
 function mount(el: HTMLElement, ctx: ShellContext): () => void {
   el.innerHTML = `
