@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## Clause 2.2 says how the checker finds a command · 0.6.0 (CONTRACT.md)
+
+Read as a stranger, 2.2 lists the commands a launcher handles but not how a checker that never runs the launcher can tell, so an author whose launcher dispatched by `if` or by a table failed it without knowing why. The clause now says what the checker has always read: an arm of the `case` statement per word, the `"${1:-boot}"` default with a `boot` arm for no command, and `dev` and `build` arms within twelve lines after `desktop`. Nothing in the check changes, so no app's result does. Checked: FormAnything, FormBlocks and an app made by `new` still pass 2.2.
+
 ## Clause 7.1 says its rule itself · 0.6.0 (CONTRACT.md)
 
 7.1 read "keeps the rule above", which says nothing on its own, and `validate --explain 7.1` prints the clause alone. It now states the rule the checker applies (one digit, 0 to 99 with no leading 0, one digit, and an optional `-beta.N` or `-rc.N`), with two examples. The rule is the section's, word for word in meaning, so nothing that passed fails. Checked: `--explain 7.1` prints the rule; FormAnything and FormBlocks still validate with 0 MUST failed.
