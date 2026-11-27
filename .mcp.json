@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "formanything": {
+      "type": "stdio",
+      "command": "${CLAUDE_PROJECT_DIR:-.}/formanything",
+      "args": ["mcp"]
+    },
+    "formmcp": {
+      "type": "stdio",
+      "command": "formmcp",
+      "args": ["mcp"]
+    }
+  }
+}

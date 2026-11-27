@@ -6,6 +6,12 @@ Current build version: v0.2.0
 
 ---
 
+## .mcp.json starts the launcher's server · 0.3.0 (../.mcp.json)
+
+An agent program started in this folder reads `.mcp.json` and gets two stdio servers: `formanything`, which runs `${CLAUDE_PROJECT_DIR:-.}/formanything mcp` (the project variable so it works from any subfolder, `.` when the variable is unset), and `formmcp`, the family hub, as `formmcp mcp` from the path, the same pair form.ext registers. The hub entry simply fails to start where formMCP is not installed, which the client shows as one server down and does not stop the other. Clause 6.1 asks for the server named `formanything`; it holds now. Checked with `formapp.py validate .` (6.1 no longer reported).
+
+---
+
 ## The launcher's mcp arm · 0.3.0 (setup/mcp, setup/mcp.bat, ../formanything, ../formanything.bat)
 
 `./formanything mcp` runs `setup/mcp`, which runs `backend/formanything_engine.py mcp` with every argument, the entry the frozen sidecar answers too, so `.mcp.json`, Codex, Cursor and an installed client all start one server. stdout belongs to the protocol: the script prints nothing of its own there, and its refusals go to stderr through `fa_die`. It prefers the engine venv's Python and falls back to any Python 3.12 or newer, so an agent can at least hear why the server does not start before the install has run. The batch twin does the same, and `formanything.bat` now sends `cli` and `mcp` to one label that gathers every argument after the command word (the reason is the `cli` entry below) and runs `setup\<command>.bat`. Checked with `bash -n`, `./formanything help`, and `./formanything mcp` before the engine's server existed (it said so on stderr and exited 2). The batch files were not run (no Windows here).
