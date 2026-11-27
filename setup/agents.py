@@ -836,6 +836,7 @@ def arm_folder(given: str | None) -> Path:
         raise SystemExit(f"agents: {given} is neither a folder nor a project FormAnything lists")
 
 
+QUIET_SIGNALS = tuple(getattr(signal, name) for name in ("SIGINT", "SIGHUP") if hasattr(signal, name))
 MESSAGE_VAR = "FORMANYTHING_MESSAGE"
 MESSAGE_FILE_VAR = "FORMANYTHING_MESSAGE_FILE"
 
@@ -889,14 +890,15 @@ def here_claude(args: list[str]) -> int:
     except programs.Unsafe as err:
         print(f"agents: {err}. Put a first message in {MESSAGE_FILE_VAR} instead.", file=sys.stderr)
         return 1
-    before = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    kept = {s: signal.signal(s, lambda _signum, _frame: None) for s in QUIET_SIGNALS}
     try:
         return subprocess.call(argv, cwd=str(ROOT), env=env)
     except OSError as err:
         print(f"agents: Claude Code did not start: {err}", file=sys.stderr)
         return 1
     finally:
-        signal.signal(signal.SIGINT, before)
+        for sig, handler in kept.items():
+            signal.signal(sig, handler)
 
 
 def arm(rest: list[str]) -> int:
@@ -968,17 +970,26 @@ def launch(rest: list[str]) -> int:
             print(f"agents: {err}", file=sys.stderr)
             return 1
     print(f"[formanything] {found.title} in {folder}, with the {APP} server" + (f" lent into {lent} until it ends" if lent else " given for this run"), file=sys.stderr)
-    before = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    child: list[subprocess.Popen] = []
+
+    def forward(signum, _frame) -> None:
+        if child and child[0].poll() is None:
+            child[0].send_signal(signum)
+
+    kept = {s: signal.signal(s, lambda _signum, _frame: None) for s in QUIET_SIGNALS}
+    kept[signal.SIGTERM] = signal.signal(signal.SIGTERM, forward)
     try:
-        code = subprocess.call(argv, cwd=str(folder), env=env)
+        child.append(subprocess.Popen(argv, cwd=str(folder), env=env))
+        code = child[0].wait()
     except OSError as err:
         print(f"agents: {found.title} did not start: {err}", file=sys.stderr)
         code = 1
     finally:
-        signal.signal(signal.SIGINT, before)
+        for sig, handler in kept.items():
+            signal.signal(sig, handler)
         if lent:
             programs.give_back(lent, APP, entry)
-    return code
+    return 128 - code if code < 0 else code
 
 
 def main(argv: list[str]) -> int:
