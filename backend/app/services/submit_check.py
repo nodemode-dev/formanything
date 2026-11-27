@@ -354,6 +354,15 @@ def check(pid: str) -> dict:
             raise OpError("invalid_folder", f"the chosen registry clone cannot be used: {info['problem']}", "registry")
         if info:
             result = run_registry(found, folder)
+            loose = set(found["facts"].get("untracked") or [])
+            changed = [d for d in found["facts"].get("dirty") or [] if d not in loose]
+            if changed:
+                said = (f"Your app's folder has changes that are not in the commit {(found['submission'].get('commit') or '')[:7]}: {submit._shown(changed)}. "
+                        "The registry's checker reads the folder with --source and refuses a checkout that differs from its commit, so Repository fails until these are committed and pushed, or set aside.")
+                result["notes"].insert(0, said)
+                for row in result["checks"]:
+                    if row.get("number") == 2:
+                        row["notes"] = [said, *row.get("notes", [])]
             shaped = bool(result["checks"]) and result["checks"][0].get("status") == PASS
             result["handoff"] = submit_handoff.preview(found, folder, result["python"]) if shaped else {"ran": False, "ok": False, "problem": "what approval writes is shown once Shape passes", "said": [], "files": {}, "entry": None}
             if rules.in_organisation(found["submission"].get("repository")):

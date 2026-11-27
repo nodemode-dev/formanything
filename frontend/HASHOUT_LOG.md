@@ -37,6 +37,10 @@ frontend/
 
 ---
 
+## Submit says before Check that uncommitted files will fail Repository · 0.6.0 (src/panes/submit/index.ts, src/strings.ts)
+
+The Clean tree item already listed changed files, but nothing near Check said that the registry's checker now refuses such a folder, so the person learned it from a failed check 2. The first line under the checks now reads "Before Check:" with the Clean tree item's own sentence and why Repository will fail, whenever that item is missing and the last check did not already fail Repository (its own notes then say it). It is one more line in the list that already holds the check's sentences, patched in place. Checked on 9170 with a scratch FormBlocks clone: with README.md changed the line named it above an earlier passing result, under 4x CPU and a slow network, layout shift 0.
+
 ## The build log trims its top without moving the lines left on screen · 0.6.0 (src/panes/build/log.ts, src/styles/build.css)
 
 The log keeps at most 4000 lines on screen and drops 500 from the top when it passes 4500. Dropping them moved every line below up by their height, and Chrome counts that as a layout shift even while the box follows the end: 0.49 for each trim, three times in a 6000-line step, long after any click. Neither scroll anchoring nor taking the height back from scrollTop in the same task removed it (both measured on a page of the same structure). The trimmed height now stays as padding at the top of the lines (`--log-trimmed`, added to `--sp-2`), so a line that stays never changes its place; a new step's log starts from 0 again. The padding grows by one line's height per line dropped, so a step would need well over a million lines before it reaches the layout's size limit. Checked on engine 9170 with a doctor that printed 6000 lines over 10 seconds without throttling and again under 4x CPU and a slow network: no layout shift from the log with or without input (before, 0.49 three times), the log still at its end, 4000 to 4500 lines on screen.

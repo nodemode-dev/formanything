@@ -379,6 +379,7 @@ export const S = {
     checkNames: ['Shape', 'Repository', 'The Form App Contract', 'The proposed registry entry', 'Dependencies', 'Refusals', 'Names', 'Block list'],
     checkStatus: { PASS: 'Pass', FAIL: 'Fail', 'NOT RUN': 'Not run', idle: 'Not run yet' },
     checkIdle: 'Prepare the submission, then Check.',
+    checkDirty: (detail: string) => `Before Check: ${detail} With a registry clone chosen, Repository fails while the folder differs from the commit.`,
     checksPassed: 'All eight pass',
     checksFailed: (fail: number, notRun: number) => [fail ? `${fail} fail` : '', notRun ? `${notRun} not run` : ''].filter(Boolean).join(' · '),
     checksPassedNote: 'All eight checks pass. Run the commands below to open the pull request.',

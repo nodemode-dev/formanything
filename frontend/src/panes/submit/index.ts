@@ -246,7 +246,9 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     for (const [n, li] of checkRows) setAttr(qs(li, '.sub-check-main'), 'aria-pressed', n === focusCheck && result ? 'true' : 'false');
     const lines = result ? sentences(outcome(result, focusCheck)) : [];
     const when = result ? `${t.checkedBy(result.by === 'registry' ? result.checker : t.ownChecks)} · ${ago(result.checked_at)} · ${(result.commit ?? '').slice(0, 7)}` : '';
-    const head = result ? [status?.stale?.check ?`${when} · ${t.staleCheck}` : when, ...result.notes] : [t.checkIdle];
+    const dirty = status?.items.find((i) => i.key === 'clean' && i.state === 'missing');
+    const before = dirty && (!result || outcome(result, 2)?.status !== 'FAIL') ? [t.checkDirty(dirty.detail)] : [];
+    const head = result ? [...before, status?.stale?.check ?`${when} · ${t.staleCheck}` : when, ...result.notes] : before.length ? before : [t.checkIdle];
     const all: Sentence[] = [...head.map((text): Sentence => ({ text, kind: 'head', file: '', line: 0 })), ...lines];
     const have = Array.from(sentencesBox.children) as HTMLElement[];
     for (let i = 0; i < Math.max(all.length, have.length); i++) {
