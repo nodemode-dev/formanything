@@ -4,16 +4,23 @@ import secrets
 import shutil
 import stat
 import subprocess
+import tarfile
 import threading
+import urllib.error
+import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+from app import __version__
 from app.services import family, paths
 from app.services.bus import bus
 from app.services.errors import OpError
 
 INDEX = "index.json"
 CLONE_WAIT = 900
+ARCHIVE_WAIT = 120
+ARCHIVE_MAX = 512 * 1024 * 1024
 _lock = threading.RLock()
 _busy: set[str] = set()
 
@@ -133,6 +140,53 @@ def find(app: str) -> tuple[str, dict, Path]:
     raise OpError("no_source", f"the source of {app} is not on this computer yet; source_get pulls it at its released tag", "app")
 
 
+def _clone(row: dict, tag: str, incoming: Path) -> str | None:
+    url = f"https://github.com/{row['repository']}.git"
+    done = _run(["-c", "advice.detachedHead=false", "clone", "--quiet", "--depth", "1", "--single-branch", "--no-tags", "--branch", tag, "--", url, str(incoming)])
+    if done.returncode != 0:
+        raise OpError("source_failed", f"git could not pull {row['repository']} at {tag}: {_last(done.stderr) or f'exit {done.returncode}'}", "app")
+    head = _run(["rev-parse", "HEAD"], cwd=incoming, timeout=60)
+    _remove(incoming / ".git")
+    return head.stdout.decode("ascii", "replace").strip() if head.returncode == 0 else None
+
+
+def _archive(row: dict, tag: str, incoming: Path) -> None:
+    url = f"https://codeload.github.com/{row['repository']}/tar.gz/refs/tags/{urllib.parse.quote(tag, safe='')}"
+    packed = incoming.with_name(incoming.name + ".tar.gz")
+    request = urllib.request.Request(url, headers={"User-Agent": f"formanything/{__version__}"})
+    try:
+        with urllib.request.urlopen(request, timeout=ARCHIVE_WAIT) as res, open(packed, "wb") as out:
+            total = 0
+            while chunk := res.read(1 << 20):
+                total += len(chunk)
+                if total > ARCHIVE_MAX:
+                    raise OpError("source_failed", f"the archive of {row['repository']} at {tag} is larger than 512 MB", "app")
+                out.write(chunk)
+        incoming.mkdir()
+        with tarfile.open(packed, "r:gz") as tar:
+            members = []
+            for member in tar.getmembers():
+                _top, _sep, rest = member.name.partition("/")
+                if not rest:
+                    continue
+                member.name = rest
+                if member.islnk():
+                    member.linkname = member.linkname.partition("/")[2]
+                members.append(member)
+            tar.extractall(incoming, members=members, filter="data")
+    except (OSError, urllib.error.URLError, tarfile.TarError) as exc:
+        raise OpError("source_failed", f"the archive of {row['repository']} at {tag} could not be fetched or unpacked: {exc}", "app") from exc
+    finally:
+        packed.unlink(missing_ok=True)
+
+
+def _fetch(row: dict, tag: str, incoming: Path) -> tuple[str | None, str]:
+    if shutil.which("git"):
+        return _clone(row, tag, incoming), "git"
+    _archive(row, tag, incoming)
+    return None, "archive"
+
+
 def get(app: str) -> dict:
     row = family.app(app)
     key = row["id"]
@@ -152,13 +206,7 @@ def get(app: str) -> dict:
     bus.emit("source.pulling", {"app": key, "tag": tag})
     incoming = root() / f".incoming-{key}-{secrets.token_hex(4)}"
     try:
-        url = f"https://github.com/{row['repository']}.git"
-        done = _run(["-c", "advice.detachedHead=false", "clone", "--quiet", "--depth", "1", "--single-branch", "--no-tags", "--branch", tag, "--", url, str(incoming)])
-        if done.returncode != 0:
-            raise OpError("source_failed", f"git could not pull {row['repository']} at {tag}: {_last(done.stderr) or f'exit {done.returncode}'}", "app")
-        head = _run(["rev-parse", "HEAD"], cwd=incoming, timeout=60)
-        commit = head.stdout.decode("ascii", "replace").strip() if head.returncode == 0 else None
-        _remove(incoming / ".git")
+        commit, how = _fetch(row, tag, incoming)
         _read_only(incoming)
         target = root() / folder_name
         with _lock:
@@ -190,7 +238,7 @@ def get(app: str) -> dict:
         with _lock:
             _busy.discard(key)
     bus.emit("source.pulled", {"app": key, "tag": tag})
-    return {"source": _view(key, entry), "fetched": True}
+    return {"source": _view(key, entry), "fetched": True, "by": how}
 
 
 def remove(app: str) -> dict:

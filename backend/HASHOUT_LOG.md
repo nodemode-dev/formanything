@@ -34,6 +34,14 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## A source without git, from the release's archive · 0.3.0 (app/services/sources.py)
+
+As form.ext does, `source_get` no longer needs git: when git is not on the path it downloads the tag's archive from GitHub (`https://codeload.github.com/<repository>/tar.gz/refs/tags/<tag>`, both parts taken from `family.json` and the tag quoted), at most 512 MB, to a file beside the hidden incoming folder, and unpacks it there with the first folder of every path removed. The unpack uses Python's `data` filter, which refuses absolute paths, paths leaving the folder and links that point outside it, and drops special files and modes; a refusal is `source_failed` and nothing is kept. There is no commit to record, so `commit` is null, and the answer says `by: "archive"` (`"git"` otherwise). Everything after (read only, the index, replacing an older tag) is the same code as for a clone, which now lives in `_clone`.
+
+Checked: with git hidden from the path, `source get formvis` reached the address and this session's network proxy refused it (403; it allows the git clone but not GitHub's archives here), so a real download was not seen. The unpacking was checked in a script under `/tmp` that hands `_archive` a local tar.gz of a folder: a tarball holding a link to `/etc/passwd` was refused with nothing left behind, and a clean one unpacked with its top folder removed.
+
+---
+
 ## A question ends when the last window closes · 0.3.0 (app/services/consent.py)
 
 A question asked while a window was open kept the agent waiting the full two minutes after the person closed FormAnything, though nobody could answer it any more. When the count of open windows falls to zero, every waiting question is ended at once as `closed`, announced as `consent.answered` with that reason, and the agent's call is refused as `no_window` with a sentence that says the window closed. Checked on 8271: a window client that left after three seconds while an agent's `build_start` waited; the call came back `no_window` after three seconds, not two minutes.
