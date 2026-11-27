@@ -79,6 +79,8 @@
   --traffic-w: 78px;
   --statusbar-h: 26px;
   --sidebar-w: 216px;
+  --main-min-w: 560px;
+  --dock-side-min-w: 320px;
   --nav-h: 34px;
   --page-max: 880px;
   --page-wide: 1180px;
@@ -97,6 +99,7 @@
   --list-min-rows: 4;
   --line-mark: color-mix(in srgb, var(--accent) 16%, transparent);
   --sub-value-w: 30ch;
+  --sub-value-narrow-w: 12ch;
   --sub-state-w: 11ch;
   --sub-fix-w: 30ch;
   --sub-copy-w: 13ch;
