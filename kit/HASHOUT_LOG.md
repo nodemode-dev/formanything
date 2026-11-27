@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## Clause 4.17 says which part the tool can check · 0.6.0 (CONTRACT.md)
+
+4.17 is marked tool, yet most of it (imports the engine, mounts every router, exits non-zero when something is missing) cannot be checked by a tool that never runs the app; the checker finds only the word `--selfcheck` in the frozen entry. A reader could not tell that a self-check printing nothing would pass. The clause now says what the checker reads and that the behaviour is proved by running it in CI, which 3.9 already asks of every pull request. The check is unchanged. Checked: FormAnything, FormBlocks and a made app still hold 4.17.
+
 ## Clause 4.10 names the build tools too, as the checker always has · 0.6.0 (CONTRACT.md)
 
 4.10 said "the window's dependencies", which a reader takes for `dependencies` alone, while the checker has read `devDependencies` as well since version 1 began, so an author with `"vite": "^8.3.5"` was failed by a clause that seemed not to cover it. The text now names both lists and says what exact means. This writes down what the tool already refused rather than making the MUST stricter, so the contract stays version 1: no app's result changes. Checked: FormAnything, FormBlocks and a made app still pass 4.10.
