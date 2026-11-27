@@ -37,6 +37,10 @@ frontend/
 
 ---
 
+## Submit's three buttons go under the title in a narrow main area · 0.6.0 (src/styles/submit.css)
+
+With the dock at the right of a 1000-pixel window the main area is about 400 pixels wide, and Submit's head kept Read again, Prepare and Check on the title's row without wrapping, so Check ran past the main area under the dock's edge. Below 640 pixels of main area (the container query the other panes use) the head is two columns and the buttons take a row of their own, at the right. The width is known before the first paint, so nothing moves on load. Checked on 9170 at 1000 by 700 with the dock at the right and at 1280 by 800 with it closed, under 4x CPU and a slow network: all three buttons inside the main area, layout shift 0.
+
 ## Build's "Not on this computer" list reserves its height as a whole, and Jobs shows its placeholder · 0.6.0 (src/styles/build.css, src/styles/tokens.css)
 
 Each of the three lines of the list reserved two lines, so a one-line item left a line's gap before the next. The list now reserves the three items' two lines each as one height, and an item has only its own height once its text arrives (an empty one keeps a line), so the space left over falls after the last item. The Jobs field was 12ch wide, which cut its placeholder "Cargo decides" to "Cargo dec"; `--build-rust-jobs-w` is now 17ch. Checked on 9170 at 1280 by 800 and 1000 by 700 under 4x CPU and a slow network on a hard reload of Build: layout shift 0, the three items evenly spaced and the placeholder whole.
