@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## The submission's README carries the app's licensing section · 0.6.0 (app/services/submit_sources.py)
+
+SUBMITTING.md asks the submission's README for anything the app downloads on first run, from where and under which licence, and the pull request template asks for the licence. FormBlocks' README says where the parts library comes from in its network section and whose work it is and under which licence only in its Licensing section, which Prepare did not take, so a reviewer reading the submission saw the download but not its CC BY licence. A `##` section whose heading names the licence or licensing is now taken with the network, first-run and download sections, in the README's own order, its relative links pointed at the repository at the commit like the others. Run in-process on the day's scratch layout: the prepared README ended with FormBlocks' Licensing section and the registry's eight checks passed on it.
+
+---
+
 ## An open tab's entry in a file of the commit blocks the registry's check · 0.6.0 (app/services/submit_status.py)
 
 The clean item counted an open Antigravity tab's lent entry as the dock's, not the person's, and stayed ready. The registry's checker now refuses `--source` on a checkout whose tracked files differ from the commit, and FormBlocks tracks `.agents/mcp_config.json`, so with such a tab open Submit's Check would fail check 2 with the item green beside it. When a registry clone is chosen and a lent file is tracked (`git ls-files --error-unmatch`), the item is now missing and says to close the tab before Check. An untracked lent file (one the lend made) is only a note to the registry, and FormAnything's own checks read the commit out of git, so both stay as they were. Run in-process on a scratch clone of FormBlocks with the lend simulated in the engine's own table: the item was missing with the sentence, and the registry's check 2 failed naming `.agents/mcp_config.json`; the file was put back and `git status` was clean.
