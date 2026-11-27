@@ -27,6 +27,12 @@ frontend/
 
 ---
 
+## A list's state sentence keeps its box when its words change · 0.3.0 (src/styles/lists.css)
+
+Measured with 4x CPU and a slow network on a hard reload: Home's recent list moved its state sentence when "Loading" became "No projects yet", a layout shift of 0.00038 whose source was `.list-state-text`. The sentence was a centred inline box, so a longer text started further left. It now fills the state's row (`flex: 1 1 auto`) and the text is centred inside a box that never moves. The same reload then measured 0.
+
+---
+
 ## The dock's adapter · 0.3.0 (src/dock-adapter.ts, src/strings.ts)
 
 `windowDock(ctx)` builds the module's `DockAdapter<'antigravity'>` over the engine client and returns the `Dock`. It is the one file that knows both the module's types and the engine's routes, as the contract asks; nothing else in the window imports from `src/dock/`.
