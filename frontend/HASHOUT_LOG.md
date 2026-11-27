@@ -36,6 +36,12 @@ frontend/
 
 ---
 
+## A running check shows only after 300 ms and then for at least 250 ms · 0.6.0 (src/shell/late.ts, src/panes/check/index.ts, src/panes/project/index.ts)
+
+A check of a small app answers in about 200 ms here, so Check's chip, its run label, note and gate, and Project's summary line went to Checking and back within a few frames: a flash. And a check that answered at 387 ms showed Checking for 28 ms, which reads as a glitch too. `shell/late.ts` is a small `Late` that each pane asks whether to show its busy state: it answers no for the first 300 ms of a run (a timer repaints the pane when that passes), and once it has answered yes it keeps answering yes for at least 250 ms, even after the run has ended (a timer repaints when the hold is over). The panes paint from a view of the run: while a run is not yet slow they keep painting the last report (or the idle state), and during a hold they paint the running state over the new report. Run the check stays `aria-disabled` for the whole real run, and the announcer says the result as soon as it comes. Checked headless on the built window with a `MutationObserver` on the chip and the summary: unthrottled, a run showed no Checking at all; under 4x CPU and the slow network Checking showed from 491 to 740 ms in Check and from 435 to 913 ms in Project; layout shift 0.
+
+---
+
 ## Spec's section chip says Saving only for a slow save · 0.6.0 (src/panes/spec/index.ts)
 
 A section's state chip went Not saved, Saving, Saved on every save, the middle word usually for a frame or two. A slot now has `slow`, set by a 300 ms timer that the save's answer clears; the chip says Saving only while a save is both running and slow, and keeps Not saved until then. Checked headless on the built window, Ctrl+S in Goal: unthrottled the chip went Not saved (108 ms) to Saved (188 ms) with no Saving; under 4x CPU and the slow network Not saved (239 ms), Saving (642 ms), Saved (794 ms); the focus stayed in the field and layout shift was 0 both times.

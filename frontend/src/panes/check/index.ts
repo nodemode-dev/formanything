@@ -3,6 +3,7 @@ import { esc, icon, qs, S, setAttr, setHtml, setText, watchContract } from '../.
 import type { CheckRun, PaneDef, Project, ShellContext } from '../../shell';
 import { paintSections, sectionsHtml } from './findings';
 import { gateHtml, gateOf, paintGate } from '../build/gate';
+import { Late } from '../../shell/late';
 
 const C = S.check;
 const ROWS = ['contract', 'app', 'version', 'checked', 'must', 'should', 'review', 'when'] as const;
@@ -58,10 +59,16 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setText(qs(box, '.note-text'), text);
   }
 
-  function paint(run: CheckRun | null): void {
+  const late = new Late(() => {
+    if (shown) paint(ctx.checks.last(shown.id));
+  });
+  function paint(given: CheckRun | null): void {
+    const busy = given?.state === 'running';
+    const says = late.show(busy);
+    const run: CheckRun | null = !given || busy === says ? given : { ...given, state: says ? 'running' : given.report ? 'done' : 'idle' };
     const running = run?.state === 'running';
     runBtn.disabled = !shown || !shown.exists;
-    setAttr(runBtn, 'aria-disabled', running ? 'true' : null);
+    setAttr(runBtn, 'aria-disabled', busy ? 'true' : null);
     setText(qs(el, '.check-run-label'), running ? C.running : C.run);
     const report = run?.report ?? null;
     const chip = qs(el, '.check-status');

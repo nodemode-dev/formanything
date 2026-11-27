@@ -6,6 +6,7 @@ import type { Entry } from './tree';
 import { Viewer } from './viewer';
 import { clausesHtml, paintClauses } from './clauses';
 import { gateHtml, gateOf, paintGate } from '../build/gate';
+import { Late } from '../../shell/late';
 
 const P = S.project;
 const TREE_WAIT_MS = 10000;
@@ -161,13 +162,19 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     void openFile(path, line, true);
   }
 
-  function paintCheck(run: CheckRun | null): void {
+  const late = new Late(() => {
+    if (shown) paintCheck(ctx.checks.last(shown.id));
+  });
+  function paintCheck(given: CheckRun | null): void {
+    const busy = given?.state === 'running';
+    const says = late.show(busy);
+    const run: CheckRun | null = !given || busy === says ? given : { ...given, state: says ? 'running' : given.report ? 'done' : 'idle' };
     const report = run?.report ?? null;
     paintClauses(clauses, report);
     gateFor(shown, run);
     const running = run?.state === 'running';
     checkBtn.disabled = !shown || !shown.exists;
-    setAttr(checkBtn, 'aria-disabled', running ? 'true' : null);
+    setAttr(checkBtn, 'aria-disabled', busy ? 'true' : null);
     if (running) setText(summary, P.states.running);
     else if (run?.state === 'error') setText(summary, run.error);
     else if (report) setText(summary, P.summary(report.counts.must_failed, report.counts.should_failed, report.counts.review));
