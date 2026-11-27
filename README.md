@@ -104,11 +104,11 @@ An agent reaches FormAnything three ways: its MCP server, its skill packs and th
 
 ## What is not there yet
 
-These are planned; none of them is in 0.3.0:
+These are planned; none of them is in 0.4.0:
 
-- the Spec, Family, Build and Submit panes in the window (spec, family and build work through the tools and the command line), and the submission and its registry pull request;
-- the app icon, which the owner is drawing;
-- any desktop build, and release builds for macOS, Windows and Linux. The desktop shell is configured, but no desktop build has been made, and its icons are not in the tree, so every desktop build stops until they are (see [Desktop icons](#desktop-icons)).
+- release builds for macOS, Windows and Linux, and installers. The desktop shell is configured and its icons are in the tree, but no desktop build of FormAnything has been made yet.
+
+Not planned, by design: FormAnything pushing, signing or opening the registry pull request for you. The Submit step gives the commands and you run them.
 
 ## Under the hood
 
@@ -140,20 +140,12 @@ On Windows use `formanything_oc_install.bat` and `formanything.bat`. `./formanyt
 
 ### Desktop icons
 
-`src-tauri/tauri.conf.json` names five icon files that are not in the tree, so `./formanything desktop build` and `./build_app` stop at the bundle step until the owner supplies them. No art has been made for them and none was copied from another app. `./formanything doctor` prints a `warn` line naming each missing file. The files, in `src-tauri/icons/`:
+The app icon is the owner's art: the six originals in `assets/app-icon/`, the desktop set in `src-tauri/icons/` (`32x32.png`, `128x128.png`, `128x128@2x.png`, `icon.png`, `icon.icns`, `icon.ico`), and in `frontend/public/` the browser tab's `favicon.png` and `favicon.ico`, `apple-touch-icon.png` and `mark.png`, the mark alone, which the top bar, Home and the splash page show. `./formanything doctor` says `ok` for the desktop icons. None of it is redrawn or taken from another app.
 
-| File | Size |
-|---|---|
-| `32x32.png` | 32 by 32 px, PNG with alpha |
-| `128x128.png` | 128 by 128 px, PNG with alpha |
-| `128x128@2x.png` | 256 by 256 px, PNG with alpha |
-| `icon.icns` | macOS icon set, 16 to 1024 px |
-| `icon.ico` | Windows icon, 16 to 256 px |
-
-All five come from one square 1024 by 1024 px PNG with alpha: from the repository root, `frontend/node_modules/.bin/tauri icon path/to/app-icon-1024.png -o src-tauri/icons` writes them (and other sizes, which may stay out of the commit).
+An app you make starts with no icons: its Build step marks the desktop build not ready until its own art is in its `src-tauri/icons/`.
 
 > [!IMPORTANT]
-> **Status:** in development. FormAnything 0.3.0 runs from source, makes a new app from the template, checks it and starts its own launcher's install and build steps, from the window, the command line or an agent; submitting arrives in a next version. There is no release yet.
+> **Status:** in active development, functional. FormAnything 0.4.0 runs from source and takes an app from New through Family, Spec, Check, Build and Submit, from the window, the command line or an agent in the dock. There is no release yet.
 
 **Contributing:** changes to the studio and the kit come here as pull requests into `main`; apps you made go to [formanything-registry](https://github.com/nodemode-dev/formanything-registry). See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 
@@ -165,7 +157,8 @@ All five come from one square 1024 by 1024 px PNG with alpha: from the repositor
 | `backend/` | the FastAPI engine |
 | `src-tauri/` | the Tauri 2 desktop shell |
 | `kit/` | the Form App Contract kit (Apache-2.0) |
-| `setup/` | the install, boot, build, serve, freeze, doctor, clean, `mcp`, `agents` and `claude` scripts behind `./formanything` |
+| `setup/` | the install, boot, build, serve, freeze, doctor, clean, `mcp`, `agents` scripts and the `claude`, `codex`, `cursor` and `antigravity` arms behind `./formanything` |
+| `docs/` | [`MANUAL.md`](docs/MANUAL.md), the studio pane by pane, and [`AGENT_DOCK.md`](docs/AGENT_DOCK.md), the dock and its four programs |
 | `skills/` | the three skill packs, mirrored into `.claude/skills` and `.agents/skills` |
 | `agents/` | `manifest.json`, what FormAnything offers agents, written by `./formanything agents sync` |
 | `apps/` | `formanything.json` and `products-row.json`, the proposed formcompiler entry and FormPortal row |
