@@ -13,5 +13,5 @@
   column-gap: var(--sp-3);
   padding-top: var(--sp-2);
 }
-.new-create { min-width: 20ch; }
+.new-create { min-width: 20ch; justify-content: flex-start; }
 .new-status { overflow: hidden; color: var(--ink-soft); text-overflow: ellipsis; white-space: nowrap; }

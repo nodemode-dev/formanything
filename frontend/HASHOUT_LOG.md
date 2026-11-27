@@ -31,6 +31,12 @@ frontend/
 
 ---
 
+## Create keeps its icon still · 0.3.0 (src/panes/new/new.css)
+
+The release run measured one shift on the New pane (0.00002, flagged as after input): Create's label becomes "Writing the app" inside the button's fixed minimum width, and since the content was centred, the plus icon moved. As with Run the check, the content now starts at the button's left. Checked headless on 8275 under 4x CPU and the network at 400 ms and 50 kB/s: making ShiftDemo through the pane recorded no layout shift.
+
+---
+
 ## A second window says it is the second · 0.3.0 (index.html, src/engine.ts, src/shell/topbar.ts, src/styles/topbar.css, src/strings.ts)
 
 The engine hands its window key to the first page that asks and answers 409 to every later one, so a second tab on the same engine could read but every write and the dock failed with refusals it never explained. `claim` now notes a 409 (`watchHeld`), and the top bar's middle, which was an empty drag region, holds a note in the markup from the first paint: empty for the window that holds the key, "FormAnything is already open in another window" for any other. It sits in a box that is already there, centred in the bar's free column, so its text appearing moves nothing. A packaged window is handed its key and never asks.
