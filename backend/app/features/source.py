@@ -55,5 +55,15 @@ register(
         Param("regex", "boolean", "Treat query as a regular expression."),
         Param("case", "boolean", "Match upper and lower case exactly."),
         Param("limit", "integer", "At most this many matches (default 60, at most 500).", minimum=1, maximum=source_read.SEARCH_MAX),
+        Param("context", "integer", "Lines of context before and after each match (default 0, at most 5).", minimum=0, maximum=source_read.CONTEXT_MAX),
     ], route=("GET", "/api/sources/{app}/search")),
+    Op("source_search_all", "Search all pulled source", "Search every pulled family source at once (or those named in apps) for a symbol or phrase: results grouped by app and file, each match with its line, a few lines of context around it, and the tag and commit it was read at. Reads only what source_get already brought onto this computer; never reaches the network.", source_read.search_all, [
+        Param("query", help="The symbol or phrase to find, or a regular expression with regex.", required=True, positional=True),
+        Param("apps", help="Only these pulled apps, comma separated, such as formcad,formvis."),
+        Param("glob", help="Only files whose path or name matches this pattern, such as *.ts."),
+        Param("regex", "boolean", "Treat query as a regular expression."),
+        Param("case", "boolean", "Match upper and lower case exactly."),
+        Param("limit", "integer", "At most this many matches in all (default 60, at most 500).", minimum=1, maximum=source_read.SEARCH_MAX),
+        Param("context", "integer", "Lines of context before and after each match (default 0, at most 5).", minimum=0, maximum=source_read.CONTEXT_MAX),
+    ], route=("GET", "/api/source-search"), cli=("source", "search-all")),
 )

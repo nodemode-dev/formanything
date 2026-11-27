@@ -58,6 +58,12 @@ The Submit step needs the address of the public repository, the exact commit and
 
 ---
 
+## Search reads every pulled source at once, with context · 0.4.0 (app/services/source_read.py, app/features/source.py)
+
+The Family pane searches for a symbol across everything pulled, and a hit is only useful with the lines around it, so `source_search` takes `context` (0 to 5 lines before and after; the match line itself is then also given with its indentation kept, as `shown`) and answers `files`, the matches grouped by file, beside the flat `matches` it already gave. `source_search_all` (`GET /api/source-search`, `cli source search-all`) runs the same scan over every pulled source, or over those named in `apps`, grouped by app and file, each group with the tag and commit it was read at, and one cap over all of them; `truncated` is set only when a match was left out or a source was not reached. It reads only what is already in the data folder, so it never asks. Checked on 8292 over FormCAD, form.ext and FormVis: `window_key` with two lines of context in about two seconds over 1952 files, an unknown app refused on `app`, an unbalanced regular expression refused on `query`.
+
+---
+
 ## A source can come from a local clone, and every pull keeps its provenance · 0.4.0 (app/services/sources.py, app/features/source.py)
 
 People who already keep the family's repositories on disk, and machines whose network reaches GitHub only partly, can point `FORMANYTHING_SOURCES_FROM` at a folder of clones named as the repositories are (`formCAD`, `form.ext`). A pull then copies that clone with `git clone --no-checkout --no-hardlinks` and checks out the released tag when the clone has it, or the clone's checked-out commit when it does not; `.git` is removed and the copy is made read only, as with a network pull. A link or a folder without `.git` is not used. Only committed content is taken, so a dirty working tree changes nothing. When the tag was not there, the entry's `tag` is `HEAD` and its folder is named by the commit, so nobody reads a local commit as the released tag, and the next pull asks again. Each entry now keeps `by` (`git`, `archive` or `local`), `origin` (the URL or the clone's folder), `release_tag`, the file count and the size, so the Family pane can show what was pulled, from where, at which commit and when. Checked on 8292 against `/home/claude/nodemode-dev`: FormCAD at `v0.31.0` (2312 files), form.ext and FormVis at their checked-out commits because those clones carry no tags.
