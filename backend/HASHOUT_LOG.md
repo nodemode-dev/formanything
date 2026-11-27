@@ -64,6 +64,18 @@ With a registry clone chosen, `submit_check` runs that clone's `tools/check.py -
 
 ---
 
+## Codex, Cursor and Antigravity tabs start in the project with the tab's own MCP entry · 0.4.0 (app/services/agent_programs.py)
+
+Clause 11: a tab's program learns the MCP address and its token from its environment or a 0600 file, never its command line. Before this, a Codex or Cursor tab got the variables but no MCP server that would read them, and an Antigravity tab ran in a folder of the data directory instead of the project. Now every tab runs in the open project's folder (the home folder without one) with `FORMANYTHING_TAB_TOKEN`, `FORMANYTHING_MCP_URL` and `FORMANYTHING_URL` in its environment, and the server named `formanything_tab` is the launcher's `mcp` on stdio, which forwards each call to that address with that token:
+
+- Codex reads servers only from its config, and passes a server just the variables it names, so the tab is started with `-c` overrides that hold the launcher's path, `["mcp"]`, `env_vars` naming the three variables, the time limits and `developer_instructions` (the tab note). The address and the token are named, never written, on the command line. Codex 0.172.0 from npm listed the server so made with `codex mcp list --json`.
+- Cursor reads `.cursor/mcp.json` in the folder and expands `${env:NAME}`, so the entry is lent into that file with references to the three variables: the file holds no secret.
+- Antigravity reads `.agents/mcp_config.json` in the folder (the module's 2.2.0 section), so the entry with the token itself is lent into that file, mode 0600.
+
+A lent file keeps every other entry. The engine remembers the file's bytes and mode before the first tab and counts the tabs using it; when the last one closes it writes the original bytes back when nothing else changed, removes the file and the folder it made when there was none, and otherwise writes the file without the entry. Two Antigravity tabs in one folder share the name: the second's entry replaces the first's, and only the entry that is still the closing tab's own is taken out. Checked on 8291 with stand-ins for all three (and for `claude`) in a project made by the engine and committed with git: each started in the project, found its entry, called `formanything_projects_list` through the launcher's server and got the list; none had the token or the address in its arguments; the Cursor file held no token and both files were 0600. After the tabs closed, each token was refused 401 at `/mcp`, `git status` in the project was clean and `.agents/mcp_config.json` was gone.
+
+---
+
 ## A Claude Code tab has FormAnything's skill packs at hand · 0.4.0 (app/services/claude_code.py)
 
 A tab opened in a project starts in the app's folder, where the skills are the app's own, so FormAnything's packs for driving it and for making a Form app were out of reach. `skills_plugin()` keeps a copy of the packs an agent uses (every pack but the harness) in the data folder's `agent-skills/skills/`, with a `.claude-plugin/plugin.json`, and refreshes a pack only when its bytes differ; a Claude Code tab gets `--plugin-dir` on that folder, Claude Code's documented way to load skills for one session. The system note now names the program it is for, so the other programs' tabs can share it, and says where the packs are and which to read first. The folder is a path, not a secret; the token stays in the 0600 file. `TAB_VARS` lists the three variables a tab's MCP entry needs (token, MCP address, engine address), for the entries the other programs read. Checked on 8291 with a stand-in for `claude`: its arguments carried `--plugin-dir /tmp/a1/home/agent-skills`, which held the two packs and the plugin file.

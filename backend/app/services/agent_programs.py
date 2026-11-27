@@ -304,20 +304,14 @@ def status(fresh: bool = False) -> dict:
 
 
 TABS = ("codex", "cursor", "antigravity")
-FILE_READERS = ("antigravity",)
-TABS_FOLDER = "agent-tabs"
+SERVERS_FILES = {"cursor": (".cursor", "mcp.json"), "antigravity": (".agents", "mcp_config.json")}
+_files_lock = threading.Lock()
+_lent: dict[str, dict] = {}
 
 
-def tab_folder(kind: str) -> Path:
-    from app.services import paths
-
-    folder = paths.home() / TABS_FOLDER / kind
-    folder.mkdir(parents=True, exist_ok=True)
-    return folder
-
-
-def _servers_file(folder: Path) -> Path:
-    return folder / ".agents" / "mcp_config.json"
+def servers_file(kind: str, folder: Path) -> Path:
+    parts = SERVERS_FILES[kind]
+    return folder.joinpath(*parts)
 
 
 def _read_servers(path: Path) -> dict:
@@ -327,38 +321,84 @@ def _read_servers(path: Path) -> dict:
     return data
 
 
-def _replace(path: Path, data: dict) -> None:
+def _replace(path: Path, data: dict, mode: int = 0o600) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     part = path.with_name(path.name + f".part-{os.getpid()}")
-    with os.fdopen(os.open(part, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+    with os.fdopen(os.open(part, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode), "w", encoding="utf-8") as f:
         f.write(json.dumps(data, indent=2) + "\n")
-    os.chmod(part, 0o600)
+    os.chmod(part, mode)
     os.replace(part, path)
 
 
-def write_tab_entry(folder: Path, port: int, token: str) -> None:
+def tab_entry(kind: str, port: int, token: str) -> dict:
     from app.services import claude_code
 
-    path = _servers_file(folder)
-    data = _read_servers(path)
-    entry = claude_code.mcp_servers(port, token)
-    data.setdefault("mcpServers", {}).update(entry)
-    _replace(path, data)
+    own = claude_code.own_command()
+    if kind == "antigravity":
+        env = claude_code.tab_env(port, token)
+    else:
+        env = {name: "${env:" + name + "}" for name in claude_code.TAB_VARS}
+    return {"command": own[0], "args": own[1:], "env": env}
 
 
-def remove_tab_entry(folder: Path, token: str) -> None:
-    from app.services import claude_code
-
-    path = _servers_file(folder)
-    try:
+def lend(path: Path, name: str, entry: dict) -> None:
+    with _files_lock:
         data = _read_servers(path)
-        entry = data.get("mcpServers", {}).get(claude_code.TAB_SERVER)
-        if not isinstance(entry, dict) or (entry.get("env") or {}).get(claude_code.TOKEN_VAR) != token:
-            return
-        del data["mcpServers"][claude_code.TAB_SERVER]
+        held = _lent.get(str(path))
+        if held is None:
+            before = path.read_bytes() if path.exists() else None
+            clean = before is not None and name not in data.get("mcpServers", {})
+            made = [p for p in (path.parent,) if not p.exists()]
+            held = {"before": before, "clean": clean, "mode": path.stat().st_mode & 0o777 if before is not None else None, "made": made, "users": 0}
+            _lent[str(path)] = held
+        data.setdefault("mcpServers", {})[name] = entry
         _replace(path, data)
-    except (OSError, ValueError):
-        return
+        held["users"] += 1
+
+
+def give_back(path: Path, name: str, entry: dict) -> None:
+    with _files_lock:
+        held = _lent.get(str(path))
+        try:
+            data = _read_servers(path)
+        except (OSError, ValueError):
+            data = None
+        if held is not None:
+            held["users"] -= 1
+        last = held is None or held["users"] <= 0
+        if last:
+            _lent.pop(str(path), None)
+        if data is None:
+            return
+        servers = data.get("mcpServers", {})
+        if servers.get(name) == entry:
+            del servers[name]
+        elif not last:
+            return
+        try:
+            if last and held is not None and held["before"] is None and not servers and set(data) <= {"mcpServers"}:
+                path.unlink()
+                for folder in held["made"]:
+                    folder.rmdir()
+            elif last and held is not None and held["clean"] and data == json.loads(held["before"] or b"{}"):
+                part = path.with_name(path.name + f".part-{os.getpid()}")
+                part.write_bytes(held["before"])
+                os.chmod(part, held["mode"] or 0o644)
+                os.replace(part, path)
+            else:
+                _replace(path, data)
+        except (OSError, ValueError):
+            return
+
+
+def codex_args(note: str) -> list[str]:
+    from app.services import claude_code
+
+    own = claude_code.own_command()
+    key = f"mcp_servers.{claude_code.TAB_SERVER}"
+    return ["-c", f"{key}.command={json.dumps(own[0])}", "-c", f"{key}.args={json.dumps(own[1:])}",
+            "-c", f"{key}.env_vars={json.dumps(list(claude_code.TAB_VARS))}", "-c", f"{key}.startup_timeout_sec=90",
+            "-c", f"{key}.tool_timeout_sec=600", "-c", f"developer_instructions={json.dumps(note)}"]
 
 
 def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int) -> dict:
@@ -367,24 +407,25 @@ def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int) ->
     if kind not in TABS:
         raise terminal.Refusal("bad_request", f"There is no agent program called {kind}.", "kind")
     path = claude_code.found_or_refuse(kind)
-    own = tab_folder(kind) if kind in FILE_READERS else None
-    folder = str(own) if own else terminal.folder_for(project)
+    folder = terminal.folder_for(project)
     sid = terminal.new_id()
     token = terminal.issue_token(sid)
-    extra = claude_code.tab_env(port, token) if own is None else {claude_code.URL_VAR: terminal.engine_url(port), claude_code.MCP_URL_VAR: terminal.mcp_url(port)}
-    env = child_env(path, base=terminal.base_env(port), extra=extra)
+    env = child_env(path, base=terminal.base_env(port), extra=claude_code.tab_env(port, token))
+    extra = codex_args(claude_code.note(folder, project, PROGRAMS[kind]["title"])) if kind == "codex" else []
+    lent = servers_file(kind, Path(folder)) if kind in SERVERS_FILES else None
+    entry = tab_entry(kind, port, token)
     try:
-        if own:
-            write_tab_entry(own, port, token)
-        session = terminal.open_session(folder, cols, rows, PROGRAMS[kind]["title"], start_argv([path]), env, kind, sid)
+        if lent:
+            lend(lent, claude_code.TAB_SERVER, entry)
+        session = terminal.open_session(folder, cols, rows, PROGRAMS[kind]["title"], start_argv([path, *extra]), env, kind, sid)
     except BaseException as exc:
         terminal.revoke_token(token)
-        if own:
-            remove_tab_entry(own, token)
+        if lent:
+            give_back(lent, claude_code.TAB_SERVER, entry)
         if isinstance(exc, OSError):
             raise terminal.Refusal("start_failed", f"{PROGRAMS[kind]['title']} could not start: {exc}")
         raise
     session.on_close.append(lambda: terminal.revoke_token(token))
-    if own:
-        session.on_close.append(lambda: remove_tab_entry(own, token))
+    if lent:
+        session.on_close.append(lambda: give_back(lent, claude_code.TAB_SERVER, entry))
     return session.describe()
