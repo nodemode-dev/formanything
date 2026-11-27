@@ -46,6 +46,12 @@ The Submit step needs the address of the public repository, the exact commit and
 
 ---
 
+## family_rights answers the licence question for one project · 0.4.0 (app/features/family.py)
+
+The question a person brings to the Family pane is "which of these may I take code from", and the answer depends on the open project's licence, so it is an operation of its own (`GET /api/projects/{id}/family`, `cli family-rights`, the MCP tool `formanything_family_rights`), not a filter in the window. It reads the kept family list only (`cached`), so asking never reaches the network; the answer carries where the list came from and when, the rule in one sentence, the count per verdict and one row per app. It is a read, so it never asks. The command line word is `family-rights`, because `family` is already a one-word command and argparse cannot make it a group as well. Checked on 8292: the template project (Apache-2.0) gets 25 take and 7 read; an unknown id is `not_found` on `id`.
+
+---
+
 ## The family list can be read without the network, and says what each app offers · 0.4.0 (app/services/family.py, app/features/family.py)
 
 The Family pane opens on the kept copy and fetches only when the person presses Fetch and agrees, so `family` takes `cached`: with it the network is never reached, and with nothing kept the answer is the plain "not fetched yet" state (`from: none`, `reachable: null`), apart from the "could not be reached" state (`reachable: false`). Each row now carries `offers`, read from the app's agent manifest in `family.json`: MCP and its tool count, skill packs and their count, the agent dock and its tab count, and an extension host (`extensions` is an object in the manifest). Where an app publishes no manifest the dock and the extension host are `null`, not false, because the file does not say. Checked on 8292: the cached call on a fresh data folder, the fetch (32 public apps through this machine's proxy), the cached call after it, FormCAD with no manifest, FormCut with an extension host.
