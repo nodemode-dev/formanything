@@ -30,12 +30,14 @@ interface Slot {
 
 function sectionHtml(key: SectionKey): string {
   const line = key === 'instead_of';
+  const about = `aria-describedby="spec-hint-${key}${line ? ` spec-count-${key}` : ''} spec-error-${key}"`;
+  const shows = `role="group" aria-label="${esc(`${P.preview}: ${P.titles[key]}`)}"`;
   const editor = line
-    ? `<div class="spec-line"><input class="input spec-field" type="text" maxlength="${ALT_MAX}" aria-labelledby="spec-h-${key}" spellcheck="true" disabled><span class="spec-count">0 / ${ALT_MAX}</span></div>
-       <div class="spec-preview spec-preview-line" aria-label="${esc(P.preview)}"></div>`
+    ? `<div class="spec-line"><input class="input spec-field" type="text" maxlength="${ALT_MAX}" aria-labelledby="spec-h-${key}" ${about} spellcheck="true" disabled><span class="spec-count" id="spec-count-${key}">0 / ${ALT_MAX}</span></div>
+       <div class="spec-preview spec-preview-line" ${shows}></div>`
     : `<div class="spec-edit" data-size="${key === 'features' || key === 'sources' ? 'tall' : 'short'}">
-         <textarea class="spec-field" aria-labelledby="spec-h-${key}" spellcheck="true" disabled></textarea>
-         <div class="spec-preview" aria-label="${esc(P.preview)}" tabindex="0"></div>
+         <textarea class="spec-field" aria-labelledby="spec-h-${key}" ${about} spellcheck="true" disabled></textarea>
+         <div class="spec-preview" ${shows} tabindex="0"></div>
        </div>`;
   const extra = key === 'sources' ? citeHtml() : key === 'borrowed' ? borrowHtml() : '';
   return `
@@ -47,9 +49,9 @@ function sectionHtml(key: SectionKey): string {
         <button class="btn ghost spec-revert" type="button" disabled>${esc(P.revert)}</button>
         <button class="btn spec-save" type="button" disabled>${icon('save')}<span>${esc(P.save)}</span></button>
       </div>
-      <p class="muted spec-hint">${esc(P.hints[key])}</p>
+      <p class="muted spec-hint" id="spec-hint-${key}" title="${esc(P.hints[key])}">${esc(P.hints[key])}</p>
       ${editor}
-      <div class="field-error spec-error" role="status"></div>
+      <div class="field-error spec-error" id="spec-error-${key}" role="status"></div>
       ${extra}
     </section>`;
 }
@@ -100,10 +102,10 @@ function render(el: HTMLElement): void {
         <ol class="spec-items">${CHECK_KEYS.map(
           (k) => `<li class="spec-item" data-item="${k}" data-state="none">
             <span class="spec-item-glyph">${icon('wait')}</span>
-            <span class="spec-item-label">${esc(P.items[k])}</span>
+            <span class="spec-item-label" id="spec-item-${k}">${esc(P.items[k])}</span>
             <span class="spec-item-detail">${esc(P.itemNone)}</span>
             <span class="chip spec-item-tag"${['instead_of', 'statement', 'borrowed', 'sources'].includes(k) ? '' : ' data-off'}>${esc(P.registry)}</span>
-            <button class="btn ghost spec-item-go" type="button" data-go="${k}" disabled>${esc(P.open)}</button>
+            <button class="btn ghost spec-item-go" type="button" id="spec-go-${k}" aria-labelledby="spec-go-${k} spec-item-${k}" data-go="${k}" disabled>${esc(P.open)}</button>
           </li>`,
         ).join('')}</ol>
         <p class="note spec-note" data-tone="wait"><span class="note-glyph">${icon('wait')}</span><span class="note-text">${esc(P.noProjectNote)}</span></p>
@@ -114,6 +116,13 @@ function render(el: HTMLElement): void {
 
 function mount(el: HTMLElement, ctx: ShellContext): () => void {
   render(el);
+  const titled = new MutationObserver((changes) => {
+    for (const c of changes) {
+      const line = (c.target instanceof Element ? c.target : c.target.parentElement)?.closest('.field-error');
+      if (line) setAttr(line as HTMLElement, 'title', line.textContent || null);
+    }
+  });
+  for (const line of el.querySelectorAll('.field-error')) titled.observe(line, { childList: true, characterData: true, subtree: true });
   const initBtn = qs<HTMLButtonElement>(el, '.spec-init');
   const undoBtn = qs<HTMLButtonElement>(el, '.spec-undo');
   const cite = qs<HTMLFormElement>(el, '.spec-cite');
@@ -186,9 +195,11 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   }
 
   function paintSlot(slot: Slot): void {
-    const editable = state === 'ready' && (slot.key === 'instead_of' ? true : papers()) && !slot.saving;
+    const open = state === 'ready' && (slot.key === 'instead_of' ? true : papers());
+    const editable = open && !slot.saving;
     const fileOk = slot.key !== 'instead_of' || (data?.sections.find((s) => s.key === 'instead_of')?.file_exists ?? false);
-    slot.field.disabled = !editable || !fileOk;
+    slot.field.disabled = !open || !fileOk;
+    slot.field.readOnly = slot.saving;
     const dirty = slot.known && slot.field.value !== slot.saved;
     let label = P.state.none;
     let tone: string | null = null;
@@ -227,7 +238,9 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   }
 
   function paintHead(): void {
-    setText(qs(el, '.spec-lead'), project ? P.lead(project.name, data?.folder ?? '') : P.noProject);
+    const lead = qs(el, '.spec-lead');
+    setText(lead, project ? P.lead(project.name, data?.folder ?? '') : P.noProject);
+    setAttr(lead, 'title', lead.textContent || null);
     initBtn.disabled = busy || state !== 'ready' || papers();
     undoBtn.disabled = busy || state !== 'ready' || undoCount === 0;
     setText(qs(el, '.spec-undo-label'), P.undo(undoCount));
@@ -351,6 +364,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     slot.saving = false;
     paintPreview(slot);
     await load();
+    const now = document.activeElement;
+    if ((!now || now === document.body || now === slot.save) && !slot.field.disabled) slot.field.focus({ preventScroll: true });
   }
 
   async function undo(): Promise<void> {
@@ -374,6 +389,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
     busy = false;
     await load();
+    if (!document.activeElement || document.activeElement === document.body) (undoBtn.disabled ? el : undoBtn).focus({ preventScroll: true });
   }
 
   async function add(form: HTMLFormElement, path: string, body: Record<string, string>): Promise<void> {
@@ -393,6 +409,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
     busy = false;
     await load();
+    const first = form.querySelector<HTMLElement>('input:not(:disabled), select:not(:disabled)');
+    if ((!document.activeElement || document.activeElement === document.body) && first) first.focus({ preventScroll: true });
   }
 
   initBtn.addEventListener('click', async () => {
@@ -407,6 +425,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
     busy = false;
     await load(true);
+    const goal = slots.get('goal');
+    if (document.activeElement === document.body || document.activeElement === initBtn) (initBtn.disabled && goal && !goal.field.disabled ? goal.field : el).focus({ preventScroll: true });
   });
 
   undoBtn.addEventListener('click', () => void undo());
