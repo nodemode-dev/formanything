@@ -2057,7 +2057,7 @@ def main(argv: list[str] | None = None) -> int:
     n.add_argument("--window-port", type=int, help="the window's port; the preview takes the next one (default the template's)")
     n.add_argument("--engine-port", type=int, help="the engine's port (default the template's)")
     n.add_argument("--family-ids", help="a file of ids the family's apps already use: one per line, or JSON (a list of ids, or of objects with id or app, or an object with apps)")
-    n.add_argument("--json", action="store_true", help="print {path, id, name, files} as JSON, or {error} when nothing was made")
+    n.add_argument("--json", action="store_true", help="print {path, id, name, files, licence, notes} as JSON, or {error} when nothing was made")
     n.add_argument("--template", help=argparse.SUPPRESS)
     n.set_defaults(fn=cmd_new)
     args = ap.parse_args(argv)
