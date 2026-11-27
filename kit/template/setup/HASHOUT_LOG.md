@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## A desktop build may name its Rust folder with FORMSTARTER_CARGO_TARGET_DIR · 0.5.0 (lib.sh)
+
+`app_rust_env` clears every inherited Cargo setting, `CARGO_TARGET_DIR` among them, so that a variable left by another project cannot redirect this app's build; this pass's desktop build, started with `CARGO_TARGET_DIR` pointing at a shared folder, compiled into `src-tauri/target` all the same. That is right for an inherited value but leaves no way to ask for a shared folder on purpose, which a machine that builds several apps, or a runner with a cache, wants. `FORMSTARTER_CARGO_TARGET_DIR`, a name no other project sets, is now passed on as `CARGO_TARGET_DIR` after the clearing; FormAnything and FormBlocks took the same way this version. With it the bash twin's closing line, corrected just before, names that folder; without it, `src-tauri/target`. The batch twins clear nothing and keep `CARGO_TARGET_DIR` as given. Checked: in the made app of this pass, `app_rust_env` with `FORMSTARTER_CARGO_TARGET_DIR` set (renamed to the app's prefix by `new`) exported it, and with only `CARGO_TARGET_DIR` set left it unset.
+
 ## The desktop build says where the bundles really are · 0.5.0 (desktop_build, desktop_build.bat)
 
 Both twins ended by saying the bundles are in `src-tauri/target/release/bundle`, which is false whenever `CARGO_TARGET_DIR` names a shared folder, as formcompiler's runners and this machine's builds do; the person then looks in an empty folder. They now name the folder the build used. Checked: `bash -n` on the script, and its line run with `CARGO_TARGET_DIR=/shared` (the shared folder) and without it (the app's own `src-tauri/target`). The batch twin was not run: no Windows here.
