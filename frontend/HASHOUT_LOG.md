@@ -31,6 +31,12 @@ frontend/
 
 ---
 
+## The Agent calls tab appears when an agent first calls · 0.4.0 (src/dock-adapter.ts)
+
+The engine keeps a read-only terminal of kind `agent` with every call agents make to FormAnything (backend log). The adapter passed every kind it did not know as `shell`, so that tab would have been drawn as a shell; `agent` now goes through as itself, and the module draws it without a restart and without taking the focus from the tab in front. A live `agents.*` event asks the module to `sync` while no such tab is listed, which adopts the tab the engine has just made. Checked headless on 8291 under throttling: a call through `/mcp` with the dock open added "Agent calls" beside the shell tab, its two lines readable, no layout shift.
+
+---
+
 ## The dock goes at the bottom or on the right · 0.4.0 (src/styles/layout.css, src/dock-adapter.ts)
 
 The family offers the dock at the bottom and on the right; FormAnything had hidden the side button (`canDockRight` false). The shell's grid now has a third column, `--fa-dock-col`, that is zero unless the dock is open on the right, where it takes `--ft-dock-wsize`; on the right the grid areas put the dock beside the main area from the top bar to the status bar, and at the bottom the dock row spans the main area and that empty column. Every size comes from the attributes the module and the pre-paint script set, so the side is decided before the first paint and the module's first `apply` changes nothing. Right is offered from 960 px of window width (`DOCK_RIGHT_MIN`, the same number in index.html); below it a stored right side shows at the bottom and is kept for a wider window. The module remembers the side in `formanything.dock`.

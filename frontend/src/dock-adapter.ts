@@ -46,7 +46,7 @@ function request(r: Ask): ConsentRequest {
   };
 }
 
-const kindOf = (value: string | undefined): Kind => (KINDS.includes(value as Kind) ? (value as Kind) : 'shell');
+const kindOf = (value: string | undefined): Kind | 'agent' => (value === 'agent' ? 'agent' : KINDS.includes(value as Kind) ? (value as Kind) : 'shell');
 
 function program(row: ProgramRow | undefined): DockProgramStatus | undefined {
   if (!row) return undefined;
@@ -86,7 +86,7 @@ export interface WindowDock {
 }
 
 export function windowDock(ctx: ShellContext): WindowDock {
-  const open = new Map<string, Kind>();
+  const open = new Map<string, Kind | 'agent'>();
   let pty = true;
   let held = false;
   let refresh = (): void => undefined;
@@ -344,6 +344,9 @@ export function windowDock(ctx: ShellContext): WindowDock {
     if (now === held) return;
     held = now;
     refresh();
+  });
+  ctx.live.on('agents', () => {
+    if (![...open.values()].includes('agent')) void dock.sync();
   });
   return { dock, terminals: () => open.size };
 }
