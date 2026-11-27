@@ -25,7 +25,17 @@ src-tauri/
     └── win_job.rs        the Windows job object that ends the engine with the shell
 ```
 
-Icons are missing (`#config`): the owner supplies them.
+Icons: the owner's, in `icons/` since 0.4.0. The first desktop build, its times and its bundles: `#first-build`.
+
+---
+
+## The first desktop build · 0.5.0 (all of src-tauri) {#first-build}
+
+Run on 27 November 2026 on Ubuntu 24.04 (2 processors, Rust 1.97.0, WebKitGTK 2.52.6, Node 22, the engine's venv on Python 3.13), as formcompiler's `contract` mode runs it: `./formanything install --lite` (16 s), `./formanything install-desktop` (7 s), then `./formanything desktop build --config <file>` with the `--config` formcompiler writes for Linux when no signing or updater secret is set, which is only this app's `tauri_config` (`bundle.linux.rpm.compression` none) plus `createUpdaterArtifacts` false. Nothing was signed. `cargo check --locked` alone took 5 min 25 s from nothing; the first release compile of the 490 crates took 7 min 19 s; afterwards a whole `desktop build` (window, freeze, this crate with LTO, three bundles) took 2 min 25 s to 3 min 44 s. The freeze alone is about 30 s and the frozen engine 27.7 MB.
+
+Bundles of the last build: `FormAnything_0.4.0_amd64.deb` 31.9 MB (package `form-anything`, depends on libwebkit2gtk-4.1-0 and libgtk-3-0), `FormAnything-0.4.0-1.x86_64.rpm` 39.2 MB, `FormAnything_0.4.0_amd64.AppImage` 107.5 MB (Tauri fetched linuxdeploy into `~/.cache/tauri` through the network on this machine's first AppImage build). The shell binary is 11.3 MB.
+
+Run: the `.deb` unpacked with `dpkg -x` into a scratch folder (never installed) and the AppImage, each under Xvfb on display 94. The splash showed the mark, "Starting FormAnything" and the bar; the main window (1360 by 850 on a 1600 by 1000 screen) was mapped 1.4 s after launch on the engine's free port and the splash closed at 3.2 s, which is `app_ready` arriving (the fallback is 20 s); Home painted with the status bar's engine dot green; `GET /api/health` answered with `frozen: true`; the live socket was accepted; closing the window (`WM_DELETE_WINDOW`) stopped both engine processes, removed `engine.lock`, `engine.port` and the engine's unpacked folder, and left no process. `formanything cli` and `formanything mcp` from the unpacked package reached the frozen engine. The faults the run found are the other 0.5.0 entries of this log and those of `../setup/HASHOUT_LOG.md`. Not run: macOS and Windows, and the Build pane's link with a real click.
 
 ---
 
@@ -65,7 +75,7 @@ The owner chose new ports on 26 November 2026: window 6269, preview 6270, engine
 
 ---
 
-## Open: the icon files every desktop build needs · 0.1.0 (tauri.conf.json) {#icons}
+## Closed at 0.4.0, when the owner's icon landed: the icon files every desktop build needs · 0.1.0 (tauri.conf.json) {#icons}
 
 Every Tauri build of FormAnything stops at the bundle step today, because `bundle.icon` in `tauri.conf.json` names five files that are not in the tree. No art was made and no other app's icon was copied (`#config`). The owner must add, in `src-tauri/icons/`: `32x32.png` (32 by 32 px), `128x128.png` (128 by 128 px), `128x128@2x.png` (256 by 256 px), each a PNG with alpha; `icon.icns` (macOS icon set, 16 to 1024 px); and `icon.ico` (Windows icon, 16 to 256 px). All five are written from one square 1024 by 1024 px PNG with alpha by `frontend/node_modules/.bin/tauri icon <file> -o src-tauri/icons` from the repository root. The README's Desktop icons section says the same, and `./formanything doctor` (and `doctor.bat`) prints a `warn` line naming each missing file, so the gap is seen before a build is started.
 
