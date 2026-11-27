@@ -6,6 +6,12 @@ Current build version: v0.3.0
 
 ---
 
+## Cursor opened here gets a rule that points it at the laws and the packs · 0.4.0 (.cursor/rules/formanything.mdc)
+
+Claude Code reads `CLAUDE.md` and the mirrored packs in `.claude/skills`, Codex reads `AGENTS.md` and `.agents/skills`; Cursor's own instructions file is a rule under `.cursor/rules`, and the repository had none, so a Cursor session here started without the laws. `formanything.mdc` is always applied and is short on purpose: read `AGENTS.md` and `CLAUDE.md`, the server and where its tools are listed, the three packs and when each is read, what is generated, which tools wait for the person, and the Cursor arm for working in another folder. It repeats no law, so it cannot drift from them.
+
+---
+
 ## setup/antigravity is the Antigravity arm · 0.4.0 (setup/antigravity, setup/antigravity.bat)
 
 `./formanything antigravity [--in <folder or project id>] [args]` is `agents launch antigravity`: `agy` in the folder with `formanything` lent into its `.agents/mcp_config.json` (mode 0600) until it ends, every other entry kept, the file removed again when the arm made it. Checked here with a stand-in in a scratch project: entry found, projects listed through it, no file left; a folder that is neither a folder nor a listed project is refused with exit 1. Antigravity itself and the twin were not run.
