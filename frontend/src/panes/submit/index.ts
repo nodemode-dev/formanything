@@ -262,23 +262,25 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
   }
 
-  async function act(kind: 'preparing' | 'checking' | 'saving', run: () => Promise<unknown>, done: (out: unknown) => string): Promise<string> {
+  async function act(kind: 'preparing' | 'checking' | 'saving', run: () => Promise<unknown>, done: (out: unknown) => [string, boolean]): Promise<string> {
     if (!shown || busy) return '';
     busy = kind;
     buttons();
     if (kind === 'checking') paintChecks(null);
     note('wait', 'wait', kind === 'preparing' ? t.preparingNote : kind === 'checking' ? t.checkingNote : t.saving);
     let said = '';
+    let good = true;
     let failed = false;
     try {
-      said = done(await run());
+      [said, good] = done(await run());
     } catch (err) {
       failed = true;
+      good = false;
       said = errorText(err);
     }
     busy = '';
     await readAll();
-    note(failed ? 'down' : 'up', failed ? 'error' : 'check', said);
+    note(good ? 'up' : 'down', good ? 'check' : 'error', said);
     return failed ? said : '';
   }
 
@@ -306,18 +308,18 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   prepareBtn.addEventListener('click', () =>
     void act('preparing', () => ctx.engine.post(`${base()}/prepare`, {}, READ_WAIT_MS), (out) => {
       const r = out as { written: string[]; missing: unknown[]; folder: string };
-      return r.missing.length ? t.preparedGaps(r.written.length, r.missing.length, r.folder) : t.preparedAll(r.written.length, r.folder);
+      return r.missing.length ? [t.preparedGaps(r.written.length, r.missing.length, r.folder), false] : [t.preparedAll(r.written.length, r.folder), true];
     }),
   );
   checkBtn.addEventListener('click', () =>
     void act('checking', () => ctx.engine.post(`${base()}/check`, {}, CHECK_WAIT_MS), (out) => {
       const r = out as CheckResult;
-      return r.passed ? t.checksPassedNote : t.checksFailedNote(r.counts.FAIL, r.counts['NOT RUN']);
+      return r.passed ? [t.checksPassedNote, true] : [t.checksFailedNote(r.counts.FAIL, r.counts['NOT RUN']), false];
     }),
   );
   rereadBtn.addEventListener('click', () => void readAll());
   const choose = (body: Record<string, string>) =>
-    act('saving', () => ctx.engine.post(`${base()}/choose`, body, READ_WAIT_MS), () => t.saved);
+    act('saving', () => ctx.engine.post(`${base()}/choose`, body, READ_WAIT_MS), () => [t.saved, true]);
   useBtn.addEventListener('click', () => {
     typedRegistry = false;
     setText($('.sub-registry-error'), '');
