@@ -107,3 +107,29 @@ jobs:
         run: python3 -I kit/tools/formapp.py --version
       - name: FormAnything keeps every MUST clause of its own contract
         run: python3 -I kit/tools/formapp.py validate .
+
+  shell:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: System libraries the desktop shell links
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+      - name: Stand-ins for the built window and the frozen engine the shell's build step looks for
+        run: |
+          mkdir -p frontend/dist
+          printf '<!doctype html>\n' > frontend/dist/index.html
+          : > "src-tauri/binaries/formanything-engine-$(rustc -vV | awk '/^host:/ {print $2}')"
+      - name: Type check the shell
+        working-directory: src-tauri
+        run: cargo check --locked
