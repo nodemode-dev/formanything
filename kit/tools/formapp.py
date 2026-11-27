@@ -1724,6 +1724,15 @@ def is_copyleft(licence: str, row: dict | None) -> bool:
     return bool(row["copyleft"]) if row is not None else licence.startswith(COPYLEFT_FAMILIES)
 
 
+def licence_notes(licence: str, row: dict | None) -> list[str]:
+    notes = []
+    if row is None:
+        notes.append(f"{licence} is not on the registry's list, so LICENSE is a placeholder that you must replace with the full text of {licence}, and the owners decide on the licence at review.")
+    if is_copyleft(licence, row):
+        notes.append(f"{licence} is a copyleft licence, so this app cannot share code with the family's Apache-2.0 apps, and the owners weigh the licence at review.")
+    return notes
+
+
 def licence_plan(data: dict, values: dict[str, str], licences: dict, folder: Path) -> tuple[dict[str, bytes], dict | None]:
     block = data.get("licence")
     if not isinstance(block, dict) or not isinstance(block.get("file"), str) or not isinstance(block.get("holder"), str):
@@ -1920,12 +1929,15 @@ def cmd_new(args: argparse.Namespace) -> int:
         else:
             print(f"formapp new: {e}", file=sys.stderr)
         return 1
+    notes = licence_notes(values["licence"], licence_row)
     if args.json:
-        print(json.dumps({"path": str(root), "id": values["id"], "name": values["name"], "files": files}, indent=2, ensure_ascii=False))
+        print(json.dumps({"path": str(root), "id": values["id"], "name": values["name"], "files": files, "licence": values["licence"], "notes": notes}, indent=2, ensure_ascii=False))
         return 0
     print(f"made {root}: {values['name']} ({values['id']}) from the {data['template']['name']} template")
     print(f"  identifier {values['identifier']} · window {values['window_port']} · preview {values['preview_port']} · engine {values['engine_port']} · kind {values['kind']} · licence {values['licence']}")
     print(f"  {len(files)} files; nothing was installed, built or regenerated")
+    for note in notes:
+        print(f"note: {note}")
     print(f"next: cd {root} && ./{values['id']}_oc_install, then ./{values['id']} doctor")
     return 0
 
