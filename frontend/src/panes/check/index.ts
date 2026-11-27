@@ -2,6 +2,7 @@ import './check.css';
 import { esc, icon, qs, S, setAttr, setHtml, setText, watchContract } from '../../shell';
 import type { CheckRun, PaneDef, Project, ShellContext } from '../../shell';
 import { paintSections, sectionsHtml } from './findings';
+import { gateHtml, gateOf, paintGate } from '../build/gate';
 
 const C = S.check;
 const ROWS = ['contract', 'app', 'version', 'checked', 'must', 'should', 'review', 'when'] as const;
@@ -16,11 +17,12 @@ function render(el: HTMLElement): void {
         <button class="btn primary lg check-run" type="button" disabled>${icon('play')}<span class="check-run-label">${esc(C.run)}</span></button>
       </header>
       <section class="card check-summary" aria-labelledby="check-summary">
-        <div class="card-head">${icon('shield')}<h2 id="check-summary">${esc(C.title)}</h2>
+        <div class="card-head">${icon('shield')}<h2 id="check-summary">${esc(C.result)}</h2>
           <button class="btn ghost check-fix" type="button" title="${esc(C.fixTitle)}" disabled>${icon('terminal')}<span>${esc(C.fix)}</span></button>
           <span class="chip check-status">${esc(C.status.idle)}</span></div>
         <dl class="kv check-kv">${ROWS.map((k) => `<dt>${esc(C.rows[k])}</dt><dd data-row="${k}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
         <p class="note check-note" data-tone="wait"><span class="note-glyph">${icon('wait')}</span><span class="note-text">${esc(C.idleNote)}</span></p>
+        ${gateHtml('build', S.build.toBuild)}
       </section>
       <section class="card check-findings" aria-labelledby="check-findings">
         <div class="card-head">${icon('review')}<h2 id="check-findings">${esc(C.findings)}</h2><span class="chip check-findings-count">${esc(C.findingsNone)}</span></div>
@@ -39,6 +41,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const fixBtn = qs<HTMLButtonElement>(el, '.check-fix');
   const sections = qs(el, '.check-sections');
   const findings = qs(el, '.check-findings');
+  const gate = qs(el, '.gate');
+  const gateBtn = qs<HTMLButtonElement>(gate, '.gate-act');
   let shown: Project | null = null;
 
   function row(key: (typeof ROWS)[number], value: string): void {
@@ -78,6 +82,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     else note('down', 'error', C.failNote);
     paintSections(sections, findings, report);
     fixBtn.disabled = running || !report || report.ok || !shown || !shown.exists;
+    paintGate(gate, gateOf(run));
+    gateBtn.disabled = !shown || !shown.exists;
   }
 
   function fixPrompt(): string {
@@ -96,6 +102,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (changed || !p) paint(p ? ctx.checks.last(p.id) : null);
     else runBtn.disabled = ctx.checks.last(p.id).state === 'running' || !p.exists;
   }
+
+  gateBtn.addEventListener('click', () => ctx.openPane('build'));
 
   runBtn.addEventListener('click', () => {
     if (shown) void ctx.checks.run(shown.id);
@@ -134,4 +142,4 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   };
 }
 
-export const pane: PaneDef = { id: 'check', title: 'Check', icon: 'contract', order: 40, mount };
+export const pane: PaneDef = { id: 'check', title: 'Check', icon: 'contract', order: 40, group: 'steps', mount };
