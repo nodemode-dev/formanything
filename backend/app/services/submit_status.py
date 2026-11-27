@@ -1,0 +1,295 @@
+from pathlib import Path
+
+from app.services import submit_rules as rules
+from app.services import submit_sources as sources
+from app.services.submit import _shown, item
+
+SHOWN_LIMIT = 3
+
+
+def cap(text: str) -> str:
+    return text[:1].upper() + text[1:]
+
+
+def _repository(f: dict) -> dict:
+    facts = f["facts"]
+    if not facts["git"]:
+        return item("repository", "missing", "", "git is not on this computer's path, so the repository cannot be read.")
+    if not facts["repo"]:
+        return item("repository", "missing", "", "The app's folder is not a git repository. Make it one, push it to a public GitHub repository, and come back.")
+    if not facts["root"]:
+        return item("repository", "missing", "", "The app's folder is inside a larger git repository. The registry reads an app from the root of its own repository.")
+    if not facts["remote_url"]:
+        return item("repository", "missing", "", "The repository has no remote. Add the public GitHub repository as origin and push.")
+    if not facts["repository"]:
+        return item("repository", "missing", facts["remote_url"], f"The remote {facts['remote']} is not a GitHub repository; the registry reads public GitHub repositories only.")
+    return item("repository", "ready", facts["repository"], f"The remote {facts['remote']}. The registry fetches the commit from here, so it must be public by the time the pull request is checked.")
+
+
+def _commit(f: dict) -> dict:
+    head = f["facts"]["head"]
+    if not head:
+        return item("commit", "missing", "", "There is no commit yet. Commit the app first.")
+    branch = f["facts"]["branch"] or "a detached HEAD"
+    return item("commit", "ready", head, f"HEAD on {branch}. The checks, the review and the first build all read this commit and no other.")
+
+
+def _clean(f: dict) -> dict:
+    dirty = f["facts"]["dirty"]
+    if not f["facts"]["head"]:
+        return item("clean", "missing", "", "There is no commit to compare with.")
+    if dirty:
+        return item("clean", "missing", f"{len(dirty)} changed", f"Not committed: {_shown(dirty)}. The submission names a commit, so what is not in it is not submitted. Commit or set aside these changes.")
+    return item("clean", "ready", "clean", "Nothing is changed or left out of the commit (dist/submission/ aside).")
+
+
+def _pushed(f: dict) -> dict:
+    facts = f["facts"]
+    if not facts["head"]:
+        return item("pushed", "missing", "", "There is no commit to push.")
+    if not facts["remote_url"]:
+        return item("pushed", "missing", "", "There is no remote to push to.")
+    if facts["pushed"]:
+        return item("pushed", "ready", _shown(facts["pushed_on"]), f"The commit is on {_shown(facts['pushed_on'])}, as far as this computer knows from its last fetch.")
+    ahead = f" The branch is {facts['ahead']} commits ahead of {facts['upstream']}." if facts.get("ahead") else ""
+    return item("pushed", "missing", "not pushed", f"No remote branch this computer knows holds the commit.{ahead} Push it; the registry fetches it from the repository.")
+
+
+def _tag(f: dict) -> dict:
+    version = f["conf"].get("version")
+    tags = f["facts"]["tags"]
+    wanted = {f"v{version}", str(version)} if version else set()
+    if wanted & set(tags):
+        return item("tag", "ready", next(t for t in tags if t in wanted), "The version's tag points at this commit.")
+    if tags:
+        return item("tag", "warn", _shown(tags), f"Tags at this commit: {_shown(tags)}, none of them v{version}. The registry does not need a tag; a tag makes the reviewed commit easy to find.")
+    return item("tag", "warn", "none", f"No tag points at this commit. The registry does not need one; git tag v{version} makes the reviewed commit easy to find.")
+
+
+def _version(f: dict) -> dict:
+    version = f["conf"].get("version")
+    if not isinstance(version, str) or not version:
+        return item("version", "missing", "", f"{sources.CONF} has no version.", "project", sources.CONF)
+    if not rules.VERSION_RE.match(version):
+        return item("version", "missing", version, f"Version {version}: {rules.version_advice(version)}.", "project", sources.CONF)
+    return item("version", "ready", version, f"From {sources.CONF}, a released version by the family rule.", "project", sources.CONF)
+
+
+def _contract(f: dict) -> dict:
+    kept = f["contract"]
+    if f["contract_error"]:
+        return item("contract", "unknown", "", f"The kit's checker could not run at the commit: {f['contract_error']}", "check")
+    if not kept:
+        return item("contract", "missing", "", "There is no commit to check.", "check")
+    report = kept["report"]
+    c = report.get("counts") or {}
+    short = kept["commit"][:7]
+    if report.get("ok"):
+        return item("contract", "ready", f"{c.get('checked', 0)} clauses", f"The Form App Contract holds at {short}: {c.get('checked', 0)} clauses checked, no MUST clause broken, {c.get('should_failed', 0)} SHOULD not held, {c.get('review', 0)} left to the owners' review.", "check")
+    first = next((p for p in report.get("problems") or [] if p.get("level") == "MUST"), None)
+    where = f" ({first['file']}{':' + str(first['line']) if first.get('line') else ''})" if first and first.get("file") else ""
+    lead = f" The first: {first['clause']} {first['message']}{where}." if first else ""
+    return item("contract", "missing", f"{c.get('must_failed', 0)} MUST", f"{c.get('must_failed', 0)} MUST clauses are broken at {short}.{lead} Fix them in the app, commit and push.", "check", first.get("file") if first else None, first.get("line") if first else None)
+
+
+def _entry(f: dict) -> dict:
+    rel, entry = f["entry_rel"], f["entry"]
+    if entry is None:
+        return item("entry", "missing", "", f"{rel} is missing or not JSON: it is the app's proposed entry in formcompiler's registry.", "project", rel)
+    catalog = entry.get("catalog") if isinstance(entry.get("catalog"), dict) else {}
+    problems = []
+    for key in ("id", "name", "kind", "summary", "identifier", "licence"):
+        if not catalog.get(key):
+            problems.append(f"catalog.{key} is empty")
+    if catalog.get("identifier") and f["conf"].get("identifier") and catalog["identifier"] != f["conf"]["identifier"]:
+        problems.append(f"catalog.identifier {catalog['identifier']} is not {sources.CONF}'s {f['conf']['identifier']}")
+    if catalog.get("kind") and not rules.KIND_RE.match(str(catalog["kind"])):
+        problems.append("catalog.kind must be 2 to 24 lower-case letters and hyphens")
+    if catalog.get("summary") and len(str(catalog["summary"])) > rules.SUMMARY_MAX:
+        problems.append(f"catalog.summary is longer than {rules.SUMMARY_MAX} characters")
+    platforms = entry.get("platforms")
+    bare = [str(p).rstrip("?").partition("=")[0] for p in platforms] if isinstance(platforms, list) else []
+    if not bare or any(p not in rules.PLATFORMS for p in bare):
+        problems.append("platforms must list formcompiler's platform names")
+    if not isinstance(catalog.get("project_extensions", []), list):
+        problems.append("catalog.project_extensions must be a list")
+    if problems:
+        return item("entry", "missing", rel, f"{rel}: {'; '.join(problems)}.", "project", rel)
+    return item("entry", "ready", rel, f"{rel}: {catalog.get('id')}, {catalog.get('kind')}, {catalog.get('identifier')}, {', '.join(bare)}. The registry sets its repository to the fork.", "project", rel)
+
+
+def _products_row(f: dict) -> dict:
+    rel = "apps/products-row.json"
+    row = f["products_row"]
+    if row is None:
+        return item("products_row", "missing", "", f"{rel} is missing or not JSON: it is the app's row for FormPortal's catalogue.", "project", rel)
+    catalog = (f["entry"] or {}).get("catalog") if isinstance((f["entry"] or {}).get("catalog"), dict) else {}
+    differ = [k for k in ("id", "kind", "identifier", "licence") if catalog and row.get(k) != catalog.get(k)]
+    if differ:
+        return item("products_row", "missing", rel, f"{rel} and {f['entry_rel']} disagree on {', '.join(differ)}; they must agree with the submission.", "project", rel)
+    return item("products_row", "ready", rel, f"{rel} agrees with {f['entry_rel']} on the id, kind, identifier and licence.", "project", rel)
+
+
+def _notice(f: dict) -> dict:
+    d = f["deps"]
+    if not d["notice"]:
+        return item("notice", "missing", "", "NOTICE.md is missing; it needs a row for every direct dependency.", "project", "NOTICE.md")
+    gaps = [m["name"] for m in d["missing"]]
+    if gaps or d["problems"]:
+        said = []
+        if gaps:
+            said.append(f"no NOTICE row for {_shown(gaps)}")
+        said += [f"{p['file'] + ': ' if p['file'] else ''}{p['message']}" for p in d["problems"][:SHOWN_LIMIT]]
+        first = d["missing"][0] if d["missing"] else None
+        return item("notice", "missing", f"{len(gaps)} without a row" if gaps else "lock files", cap("; ".join(said)) + ".", "project", "NOTICE.md" if gaps else (d["problems"][0]["file"] or None), None)
+    m = d["manifests"]
+    return item("notice", "ready", f"{d['dependencies']} rows", f"Every one of {d['dependencies']} direct dependencies ({m['package.json']} package.json, {m['requirements']} requirements and {m['Cargo.toml']} Cargo.toml files) is named in NOTICE.md, and each manifest has its lock file.", "project", "NOTICE.md")
+
+
+def _instead_of(f: dict) -> dict:
+    alt = f["instead_of"]
+    if not alt:
+        return item("instead_of", "warn", "", "No \"instead of\" line in spec/SPEC.md, spec/README.md or README.md, so alt_of is left empty, which the registry allows.", "project", "README.md")
+    if len(alt["value"]) > rules.ALT_MAX:
+        return item("instead_of", "missing", alt["value"], f"The \"instead of\" words are {len(alt['value'])} characters; alt_of takes at most {rules.ALT_MAX}.", "project", alt["file"], alt["line"])
+    return item("instead_of", "ready", alt["value"], f"From {alt['file']} line {alt['line']}: alt_of, the one field of the submission that may name another product.", "project", alt["file"], alt["line"])
+
+
+def _clean_room(f: dict) -> dict:
+    p = f["provenance"]
+    if not p["exists"]:
+        return item("clean_room", "missing", "", "spec/PROVENANCE.md is missing. Start the spec; it holds the clean-room statement.", "spec", "spec/PROVENANCE.md")
+    if not p["statement"]:
+        return item("clean_room", "missing", "", "spec/PROVENANCE.md does not say that no other product's code, binary, help text, artwork or data was opened, copied or used. Say it there in your own words.", "spec", "spec/PROVENANCE.md")
+    return item("clean_room", "ready", "stated", f"spec/PROVENANCE.md says: \"{p['statement']}\".", "spec", "spec/PROVENANCE.md")
+
+
+def _provenance(f: dict) -> dict:
+    p = f["provenance"]
+    if not p["exists"]:
+        return item("provenance", "missing", "", "spec/PROVENANCE.md is missing: it names the public sources the behaviour was specified from.", "spec", "spec/PROVENANCE.md")
+    if not p["sources"]:
+        return item("provenance", "missing", "0 sources", "spec/PROVENANCE.md lists no [Sn] source. Add each public source you specified the app from.", "spec", "spec/PROVENANCE.md")
+    works = " NOTICE.md's third-party section is added as the code the app uses." if f["notice_works"] else " NOTICE.md has no third-party section to add as the code the app uses."
+    return item("provenance", "ready" if f["notice_works"] else "warn", f"{p['sources']} sources", f"spec/PROVENANCE.md names {p['sources']} public sources.{works}", "spec", "spec/PROVENANCE.md")
+
+
+def _licence(f: dict) -> dict:
+    catalog = (f["entry"] or {}).get("catalog") if isinstance((f["entry"] or {}).get("catalog"), dict) else {}
+    declared = catalog.get("licence")
+    info = f["registry"]
+    accepted = (info or {}).get("licences") or list(rules.ACCEPTED)
+    where = "registry/licences.json" if info and info.get("licences") else "the registry's accepted list"
+    lf = f["licence_file"]
+    if not lf["file"]:
+        return item("licence", "missing", declared or "", "There is no LICENSE at the app's root.", "project", "LICENSE")
+    if not declared:
+        return item("licence", "missing", "", f"{f['entry_rel']} declares no catalog.licence.", "project", f["entry_rel"])
+    row = rules.licence_row(accepted, declared)
+    if row is None:
+        return item("licence", "missing", declared, f"{declared} is not on {where}. The owners may accept another open-source licence when it is added there in the same pull request.", "project", f["entry_rel"])
+    matches = rules.identify(sources.read(f["root"], lf["file"]) or "", accepted)
+    if declared not in matches:
+        reads = " or ".join(matches) if matches else "no licence on the list"
+        return item("licence", "missing", declared, f"{lf['file']} reads as {reads}, but {f['entry_rel']} declares {declared}.", "project", lf["file"])
+    copyleft = " It is copyleft: if approved, the app cannot share code with the Apache-2.0 apps." if row.get("copyleft") else ""
+    return item("licence", "ready", declared, f"{lf['file']} reads as {declared}, which is on {where}.{copyleft}", "project", lf["file"])
+
+
+def _names(f: dict) -> dict:
+    sub = f["submission"]
+    problems = []
+    app_id, name, identifier = sub.get("id"), sub.get("name"), sub.get("identifier")
+    if not app_id or not rules.ID_RE.match(str(app_id)):
+        problems.append("the id must be 2 to 32 lower-case letters, digits and hyphens, starting with a letter")
+    if not name or len(str(name)) > rules.NAME_MAX:
+        problems.append(f"the name must be 1 to {rules.NAME_MAX} characters")
+    if not identifier or not rules.IDENTIFIER_RE.match(str(identifier)):
+        problems.append("the identifier must be reverse-domain, lower case")
+    alt = rules.normalise(sub.get("alt_of") or "")
+    fork = (rules.fork_of(sub.get("repository") or "") or "").partition("/")[2]
+    if len(alt) >= 4:
+        for key, value in (("id", app_id), ("name", name), ("identifier", identifier), ("repository", fork)):
+            if value and alt in rules.normalise(value):
+                problems.append(f"the {key} holds the product named in alt_of")
+    taken, read_from = f["taken"]
+    for t in taken:
+        if app_id and rules.normalise(app_id) in {rules.normalise(i) for i in t["ids"] if i}:
+            problems.append(f"the id {app_id} is taken by {t['where']}")
+        if name and rules.normalise(name) in {rules.normalise(n) for n in t["names"] if n}:
+            problems.append(f"the name {name} is taken by {t['where']}")
+        if identifier and t.get("identifier") == identifier:
+            problems.append(f"the identifier {identifier} is taken by {t['where']}")
+    if problems:
+        return item("names", "missing", str(app_id or ""), f"{cap('; '.join(problems[:4]))}.", "project", f["entry_rel"])
+    if not read_from:
+        return item("names", "unknown", str(app_id or ""), "The id, name and identifier follow the rules. Whether they are taken is not known here: there is no formcompiler checkout beside the registry clone and no kept family list. The registry's check 7 answers it.", "project", f["entry_rel"])
+    return item("names", "ready", str(app_id or ""), f"The id, name and identifier follow the rules, hold no product named in alt_of and are not taken in {' or '.join(read_from)}.", "project", f["entry_rel"])
+
+
+def _readme(f: dict) -> dict:
+    r = f["readme"]
+    if not r["exists"]:
+        return item("readme", "missing", "", "README.md is missing.", "project", "README.md")
+    if not r["about"]:
+        return item("readme", "missing", "", "README.md has no ## section of plain text to say what the app does.", "project", "README.md")
+    if not any(rules_network(d["title"]) for d in r["drawn"]):
+        return item("readme", "missing", r["about"]["title"], f"README.md has no ## section whose heading names the network. The submission's README must say what the app sends over the network, or that it sends nothing.", "project", "README.md")
+    titles = [r["about"]["title"]] + [d["title"] for d in r["drawn"]]
+    return item("readme", "ready", f"{len(titles)} sections", f"The submission's README takes {_shown(titles)} from README.md.", "project", "README.md", r["about"]["line"])
+
+
+def rules_network(title: str) -> bool:
+    return "network" in title.lower()
+
+
+def _screenshot(f: dict) -> dict:
+    shot = f["screenshot"]
+    if not shot:
+        return item("screenshot", "missing", "", "No screenshot: put one image of the app as it is at this commit in docs/ or assets/, named with \"screenshot\" (for example docs/screenshot.png, at most 4 MB), and commit it.", "project", None)
+    return item("screenshot", "ready", shot, f"{shot} is copied into the submission and shown by its README.", "project", shot)
+
+
+def _changelog(f: dict) -> dict:
+    version = f["conf"].get("version")
+    found = f["changelog"]
+    if sources.read(f["root"], "CHANGELOG.md") is None:
+        return item("changelog", "missing", "", "CHANGELOG.md is missing.", "project", "CHANGELOG.md")
+    if not found:
+        return item("changelog", "missing", "", f"CHANGELOG.md has no heading for {version}. Add the entry for the submitted version.", "project", "CHANGELOG.md")
+    return item("changelog", "ready", str(version), f"The entry under CHANGELOG.md line {found['line']} is the submission's changelog.", "project", "CHANGELOG.md", found["line"])
+
+
+def _credit(f: dict) -> dict:
+    c = f["credit"]
+    gaps = [k for k in ("author", "contact", "login") if not c[k]["value"]]
+    if gaps:
+        return item("credit", "missing", "", f"Not known: {', '.join(gaps)}. Give them in the Submit step; they are credited when the app is forked into nodemode-dev.", None, None)
+    said = "; ".join(f"{k} {c[k]['value']} ({c[k]['source']})" for k in ("author", "login", "contact"))
+    return item("credit", "ready", str(c["author"]["value"]), f"{cap(said)}.")
+
+
+def _registry(f: dict) -> dict:
+    info = f["registry"]
+    if not info:
+        own = Path(f["root"]) / "dist" / "submission"
+        return item("registry", "warn", "", f"No registry clone chosen. Prepare writes into {own}, and Check runs FormAnything's own checks instead of the registry's.")
+    if not info["ok"]:
+        return item("registry", "missing", info["path"], info["problem"])
+    have = [k for k, v in info["family"].items() if v]
+    beside = f" Beside it: {', '.join(have)}." if have else " No formcompiler, formadaptor or formportal checkout beside it, so the registry's checks 4 and 7 report not run."
+    return item("registry", "ready", info["path"], f"A clone of {rules.REGISTRY}.{beside}")
+
+
+BUILDERS = {
+    "repository": _repository, "commit": _commit, "clean": _clean, "pushed": _pushed, "tag": _tag, "version": _version,
+    "contract": _contract, "entry": _entry, "products_row": _products_row, "notice": _notice, "instead_of": _instead_of,
+    "clean_room": _clean_room, "provenance": _provenance, "licence": _licence, "names": _names, "readme": _readme,
+    "screenshot": _screenshot, "changelog": _changelog, "credit": _credit, "registry": _registry,
+}
+
+
+def items(found: dict) -> list[dict]:
+    from app.services.submit import ITEMS
+
+    return [BUILDERS[key](found) for key in ITEMS]
