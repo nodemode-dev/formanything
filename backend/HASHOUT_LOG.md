@@ -40,6 +40,14 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## A dock tab's token opens /mcp · 0.3.0 (app/mcp.py, app/routers/mcp.py)
+
+The dock lane gave each agent tab a token (`FORMANYTHING_TAB_TOKEN`, with `FORMANYTHING_MCP_URL`) and the MCP lane's `/mcp` accepted only the data folder's agent token, so a tab's server reached the engine only when it happened to share the engine's data folder, and then as an outside agent with a mark. Joined: the stdio server, when it runs with a tab token and an address, sends its calls to that address with the tab token as its bearer (and in `X-Formanything-Tab`) and never reads `agent.token`; `/mcp` admits a call whose token `terminal.tab_of` knows, as it admits the agent token. Nothing else changed: no window route takes either token (every one still asks for the window key), an approval-gated tool still asks the person, and a tab token is forgotten when its tab closes and with the engine. The entry "Calls from a dock tab say so" below describes the mark before this join.
+
+Checked on 8275 with the data folder `/tmp/fa-data-join` and a stand-in for Claude Code (a script under `/tmp` that reads the tab's MCP config and starts the server it names): from the Project pane's Claude Code here, the stand-in's `formanything_build_start` came to the window as "stand-in in a FormAnything dock tab", Allow once ran the project's `install --lite`. With curl: the tab token answered `tools/list` 200, a changed one 401; neither the tab token nor the agent token, as the window key or as a bearer, opened `/api/consent/answer`, `/api/terminal` or `/api/projects/new` (403).
+
+---
+
 ## Chat may read without asking too · 0.3.0 (app/services/chat.py)
 
 Chat runs the same program in print mode, where every permission question becomes a `permission` event the person answers in the dock. Asking before each read-only FormAnything tool would bury the questions that matter, so Chat is started with the same `--allowedTools` list as a tab. Checked on 8273: Chat started for `dockdemo` in plan mode carried 17 names, took a message, came back to `ready` with a session id, and worked in the project's folder.

@@ -21,6 +21,7 @@ PROBE_EVERY = 5.0
 AGENT_HEADER = "x-formanything-agent"
 TAB_HEADER = "x-formanything-tab"
 TAB_ENV = "FORMANYTHING_TAB_TOKEN"
+TAB_URL_ENV = "FORMANYTHING_MCP_URL"
 
 INSTRUCTIONS = (
     "FormAnything is the Form family's app studio: it makes a new Form app from the kit's template, checks it against the Form App Contract, "
@@ -109,6 +110,8 @@ class Forward:
         self.lock = threading.Lock()
 
     def url(self) -> str:
+        if os.environ.get(TAB_ENV) and os.environ.get(TAB_URL_ENV):
+            return os.environ[TAB_URL_ENV].rstrip("/").removesuffix("/mcp")
         with self.lock:
             if time.time() - self.checked > PROBE_EVERY:
                 self.checked = time.time()
@@ -123,11 +126,12 @@ class Forward:
         base = self.url()
         rpc = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}}
         headers = {AGENT_HEADER: urllib.parse.quote(agent[:80])}
-        token = agent_token.for_client()
+        tab = os.environ.get(TAB_ENV)
+        token = tab or agent_token.for_client()
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        if os.environ.get(TAB_ENV):
-            headers[TAB_HEADER] = os.environ[TAB_ENV]
+        if tab:
+            headers[TAB_HEADER] = tab
         try:
             status, payload = self.engine._http("POST", f"{base}/mcp", FORWARD_WAIT, json.dumps(rpc).encode("utf-8"), headers)
         except OSError as exc:

@@ -43,7 +43,7 @@ def _caller(request: Request, message) -> tuple[str, str | None]:
 
 
 def _in_tab(request: Request) -> bool:
-    given = request.headers.get("x-formanything-tab")
+    given = request.headers.get("x-formanything-tab") or agent_token.given(request.headers)
     if not given:
         return False
     try:
@@ -70,7 +70,8 @@ def _answer(message, agent: str):
 
 @router.post("/mcp", include_in_schema=False)
 async def mcp(request: Request) -> Response:
-    if not agent_token.valid(agent_token.given(request.headers)):
+    in_tab = _in_tab(request)
+    if not in_tab and not agent_token.valid(agent_token.given(request.headers)):
         return _refuse(401, "agent_token", TOKEN_REFUSED)
     if (request.headers.get("content-type") or "").split(";")[0].strip().lower() != "application/json":
         return _refuse(415, "bad_request", "Send JSON-RPC as application/json.")
@@ -83,7 +84,7 @@ async def mcp(request: Request) -> Response:
         return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}})
     agent, session = _caller(request, message)
     agent = agent or "An agent"
-    if _in_tab(request):
+    if in_tab:
         agent = f"{agent} in a FormAnything dock tab"
     answer = await run_in_threadpool(_answer, message, agent)
     if not answer:
