@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## Clause 6.5 names the agents script · 0.6.0 (CONTRACT.md)
+
+6.5 said "the agents script under `setup/`", but the checker reads exactly `setup/agents.py`, and 6.18 asks the same file for `status`; an author who named it `setup/agents_sync.py` failed a MUST whose text they kept. The clause now names the file. Every app the checker has passed already had that file, so no result changes and the contract stays version 1. Checked: FormAnything, FormBlocks and a made app still pass 6.5.
+
 ## The manifest example names the four programs' tabs · 0.6.0 (CONTRACT.md)
 
 The example manifest in section 6 gave `"tabs": ["terminal", "claude-code"]`, the shape from before the four programs, so an author who wrote the manifest from the example (instead of letting `agents sync` write it) did not hold 6.19, which asks for `codex`, `cursor`, `antigravity` and `claude` or `claude-code`. The example now lists what the template's `agents sync` writes, minus the outside-agents tab. Only the example changes. Checked: the example, filled with real names, has the shape 6.6 checks and holds 6.19 when put in a made app's manifest.

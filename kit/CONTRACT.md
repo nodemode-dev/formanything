@@ -145,7 +145,7 @@ An agent reaches a Form app three ways: its MCP server, its skill packs, and the
 
 Nothing in the table may be missing, and nothing beside it may be added except `dispatch`. A name in any of the lists starts with a letter or a digit, goes on with letters, digits, `.`, `_` and `-` up to 80 characters in all (`^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$`), and no list repeats a name.
 
-- **6.5** MUST, tool. `./<app> agents sync` writes the manifest, the generated references and the mirrors, and `./<app> agents sync --check` exits non-zero on drift: the agents script under `setup/` handles `sync` and `--check`.
+- **6.5** MUST, tool. `./<app> agents sync` writes the manifest, the generated references and the mirrors, and `./<app> agents sync --check` exits non-zero on drift: the agents script, `setup/agents.py`, handles `sync` and `--check`.
 - **6.6** MUST, tool. `agents/manifest.json` has the shape above.
 - **6.7** MUST, tool. The manifest's `app` is `<app>`, compared without case.
 
