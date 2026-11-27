@@ -181,6 +181,7 @@ SAID_RES = (
     re.compile(r"^ERROR: (.+)$"),
     re.compile(r"^.*\berror(?:\[E\d+\])?: (.+)$", re.IGNORECASE),
 )
+FIRST_SAID = (SAID_RES[1], SAID_RES[2], SAID_RES[5])
 
 
 def took(seconds: float) -> str:
@@ -201,7 +202,7 @@ def said(title: str, tail: list[str], code: int | None) -> str:
         for pattern in SAID_RES:
             hits = [(m.group(1) if m.groups() else m.group(0)).strip() for line in lines if (m := pattern.match(line))]
             if hits:
-                found = hits[0] if pattern is SAID_RES[1] else hits[-1]
+                found = hits[0] if pattern in FIRST_SAID else hits[-1]
                 break
     if not found and lines:
         found = lines[-1]
