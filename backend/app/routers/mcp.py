@@ -1,3 +1,4 @@
+import asyncio
 import json
 import secrets
 import threading
@@ -15,6 +16,7 @@ from app.services.bus import bus
 router = APIRouter(tags=["mcp"])
 SESSIONS_KEPT = 200
 BODY_MAX = 1024 * 1024
+HANG_UP_POLL = 0.5
 TOKEN_REFUSED = "FormAnything's /mcp needs the agent token: send it as Authorization: Bearer <token>. It is in the data folder's agent.token; ./formanything mcp sends it for you."
 _server = Server()
 _sessions: dict[str, str] = {}
@@ -62,10 +64,25 @@ def _one(message, agent: str):
     return answer
 
 
-def _answer(message, agent: str):
-    if isinstance(message, list):
-        return [a for a in (_one(m, agent) for m in message) if a] or None
-    return _one(message, agent)
+def _answer(message, agent: str, key: str):
+    consent.calling(key)
+    try:
+        if isinstance(message, list):
+            return [a for a in (_one(m, agent) for m in message) if a] or None
+        return _one(message, agent)
+    finally:
+        consent.calling(None)
+
+
+async def _watched(request: Request, message, agent: str):
+    key = secrets.token_urlsafe(12)
+    work = asyncio.ensure_future(run_in_threadpool(_answer, message, agent, key))
+    while not work.done():
+        await asyncio.wait({work}, timeout=HANG_UP_POLL)
+        if not work.done() and await request.is_disconnected():
+            consent.hang_up(key)
+            break
+    return await work
 
 
 @router.post("/mcp", include_in_schema=False)
@@ -86,7 +103,7 @@ async def mcp(request: Request) -> Response:
     agent = agent or "An agent"
     if in_tab:
         agent = f"{agent} in a FormAnything dock tab"
-    answer = await run_in_threadpool(_answer, message, agent)
+    answer = await _watched(request, message, agent)
     if not answer:
         return Response(status_code=202)
     return JSONResponse(answer, headers={"Mcp-Session-Id": session} if session else None)

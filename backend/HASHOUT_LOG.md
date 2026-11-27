@@ -42,6 +42,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## A question is withdrawn when its agent hangs up · 0.4.0 (app/routers/mcp.py, app/services/consent.py)
+
+Dock contract clause 15 asks the engine to say when a waiting request is gone because its caller hung up. A call to `/mcp` now runs in the thread pool beside a half-second watch on the HTTP connection; each call carries a key that `consent.ask` records through a thread-local, and when the connection drops `consent.hang_up(key)` answers that call's questions as `gone` and emits `consent.answered` with reason `gone`, which the adapter already turns into `withdraw(id)`. The stdio server forwards over HTTP, so an agent program that exits closes that connection too. Checked with a curl that gave up after four seconds: the question was waiting at 1.5 s and gone at 5.5 s, and no folder was made.
+
+---
+
 ## One table of refusal codes · 0.4.0 (app/services/errors.py, build_steps.py, build.py)
 
 Build's refusals `not_offered`, `cannot_run_here` (422) and `port_busy` (409) had their own table and an `OpError` subclass that overrode the code after the base class had replaced it with `bad_request`. They are now rows of `errors.STATUS` and build raises plain `OpError`, so the command line, the MCP tool and the route all read one table and no code can fall back to 400 unnoticed.

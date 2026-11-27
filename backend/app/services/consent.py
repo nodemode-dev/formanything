@@ -18,6 +18,23 @@ UNANSWERED ="Nobody answered in the FormAnything window within two minutes, so {
 _lock = threading.Lock()
 _pending: dict[str, dict] = {}
 _windows = {"count": 0}
+_caller = threading.local()
+GONE = "The agent hung up before the person answered, so {title} was not run."
+
+
+def calling(key: str | None) -> None:
+    _caller.key = key
+
+
+def hang_up(key: str) -> int:
+    with _lock:
+        left = [r for r in _pending.values() if r["answer"] is None and r["caller"] == key]
+        for item in left:
+            item["answer"] = "gone"
+    for item in left:
+        item["done"].set()
+        bus.emit("consent.answered", {"id": item["id"], "answer": None, "reason": "gone"})
+    return len(left)
 
 
 def window_opened() -> None:
@@ -106,6 +123,7 @@ def ask(op, args: dict, agent: str) -> None:
         "at": now,
         "expires": now + WAIT,
         "answer": None,
+        "caller": getattr(_caller, "key", None),
         "done": threading.Event(),
     }
     with _lock:
@@ -124,4 +142,6 @@ def ask(op, args: dict, agent: str) -> None:
         raise OpError("declined", DENIED.format(title=title))
     if item["answer"] == "closed":
         raise OpError("no_window", CLOSED.format(title=title))
+    if item["answer"] == "gone":
+        raise OpError("unanswered", GONE.format(title=title))
     raise OpError("unanswered", UNANSWERED.format(title=title))
