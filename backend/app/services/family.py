@@ -19,6 +19,7 @@ TIMEOUT = 15
 SIZE_MAX = 4 * 1024 * 1024
 REPOSITORY = re.compile(r"^nodemode-dev/[A-Za-z0-9._-]+\Z")
 TAG = re.compile(r"^[A-Za-z0-9._+-]{1,64}\Z")
+ID = re.compile(r"^[a-z][a-z0-9-]{1,63}\Z")
 KEPT = ("id", "app", "repo", "repository", "site", "name", "kind", "summary", "licence", "state", "launcher")
 _lock = threading.Lock()
 
@@ -78,7 +79,7 @@ def _release(value) -> dict | None:
 
 
 def _app(entry: dict) -> dict | None:
-    if not isinstance(entry, dict) or entry.get("public") is not True or not isinstance(entry.get("id"), str):
+    if not isinstance(entry, dict) or entry.get("public") is not True or not isinstance(entry.get("id"), str) or not ID.match(entry["id"]):
         return None
     repository = entry.get("repository")
     if not isinstance(repository, str) or not REPOSITORY.match(repository):

@@ -40,6 +40,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## A family app's id must be a plain name before it names a folder · 0.3.0 (app/services/family.py)
+
+Reviewing `source_get` for the join: git runs with a fixed argument list and no shell, the URL comes after `--`, the repository must match `nodemode-dev/<name>` and the tag `[A-Za-z0-9._+-]{1,64}` (no slash, no space, no `=`), the archive path unpacks with the `data` filter, and the copy lands in the data folder's `sources/` and is never written into a project. One hole: the app's id from `family.json` was taken as any string, and it names the folders `sources/<id>@<tag>` and `.incoming-<id>-*` (also a glob pattern), so an id such as `../../x` in a hostile or broken family file would have put a clone outside the data folder. A row is now kept only when its id is lower-case letters, digits and hyphens, 2 to 64 characters, starting with a letter; all 37 ids of today's family file pass. Checked in-process: `formcad` kept, `../../evil`, `a/b`, `Form CAD` and `x;rm -rf /` dropped; tags `../x`, `--upload-pack=x`, `a b` and `$(id)` dropped as before.
+
+---
+
 ## New refuses what the kit refuses, by field · 0.3.0 (app/services/projects.py, app/features/projects.py, ../frontend/src/strings.ts, ../skills/formanything-driving/references/errors.md)
 
 The kit's `new` takes a display name of one word of letters and digits and an id of lower-case letters and digits with no hyphen, since the template writes the id into Python, Rust and tool names. The engine's own check still allowed hyphens and any one-line name, so "Demo App" or `demo-app` reached the kit and came back as `tool_failed` with no field, while the command line's help and the driving pack's example said hyphens were fine. `validate_new` now refuses both first, as `invalid_name` and `invalid_id` with their fields; opening an existing app keeps the older id rule, since apps made before 0.2.0 may hold a hyphen. The command line's help for the name and the id, the window's hints for the name and the folder (the app is made in a new folder inside the one given, which the hint did not say) and the pack's error example follow. Checked with `cli projects new --local`: "Demo App" refused as `invalid_name`, `demo-app` as `invalid_id`, `DemoApp` with `demoapp` passed both and reached the approval step.
