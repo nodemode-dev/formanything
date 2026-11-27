@@ -1,6 +1,6 @@
 # Form App Contract, version 1
 
-One contract for every whole app that joins the Form family. An author makes the app to it, FormAnything checks a project by it, formanything-registry checks a submission by it, and the owners review what no tool can judge. It describes what the family's released apps (FormCAD 0.31.0, FormVis 2.8.1, FormSculpt 1.27.0, FormDeck 0.46.3) already do; where they differ, it says which form it chose, and `HASHOUT_LOG.md` says why. The kit's template, FormStarter (`template/`), keeps every clause the tool checks, MUST and SHOULD alike, and so does an app `tools/formapp.py new` makes from it, until its author changes it.
+One contract for every whole app that joins the Form family. An author makes the app to it, FormAnything checks a project by it, formanything-registry checks a submission by it, and the owners review what no tool can judge. It describes what the family's released apps (FormCAD 0.31.0, FormVis 2.8.1, FormSculpt 1.27.0, FormDeck 0.46.3) already do; where they differ, it says which form it chose, and `HASHOUT_LOG.md` says why. The kit's template, FormStarter (`template/`), keeps every clause the tool checks, MUST and SHOULD alike, and so does an app `tools/formapp.py new` makes from it under any licence on the registry's list, until its author changes it (under an unlisted licence the app fails 8.1 until its author puts the licence's text in `LICENSE`).
 
 How to read a clause:
 
@@ -59,6 +59,7 @@ src-tauri/    the desktop shell: Tauri 2
 agents/       manifest.json
 <skills>/     the skill packs (clause 6.6), mirrored into .claude/skills and .agents/skills
 apps/         <app>.json and products-row.json, the proposed registry files (section 11)
+LICENSES/     Apache-2.0.txt, in an app under another licence that carries the family's files (clause 8.9)
 .github/workflows/ci.yml
 ```
 
