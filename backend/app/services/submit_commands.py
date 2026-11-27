@@ -1,0 +1,64 @@
+import shlex
+import shutil
+from pathlib import Path
+
+from app.services import submit
+from app.services import submit_rules as rules
+
+NOTE = "FormAnything never pushes, never signs and never opens the pull request for you. These are the commands for you to run yourself, in a terminal, in this order; read each before you run it."
+UPSTREAM_REPO = "formanything-registry"
+
+
+def _q(text: str) -> str:
+    return shlex.quote(str(text))
+
+
+def _remote_for(info: dict, owner: str) -> str | None:
+    for r in info.get("remotes") or []:
+        parsed = rules.parse_repository(r.get("repository") or "")
+        if parsed and parsed[0].lower() == owner.lower() and parsed[1].lower() == UPSTREAM_REPO:
+            return r["name"]
+    return None
+
+
+def commands(pid: str) -> dict:
+    found = submit.gather(pid)
+    sub = found["submission"]
+    app_id = sub.get("id") or pid
+    version = sub.get("version") or "0.0.0"
+    name = sub.get("name") or app_id
+    login = found["credit"]["login"]["value"]
+    info = found["registry"] if found["registry"] and found["registry"]["ok"] else None
+    branch = f"submit/{app_id}-{version}"
+    gh = shutil.which("gh") is not None
+    steps: list[dict] = []
+    add = lambda key, command, note="", gh_form="": steps.append({"key": key, "command": command, "note": note, "gh": gh_form if gh else ""})
+    own = login and login.lower() == rules.FORK_OWNER
+    fork_owner = rules.FORK_OWNER if own else (login or "<your-login>")
+    if info:
+        clone = info["path"]
+        upstream = _remote_for(info, rules.FORK_OWNER)
+        fork = upstream if own else _remote_for(info, fork_owner)
+        add("enter", f"cd {_q(clone)}", "The registry clone the submission was prepared in.")
+        if not fork:
+            fork = "fork"
+            add("fork", f"git remote add fork https://github.com/{fork_owner}/{UPSTREAM_REPO}.git", f"Your fork of {rules.REGISTRY}, made on GitHub first if you have none.", f"gh repo fork {rules.REGISTRY} --remote=false")
+        base = f"{upstream}/main" if upstream else ""
+        if upstream:
+            add("fetch", f"git fetch {_q(upstream)} main", f"The registry's main branch as it is now.")
+        add("branch", f"git switch -c {_q(branch)}{' ' + _q(base) if base else ''}", "A branch for this one submission.")
+    else:
+        folder = str(submit.target(found))
+        add("fork", f"git clone https://github.com/{fork_owner}/{UPSTREAM_REPO}.git", f"Your fork of {rules.REGISTRY}, made on GitHub first.", f"gh repo fork {rules.REGISTRY} --clone")
+        add("enter", f"cd {UPSTREAM_REPO}")
+        add("copy", f"mkdir -p submissions && cp -R {_q(folder)} submissions/{_q(app_id)}", "The prepared folder, into the clone.")
+        add("branch", f"git switch -c {_q(branch)}", "A branch for this one submission.")
+        fork = "origin"
+    add("add", f"git add -- submissions/{_q(app_id)}", "Only the submission's folder.")
+    add("commit", f"git commit -m {_q(f'feat(submissions): propose {app_id} {version}')} -- submissions/{_q(app_id)}", "Your commit, made and signed (or not) by your own git.")
+    add("push", f"git push -u {_q(fork)} {_q(branch)}", "To your fork; the pull request is opened from there.")
+    head = branch if own else f"{fork_owner}:{branch}"
+    compare = f"{rules.REGISTRY_URL}/compare/main...{head if own else f'{fork_owner}:{UPSTREAM_REPO}:{branch}'}?expand=1"
+    title = f"Submit {name} {version}"
+    add("pull", compare, "Open this address to start the pull request; fill in the template: what the app does, what it sends over the network, and its licence.", f"gh pr create --repo {rules.REGISTRY} --base main --head {_q(head)} --title {_q(title)} --web")
+    return {"id": pid, "branch": branch, "gh": gh, "login": login, "registry": info["path"] if info else None, "commands": steps, "note": NOTE, "title": title}
