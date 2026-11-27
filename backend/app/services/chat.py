@@ -289,13 +289,15 @@ def start(mode: str, fresh: bool, port: int, project: str | None) -> dict:
     AGENT.stderr_tail.clear()
     AGENT.streamed.clear()
     set_state("starting")
+    env = claude_code.child_env(port, path)
     try:
-        proc = subprocess.Popen(agent_programs.start_argv(args), cwd=folder, env=claude_code.child_env(port, path), stdin=subprocess.PIPE,
+        proc = subprocess.Popen(agent_programs.start_argv(args, env), cwd=folder, env=env, stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
-    except OSError as exc:
+    except (OSError, agent_programs.Unsafe) as exc:
         _release()
         set_state("exited")
-        raise terminal.Refusal("start_failed", f"Claude Code could not start: {exc.strerror or exc}.")
+        said = exc if isinstance(exc, agent_programs.Unsafe) else exc.strerror or exc
+        raise terminal.Refusal("start_failed", f"Claude Code could not start: {said}.")
     AGENT.proc = proc
     threading.Thread(target=_read, args=(proc, gen), name="chat-read", daemon=True).start()
     threading.Thread(target=_drain, args=(proc, gen), name="chat-err", daemon=True).start()

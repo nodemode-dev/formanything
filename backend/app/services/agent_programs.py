@@ -187,21 +187,68 @@ def child_env(path: str | None = None, base: dict | None = None, extra: dict | N
     return env
 
 
-def _quote(word: str) -> str:
-    if word and re.fullmatch(r"[A-Za-z0-9_@%+=:,./-]+", word):
-        return word
-    return "'" + word.replace("'", "'\"'\"'") + "'"
+BATCH = (".cmd", ".bat")
+SHIM_TARGET = re.compile(r'"%~?dp0%?\\?([^"%\r\n]+)"[ \t]*%\*')
+NEVER_TO_CMD = frozenset('"%^!\r\n\0')
+QUOTED_ONLY = frozenset("&|<>()")
+POSIX_SHELLS = ("sh", "bash", "zsh", "dash", "ksh", "mksh", "ash", "yash")
+EXEC_WORDS = 'exec "$0" "$@"'
 
 
-def start_argv(cmd: list) -> list[str]:
+class Unsafe(ValueError):
+    pass
+
+
+def shim(path: str, env: dict | None = None) -> list[str] | None:
+    try:
+        with open(path, "rb") as f:
+            text = f.read(16384).decode("utf-8", "replace")
+    except OSError:
+        return None
+    hits = [h for h in SHIM_TARGET.findall(text) if not h.lower().endswith("node.exe")]
+    if not hits:
+        return None
+    folder = Path(path).parent
+    target = (folder / hits[-1].replace("\\", os.sep)).resolve()
+    if not target.is_file():
+        return None
+    if target.suffix.lower() == ".exe":
+        return [str(target)]
+    beside = folder / "node.exe"
+    node = str(beside) if beside.is_file() else shutil.which("node", path=(env or os.environ).get("PATH"))
+    return [node, str(target)] if node else None
+
+
+def cmd_reads_literally(word: str) -> bool:
+    if any(ch in NEVER_TO_CMD for ch in word):
+        return False
+    return not any(ch in QUOTED_ONLY for ch in word) or any(ch in " \t" for ch in word)
+
+
+def windows_argv(words: list[str], env: dict | None = None) -> list[str]:
+    if not words[0].lower().endswith(BATCH):
+        return words
+    direct = shim(words[0], env)
+    if direct:
+        return [*direct, *words[1:]]
+    bad = [w for w in words if not cmd_reads_literally(w)]
+    if bad:
+        raise Unsafe(f"{Path(words[0]).name} is a batch file, and the command interpreter would read part of {bad[0][:60]!r} as its own syntax, so it was not started with it")
+    return [(env or os.environ).get("COMSPEC") or "cmd.exe", "/d", "/v:off", "/c", "call", *words]
+
+
+def start_argv(cmd: list, env: dict | None = None) -> list[str]:
     words = [str(c) for c in cmd]
     if WINDOWS:
-        return [os.environ.get("COMSPEC") or "cmd.exe", "/c", *words] if words[0].lower().endswith((".cmd", ".bat")) else words
-    return [login_shell(), "-l", "-c", "exec " + " ".join(_quote(w) for w in words)]
+        return windows_argv(words, env)
+    shell = login_shell()
+    if Path(shell).name in POSIX_SHELLS:
+        return [shell, "-l", "-c", EXEC_WORDS, *words]
+    return ["/bin/sh", "-c", EXEC_WORDS, *words]
 
 
 def run(cmd: list, env: dict, timeout: float = CHECK_WAIT) -> subprocess.CompletedProcess:
-    return subprocess.run(start_argv(cmd), capture_output=True, text=True, errors="replace", timeout=timeout, env=env, stdin=subprocess.DEVNULL)
+    return subprocess.run(start_argv(cmd, env), capture_output=True, text=True, errors="replace", timeout=timeout, env=env, stdin=subprocess.DEVNULL)
 
 
 def _last_line(text: str) -> str:
@@ -463,9 +510,14 @@ def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int) ->
     lent = servers_file(kind, Path.home() if kind in USER_LENT else Path(folder)) if kind in SERVERS_FILES else None
     entry = tab_entry(kind, port, token)
     try:
+        argv = start_argv([path, *extra], env)
+    except Unsafe as exc:
+        terminal.revoke_token(token)
+        raise terminal.Refusal("start_failed", f"{PROGRAMS[kind]['title']} was not started: {exc}.")
+    try:
         if lent:
             lend(lent, claude_code.TAB_SERVER, entry)
-        session = terminal.open_session(folder, cols, rows, PROGRAMS[kind]["title"], start_argv([path, *extra]), env, kind, sid)
+        session = terminal.open_session(folder, cols, rows, PROGRAMS[kind]["title"], argv, env, kind, sid)
     except BaseException as exc:
         terminal.revoke_token(token)
         if lent:

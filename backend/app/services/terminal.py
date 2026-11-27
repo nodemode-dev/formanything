@@ -6,6 +6,7 @@ import re
 import secrets
 import shutil
 import threading
+import time
 import uuid
 from collections import deque
 from pathlib import Path
@@ -334,6 +335,26 @@ def write(sid: str, data: str) -> None:
             session.proc.write(data)
         except (OSError, EOFError):
             return
+
+
+def type_when_ready(session: Session, text: str, wait: float = 30.0, settle: float = 1.5) -> None:
+    gen = session.gen
+
+    def later() -> None:
+        end = time.monotonic() + wait
+        while time.monotonic() < end and session.gen == gen and session.alive and session.size == 0:
+            time.sleep(0.1)
+        seen = -1
+        while time.monotonic() < end and session.gen == gen and session.alive and seen != session.size:
+            seen = session.size
+            time.sleep(settle)
+        if session.gen == gen and session.alive and session.proc is not None:
+            try:
+                session.proc.write(text)
+            except (OSError, EOFError):
+                return
+
+    threading.Thread(target=later, name=f"pty-{session.id}-type", daemon=True).start()
 
 
 def resize(sid: str, cols, rows) -> None:
