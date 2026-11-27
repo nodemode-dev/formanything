@@ -19,7 +19,7 @@ Add a view of the engine's state that paints complete in its first frame and nev
 
 ## The sidebar's groups and the order
 
-Since 0.4.0 the sidebar has two labelled groups, in the order a person works: **Studio** and **Steps**. Both group containers and their headings are already in `frontend/index.html` (`.fa-side-group[data-group="studio"]` and `[data-group="steps"]`), so the first paint has the final height; `frontend/src/shell/sidebar.ts` only appends each pane's button into the group its `group` field names, in `order`. Set both fields on every pane:
+The sidebar has two labelled groups, in the order a person works, **Studio** and **Steps** (since 0.4.0), and since 0.5.0 a third, unlabelled group under a rule at the foot, `foot`, which holds Docs and Preferences. Both group containers and their headings are already in `frontend/index.html` (`.fa-side-group[data-group="studio"]` and `[data-group="steps"]`), so the first paint has the final height; `frontend/src/shell/sidebar.ts` only appends each pane's button into the group its `group` field names, in `order`. Set both fields on every pane:
 
 | Pane | `order` | `group` |
 | --- | --- | --- |
@@ -31,8 +31,10 @@ Since 0.4.0 the sidebar has two labelled groups, in the order a person works: **
 | Check | 40 | steps |
 | Build | 50 | steps |
 | Submit | 60 | steps |
+| Docs | 90 | foot |
+| Preferences | 95 | foot |
 
-Pick an `order` between the neighbours it belongs between (a step between Check and Build takes 45). `group` is `'studio'` or `'steps'` (the `PaneGroup` type in `frontend/src/shell/types.ts`); a pane that leaves it out falls into Steps when its `order` is 30 or more and Studio below that, but a pane should say its group. A third group is a change to `index.html`, the type and `sidebar.css` together, with its heading in place before the first paint, and is logged in `frontend/HASHOUT_LOG.md`. The `icon` is a name in `frontend/src/icons.ts`.
+Pick an `order` between the neighbours it belongs between (a step between Check and Build takes 45). `group` is `'studio'`, `'steps'` or `'foot'` (the `PaneGroup` type in `frontend/src/shell/types.ts`); a pane that leaves it out falls into Steps when its `order` is 30 or more and Studio below that, but a pane should say its group. A fourth group is a change to `index.html`, the type and `sidebar.css` together, with its heading in place before the first paint, and is logged in `frontend/HASHOUT_LOG.md`. The `icon` is a name in `frontend/src/icons.ts`.
 
 ```ts
 import './tides.css';
@@ -69,6 +71,10 @@ export const pane: PaneDef = { id: 'tides', title: 'Tides', icon: 'tides', order
 The existing panes write their markup as one template string with `esc()` around every value and `icon()` for each glyph (read `render` in `frontend/src/panes/check/index.ts`); either way, the whole layout exists before `mount` returns.
 
 `ShellContext` gives the pane `engine` (`get`, `post`, `del`, `address`, `watch`; the window key goes on writes by itself), `projects`, `checks`, `live` (the engine's live channel), `openPane` and `onOpen` (another pane can open this one with arguments, as Family opens Spec with a search hit to record), `dock` (open it, or start Claude Code with a prompt) and `version`. Read `frontend/src/shell/types.ts` for the current shape rather than this example.
+
+## Commands and keys
+
+A pane that a person should reach by key, or that offers an action, adds to the window's one command list rather than listening for keys itself. `frontend/src/shell/commands.ts` holds the list, `command-sets.ts` registers the commands in four groups (go to a pane, project, window, agents), and `ctx.commands` hands the list to panes, so the palette (`frontend/src/palette/`, opened with Ctrl+K) and Preferences' Keys card always show the keys `frontend/src/shell/keys.ts` answers. A command may carry `keys` (`mod` is Ctrl, or Cmd on a Mac), a `blocked()` that gives the reason it cannot run now, `owner: 'dock'` for a key the dock module answers itself, and `palette: false`. Panes take Alt with a digit and actions Alt+Shift with a letter; `keys.ts` does nothing while a dialog or the dock's guide is open or the key's target is inside the dock. Every pane gets an "Open" command made from the panes in sidebar order (`command-sets.ts`), and the first nine take Alt+1 to Alt+9; a tenth has the palette only, so a new pane placed before Docs moves the keys of the panes after it, and the manual, the Preferences card and this skill name the keys in one place each. The palette is markup in `index.html` outside the grid, on the `--z-palette` layer, with a fixed number of rows written in place; never add a node to it while a person types.
 
 ## Zero flash, in practice
 
