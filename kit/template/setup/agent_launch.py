@@ -26,19 +26,28 @@ class Refused(Exception):
     pass
 
 
-def first_message() -> str | None:
+def first_message(rest: list[str]) -> tuple[list[str], str | None]:
     text = os.environ.pop(MESSAGE_VAR, None)
     name = os.environ.pop(MESSAGE_FILE_VAR, None)
-    if text is not None and name is not None:
-        raise Refused(f"give the first message in {MESSAGE_VAR} or in a file named by {MESSAGE_FILE_VAR}, not both")
+    given = rest.index("--") if "--" in rest else None
+    if sum(x is not None for x in (text, name, given)) > 1:
+        raise Refused(f"give the first message once: after --, in {MESSAGE_VAR}, or in a file named by {MESSAGE_FILE_VAR}")
+    if given is not None:
+        words = rest[given + 1:]
+        return rest[:given], " ".join(words) if words else None
     if name is not None:
+        path = Path(name)
         try:
-            text = Path(name).read_text(encoding="utf-8")
+            if os.name == "posix":
+                info = path.stat()
+                if info.st_uid != os.getuid() or info.st_mode & 0o022:
+                    raise Refused(f"the first message file {name} must belong to you and not be writable by your group or others")
+            text = path.read_text(encoding="utf-8-sig")
         except (OSError, UnicodeDecodeError) as err:
             raise Refused(f"the first message file {name} cannot be read ({err})")
         if text.endswith("\n"):
             text = text[:-1].rstrip("\r")
-    return text if text else None
+    return rest, text if text else None
 
 
 def with_message(kind: str, message: str | None) -> list[str]:
@@ -130,7 +139,7 @@ def skill_hint(kind: str, folder: Path) -> str | None:
 
 def main(argv: list[str]) -> int:
     if not argv or argv[0] not in KINDS:
-        say(f"usage: ./formstarter claude|codex|cursor|antigravity [--print-config] [arguments for the program]; a first message may also come in {MESSAGE_VAR} or in a file named by {MESSAGE_FILE_VAR}")
+        say(f"usage: ./formstarter claude|codex|cursor|antigravity [--print-config] [arguments for the program] [-- first message]; the first message may instead come in {MESSAGE_VAR} or in a file named by {MESSAGE_FILE_VAR}")
         return 2
     kind, rest = argv[0], argv[1:]
     dry = bool(rest) and rest[0] == "--print-config"
@@ -138,7 +147,7 @@ def main(argv: list[str]) -> int:
         rest = rest[1:]
     folder = Path(os.environ.get("FORMSTARTER_CALLER_DIR") or os.getcwd()).resolve()
     try:
-        message = first_message()
+        rest, message = first_message(rest)
     except Refused as err:
         say(str(err))
         return 2
