@@ -104,7 +104,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       setAttr(dd, 'title', v || null);
     }
     gateFor(p, p ? ctx.checks.last(p.id) : null);
-    checkBtn.disabled = !p || !p.exists || ctx.checks.last(p.id).state === 'running';
+    checkBtn.disabled = !p || !p.exists;
+    setAttr(checkBtn, 'aria-disabled', p && ctx.checks.last(p.id).state === 'running' ? 'true' : null);
     refreshBtn.disabled = !p || !p.exists;
     agentBtn.disabled = !p || !p.exists;
   }
@@ -165,7 +166,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     paintClauses(clauses, report);
     gateFor(shown, run);
     const running = run?.state === 'running';
-    checkBtn.disabled = running || !shown || !shown.exists;
+    checkBtn.disabled = !shown || !shown.exists;
+    setAttr(checkBtn, 'aria-disabled', running ? 'true' : null);
     if (running) setText(summary, P.states.running);
     else if (run?.state === 'error') setText(summary, run.error);
     else if (report) setText(summary, P.summary(report.counts.must_failed, report.counts.should_failed, report.counts.review));

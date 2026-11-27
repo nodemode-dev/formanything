@@ -60,7 +60,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
 
   function paint(run: CheckRun | null): void {
     const running = run?.state === 'running';
-    runBtn.disabled = running || !shown || !shown.exists;
+    runBtn.disabled = !shown || !shown.exists;
+    setAttr(runBtn, 'aria-disabled', running ? 'true' : null);
     setText(qs(el, '.check-run-label'), running ? C.running : C.run);
     const report = run?.report ?? null;
     const chip = qs(el, '.check-status');
@@ -98,9 +99,14 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   function show(p: Project | null): void {
     const changed = (p?.id ?? '') !== (shown?.id ?? '');
     shown = p;
-    setText(qs(el, '.check-lead'), p ? C.lead(p.name) : C.noProject);
+    const lead = qs(el, '.check-lead');
+    setText(lead, p ? C.lead(p.name) : C.noProject);
+    setAttr(lead, 'title', lead.textContent || null);
     if (changed || !p) paint(p ? ctx.checks.last(p.id) : null);
-    else runBtn.disabled = ctx.checks.last(p.id).state === 'running' || !p.exists;
+    else {
+      runBtn.disabled = !p.exists;
+      setAttr(runBtn, 'aria-disabled', ctx.checks.last(p.id).state === 'running' ? 'true' : null);
+    }
     if (changed && p && p.exists) void ctx.checks.load(p.id);
   }
 
