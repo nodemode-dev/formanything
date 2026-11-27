@@ -6,6 +6,12 @@ Current build version: v0.3.0
 
 ---
 
+## agents status says, program by program, whether it is here and how to start it · 0.4.0 (setup/agents.py)
+
+`agents status` told where FormAnything was registered but not whether the program itself was on the computer. It now asks the engine's own `agent_programs` (the same finding and the same `--version` the dock's status uses, so the two never disagree) and prints, for each of the four, the program's path and version and whether it is signed in (Claude Code and Codex answer; Cursor and Antigravity print that it is not known here), or that it does not start and why, or the install line; then the arm that starts it from the command line and that the dock's button opens it in the open project. Checked here: real Claude Code 2.1.332 and Codex 0.172.0 shown with their versions and "not signed in", a stand-in `agy` through its override, and Cursor "not installed" with its install line.
+
+---
+
 ## Cursor opened here gets a rule that points it at the laws and the packs · 0.4.0 (.cursor/rules/formanything.mdc)
 
 Claude Code reads `CLAUDE.md` and the mirrored packs in `.claude/skills`, Codex reads `AGENTS.md` and `.agents/skills`; Cursor's own instructions file is a rule under `.cursor/rules`, and the repository had none, so a Cursor session here started without the laws. `formanything.mdc` is always applied and is short on purpose: read `AGENTS.md` and `CLAUDE.md`, the server and where its tools are listed, the three packs and when each is read, what is generated, which tools wait for the person, and the Cursor arm for working in another folder. It repeats no law, so it cannot drift from them.

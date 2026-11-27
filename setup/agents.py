@@ -670,9 +670,32 @@ def status() -> int:
     print(f"MCP server: {LAUNCH} mcp")
     print(f"formMCP: {' '.join(hub) if hub else 'not installed (the family hub that reaches every installed Form app)'}")
     print(f"skill packs in skills/: {len(packs())}, of which {count} are copied to an agent program ({', '.join(user_packs()) or 'none'})")
+    try:
+        programs = engine_module("agent_programs")
+        found = {kind: programs.located(kind) for kind in CLIENTS}
+    except Exception as err:
+        programs, found = None, {}
+        print(f"programs: not looked for ({err})")
+
+    def program(kind: str, arm: str) -> None:
+        f = found.get(kind)
+        if f is None:
+            return
+        if f.state == "runs":
+            signed = programs.signed_in(kind, f.path)
+            said = "signed in" if signed else "not signed in" if signed is False else "sign-in state not known here"
+            print(f"  program: {f.path}, version {f.version or 'unknown'}, {said}")
+        elif f.state == "broken":
+            print(f"  program: {f.path}, does not start: {f.error}")
+        else:
+            print(f"  program: not installed; {programs.install(kind)}")
+        print(f"  here: {arm}; in the window, the dock's {f.title} button opens a tab in the open project with its own token")
+
     claude = claude_program(home)
     print("Claude Code:")
-    print(f"  program: {claude or 'not installed'}")
+    program("claude", "./formanything claude (this repository)")
+    if not found:
+        print(f"  program: {claude or 'not installed'}")
     for name in want:
         if claude:
             print(f"  MCP {name}: {'set (user scope)' if run([claude, 'mcp', 'get', name], home).returncode == 0 else 'not set'}")
@@ -682,21 +705,24 @@ def status() -> int:
     cfg = Path(os.environ.get("CODEX_HOME") or home / ".codex") / "config.toml"
     text = cfg.read_text(encoding="utf-8") if cfg.is_file() else ""
     print("Codex:")
+    program("codex", "./formanything codex [--in <folder or project id>]")
     for name in want:
         print(f"  MCP {name}: {'set' if f'[mcp_servers.{name}]' in text else 'not set'} in {cfg}")
     print(f"  skills in {home / '.agents' / 'skills'}: {installed_packs(home / '.agents' / 'skills')} of {count} current")
     cur = home / ".cursor" / "mcp.json"
     held = json_names(cur)
     print("Cursor:")
+    program("cursor", "./formanything cursor [--in <folder or project id>]")
     for name in want:
         print(f"  MCP {name}: {'set' if name in held else 'not set'} in {cur}")
     print(f"  skills: Cursor reads {home / '.agents' / 'skills'}, counted above")
     gem = home / ".gemini" / "config" / "mcp_config.json"
     held = json_names(gem)
     print("Antigravity:")
+    program("antigravity", "./formanything antigravity [--in <folder or project id>]")
     for name in want:
         print(f"  MCP {name}: {'set' if name in held else 'not set'} in {gem}")
-    print("This repository's own .mcp.json, .codex/config.toml and .cursor/mcp.json are read when an agent program starts in this folder.")
+    print("This repository's own .mcp.json, .codex/config.toml, .cursor/mcp.json and .cursor/rules are read when an agent program starts in this folder.")
     return 0
 
 
