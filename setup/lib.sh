@@ -17,7 +17,7 @@ fa_os() {
 }
 fa_python() {
   local c
-  for c in python3.14 python3.13 python3.12 python3 python; do
+  for c in "${FORMANYTHING_PYTHON:-}" "${pythonLocation:+$pythonLocation/bin/python3}" "${pythonLocation:+$pythonLocation/python.exe}" python3.14 python3.13 python3.12 python3 python; do
     if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)' 2>/dev/null; then
       echo "$c"
       return 0

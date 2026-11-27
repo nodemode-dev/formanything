@@ -6,6 +6,12 @@ Current build version: v0.5.0
 
 ---
 
+## The engine is installed and frozen with the Python formcompiler set up · 0.6.0 (setup/lib.sh)
+
+`fa_python` took the newest `python3.x` on the path, from 3.14 down, before `python3` and `python`. formcompiler installs the registry's Python (3.12) with setup-python, which puts it first on the path as `python`, `python3` and `python3.12` and names its folder in `pythonLocation`; a runner image that also carries a newer Python (macOS images have Homebrew's) would have that one build the venv and so the frozen engine. On macOS that matters beyond the version: a Homebrew Python is built for the runner's own macOS, so the engine's Python library could ask for a newer macOS than the 14 the bundle declares. `fa_python` now tries `FORMANYTHING_PYTHON` first (a person's override), then setup-python's `pythonLocation` (`bin/python3` on macOS and Linux, `python.exe` on Windows), then the old order; each candidate must still be 3.12 or newer, and one that is not there is skipped. Checked on Linux: with neither set the choice is unchanged (python3.13 here), `pythonLocation=/usr` picks `/usr/bin/python3`, and a `pythonLocation` that does not exist falls through. The freeze of 27 November 2026 here used 3.13.18 from the path, as no `pythonLocation` was set; the runners were not run.
+
+---
+
 ## install-desktop does not call a Mac or Windows ready without its native build tools · 0.6.0 (setup/install_desktop, setup/install_desktop.bat)
 
 `install-desktop` checked Rust, the Tauri command line and, on Linux, WebKitGTK, then said "desktop toolchain ready" on a Mac without the Xcode command line tools and on Windows without the C++ build tools, where the build then fails at the first link. On macOS it now stops with `xcode-select --install`, the sentence `build_app` uses (every macOS runner formcompiler uses has the tools). On Windows it prints a warning with the link and goes on: the check asks `vswhere`, as the doctor does, and a check that has never run on the build machine must not be able to stop formcompiler's Windows build before cargo has had its say. Checked: `./formanything install-desktop` on Linux still says the toolchain is ready. The macOS and Windows branches and the `.bat` were not run.
