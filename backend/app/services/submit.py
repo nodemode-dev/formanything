@@ -326,6 +326,10 @@ def status(pid: str) -> dict:
         "target": str(target(found)),
         "prepared": kept.get("prepared"),
         "check": kept.get("check"),
+        "stale": {
+            "prepared": bool(kept.get("prepared")) and (kept["prepared"].get("commit") != found["facts"].get("head") or kept["prepared"].get("folder") != str(target(found))),
+            "check": bool(kept.get("check")) and kept["check"].get("commit") != found["facts"].get("head"),
+        },
         "credit": found["credit"],
         "read_at": now(),
     }
