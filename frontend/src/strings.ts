@@ -21,7 +21,7 @@ export const S = {
     paneFailed: (title: string) => `${title} could not start`,
     dock: (tabs: number) => (tabs ? `Agents · ${tabs}` : 'Agents'),
     dockOpen: (chord: string) => `Close the agent dock (${chord})`,
-    dockClosed: (chord: string) => `Open the agent dock: terminals, Claude Code and Chat (${chord})`,
+    dockClosed: (chord: string) => `Open the agent dock: Chat, terminals, and Claude Code, Codex, Cursor or Antigravity when installed (${chord})`,
   },
   common: {
     noProject: 'The engine answered without a project.',
