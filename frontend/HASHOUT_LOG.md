@@ -35,6 +35,12 @@ frontend/
 
 ---
 
+## The Docs contents column keeps its rows when the dock opens · 0.5.0 (src/styles/docs.css)
+
+The contents column is a flex column that scrolls. Opening the dock at the bottom made it shorter than its rows, and flex items shrink by default, so the state lines under the title gave up their reserved height and the whole list moved up 32 px, and back down on closing: a layout shift of 0.0019 and 0.0026 each time. The column's children no longer shrink; the column scrolls instead. Checked in the built window at 1280 by 800 and 1000 by 700: Ctrl+J open and closed on Docs, the list stays at the same place and layout shift is 0, with or without recent input; the same toggle on every other pane with the dock at the bottom is 0 too.
+
+---
+
 ## New reads the licences once the engine is up · 0.5.0 (src/panes/new/index.ts)
 
 New asked the engine for the licences when it was mounted and again only when another pane opened it with arguments. On a slow start (4x processor, 400 ms network) the engine was not up at mount, the ask failed, and the menu kept only Apache-2.0 and Another SPDX id for the whole session, so it could not open on a listed default either. New now asks whenever the engine comes up until the list has arrived. Checked in the built window on 9170 under 4x CPU and the slow network: Preferences set to BSD-3-Clause, a reload, then New showed BSD-3-Clause; layout shift 0.

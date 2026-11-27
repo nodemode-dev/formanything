@@ -16,6 +16,7 @@
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
+.docs-toc > * { flex: none; }
 
 .docs-toc-head {
   display: grid;
