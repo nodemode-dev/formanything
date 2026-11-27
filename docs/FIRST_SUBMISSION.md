@@ -12,6 +12,7 @@ FormAnything prepares and checks the submission and prints the commands. It neve
 - [The review and the hand-off](#the-review-and-the-hand-off)
 - [The three family pull requests](#the-three-family-pull-requests)
 - [9 to 11 December: the first builds](#9-to-11-december-the-first-builds)
+- [When a check fails](#when-a-check-fails)
 
 ## Who does what
 
@@ -173,3 +174,28 @@ formcompiler builds the entry's four platforms and leaves a draft release on `no
 A fault found here is fixed in FormBlocks by a pull request to `nodemode-dev/formblocks`, merged with a merge commit, with a new version at every version site; then `formai-build` again. The submission is not changed for a build fix: the registry approved one commit, and later versions are pull requests to the repository, as `SUBMITTING.md` says under "Updating an app".
 
 On 13 December the repositories go public, the owners publish the drafts, re-run `verify` on the submission's pull request and `self-check` on the registry's `main` so the registry's own run is on record, and run `fship`.
+
+## When a check fails
+
+The rule is the registry's: a check is never weakened to let an app in, and the submission's files are never edited by hand. A fault in FormBlocks is fixed in FormBlocks by a pull request to `nodemode-dev/formblocks`, merged with a merge commit; then pull FormBlocks' clone, **Read again**, **Prepare**, **Check**, and push the new `submissions/formblocks/` to the submission's branch with the same `git add`, `git commit` and `git push`. A check that did not run does not pass.
+
+| What fails | What it means | What to do |
+| --- | --- | --- |
+| **Clean tree** missing | a file of the commit is changed in the folder, or an open dock tab has lent its entry into one | commit it through FormBlocks' pull request, or set it aside; close the dock tab |
+| **Clean tree** note | files that are not in git | nothing, unless one belongs to the app: then commit it |
+| **Commit pushed** missing | the commit is on no branch this computer knows of the remote | `git pull` in FormBlocks' clone after the release merge, or the push command the item gives; then **Read again** |
+| **Registry clone** note | no clone chosen, the clone is behind `origin/main`, or a family checkout is missing beside it | run the commands the item gives, then **Read again** |
+| **Credit** note | the login is offered, not confirmed | **Save credit** |
+| Check stops: "the registry's checker needs Python 3.12 or newer with jsonschema" | no Python here has the checker's one requirement | `python3 -m pip install -r <clone>/tools/requirements.txt`, or point `FORMANYTHING_PYTHON` at a Python that has it |
+| 1 Shape | the prepared folder does not follow the registry's rules | read the error's file and line: a missing source in FormBlocks is named under **Left out**; a file in the folder that Prepare did not write must be removed from the clone's `submissions/formblocks/` |
+| 2 Repository, in Submit | the checkout is not clean at the commit, or `LICENSE` does not read as the declared licence | the sentence names the files; make the clone clean at the release commit |
+| 2 Repository, on the pull request only | `repository.access` while FormBlocks is private | expected until 13 December; the posted local report stands for it |
+| 3 The Form App Contract | a MUST clause is broken at the commit | the error names the clause, the file and the line; fix it in FormBlocks |
+| 4 The proposed registry entry | `apps/formblocks.json` or `apps/products-row.json` disagrees with the submission, or formcompiler's own check refuses the entry | fix the entry in FormBlocks; "not run" means formcompiler's checkout is missing beside the clone |
+| 5 Dependencies | a direct dependency has no `NOTICE.md` row, or a lock file is missing | add the row in FormBlocks |
+| 6 Refusals | a secret, a prebuilt binary, a line over 1000 characters, an encoded blob or a link leaving the app | remove it from FormBlocks |
+| 7 Names | the id, name or identifier is taken, or names another product | the names are settled; a failure here means a family list changed, and the owners decide |
+| 8 Block list | the id or version is blocked | the owners decide |
+| **What approval writes** "Not shown" | Shape failed, or the clone's hand-off has no `--preview` | fix Shape; bring the clone to the registry's `main` |
+
+When `verify` fails at its first step, the kit copy's own check, that is the registry's to fix, not the submission's.
