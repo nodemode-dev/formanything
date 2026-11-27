@@ -269,7 +269,7 @@ def _step(job: Job, name: str) -> str:
     target.parent.mkdir(parents=True, exist_ok=True)
     code: int | None = None
     proc = None
-    with open(target, "w", encoding="utf-8", errors="replace") as sink:
+    with open(target, "w", encoding="utf-8", errors="replace", buffering=1) as sink:
         job.sink = sink
         job.add(f"$ {command}")
         extra = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
