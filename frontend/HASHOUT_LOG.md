@@ -31,6 +31,12 @@ frontend/
 
 ---
 
+## Home shows the large mark as a picture · 0.4.0 (src/panes/home/index.ts, src/panes/home/home.css)
+
+The head of Home used the drawn letter mark at 48 px. It is now `mark.png` in an `img` with `width` and `height` 56 (`--mark-l`), so the grid column is its final size before the picture decodes. The head's row grows by 8 px, which is inside the pane's own layout and moves nothing else after first paint. Checked headless on 6295 with 4x CPU and slow network on a hard reload: shift 0.
+
+---
+
 ## The top bar shows the owner's mark · 0.4.0 (index.html, src/shell/topbar.ts, src/styles/topbar.css)
 
 The brand button held an empty span that topbar.ts filled with a drawn letter mark. It is now an `img` in index.html with `width` and `height` 24 (the same number as `--mark-s`), `decoding="sync"` and a preload in the head, so the box is reserved and the picture is there at first paint. The head also carries the favicon, the .ico and the touch icon from `public/`. The image is the owner's `mark.png`, used as sent. topbar.ts no longer touches the brand.
