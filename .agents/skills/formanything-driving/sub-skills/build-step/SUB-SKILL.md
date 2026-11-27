@@ -21,17 +21,21 @@ Read from the app's own launcher against the contract's command list, in this or
 | --- | --- | --- | --- |
 | `doctor` | `./[id] doctor` | checks the toolchain, installs and ports; FormAnything adds what it read of this computer | nothing |
 | `install` | `./[id] install --lite` | the engine's venv and the window's packages | Node, Python |
-| `build` | `./[id] build` | the window's production build into `frontend/dist` | Node |
 | `install-desktop` | `./[id] install-desktop` | PyInstaller, and checks Rust and the desktop toolchain | Python, Rust, the platform's web view |
-| `freeze` | `./[id] freeze` | the engine frozen for the desktop bundle | Python, and Install done |
-| `desktop-build` | `./[id] desktop build` | the desktop bundle | Node, Python, Rust, the web view, and the app's own icons in `src-tauri/icons` |
+| `build` | `./[id] build` | the window's production build into `frontend/dist` | Node |
+| `freeze` | `./[id] freeze` | the engine frozen for the desktop bundle; a pass means the frozen engine answered its own `--selfcheck` | Python, Install done, PyInstaller |
+| `cargo-check` | `cargo check --locked` in `src-tauri` | the desktop shell's Rust compiles against its lock file | Rust, the web view, and the app's own icons in `src-tauri/icons` |
+| `desktop-build` | `./[id] desktop build` | the desktop bundle for this system, unsigned | Node, Python, Rust, the web view, and the app's own icons in `src-tauri/icons` |
 | `run` | `./[id] boot` | the app's engine and window on the ports its files set; serves until cancelled | Node, Python, Install done, the ports free |
 
-`all` runs every offered step up to the desktop build that this computer can run, stopping at the first failure; it never includes `run`.
+`all` runs every offered step up to the desktop build that this computer can run, in this order and including `cargo-check`, stopping at the first failure; it never includes `run`. These are the steps formcompiler runs for the app, so a pass here is the build that will be asked for later. Signing variables are taken out of every step's environment: nothing here signs.
+
+Where Rust builds is a setting for every project, not for one: `formanything_build_options` reads it, and with `target_dir` (a full path, empty for each app's own `src-tauri/target`) or `jobs` (0 for cargo's own choice) it sets it, kept in the data folder. It reaches the app's scripts as `[APP]_CARGO_TARGET_DIR`, with [APP] the app's id in capitals. It runs nothing, so it never waits for the person.
 
 ## Procedure
 
 1. `formanything_build_steps` with `id`. Each step answers `command`, `described` (the launcher's own words), `offered` and `reason`, `blocked` (this computer cannot run it, as the last Doctor found), `unready` (something in the project comes first, such as Install), `needs`, and its last run: `state` (none, waiting, running, passed, failed, cancelled), `started_at`, `duration_ms`, `exit_code`, and for a failure a `summary` sentence from the end of its log. `machine` is what the last Doctor read (Node, Python, Rust, the web view); `ports` are the app's window, preview and engine ports; `running` is the step running now.
+   `rust` says where Rust builds for this project (`target_dir`, where that came from, `jobs`, the `bundles_in` folder, the app's `prefix`), `limits` says in plain sentences what this computer cannot make (macOS and Windows bundles on Linux, signing, a release), and the `desktop-build` step carries `bundles`, the files and folders of the last desktop build with their kind and size and whether each is still there. Relay `limits` rather than promising a bundle for another system.
 2. Doctor first: `formanything_build_start` with `id` and `steps: "doctor"`. Until Doctor has run, `machine` is empty and FormAnything cannot say what this computer lacks.
 3. Start the next step that is offered and neither blocked nor unready, one at a time: `formanything_build_start` with `steps` set to that step. It answers at once. One step runs at a time for a project.
 4. Follow it: `formanything_build_status` with `id` (and `step` to read a step that is not the running one), `since` (0, then the `next` it answered) and `lines` (at most 5000). It answers `record` (state, exit code, duration, summary), `lines`, `next`, `total` and `log_file`. Poll every few seconds until the state has ended. The engine keeps each step's last log, so a step that ended before an engine restart is still readable.
@@ -51,7 +55,7 @@ Read from the app's own launcher against the contract's command list, in this or
 
 ## In the window
 
-The Build pane opens with the launcher's name, a band that leads from the last check (the contract passes: build it; or which MUST clauses block, with Open Check), then Steps with Build all, one row per step (its command, its state, Start), a line saying what Doctor last read, and the Log card for the chosen step with its line count, Copy log and the download of the whole log. The arrow keys move between steps, each showing its log. Run has its own card with the address, the ports, the identifier and the version.
+The Build pane opens with the launcher's name, a band that leads from the last check (the contract passes: build it; or which MUST clauses block, with Open Check), then Steps with Build all, one row per step (its command, its state, Start), a line saying what Doctor last read, and the Log card for the chosen step with its line count, Copy log and the download of the whole log. The arrow keys move between steps, each showing its log. A step that is running when the window is reloaded or opened again is shown still running, with its log so far and its Cancel. Beside the log are the Bundles card, the Rust build folder with its jobs and the card of what this computer cannot do. Run has its own card with the address, the ports, the identifier and the version.
 
 ## Never
 

@@ -4,7 +4,7 @@ Written by `./formanything agents sync` from the answer of FormAnything's own MC
 (`./formanything mcp`, `tools/list`). Never edit it by hand: change the engine, then run the sync;
 `./formanything agents check` fails while this file and the server differ.
 
-41 tools: 25 only read, 16 can change something, 12 of which wait for the person's approval in the
+42 tools: 25 only read, 17 can change something, 12 of which wait for the person's approval in the
 window.
 
 ## What the server tells an agent first
@@ -55,23 +55,33 @@ and is refused when no window is open or the person declines: say so and do not 
   and whether its folder is still there.
 - `formanything_projects_forget` (can change something): Remove a project from the list. No file is
   deleted or moved.
-- `formanything_build_steps` (reads only): The build steps the project's own launcher offers, in
-  order (doctor, install, build, install-desktop, freeze, desktop-build, run), read from the
-  launcher against the contract's command list: each with its command, the launcher's own words for
-  it, whether it is offered (and why not), whether this computer cannot run it (as the last doctor
-  found: Rust, the platform's web view, Node, Python), and its last run: state (none, waiting,
-  running, passed, failed, cancelled), when, how long, the exit code and, for a failure, one
-  sentence from the end of its log. Also the app's ports as its files set them, and Run's address
-  while it serves.
-- `formanything_build_start` (can change something): Run one of the project's own launcher steps in
-  its folder, with a fixed argument list, no shell and FormAnything's own settings and secrets
-  removed from the environment: doctor, install (--lite), build (the window), install-desktop,
-  freeze (the engine), desktop-build, or run (boot the app's engine and window on the ports its
-  files set, after checking nothing already listens there; it serves until build_cancel stops it).
-  all runs every offered step up to the desktop build that this computer can run, stopping at the
-  first failure. One step runs at a time for a project. They install packages and build on this
-  computer, so the person approves it first. Answers at once; build_status follows the log. Needs
-  the person's approval in the FormAnything window.
+- `formanything_build_steps` (reads only): The build steps for the project, in the order
+  formcompiler builds an app (doctor, install, install-desktop, build, freeze, cargo-check,
+  desktop-build, then run), read from the launcher against the contract's command list: each with
+  its command, the launcher's own words for it, whether it is offered (and why not), whether this
+  computer cannot run it (as the last doctor found: Rust, the platform's web view, Node, Python) or
+  is not ready for it, and its last run: state (none, waiting, running, passed, failed, cancelled),
+  when, how long, the exit code, for a failure one sentence from the end of its log, and for a
+  desktop build the bundles it made (name, kind, size in bytes, path). Also the app's ports, Run's
+  address while it serves, where Rust builds (rust), and what the build cannot do on this computer
+  (limits: signing, notarising, other systems' bundles).
+- `formanything_build_start` (can change something): Run one build step in the project's folder,
+  with a fixed argument list, no shell, and FormAnything's own settings and any signing keys removed
+  from the environment: doctor, install (--lite), install-desktop, build (the window), freeze (the
+  engine, then the frozen engine's own --selfcheck), cargo-check (cargo check --locked in
+  src-tauri), desktop-build (this computer's own bundles, unsigned, the updater's files off, through --config),
+  or run (the app's engine and window on the ports its files set; it serves until build_cancel stops
+  it). all runs every offered step up to the desktop build that this computer can run, in that
+  order, stopping at the first failure. One build runs at a time for a project; a second is refused
+  as build_busy. Rust builds in the folder build_options names. The person approves it first.
+  Answers at once; build_status follows the log. Needs the person's approval in the FormAnything
+  window.
+- `formanything_build_options` (can change something): Where the desktop build and cargo check build
+  Rust, for every project: the target folder (a full path; empty for each app's own
+  src-tauri/target) and the number of jobs (0 for cargo's own choice). With neither, reads them.
+  Unset, they come from CARGO_TARGET_DIR and CARGO_BUILD_JOBS in the engine's environment. The
+  folder reaches the app's own scripts as [APP]_CARGO_TARGET_DIR. Kept in the data folder; nothing
+  is built.
 - `formanything_build_status` (reads only): One step's log and its last run: the running step, or
   the step named, or the one that ran last. The engine keeps each step's last log, so this also
   reads a step that ended before the engine restarted. Lines from since on (at most 5000 at a time;
@@ -199,8 +209,9 @@ and is refused when no window is open or the person declines: say so and do not 
   tauri.conf.json, README, spec/PROVENANCE.md, NOTICE.md and CHANGELOG.md); a part with no source is
   left out and listed in missing with the file that would hold it, never made up. Nothing else in
   the folder is touched; files already there that this did not write are listed in extra, since the
-  registry refuses them. Nothing leaves the computer. Needs the person's approval in the
-  FormAnything window.
+  registry refuses them. It also writes the pull request's text, the registry's template filled in
+  from these files, into the data folder. Nothing leaves the computer. Needs the person's approval
+  in the FormAnything window.
 - `formanything_submit_check` (can change something): Run the registry's eight checks (Shape,
   Repository, The Form App Contract, The proposed registry entry, Dependencies, Refusals, Names,
   Block list) on the prepared folder: with a registry clone chosen, its own tools/check.py from that
@@ -208,16 +219,21 @@ and is refused when no window is open or the person declines: say so and do not 
   and nothing is fetched, and with formcompiler, formadaptor and formportal when their checkouts sit
   beside the clone; with no clone, FormAnything's own checks for what it can (Shape, Repository, the
   contract at the commit, the entry, Dependencies) and NOT RUN for the rest. Answers each check's
-  status (PASS, FAIL, NOT RUN) with its errors (rule, file, line, message) and notes. It runs a
+  status (PASS, FAIL, NOT RUN) with its errors (rule, file, line, message) and notes. With a clone,
+  once Shape passes, it also runs the clone's tools/handoff.py --preview into a temporary folder and
+  answers handoff: the three files approval would write for formcompiler, FormPortal and
+  formadaptor, read only. The pull request's text is written again with the report. It runs a
   program, so the person approves it first. Needs the person's approval in the FormAnything window.
 - `formanything_submit_commands` (reads only): The exact commands that branch, commit and push the
   prepared submission and open the pull request to formanything-registry, in order, for the person
   to run themselves: When the app's own commit is not pushed yet, its push comes first. FormAnything
   never pushes, never signs and never opens the pull request. Each step has its command, a sentence
-  and, when the gh program is on the path, its gh one-line form as text; nothing is run.
+  and, when the gh program is on the path, its gh one-line form as text; nothing is run. The last is
+  the address that opens the pull request with its title and the prepared text (the gh form passes
+  the text's file with --body-file).
 - `formanything_submit_files` (reads only): The submission files as Prepare last wrote them, read
   back from their folder, with where and when they were written, what was missing and what else is
-  in the folder.
+  in the folder, and the pull request's text (body) with the file it is kept in (body_file).
 
 ## formanything_projects_list
 
@@ -334,13 +350,15 @@ Arguments:
 
 **Build steps**
 
-The build steps the project's own launcher offers, in order (doctor, install, build,
-install-desktop, freeze, desktop-build, run), read from the launcher against the contract's command
-list: each with its command, the launcher's own words for it, whether it is offered (and why not),
-whether this computer cannot run it (as the last doctor found: Rust, the platform's web view, Node,
-Python), and its last run: state (none, waiting, running, passed, failed, cancelled), when, how
-long, the exit code and, for a failure, one sentence from the end of its log. Also the app's ports
-as its files set them, and Run's address while it serves.
+The build steps for the project, in the order formcompiler builds an app (doctor, install,
+install-desktop, build, freeze, cargo-check, desktop-build, then run), read from the launcher
+against the contract's command list: each with its command, the launcher's own words for it, whether
+it is offered (and why not), whether this computer cannot run it (as the last doctor found: Rust,
+the platform's web view, Node, Python) or is not ready for it, and its last run: state (none,
+waiting, running, passed, failed, cancelled), when, how long, the exit code, for a failure one
+sentence from the end of its log, and for a desktop build the bundles it made (name, kind, size in
+bytes, path). Also the app's ports, Run's address while it serves, where Rust builds (rust), and
+what the build cannot do on this computer (limits: signing, notarising, other systems' bundles).
 
 This tool reads only, the same call twice has the effect of one.
 
@@ -352,14 +370,16 @@ Arguments:
 
 **Build**
 
-Run one of the project's own launcher steps in its folder, with a fixed argument list, no shell and
-FormAnything's own settings and secrets removed from the environment: doctor, install (--lite),
-build (the window), install-desktop, freeze (the engine), desktop-build, or run (boot the app's
-engine and window on the ports its files set, after checking nothing already listens there; it
-serves until build_cancel stops it). all runs every offered step up to the desktop build that this
-computer can run, stopping at the first failure. One step runs at a time for a project. They install
-packages and build on this computer, so the person approves it first. Answers at once; build_status
-follows the log. Needs the person's approval in the FormAnything window.
+Run one build step in the project's folder, with a fixed argument list, no shell, and FormAnything's
+own settings and any signing keys removed from the environment: doctor, install (--lite),
+install-desktop, build (the window), freeze (the engine, then the frozen engine's own --selfcheck),
+cargo-check (cargo check --locked in src-tauri), desktop-build (this computer's own bundles,
+unsigned, the updater's files off, through --config), or run (the app's engine and window on the
+ports its files set; it serves until build_cancel stops it). all runs every offered step up to the
+desktop build that this computer can run, in that order, stopping at the first failure. One build
+runs at a time for a project; a second is refused as build_busy. Rust builds in the folder
+build_options names. The person approves it first. Answers at once; build_status follows the log.
+Needs the person's approval in the FormAnything window.
 
 This tool can change something, may remove or replace something, waits for the person's approval in
 the window.
@@ -367,9 +387,27 @@ the window.
 Arguments:
 
 - `id` (string, required): The project's id (projects_list lists them).
-- `steps` (one of `all`, `doctor`, `install`, `build`, `install-desktop`, `freeze`, `desktop-build`,
-  `run`, optional): all (the default), or one step: doctor, install, build, install-desktop, freeze,
-  desktop-build or run. Default `"all"`.
+- `steps` (one of `all`, `doctor`, `install`, `install-desktop`, `build`, `freeze`, `cargo-check`,
+  `desktop-build`, `run`, optional): all (the default), or one step: doctor, install,
+  install-desktop, build, freeze, cargo-check, desktop-build or run. Default `"all"`.
+
+## formanything_build_options
+
+**Build options**
+
+Where the desktop build and cargo check build Rust, for every project: the target folder (a full
+path; empty for each app's own src-tauri/target) and the number of jobs (0 for cargo's own choice).
+With neither, reads them. Unset, they come from CARGO_TARGET_DIR and CARGO_BUILD_JOBS in the
+engine's environment. The folder reaches the app's own scripts as [APP]_CARGO_TARGET_DIR. Kept in
+the data folder; nothing is built.
+
+This tool can change something.
+
+Arguments:
+
+- `target_dir` (string, optional): The Rust target folder, a full path; an empty string goes back to
+  each app's own.
+- `jobs` (integer, optional): Compile jobs, 1 to 256; 0 for cargo's own choice.
 
 ## formanything_build_status
 
@@ -385,8 +423,9 @@ This tool reads only, the same call twice has the effect of one.
 Arguments:
 
 - `id` (string, required): The project's id (projects_list lists them).
-- `step` (one of `doctor`, `install`, `build`, `install-desktop`, `freeze`, `desktop-build`, `run`,
-  optional): The step to read (default: the running one, else the last one run).
+- `step` (one of `doctor`, `install`, `install-desktop`, `build`, `freeze`, `cargo-check`,
+  `desktop-build`, `run`, optional): The step to read (default: the running one, else the last one
+  run).
 - `since` (integer, optional): The first log line to give (default 0).
 - `lines` (integer, optional): At most this many lines (default and most 5000).
 
@@ -864,8 +903,9 @@ dist/submission/[id]/ when none is chosen. Every word comes from the project's o
 registry entry, tauri.conf.json, README, spec/PROVENANCE.md, NOTICE.md and CHANGELOG.md); a part
 with no source is left out and listed in missing with the file that would hold it, never made up.
 Nothing else in the folder is touched; files already there that this did not write are listed in
-extra, since the registry refuses them. Nothing leaves the computer. Needs the person's approval in
-the FormAnything window.
+extra, since the registry refuses them. It also writes the pull request's text, the registry's
+template filled in from these files, into the data folder. Nothing leaves the computer. Needs the
+person's approval in the FormAnything window.
 
 This tool can change something, may remove or replace something, waits for the person's approval in
 the window.
@@ -885,8 +925,11 @@ the project so the commit is read locally and nothing is fetched, and with formc
 and formportal when their checkouts sit beside the clone; with no clone, FormAnything's own checks
 for what it can (Shape, Repository, the contract at the commit, the entry, Dependencies) and NOT RUN
 for the rest. Answers each check's status (PASS, FAIL, NOT RUN) with its errors (rule, file, line,
-message) and notes. It runs a program, so the person approves it first. Needs the person's approval
-in the FormAnything window.
+message) and notes. With a clone, once Shape passes, it also runs the clone's tools/handoff.py --preview
+into a temporary folder and answers handoff: the three files approval would write for formcompiler,
+FormPortal and formadaptor, read only. The pull request's text is written again with the report. It
+runs a program, so the person approves it first. Needs the person's approval in the FormAnything
+window.
 
 This tool can change something, waits for the person's approval in the window.
 
@@ -902,7 +945,8 @@ The exact commands that branch, commit and push the prepared submission and open
 formanything-registry, in order, for the person to run themselves: When the app's own commit is not
 pushed yet, its push comes first. FormAnything never pushes, never signs and never opens the pull
 request. Each step has its command, a sentence and, when the gh program is on the path, its gh
-one-line form as text; nothing is run.
+one-line form as text; nothing is run. The last is the address that opens the pull request with its
+title and the prepared text (the gh form passes the text's file with --body-file).
 
 This tool reads only, the same call twice has the effect of one.
 
@@ -915,7 +959,8 @@ Arguments:
 **Prepared files**
 
 The submission files as Prepare last wrote them, read back from their folder, with where and when
-they were written, what was missing and what else is in the folder.
+they were written, what was missing and what else is in the folder, and the pull request's text
+(body) with the file it is kept in (body_file).
 
 This tool reads only, the same call twice has the effect of one.
 

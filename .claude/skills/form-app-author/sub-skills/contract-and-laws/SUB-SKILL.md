@@ -44,7 +44,11 @@ From a FormAnything checkout:
 ```sh
 python3 -I kit/tools/formapp.py validate ~/src/formdemo
 python3 -I kit/tools/formapp.py validate ~/src/formdemo --json
+python3 -I kit/tools/formapp.py validate ~/src/formdemo --explain 7.2
+python3 -I kit/tools/formapp.py validate --explain 8.1
 ```
+
+`--explain CLAUSE` prints that clause's text as `CONTRACT.md` writes it, what the checker reads for it, what it found in the folder (or that the clause holds there) and one sentence on what to change; give it more than once for several clauses, and leave the folder out to read the clause alone.
 
 or `./formanything cli check ~/src/formdemo` (also a listed project's id), which returns the same report as JSON. `-I` keeps the checker isolated from the folder you run it in. The checker reads files only: it never imports, runs or builds anything of the app, so it is safe on any folder. It skips `node_modules`, `venv`, `.venv`, `target`, `dist`, `build`, `.git` and `__pycache__`.
 
@@ -60,6 +64,7 @@ MUST failed
   4.7   one tokens file with the --z-* scale and no numeric z-index elsewhere: a numeric z-index outside the tokens file · frontend/src/styles/extra.css:1
   7.1   the version keeps x.yy.z: 0.1.10 is not x.yy.z: ... · src-tauri/tauri.conf.json:4
   7.2   every version site holds the same version: 0.1.0 differs from 0.1.10 in tauri.conf.json · frontend/package.json:4
+        to change: Write the version of tauri.conf.json at the site the finding names, by hand, in the same commit as the others.
 
 SHOULD not held
   4.16  no raw colour literal in CSS outside a custom property and the dock module: ... · frontend/src/styles/extra.css:1
@@ -72,13 +77,13 @@ left to review by an owner
 fails: 4 MUST failed, 2 SHOULD not held, 78 clauses checked, 26 left to review
 ```
 
-Each line is: the clause number, the clause's rule, a colon, what was found, and after `·` the file and line. The first line names the contract version, the app and its version as read from `tauri.conf.json`. A clean app ends `passes every MUST clause the tool checks: 0 MUST failed, 0 SHOULD not held, 78 clauses checked, 26 left to review`. (The checker prints the template's own placeholder in the rule text where this page writes `[app]`.)
+Each line is: the clause number, the clause's rule, a colon, what was found, and after `·` the file and line. The first line names the contract version, the app and its version as read from `tauri.conf.json`. Under each finding a line that begins `to change:` is one sentence on what to do. A clean app ends `passes every MUST clause the tool checks: 0 MUST failed, 0 SHOULD not held, 83 clauses checked, 27 left to review`. (The checker prints the template's own placeholder in the rule text where this page writes `[app]`.)
 
 Work the report top down, and fix the cause, not the line: one wrong version in `tauri.conf.json` yields a 7.1 line and a 7.2 line for every other site. Re-run after each fix. The "left to review" list is not a failure; it is what the owners will read, and the review clauses in `references/clause-map.md` say what they look for.
 
 ### Reading the JSON report
 
-`--json` prints one object of format `form-app-contract-report`, version 1 (schema `kit/schema/contract-report.schema.json`): `contract`, `folder`, `app`, `version`, `ok`, `counts` (`checked`, `must_failed`, `should_failed`, `review`), `problems` (each `{clause, level, rule, message, file, line}`, `line` null when the clause is about a file as a whole) and `review` (each `{clause, rule}`). Use it when a script or an agent acts on the report; `ok` is the single answer.
+`--json` prints one object of format `form-app-contract-report`, version 1 (schema `kit/schema/contract-report.schema.json`): `contract`, `folder`, `app`, `version`, `ok`, `counts` (`checked`, `must_failed`, `should_failed`, `review`), `problems` (each `{clause, level, rule, message, file, line}`, `line` null when the clause is about a file as a whole) and `review` (each `{clause, rule}`), and an `explain` object keyed by the clause number of each finding, each with `text`, `looked_at` and `change`, the same sentences `--explain` prints. Use it when a script or an agent acts on the report; `ok` is the single answer.
 
 ## The laws, and why each exists
 
