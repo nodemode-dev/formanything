@@ -7,7 +7,7 @@ version is the newest commit on `main`.
 
 | Version | Supported |
 | --- | --- |
-| 0.4.x (newest on `main`) | Yes |
+| The newest version, which is the newest commit on `main` | Yes |
 | Anything older | No |
 
 ## Reporting a vulnerability
