@@ -30,6 +30,20 @@ FormAnything is to whole apps what form.ext is to extensions. A person and their
 
 It is not a code generator and not a code editor. It gives a working app shell and the knowledge to extend it; the person and their agent write the app.
 
+## Who it is for
+
+- **A person who wants to make a Form app** and is happy to work with an agent program (Claude Code, Codex, Cursor or Antigravity) beside them, or alone. The window takes you from an empty folder to a submission, one pane per step, and the manual is inside it.
+- **An agent program** that is asked to make an app. It gets the same steps as tools, three skill packs that say how to use them, and a dock in the window where you can watch it work. Anything that changes your disk or runs a program waits for you to allow it.
+- **Someone adding a Form app to the family.** The contract, its checker and the template are in `kit/` and work on their own with Python, without the window.
+
+## What it will not do
+
+- It does not push, sign or open a pull request for you. Submit prepares the folder, checks it and prints the commands; you run them.
+- It does not write the app's code, choose its licence for you or decide whether the registry accepts it. The owners review every submission.
+- It does not sign in to an agent program, and never sees a sign-in. Sign in once in a terminal, as each program says.
+- It does not send your project anywhere. The engine listens on 127.0.0.1 only. What it fetches is the family's list (one public file) and, for reading, a family app's source at its released tag; the window asks before it fetches either.
+- It has no published installers yet, and no run on macOS or Windows (see below).
+
 ## What works in 0.5.0
 
 0.5.0 takes an app the whole way through the studio: every step is a pane, in the order a person works, and every pane is also a set of tools an agent can call. The sidebar has two groups, **Studio** (Home, New, Project) and **Steps** (Family, Spec, Check, Build, Submit), and under a rule at the foot **Docs** and **Preferences**. 0.5.0 adds a choice of licence for the app you make, the manual inside the window, Preferences, a command palette with keys, a Submit credit that names the submitted and the original repository, a first message for an agent started from the launcher, and a first Linux desktop build. FormAnything keeps every MUST clause of its own contract. It is not released and has no published installers. [`docs/MANUAL.md`](docs/MANUAL.md) walks through each pane as the window shows it.
