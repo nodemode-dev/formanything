@@ -16,6 +16,7 @@ STATUS = {
     "not_text": 415,
     "not_a_project": 422,
     "window_key": 403,
+    "agent_token": 401,
     "declined": 403,
     "no_window": 409,
     "unanswered": 408,

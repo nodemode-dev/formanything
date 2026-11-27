@@ -1,0 +1,75 @@
+import json
+import secrets
+import threading
+from urllib.parse import unquote
+
+from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse, Response
+from starlette.concurrency import run_in_threadpool
+
+from app.mcp import Server
+from app.services import agent_token, consent
+
+router = APIRouter(tags=["mcp"])
+SESSIONS_KEPT = 200
+BODY_MAX = 1024 * 1024
+TOKEN_REFUSED = "FormAnything's /mcp needs the agent token: send it as Authorization: Bearer <token>. It is in the data folder's agent.token; ./formanything mcp sends it for you."
+_server = Server()
+_sessions: dict[str, str] = {}
+_lock = threading.Lock()
+
+
+def _refuse(status: int, code: str, message: str) -> JSONResponse:
+    return JSONResponse({"detail": message, "error": {"code": code, "message": message, "field": None}}, status_code=status)
+
+
+def _caller(request: Request, message) -> tuple[str, str | None]:
+    given = request.headers.get("x-formanything-agent")
+    if given:
+        return consent.clean_name(unquote(given)), None
+    if isinstance(message, dict) and message.get("method") == "initialize":
+        params = message.get("params") if isinstance(message.get("params"), dict) else {}
+        info = params.get("clientInfo") if isinstance(params.get("clientInfo"), dict) else {}
+        name, session = consent.clean_name(info.get("name")), secrets.token_urlsafe(18)
+        with _lock:
+            _sessions[session] = name
+            for old in list(_sessions)[:-SESSIONS_KEPT]:
+                del _sessions[old]
+        return name, session
+    with _lock:
+        return _sessions.get(request.headers.get("mcp-session-id") or "", ""), None
+
+
+def _one(message, agent: str):
+    return _server.handle(message, agent)
+
+
+def _answer(message, agent: str):
+    if isinstance(message, list):
+        return [a for a in (_one(m, agent) for m in message) if a] or None
+    return _one(message, agent)
+
+
+@router.post("/mcp", include_in_schema=False)
+async def mcp(request: Request) -> Response:
+    if not agent_token.valid(agent_token.given(request.headers)):
+        return _refuse(401, "agent_token", TOKEN_REFUSED)
+    if (request.headers.get("content-type") or "").split(";")[0].strip().lower() != "application/json":
+        return _refuse(415, "bad_request", "Send JSON-RPC as application/json.")
+    raw = await request.body()
+    if len(raw) > BODY_MAX:
+        return _refuse(413, "bad_request", "The message is larger than 1 MB.")
+    try:
+        message = json.loads(raw)
+    except ValueError:
+        return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}})
+    agent, session = _caller(request, message)
+    answer = await run_in_threadpool(_answer, message, agent or "An agent")
+    if not answer:
+        return Response(status_code=202)
+    return JSONResponse(answer, headers={"Mcp-Session-Id": session} if session else None)
+
+
+@router.get("/mcp", include_in_schema=False)
+def mcp_stream() -> Response:
+    return Response(status_code=405, headers={"Allow": "POST"})
