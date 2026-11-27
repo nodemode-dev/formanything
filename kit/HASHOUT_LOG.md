@@ -7,6 +7,7 @@ Why the Form App Contract and its tools are the way they are. Newest entry first
 `new` can write only a licence whose text the kit holds, so the standard texts of the registry's listed licences are plain files in `licences/`, each exactly as its source published it on 27 November 2026, bytes unchanged (the SHA-256 below is of the file as fetched and as committed). The copyright placeholders the texts carry (`<year>`, `<owner>`, `<copyright holders>`) stay in the files; `new` fills them in the made app's copy. Apache-2.0 is not here: its text is the template's own `LICENSE`, which every made app already received.
 
 - `MIT.txt`: SPDX License List data, `https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt` (the same text as `licenseText` in `https://spdx.org/licenses/MIT.json`), SHA-256 `b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5`.
+- `BSD-2-Clause.txt`: SPDX License List data, `https://raw.githubusercontent.com/spdx/license-list-data/main/text/BSD-2-Clause.txt`, SHA-256 `f32fb3b417a194167cfad068223fc975ba96c5960513a10f66a3c28720aec1df`. SPDX gives no title line for this licence, so the file starts at its copyright line.
 
 ## Clauses 6.17 to 6.20: what the dock offers each of the four programs · 0.4.0 (CONTRACT.md, tools/formapp.py, kit.sha256)
 
