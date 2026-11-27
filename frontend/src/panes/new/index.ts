@@ -162,6 +162,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       touched.id = false;
       touched.identifier = false;
       tried = false;
+      void propose();
       ctx.openPane('project', { from: 'new', id: made.id });
     } catch (err) {
       const field = errorField(err) as FieldName;
@@ -177,7 +178,27 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
   });
 
-  return ctx.onOpen('new', () => input('name').focus());
+  async function propose(): Promise<void> {
+    if (input('window_port').value.trim() || input('engine_port').value.trim()) return;
+    try {
+      const block = await ctx.engine.get<{ window: number; engine: number }>('/api/new/ports');
+      if (input('window_port').value.trim() || input('engine_port').value.trim()) return;
+      input('window_port').value = String(block.window);
+      input('engine_port').value = String(block.engine);
+    } catch {
+      return;
+    }
+  }
+
+  const offProjects = ctx.projects.watch(() => void propose());
+  const offOpen = ctx.onOpen('new', () => {
+    input('name').focus();
+    void propose();
+  });
+  return () => {
+    offOpen();
+    offProjects();
+  };
 }
 
 export const pane: PaneDef = { id: 'new', title: 'New', icon: 'new', order: 10, mount };
