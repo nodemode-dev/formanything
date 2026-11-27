@@ -27,6 +27,18 @@ frontend/
 
 ---
 
+## The dock's adapter · 0.3.0 (src/dock-adapter.ts, src/strings.ts)
+
+`windowDock(ctx)` builds the module's `DockAdapter<'antigravity'>` over the engine client and returns the `Dock`. It is the one file that knows both the module's types and the engine's routes, as the contract asks; nothing else in the window imports from `src/dock/`.
+
+Placement is the module's own (`mode: 'own'`), stored under `formanything.dock` with the sizes `DOCK_SIZES` exports, which `index.html` repeats for the first paint; the right-hand side is turned off (`canDockRight: () => false`), so the side button never shows. Tabs are Chat, the shell, Claude Code, Codex, Cursor and Antigravity; when the engine says it has no pseudo-terminals (`pty: false` in the terminal list) only Chat is offered and the module is told to refresh (clause 14). A program's head button appears only when the engine also reports it found (clause 10, module 2.2.0). The chord is Ctrl+J, or Cmd+J on a Mac, with the label in `S.dock`.
+
+Terminals: `GET /api/terminal` (keyed read) for the list, whose `contract` must be a 2.x version or every call fails as `oldEngine` (clause 16); `POST /api/terminal` for a shell, `POST /api/claude/tab` for Claude Code with `prompt` and `resume`, `POST /api/agents/tab` with `kind` for the other three, each with the open project's id so the engine opens the tab in that folder; restart and close by id. A tab's channel is a socket to `/api/terminal/{id}/stream` that sends the window key hello first, writes text frames to the screen, reads a binary `exit` frame as the program's end (printing one dim line, from `S.dock.exited`) and sends input and every resize as JSON (clauses 7 to 9). Status is `GET /api/agents/status`, mapped to the module's shape with the engine's `label` and `note`; any failure there is `null`, "not reachable". Chat is the module's own view over `/api/chat/*` and the `/api/chat/stream` socket, with the lead sentence saying which folder Claude works in and whether formMCP is there.
+
+Refusals become the module's kinds by the engine's fixed codes, never by reading English (clause 13): `not_installed` is `notInstalled`, `busy` or 429 is `busy`, `window_key`, `origin` or 403 is `refused`, a 404 or 405 with no code (a route this engine does not have) or `old_engine` is `oldEngine`, no answer is `unreachable`. Every sentence the adapter hands the module is in `S.dock`.
+
+---
+
 ## The live channel · 0.3.0 (src/shell/live.ts, src/shell/shell.ts, src/shell/types.ts)
 
 The engine announces what changed on `WS /api/live` as `{name, data, at}`; until now the window did not listen. `live` opens the socket when the shell boots, sends the window key hello (so the engine can tell this window from any other local page), and hands each event to the listeners registered with `ctx.live.on(prefix, cb)`, where a prefix matches the name itself and every name under it (`consent` hears `consent.waiting` and `consent.answered`). A lost socket is opened again after 1 s, doubling to 15 s while the engine stays away, and back to 1 s once it answers. Each time the engine says hello the listeners of `live.open` are told, so a module that keeps a copy of engine state (the consent requests) reads it again after a reload or an engine restart instead of trusting events it may have missed.

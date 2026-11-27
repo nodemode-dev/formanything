@@ -164,4 +164,27 @@ export const S = {
     openAt: (file: string, line: number | null) => (line ? `Open ${file} at line ${line}` : `Open ${file}`),
     badReport: 'The engine answered with something that is not a contract report.',
   },
+  dock: {
+    app: 'FormAnything',
+    noun: 'app',
+    example: 'add a Settings pane to this app and run the check',
+    start: './formanything, or open the desktop app',
+    lead: 'Ask Claude to change, check or build the open app in the line below. Every call it makes shows here.',
+    chatLead: (folder: string | null, hub: boolean) =>
+      `Ask Claude to change, check or build the open app in the line below. It works ${folder ? `in ${folder}, ` : ''}through the formanything tools${hub ? ' and formMCP' : ' (formMCP is not installed, so the other Form apps are out of reach)'}. Every call it makes shows here.`,
+    chatAbout: 'Chat with Claude about this app',
+    askPlaceholder: 'Ask Claude Code to work on this app',
+    chatPlaceholder: 'Ask Claude about this app (Enter to send)',
+    tourAskBody:
+      'When another AI program on this computer asks to change a project through FormAnything, a box in the middle of the window asks you first. Choose Deny, Allow once or Always allow.',
+    exited: (name: string) => `[${name} ended. Restart runs it again.]`,
+    names: { shell: 'The shell', claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity' } as Record<string, string>,
+    asked: (what: string) => what || 'use one of its tools',
+    askedTool: (tool: string, project: string) => `run ${tool}${project ? ` in the project ${project}` : ''}`,
+    onceNote: 'Allow once lets this one call run.',
+    alwaysAgent: 'Always allow lets this program call FormAnything without asking again.',
+    alwaysAll: 'Always allow lets every outside agent call FormAnything without asking again.',
+    chord: (mac: boolean) => (mac ? 'Cmd+J' : 'Ctrl+J'),
+    oldEngine: 'This engine is older than the dock: update FormAnything and start it again.',
+  },
 };
