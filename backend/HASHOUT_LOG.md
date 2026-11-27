@@ -14,10 +14,18 @@ backend/
 └── app/
     ├── __init__.py           __version__
     ├── main.py               the app, CORS, the two guards, every router found, the built window
-    ├── cli.py                the command line: projects list|new|open|forget, check
-    ├── routers/              health, window, settings, live, projects, project_files, check (one file per feature)
-    └── services/             paths, bus, origin, window_key, settings, startup, runtime,
-                              errors, kit_tool, projects, project_files
+    ├── operations.py         the one operations table: Op, Param, register, load, arguments, call (#operations)
+    ├── op_routes.py          a feature's routes made from the table
+    ├── features/             one module per feature declaring its operations: projects, project_files, check,
+    │                         contract, family, source, skills, spec, build, catalogue
+    ├── templates/spec/       SPEC.md and PROVENANCE.md, filled by spec_init
+    ├── cli.py                the command line made from the table; writes go through a running engine's /mcp
+    ├── mcp.py                the MCP server made from the table, on stdio (#mcp)
+    ├── routers/              health, window, settings, live, consent, mcp (POST /mcp and /api/mcp), and one
+    │                         two-line router per feature made by op_routes
+    └── services/             paths, bus, origin, window_key, settings, startup, runtime, errors, kit_tool,
+                              projects, project_files, contract, family, sources, source_read, skills, spec,
+                              build, consent (#consent), agent_token, agent_feed
 
 the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
     routers/terminal.py       /api/terminal: list, open, resize, restart, close, the stream socket; the window-key-only guard
