@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## The window's lock file names the app's licence too · 0.5.0 (tools/formapp.py, template/TEMPLATE.json)
+
+Making an app with each listed licence and reading every remaining "Apache-2.0" found one place the statements missed: `packages[""].license` in `frontend/package-lock.json`, the window package's own licence, which npm copies from `package.json`. Lock files only had the id replaced, so an MIT app's lock still said Apache-2.0 for itself while `package.json` said MIT, and the next `npm install` would rewrite it in a change that has nothing to do with the author's work. The keyed licence token cannot be used there, since every dependency's `license` is keyed the same way and must stay. A statement can now name a lock file, and the one for `package-lock.json` matches the root entry by its context (the licence line followed by the root's `dependencies`, which occurs once); the dependencies' licences, hashes and versions stay byte for byte. `src-tauri/Cargo.lock` holds no licence. Checked: an MIT app's lock differs from the template's only in the root's name and licence, compared as parsed JSON.
+
 ## new takes a licence id of exactly the shape a submission takes · 0.5.0 (tools/formapp.py)
 
 `new` first accepted any id of up to 64 characters, but `schema/submission.schema.json` gives a submission's `licence` the pattern `^[A-Za-z0-9][A-Za-z0-9.+-]{1,40}$`, so `new` could make an app under an id (one character, or 50) that its own submission could never carry. `new` now uses that pattern, which is also the one FormAnything's engine checks, so the three agree and an id is refused at most once, before anything is made. Checked: `X` and a 45-character id are refused, `EUPL-1.2` and `GPL-2.0+` are made.

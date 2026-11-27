@@ -1957,7 +1957,7 @@ def make_dirs(root: Path, rel_dir: str) -> None:
 
 def write_new(template: Path, root: Path, plan: list[tuple[str, str]], renamer: Renamer, chosen: dict) -> list[str]:
     overrides, added, edits = chosen["overrides"], chosen["added"], chosen["edits"]
-    unplanned = sorted(set(edits) - {rel for rel, kind in plan if kind == "renamed"})
+    unplanned = sorted(set(edits) - {rel for rel, kind in plan if kind in ("renamed", "lock")})
     if unplanned:
         raise NewError(f"{TEMPLATE_MAP}: the licence statements name {', '.join(unplanned)}, which new does not copy with its names replaced")
     targets: dict[str, str] = {}
