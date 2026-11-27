@@ -22,6 +22,16 @@ backend/
 
 ---
 
+## One operations table · 0.3.0 (app/operations.py, app/op_routes.py, app/features/) {#operations}
+
+Every engine operation is declared once, as an `Op` in `app/operations.py`'s table: its name (`projects_list`), title, summary, typed parameters (`Param`: string, integer, boolean or object, with required, enum, range, and for the command line whether it is positional, its flag and whether it is a path to make absolute), whether it only reads, whether it needs the person's approval, whether it reaches the network, and its route. The routes, the command line and the MCP server are all made from that table, as form.ext makes its command line and MCP tools from its `OPS` list; form.ext's routes are written by hand beside it, FormAnything's are made from it too, so a parameter cannot mean one thing on a route and another in a tool.
+
+A feature declares its operations in `app/features/<feature>.py` with `register(feature, ...)`; `operations.load()` imports every module it finds there, so a feature registers itself and nothing in the core lists them, the same rule as the routers. A feature that fails to import is logged and reported, and the rest load. `op_routes.router_for(feature)` gives an `APIRouter` with one route per operation of that feature, so a router file is two lines and the scanned router names stay one per feature. A route reads a GET's or DELETE's parameters from the query and a write's from a JSON body read by hand (at most 64 KB, one object, the same `bad_request` refusals as 0.2.0), takes path parameters over the body, checks the values against the table, runs the operation in the thread pool, and answers its result or `{"error": {"code", "message", "field"}}`.
+
+`arguments` checks each value by its type (text from a query or the command line is parsed: an integer must be digits, then in range, and the refusal reads `limit is a whole number from 1 to 1000`, the 0.2.0 wording), drops names the table does not know and treats an empty query value as absent. An operation with `checks=False` hands its values to the service unchanged, for the two whose services already check every field with their own codes (`projects_new`, `projects_open`), so their refusals are those of 0.2.0. `call(name, args, agent)` is the one way an agent runs an operation: when `agent` is given and the operation needs approval it asks the person first (`#consent`).
+
+---
+
 ## The terminal routes, every one behind the window key · 0.3.0 (app/routers/terminal.py)
 
 `GET /api/terminal` lists the tabs (`terminals`, oldest first, with `contract`, the dock contract version, and `pty`, whether tabs can open here); `POST /api/terminal` opens a shell (`cols`, `rows`, `title`, `project`); `POST /api/terminal/{id}/resize` and `/restart`; `DELETE /api/terminal/{id}` closes, and answers ok for an id already gone. The write guard in `main.py` lets reads through without the key, but a terminal list or a status is the person's too (clause 1), so every route here, reads included, has the `window` dependency, which accepts only the window key (or an in-process call). A tab token sent in its place is refused like any other wrong key.
