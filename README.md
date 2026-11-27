@@ -153,7 +153,10 @@ All five come from one square 1024 by 1024 px PNG with alpha: from the repositor
 | `backend/` | the FastAPI engine |
 | `src-tauri/` | the Tauri 2 desktop shell |
 | `kit/` | the Form App Contract kit (Apache-2.0) |
-| `setup/` | the install, boot, build, freeze, doctor and clean scripts behind `./formanything` |
+| `setup/` | the install, boot, build, serve, freeze, doctor, clean, `mcp`, `agents` and `claude` scripts behind `./formanything` |
+| `skills/` | the three skill packs, mirrored into `.claude/skills` and `.agents/skills` |
+| `agents/` | `manifest.json`, what FormAnything offers agents, written by `./formanything agents sync` |
+| `apps/` | `formanything.json` and `products-row.json`, the proposed formcompiler entry and FormPortal row |
 
 Agents: [`CLAUDE.md`](CLAUDE.md), [`AGENTS.md`](AGENTS.md) · Changes: [`CHANGELOG.md`](CHANGELOG.md) · Notices: [`NOTICE.md`](NOTICE.md)
 
