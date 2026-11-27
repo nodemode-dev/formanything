@@ -26,7 +26,7 @@ usage: ./formanything [command] [options]
                         register FormAnything (and formMCP when found) with the agent programs for this account
   agents status         what is registered, program by program
   claude [args]         Claude Code in this folder, connected to the formanything tools (and formMCP when installed)
-  codex|cursor|antigravity [--in <folder or project id>] [args]
+  claude|codex|cursor|antigravity [--in <folder or project id>] [args]
                         that program in the folder (default: where you are) with the formanything server for the run
   doctor                check the toolchain, the tree, the installs and the ports
   clean [--all]         remove build output (--all also the venv and node_modules)
