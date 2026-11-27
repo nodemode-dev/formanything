@@ -99,6 +99,7 @@ Work in this order. The first two are not problems this pack can fix.
 4. A tool name or argument that does not resolve: the client holds an old tool list. Restart the MCP server, then read `references/tools.md` again.
 5. A project that was there is missing: another data folder is in use. `./formanything cli projects list` shows this data folder's list; compare `FORMANYTHING_HOME`.
 6. `engine_gone` (exit 3): the engine stopped mid-call, often because the window closed. Call again once.
+7. `engine_refused` with the message "Not Found" on a tool that exists: the running engine started before FormAnything was updated and lacks that operation's route (its health route's `routers` will not list the feature). Ask the person to restart FormAnything; `--local` runs the call in-process meanwhile.
 
 ## Gate
 
