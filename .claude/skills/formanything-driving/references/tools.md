@@ -4,7 +4,7 @@ Written by `./formanything agents sync` from the answer of FormAnything's own MC
 (`./formanything mcp`, `tools/list`). Never edit it by hand: change the engine, then run the sync;
 `./formanything agents check` fails while this file and the server differ.
 
-42 tools: 25 only read, 17 can change something, 12 of which wait for the person's approval in the
+42 tools: 25 only read, 17 can change something, 14 of which wait for the person's approval in the
 window.
 
 ## What the server tells an agent first
@@ -81,14 +81,16 @@ and is refused when no window is open or the person declines: say so and do not 
   src-tauri/target) and the number of jobs (0 for cargo's own choice). With neither, reads them.
   Unset, they come from CARGO_TARGET_DIR and CARGO_BUILD_JOBS in the engine's environment. The
   folder reaches the app's own scripts as [APP]_CARGO_TARGET_DIR. Kept in the data folder; nothing
-  is built.
+  is built. A change decides where later builds write, so an agent's change waits for the person's
+  approval in the window; reading does not.
 - `formanything_build_status` (reads only): One step's log and its last run: the running step, or
   the step named, or the one that ran last. The engine keeps each step's last log, so this also
   reads a step that ended before the engine restarted. Lines from since on (at most 5000 at a time;
   next is where to continue; total is how many there are).
 - `formanything_build_cancel` (can change something): Stop the project's running step, or stop the
   app that run is serving: the step's whole process group is asked to stop, then ended after five
-  seconds, and any steps after it are skipped.
+  seconds, and any steps after it are skipped. An agent's stop waits for the person's approval in
+  the window; with nothing running it answers at once.
 - `formanything_check` (can change something): Check a project against the Form App Contract with
   the kit's checker and keep the report as the project's last check. The report lists every clause
   the tool reads with its state, and each finding with its rule, file and line; ok is false when a
@@ -399,9 +401,10 @@ Where the desktop build and cargo check build Rust, for every project: the targe
 path; empty for each app's own src-tauri/target) and the number of jobs (0 for cargo's own choice).
 With neither, reads them. Unset, they come from CARGO_TARGET_DIR and CARGO_BUILD_JOBS in the
 engine's environment. The folder reaches the app's own scripts as [APP]_CARGO_TARGET_DIR. Kept in
-the data folder; nothing is built.
+the data folder; nothing is built. A change decides where later builds write, so an agent's change
+waits for the person's approval in the window; reading does not.
 
-This tool can change something.
+This tool can change something, waits for the person's approval in the window.
 
 Arguments:
 
@@ -434,9 +437,10 @@ Arguments:
 **Cancel build**
 
 Stop the project's running step, or stop the app that run is serving: the step's whole process group
-is asked to stop, then ended after five seconds, and any steps after it are skipped.
+is asked to stop, then ended after five seconds, and any steps after it are skipped. An agent's stop
+waits for the person's approval in the window; with nothing running it answers at once.
 
-This tool can change something.
+This tool can change something, waits for the person's approval in the window.
 
 Arguments:
 
