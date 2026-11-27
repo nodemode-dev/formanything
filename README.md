@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="#what-it-is">What it is</a> · <a href="#what-works-in-030">What works</a> · <a href="#agents">Agents</a> · <a href="#what-is-not-there-yet">Not there yet</a> · <a href="#under-the-hood">Under the hood</a> · <a href="#run-it-from-source">Run from source</a>
+  <a href="#what-it-is">What it is</a> · <a href="#what-works-in-040">What works</a> · <a href="#agents">Agents</a> · <a href="#what-is-not-there-yet">Not there yet</a> · <a href="#under-the-hood">Under the hood</a> · <a href="#run-it-from-source">Run from source</a>
 </p>
 
 <br>
@@ -30,22 +30,26 @@ FormAnything is to whole apps what form.ext is to extensions. A person and their
 
 It is not a code generator and not a code editor. It gives a working app shell and the knowledge to extend it; the person and their agent write the app.
 
-## What works in 0.3.0
+## What works in 0.4.0
 
-0.3.0 gives FormAnything to agents: its MCP server, three skill packs, the agent dock in the window, and the engine operations behind them (the contract as data, the family's public apps and their source and skills, the clean-room papers, and a build with the app's own launcher). FormAnything now keeps every MUST clause of its own contract. It is not released and has no installers.
+0.4.0 takes an app the whole way through the studio: every step is a pane, in the order a person works, and every pane is also a set of tools an agent can call. The sidebar has two groups, **Studio** (Home, New, Project) and **Steps** (Family, Spec, Check, Build, Submit). FormAnything keeps every MUST clause of its own contract. It is not released and has no installers. [`docs/MANUAL.md`](docs/MANUAL.md) walks through each pane as the window shows it.
 
-- **Agents:** `./formanything mcp`, the packs in `skills/`, `agents/manifest.json`, `./formanything agents sync|check|install|status` and `./formanything claude` (see [Agents](#agents)).
-- **The agent dock:** the family's dock module 2.2.1 at the bottom of the window, with Chat and terminal tabs for a shell and the agent programs, run by the engine.
-- **More of the command line:** `./formanything cli contract`, `family`, `family-app`, `source ...`, `skills ...`, `spec ...` and `build ...` beside `projects` and `check`; `./formanything cli --help` lists them.
+1. **Home** lists the recent projects, starts a new app or opens a folder that holds one, and shows the engine's state.
+2. **New** makes a working app from the template, FormStarter: name, id, folder, identifier, kind, summary, licence and ports. The app boots and keeps the contract from its first minute.
+3. **Project** shows the app's row (version, identifier, its window, preview and engine ports, licence, kind), its files as a tree with a read-only viewer, and the contract clause by clause with its state from the last check. It leads to Build once the app has been checked.
+4. **Family** shows the Form family's public apps and says, for the open project, which ones its code may come from (take), which may only be read (read only) and which the owners decide (review). It pulls an app's source at its released tag into FormAnything's data folder, read only, searches every pulled source at once, and offers a hit to the Spec step to record as a borrowed part.
+5. **Spec** edits the app's clean-room papers section by section, with a preview: goal, non-goals, who it is for, features, open questions, the clean-room statement, sources and borrowed parts, and the instead-of line, which goes into the registry entry's `alt_of`. A checklist says what the registry will ask for and how much is done. Every save can be undone.
+6. **Check** runs the Form App Contract checker and keeps the report; a finding opens its file at its line, and the result leads to Build or names the MUST clauses that block it.
+7. **Build** reads the steps the app's own launcher offers (Doctor, Install, Window build, Desktop toolchain, Engine freeze, Desktop build, Run), says which ones this computer cannot run and why, and runs them one at a time, Doctor first, with each step's log kept. Run boots the app on its own ports and says where it answers.
+8. **Submit** lists everything a submission to [formanything-registry](https://github.com/nodemode-dev/formanything-registry) needs, each with what fixes it; writes the submission folder from the app's own files; runs the registry's eight checks on this computer; and gives the git commands that open the pull request. You run them: FormAnything never pushes, signs or opens a pull request.
 
-What 0.2.0 brought is still there:
+Beside the steps:
 
-- **The template:** `kit/template/` is FormStarter, a small Form app under Apache-2.0 modelled on FormCAD (window, engine with three note commands and an MCP server made from its catalogue, Tauri 2 shell, launcher and `setup/` scripts, `agents sync` and `check`, two skill packs). `kit/tools/formapp.py new` copies it under a new app's names and ports. An app made this way was installed, booted and checked here: no MUST failure, its `agents check` clean and its MCP smoke script passing.
-- **The window** boots on http://localhost:6269 with four panes: Home (recent projects, start a new app, open a folder), New (the form behind making an app), Project (the files as a tree, a read-only viewer, and the contract clause by clause with its state from the last check) and Check (the report; a finding opens its file at its line). Dark by default with a light theme. In 0.3.0 the panes, the dock and the approval question were looked at in a headless browser, with nothing shifting under a slowed processor and network.
-- **The engine** runs on 127.0.0.1:8269: health, the projects list and the contract check, the same for the window and the command line.
-- **The command line:** `./formanything cli projects list|new|open|forget` and `./formanything cli check`, printing JSON.
-- **The launcher** installs, boots, builds the window and freezes the engine (`./formanything help`). `./formanything doctor` checks the toolchain, the tree and the ports.
-- **The Form App Contract kit** in `kit/` (Apache-2.0): the contract, its schemas, the template, `kit/tools/formapp.py` (`validate`, `entry`, `new`) and `kit/kit.sha256`.
+- **The agent dock** at the bottom of the window or on the right (Ctrl+J): Chat, shell tabs, a tab for each of Claude Code, Codex, Cursor and Antigravity once it is installed, and the Agent calls tab listing every agent's call (see [Agents](#agents)).
+- **The owner's icon** in the top bar, on Home, in the browser tab and as the desktop app's icon.
+- **The command line:** `./formanything cli` with the same operations as the panes, printing JSON; `./formanything cli --help` lists them.
+- **The launcher** installs, boots, builds the window and freezes the engine (`./formanything help`); `./formanything doctor` checks the toolchain, the tree, the icons and the ports.
+- **The Form App Contract kit** in `kit/` (Apache-2.0): the contract, its schemas, the template, `kit/tools/formapp.py` (`validate`, `entry`, `new`) and `kit/kit.sha256`. An app made from the template is installed, booted and checked with no MUST failure.
 
 ### The engine's operations
 
