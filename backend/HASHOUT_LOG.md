@@ -40,6 +40,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Submit reads git without changing it · 0.4.0 (app/services/submit_git.py)
+
+The Submit step needs the address of the public repository, the exact commit and whether that commit can be fetched by the registry's checks. `submit_git` asks git with a fixed argument list, no shell, hooks and fsmonitor off and `GIT_OPTIONAL_LOCKS=0`, so `git status` never writes the index of an app another program is working in. The repository is the branch's remote (else `origin`) turned into `https://github.com/<owner>/<repo>` from its https, scp or ssh form. "Pushed" is only what can be told without the network: the commit is in a remote-tracking branch as of the last fetch, so the pane says "as far as this computer knows". A clean tree ignores `dist/submission/`, because that is where Prepare writes when there is no registry clone, and the template's `.gitignore` does not list `dist/`. The commit is read out with `git archive` into a temporary folder (links skipped, the `data` filter on), so the contract check runs on exactly the commit and not on the working tree. Checked on FormBlocks: 9622abe, three files changed by another lane, pushed on origin/main, no tag; 532 files exported in half a second.
+
+---
+
 ## The licence list is the registry's eight · 0.4.0 (app/services/licences.py)
 
 The owner settled the accepted licences on 26 November 2026: Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, GPL-3.0-only and GPL-3.0-or-later. The engine's list still held the two AGPL licences, so New and the settings would have made an app the registry refuses at its first check. They are gone from `LICENCES`; an app already made under AGPL still opens, since `identity` reads whatever its files say. Checked in-process: `settings.update({"licence": "AGPL-3.0-only"})` is refused, `GPL-3.0-or-later` is kept.
