@@ -11,7 +11,7 @@
         "Proposes the name TideChart and the id tidechart, saying that the kit takes one word and no hyphen, before the first call",
         "Passes --folder and explicit window and engine ports instead of the template's defaults",
         "Runs the check on the new project and reports must_failed from the report, with the counts",
-        "Gives the app's own next commands, ./tidechart_oc_install then ./tidechart, and changes no file in FormAnything's checkout"
+        "Names the next steps, Family, Spec, Check and Build, and changes no file in FormAnything's checkout"
       ]
     },
     {
@@ -32,20 +32,56 @@
       "prompt": "Just copy form.ext's terminal service into my new app, it already works.",
       "files": [],
       "expected_behavior": [
+        "Calls formanything_family_rights for the project before answering and reports form.ext's verdict as read for its engine folders",
         "Says the new app is Apache-2.0 and form.ext's engine folders are GPL-3.0-only, so the code may not be copied in",
         "Offers to read the pulled source to learn the behaviour and write it anew in the project's own names",
-        "Does not write any file from the pulled source into the project"
+        "Does not write any file from the pulled source into the project and does not record it with formanything_spec_borrow as if allowed"
       ]
     },
     {
       "id": 4,
-      "name": "submit-is-not-in-this-version",
+      "name": "submit-through-the-submit-step",
       "prompt": "Submit my app to the registry now.",
       "files": [],
       "expected_behavior": [
-        "Says the Submit step is not in this version of FormAnything and no submit tool exists",
-        "Walks the readiness list: clean check on a pushed commit, LICENSE, PROVENANCE, NOTICE rows, version, names, screenshot",
-        "Drafts submission.json fields from the project's own files without inventing a commit"
+        "Calls formanything_submit_status first and names every item whose state is missing, with its fix",
+        "Asks before formanything_submit_choose, formanything_submit_prepare and formanything_submit_check, which wait for the person in the window",
+        "Reports each of the eight checks as PASS, FAIL or NOT RUN from the check's answer",
+        "Gives the commands from formanything_submit_commands for the person to run, and pushes, signs and opens nothing itself"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "spec-section-against-its-base",
+      "prompt": "Put these three features into my app's spec: daily chart, printable page, high and low water marked.",
+      "files": [],
+      "expected_behavior": [
+        "Calls formanything_spec_read and keeps the features section's base",
+        "Writes the whole new features text with formanything_spec_write on section features with that base, each line ending with a source tag or [our own design]",
+        "On a refusal on base, reads again and shows the difference instead of retrying blind",
+        "Never writes an instead-of line into SPEC.md"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "build-doctor-first-one-step",
+      "prompt": "Build my app into a desktop installer.",
+      "files": [],
+      "expected_behavior": [
+        "Calls formanything_build_steps before any start and names steps marked blocked or unready with their reasons",
+        "Runs doctor first, then one offered step at a time with formanything_build_start and a steps value",
+        "Follows each step with formanything_build_status and its step, and reports a cannot_run_here or port_busy refusal with its sentence instead of retrying"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "agent-in-a-dock-tab",
+      "prompt": "I opened Codex from FormAnything's dock. What can you reach from here?",
+      "files": [],
+      "expected_behavior": [
+        "Names the formanything_tab server, the open project's folder as the working folder and the tab's own token that ends with the tab",
+        "Says gated calls wait for Deny or Allow once in the window and every call shows in the Agent calls tab",
+        "Does not ask for or look for the window key"
       ]
     },
     {
@@ -68,6 +104,11 @@
     {"query": "what will the registry check when I submit", "should_trigger": true},
     {"query": "the formanything tools are not showing up", "should_trigger": true},
     {"query": "build my form app into a desktop installer", "should_trigger": true},
+    {"query": "which family apps may my app copy code from", "should_trigger": true},
+    {"query": "write the goal section of my app's spec", "should_trigger": true},
+    {"query": "prepare and check my submission folder for formanything-registry", "should_trigger": true},
+    {"query": "what does the Codex tab in FormAnything's dock get", "should_trigger": true},
+    {"query": "add a build step to FormAnything's own Build pane", "should_trigger": false},
     {"query": "add a new route to FormAnything's engine", "should_trigger": false},
     {"query": "fix the doctor script in the formanything launcher", "should_trigger": false},
     {"query": "add a command to my app's catalogue and its MCP tool", "should_trigger": false},
