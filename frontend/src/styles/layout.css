@@ -1,12 +1,25 @@
 #app {
   display: grid;
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
-  grid-template-rows: var(--title-h) minmax(0, 1fr) var(--statusbar-h);
-  grid-template-areas: "top top" "side main" "status status";
+  grid-template-rows: var(--title-h) minmax(0, 1fr) var(--fa-dock-row) var(--statusbar-h);
+  grid-template-areas: "top top" "side main" "side dock" "status status";
   width: 100vw;
   height: 100vh;
   background: var(--main);
 }
+
+:root { --fa-dock-row: var(--dock-h-closed); }
+:root[data-ft-dock="open"] { --fa-dock-row: var(--ft-dock-size); }
+
+.fa-dock-host {
+  grid-area: dock;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.fa-dock-host > .ft-dock { flex: 1 1 auto; }
 
 .fa-main {
   grid-area: main;

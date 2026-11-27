@@ -27,6 +27,12 @@ frontend/
 
 ---
 
+## The dock's row is reserved before the first paint · 0.3.0 (index.html, src/styles/layout.css)
+
+The window's grid has a fourth row between the main area and the status bar, `dock`, under the main area only, so the sidebar keeps its full height. The row's height is `--fa-dock-row`: `--dock-h-closed` (0) unless the root says `data-ft-dock="open"`, and then `--ft-dock-size`. The inline script in `index.html`, which already sets the theme before anything paints, now also reads `localStorage['formanything.dock']` (the dock module's own record: `open`, `h`, `w`) and writes the four `data-ft-dock*` attributes and the two size properties on the root, clamped with the same numbers the adapter gives the module (height 140 to 70% of the window, default 300; width 320 to 60%, default 440), so when the module mounts and writes them again nothing changes. A dock that was open at the last close is therefore in its final box at the first paint, and one that was closed takes no space. `.fa-dock-host` is in the page from the start; the module's root goes into it when the shell boots, before the window is revealed. The dock stays at the bottom: this window offers no right-hand side, since the grid has no column for it.
+
+---
+
 ## The dock's tokens come from the window's tokens · 0.3.0 (src/styles/dock-tokens.css, src/styles/tokens.css)
 
 The module styles itself only from the `--dock-*` names its `DOCK_PUBLIC.tokens` lists. `dock-tokens.css` gives each of them a value from `tokens.css` and from nowhere else, so the dock follows the theme switch and the accent with no rule of its own: the bar colour for its ground and its terminals, the accent for the cursor, the tab marks and the ask line's mark, the veil for the consent dialog's backdrop. Sizes the window had no token for were added to `tokens.css` rather than written as numbers here: `--ctl-sm` (24px, the dock's buttons and tabs), `--ctl-lg` (34px, its head), `--ctl-xl` (40px, the ask line), `--radius-xs`, the five dock icon sizes, the terminal's line height and minimum contrast, and `--dock-h-closed` (the dock's row when closed, 0). The module layers itself on `--z-raised` and `--z-overlay`; the window's scale had no `--z-overlay`, so it is now 650, above dialogs (the guide's spotlight must cover a pane's dialog) and below the palette and toasts.
