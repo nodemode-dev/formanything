@@ -76,7 +76,7 @@ export const S = {
     summaryHint: 'One line that says what the app does.',
     licence: 'Licence',
     licenceValue: 'Apache-2.0',
-    licenceHint: 'New apps are written under Apache-2.0. Other open-source licences come in a later version, and the owners weigh the licence at review.',
+    licenceHint: 'New writes Apache-2.0, the family\'s default and the one licence text the kit carries. The registry accepts Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, GPL-3.0-only and GPL-3.0-or-later; any other licence is allowed and marked for the owners\' decision at review.',
     windowPort: 'Window port',
     enginePort: 'Engine port',
     portHint: 'Proposed by the engine: the first block from 6300 and 8300 that no family app, no other project and nothing running here uses. Change it if you like; the preview takes the next port.',
