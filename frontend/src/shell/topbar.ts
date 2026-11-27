@@ -6,6 +6,12 @@ import { S } from '../strings';
 
 export function mountTopBar(goHome: () => void): void {
   qs(document, '[data-action="home"]').addEventListener('click', goHome);
+  const skip = qs<HTMLAnchorElement>(document, '.fa-skip');
+  setText(skip, S.shell.skip);
+  skip.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    document.querySelector<HTMLElement>('.fa-pane[data-active]')?.focus({ preventScroll: true });
+  });
   const note = qs(document, '.fa-top-note');
   let held = false;
   let engine: EngineState = 'wait';
