@@ -53,7 +53,7 @@ Beside the steps:
 
 ### The engine's operations
 
-One engine answers the window, the command line and agents alike, from one table of 40 operations. The projects list lives in the data folder and only remembers folders you chose; forgetting a project never deletes a file.
+One engine answers the window, the command line and agents alike, from one table of 41 operations, 40 of them also MCP tools (the table itself, `operations`, is read from the command line and the engine's routes). The projects list lives in the data folder and only remembers folders you chose; forgetting a project never deletes a file.
 
 | Step | Command line (`./formanything cli ...`) | What the operations do |
 |---|---|---|
@@ -80,7 +80,9 @@ The command line prints JSON. With an engine running on the same data folder it 
 
 An agent reaches FormAnything three ways: its MCP server, its skill packs and the agent dock in its window. All three use the same engine as the window and the command line, so a project made by an agent is on the Home pane at once.
 
-**What an agent can do.** `./formanything mcp` is the MCP server on stdio; the running engine also answers MCP at `POST /mcp`. Its 40 tools, named `formanything_<operation>`, are made from the engine's one operations table and do what the panes do: make or open an app; read the family's apps, the verdicts for a project, and pulled source and skills; write the spec section by section; check against the contract; run the build steps; prepare and check a submission and give its commands. Tools that only read say so (`readOnlyHint`) and run at once. The twelve that run a program, bring code from the network or write outside FormAnything's data folder wait for the person to choose Deny or Allow once in the window. An agent in one of the dock's tabs reaches the tools with that tab's own token, which ends when the tab closes; every agent's call shows in the dock's Agent calls tab. [`skills/formanything-driving/references/tools.md`](skills/formanything-driving/references/tools.md) lists every tool with its arguments.
+**What an agent can do.** `./formanything mcp` is the MCP server on stdio; the running engine also answers MCP at `POST /mcp`. Its 40 tools, named `formanything_<operation>`, are made from the engine's one operations table and do what the panes do: make or open an app; read the family's apps, the verdicts for a project, and pulled source and skills; write the spec section by section; check against the contract; run the build steps; prepare and check a submission and give its commands.
+
+Tools that only read say so (`readOnlyHint`) and run at once. The twelve that run a program, bring code from the network or write outside FormAnything's data folder wait for the person to choose Deny or Allow once in the window. An agent in one of the dock's tabs reaches the tools with that tab's own token, which ends when the tab closes; every agent's call shows in the dock's Agent calls tab. [`skills/formanything-driving/references/tools.md`](skills/formanything-driving/references/tools.md) lists every tool with its arguments.
 
 **How to connect one.**
 
