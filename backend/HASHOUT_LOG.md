@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## The credit's login is offered from the newest commit's author, to be confirmed · 0.6.0 (app/services/submit.py, submit_status.py, ../frontend/src/panes/submit/)
+
+For an app already in nodemode-dev the login cannot come from the repository's owner (an organisation cannot be a maintainer), so the owner had to type `nodemode-ai` on the day although every commit of FormBlocks carries it. The login is now offered from the author of the newest commit that is not a merge: the login in a GitHub no-reply address when there is one, else the author's name when it is shaped like a login and is not `nodemode-dev`. Merges are skipped because a merge commit made on GitHub carries whoever pressed the button, which on FormBlocks' `main` is not the credited login. It is a guess, so it is never ready on its own: the credit item is a note that says where it came from and asks the person to Save credit to keep it, and the field's source line says to make sure it is the GitHub login. Save credit now sends a login in that state even when it was not typed, which is the confirmation; nothing found is written back without that press. The contact follows the login's GitHub page as before. Run in-process on a scratch clone of FormBlocks at `main` with a fresh data folder: the login came out `nodemode-ai` (the merge at `HEAD` carries a person's account), the item was a note, and `submission.json`'s `origin.login` was `nodemode-ai`.
+
+---
+
 ## The Build step is what formcompiler does with the app, in its order · 0.6.0 (app/services/build.py, build_steps.py, app/features/build.py)
 
 The steps are now doctor, install, install-desktop, the window's build, the freeze, `cargo check`, the desktop build, then Run: formcompiler's contract build runs `install`, `install-desktop` and `desktop build --config <file>`, and the family's workflow type-checks the shell with `cargo check --locked`, so the step walks the same road a release will and fails where a release would. The desktop toolchain moved before the window's build because the freeze needs the PyInstaller it installs.

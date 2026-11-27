@@ -195,6 +195,22 @@ def _taken(info: dict | None, app_id: str) -> tuple[list[dict], list[str]]:
     return taken, read_from
 
 
+NOREPLY = re.compile(r"^(?:[0-9]+\+)?([A-Za-z0-9-]{1,39})@users\.noreply\.github\.com\Z", re.I)
+AUTHOR_LOGIN = "the author of the newest commit that is not a merge; make sure it is the GitHub login"
+
+
+def commit_login(root: Path, head: str | None) -> str | None:
+    if not head:
+        return None
+    said = gitfacts.text(root, "log", "-1", "--no-merges", "--format=%an%n%ae", head) or ""
+    name, _, mail = said.partition("\n")
+    m = NOREPLY.match(mail.strip())
+    login = m.group(1) if m else name.strip()
+    if not rules.LOGIN_RE.match(login) or login.lower() == rules.FORK_OWNER.lower():
+        return None
+    return login
+
+
 def credit(pid: str, facts: dict) -> dict:
     kept = state(pid)
     out: dict = {}
@@ -204,9 +220,10 @@ def credit(pid: str, facts: dict) -> dict:
         owner = None
     root = Path(facts["path"])
     holder = sources.copyright_holder(root)
+    author_login = None if owner or kept.get("login") else commit_login(root, facts.get("head"))
     derived = {
         "author": (holder["value"], f"{holder['file']} line {holder['line']}") if holder else (None, None),
-        "login": (owner, "the repository's owner") if owner else (None, None),
+        "login": (owner, "the repository's owner") if owner else ((author_login, AUTHOR_LOGIN) if author_login else (None, None)),
     }
     for key in ("author", "login", "contact"):
         value = kept.get(key)
@@ -227,6 +244,7 @@ def credit(pid: str, facts: dict) -> dict:
     out["fork"] = {"value": fork, "source": (f"the repository itself, already in {rules.FORK_OWNER}: no fork is made" if in_org else "named after the submitted repository") if fork else None}
     for entry in out.values():
         entry["given"] = entry["source"] == "given in the Submit step"
+        entry["confirm"] = entry["source"] == AUTHOR_LOGIN
     return out
 
 

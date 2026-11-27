@@ -12,6 +12,7 @@ export interface CreditValue {
   value: string | null;
   source: string | null;
   given?: boolean;
+  confirm?: boolean;
 }
 
 export interface RegistryInfo {

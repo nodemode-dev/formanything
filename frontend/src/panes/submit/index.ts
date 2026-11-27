@@ -365,7 +365,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   });
   saveBtn.addEventListener('click', () => {
     const body: Record<string, string> = {};
-    for (const [k, input] of creditInputs) if (typedCredit.has(k)) body[k] = input.value.trim();
+    for (const [k, input] of creditInputs) if (typedCredit.has(k) || (status?.credit[k]?.confirm && input.value.trim())) body[k] = input.value.trim();
     for (const [k, input] of placeInputs) {
       if (!typedCredit.has(k)) continue;
       const was = status?.credit[k];
