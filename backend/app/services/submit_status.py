@@ -34,12 +34,23 @@ def _commit(f: dict) -> dict:
     return item("commit", "ready", head, f"HEAD on {branch}. The checks, the review and the first build all read this commit and no other.")
 
 
+def dock_entries(f: dict) -> list[dict]:
+    from app.services import agent_programs
+
+    return agent_programs.lent_in(Path(f["root"]))
+
+
 def _clean(f: dict) -> dict:
-    dirty = f["facts"]["dirty"]
+    lent = f.get("dock_entries") or []
+    own = {e["file"] for e in lent} | {d for e in lent for d in e["folders"]}
+    dirty = [d for d in f["facts"]["dirty"] if d not in own]
     if not f["facts"]["head"]:
         return item("clean", "missing", "", "There is no commit to compare with.")
     if dirty:
         return item("clean", "missing", f"{len(dirty)} changed", f"Not committed: {_shown(dirty)}. The submission names a commit, so what is not in it is not submitted. Commit or set aside these changes.")
+    if lent:
+        tabs = "; ".join(f"{e['file']} holds the {e['server']} entry of an open {e['program']} tab" for e in lent)
+        return item("clean", "ready", "clean", f"Nothing of yours is changed. {tabs}: the dock's own, temporary entry, not counted as your change and never part of the commit. Closing the tab removes it and puts the file back as it was.")
     return item("clean", "ready", "clean", "Nothing is changed or left out of the commit (dist/submission/ aside).")
 
 

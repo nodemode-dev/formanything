@@ -324,8 +324,34 @@ def status(fresh: bool = False) -> dict:
 
 TABS = ("codex", "cursor", "antigravity")
 SERVERS_FILES = {"cursor": (".cursor", "mcp.json"), "antigravity": (".agents", "mcp_config.json")}
+USER_LENT = ("cursor",)
 _files_lock = threading.Lock()
 _lent: dict[str, dict] = {}
+
+
+def lent_in(root: Path) -> list[dict]:
+    from app.services import claude_code
+
+    with _files_lock:
+        held = {k: json.loads(json.dumps({"data": v["data"], "made": [str(p) for p in v["made"]]})) for k, v in _lent.items()}
+    out = []
+    for key, h in held.items():
+        path = Path(key)
+        try:
+            rel = path.resolve().relative_to(root.resolve()).as_posix()
+            data = _read_servers(path)
+        except (OSError, ValueError):
+            continue
+        before = json.loads(json.dumps(h["data"]))
+        now = json.loads(json.dumps(data))
+        for side in (before, now):
+            side.setdefault("mcpServers", {}).pop(claude_code.TAB_SERVER, None)
+        if before != now:
+            continue
+        kind = next((k for k, parts in SERVERS_FILES.items() if rel.endswith("/".join(parts))), "")
+        made = [Path(m).resolve().relative_to(root.resolve()).as_posix() + "/" for m in h["made"] if Path(m).resolve().is_relative_to(root.resolve())]
+        out.append({"file": rel, "folders": made, "server": claude_code.TAB_SERVER, "program": PROGRAMS.get(kind, {}).get("title", kind)})
+    return out
 
 
 def servers_file(kind: str, folder: Path) -> Path:
@@ -434,7 +460,7 @@ def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int) ->
     token = terminal.issue_token(sid)
     env = child_env(path, base=terminal.base_env(port), extra=claude_code.tab_env(port, token))
     extra = codex_args(claude_code.note(folder, project, PROGRAMS[kind]["title"])) if kind == "codex" else []
-    lent = servers_file(kind, Path(folder)) if kind in SERVERS_FILES else None
+    lent = servers_file(kind, Path.home() if kind in USER_LENT else Path(folder)) if kind in SERVERS_FILES else None
     entry = tab_entry(kind, port, token)
     try:
         if lent:

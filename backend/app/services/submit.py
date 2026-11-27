@@ -298,7 +298,7 @@ def item(key: str, state_: str, value: str, detail: str, pane: str | None = None
 
 
 def status(pid: str) -> dict:
-    from app.services.submit_status import items
+    from app.services.submit_status import dock_entries, items
 
     found = gather(pid)
     contract = None
@@ -310,6 +310,7 @@ def status(pid: str) -> dict:
     found["contract"], found["contract_error"] = contract, contract_error
     found["deps"] = deps.survey(found["root"], (found["entry"] or {}).get("toolchain") if isinstance((found["entry"] or {}).get("toolchain"), dict) else {})
     found["taken"] = _taken(found["registry"], found["submission"].get("id") or pid)
+    found["dock_entries"] = dock_entries(found)
     rows = items(found)
     kept = state(pid)
     blocking = [r["key"] for r in rows if r["state"] == "missing"]
@@ -331,5 +332,6 @@ def status(pid: str) -> dict:
             "check": bool(kept.get("check")) and kept["check"].get("commit") != found["facts"].get("head"),
         },
         "credit": found["credit"],
+        "dock_entries": found["dock_entries"],
         "read_at": now(),
     }
