@@ -35,6 +35,12 @@ frontend/
 
 ---
 
+## With no project open, the gate line says so · 0.6.0 (src/panes/project/index.ts, src/panes/check/index.ts)
+
+Seen in the empty-state pass with a fresh data folder (an engine on its own port with no projects): Project and Check, with no project open, ended their first card with "This app has not been checked against the contract yet. Check it first: the build is for an app that keeps the contract.", about an app that is not there. Both panes now give the shared gate (Build's `gate.ts`, untouched) a gate of their own when there is no project: the pane's own no-project sentence, in the waiting tone, with Open Build disabled as before. The line is the same box, so nothing moves. Checked headless on the built window under 4x CPU and the slow network with an empty data folder: hard loads of Project and Check showed "Open a project from Home, or make one with New." and "No project open. Open one from Home to check it."; layout shift 0. The other empty states (Home's "No projects yet", Spec's checklist reading "Not read yet", Check's "Not run", Preferences' registry card) already said what was true.
+
+---
+
 ## A skip link to the pane · 0.6.0 (index.html, src/shell/topbar.ts, src/styles/topbar.css)
 
 From the top of the page Tab passed the brand, the theme switch and the ten sidebar buttons before it reached anything in the pane, on every pane and after every load. The page's first element is now a link, "Skip to the pane" (`S.shell.skip`), outside `#app` and fixed at the top left on `--z-toast`, clipped to a pixel until it has the focus, when it shows as a small bordered label over the brand; Enter puts the focus on the pane in front (its section, `tabindex="-1"`), so the next Tab is the pane's first control. It never takes room, so showing it moves nothing, and its `href` is the router's own `#/` with the default prevented, so it never changes the pane. Checked headless on the built window under 4x CPU and the slow network on Check: the first Tab showed the link (screenshot read), Enter put the focus on the pane, the next Tab on Run the check; layout shift 0.

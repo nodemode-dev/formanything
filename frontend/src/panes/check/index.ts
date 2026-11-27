@@ -83,7 +83,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     else note('down', 'error', C.failNote);
     paintSections(sections, findings, report);
     fixBtn.disabled = running || !report || report.ok || !shown || !shown.exists;
-    paintGate(gate, gateOf(run));
+    paintGate(gate, shown ? gateOf(run) : { tone: 'wait', glyph: 'review', text: C.noProject, passes: false });
     gateBtn.disabled = !shown || !shown.exists;
   }
 

@@ -71,7 +71,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   let pending: { path: string; line: number } | null = null;
 
   function gateFor(p: Project | null, run: CheckRun | null): void {
-    paintGate(qs(el, '.gate'), p && !p.exists ? { tone: 'down', glyph: 'warn', text: P.missing, passes: false } : gateOf(run));
+    paintGate(qs(el, '.gate'), p && !p.exists ? { tone: 'down', glyph: 'warn', text: P.missing, passes: false } : p ? gateOf(run) : { tone: 'wait', glyph: 'review', text: P.noneLead, passes: false });
     qs<HTMLButtonElement>(el, '.gate-act').disabled = !p || !p.exists;
   }
 
