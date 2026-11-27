@@ -52,6 +52,12 @@ The Submit step needs the address of the public repository, the exact commit and
 
 ---
 
+## A source can come from a local clone, and every pull keeps its provenance · 0.4.0 (app/services/sources.py, app/features/source.py)
+
+People who already keep the family's repositories on disk, and machines whose network reaches GitHub only partly, can point `FORMANYTHING_SOURCES_FROM` at a folder of clones named as the repositories are (`formCAD`, `form.ext`). A pull then copies that clone with `git clone --no-checkout --no-hardlinks` and checks out the released tag when the clone has it, or the clone's checked-out commit when it does not; `.git` is removed and the copy is made read only, as with a network pull. A link or a folder without `.git` is not used. Only committed content is taken, so a dirty working tree changes nothing. When the tag was not there, the entry's `tag` is `HEAD` and its folder is named by the commit, so nobody reads a local commit as the released tag, and the next pull asks again. Each entry now keeps `by` (`git`, `archive` or `local`), `origin` (the URL or the clone's folder), `release_tag`, the file count and the size, so the Family pane can show what was pulled, from where, at which commit and when. Checked on 8292 against `/home/claude/nodemode-dev`: FormCAD at `v0.31.0` (2312 files), form.ext and FormVis at their checked-out commits because those clones carry no tags.
+
+---
+
 ## family_rights answers the licence question for one project · 0.4.0 (app/features/family.py)
 
 The question a person brings to the Family pane is "which of these may I take code from", and the answer depends on the open project's licence, so it is an operation of its own (`GET /api/projects/{id}/family`, `cli family-rights`, the MCP tool `formanything_family_rights`), not a filter in the window. It reads the kept family list only (`cached`), so asking never reaches the network; the answer carries where the list came from and when, the rule in one sentence, the count per verdict and one row per app. It is a read, so it never asks. The command line word is `family-rights`, because `family` is already a one-word command and argparse cannot make it a group as well. Checked on 8292: the template project (Apache-2.0) gets 25 take and 7 read; an unknown id is `not_found` on `id`.
