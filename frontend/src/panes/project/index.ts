@@ -107,10 +107,11 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     agentBtn.disabled = !p || !p.exists;
   }
 
-  async function loadTree(p: Project): Promise<void> {
+  async function loadTree(p: Project, keep = false): Promise<void> {
     const token = ++treeToken;
     treeReady = false;
-    listState(treeBox, 'loading', P.treeLoading);
+    if (keep && treeBox.dataset.state === 'ready') setAttr(treeBox, 'aria-busy', 'true');
+    else listState(treeBox, 'loading', P.treeLoading);
     try {
       const raw = await ctx.engine.get<{ entries?: Entry[] }>(`/api/projects/${encodeURIComponent(p.id)}/tree`, TREE_WAIT_MS);
       if (token !== treeToken) return;
@@ -194,7 +195,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   }
 
   refreshBtn.addEventListener('click', () => {
-    if (shown) void loadTree(shown);
+    if (shown) void loadTree(shown, true);
   });
   agentBtn.addEventListener('click', () => {
     if (shown) void ctx.dock.claude();

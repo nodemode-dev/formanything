@@ -24,5 +24,7 @@
 .list[data-state="loading"] .list-state,
 .list[data-state="empty"] .list-state,
 .list[data-state="error"] .list-state { display: flex; }
+.list[data-state="loading"] .list-state { animation: fa-late var(--dur-fast) var(--dur-late) backwards; }
+@keyframes fa-late { from { visibility: hidden; } }
 .list[data-state="error"] .list-state { color: var(--error); }
 .list-state-glyph { display: inline-grid; width: var(--icon-s); height: var(--icon-s); }

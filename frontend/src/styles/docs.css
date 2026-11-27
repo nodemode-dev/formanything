@@ -88,7 +88,7 @@
   padding: var(--docs-pad) var(--docs-pad) var(--sp-8);
 }
 
-.docs-wait { color: var(--ink-faint); }
+.docs-wait { color: var(--ink-faint); animation: fa-late var(--dur-fast) var(--dur-late) backwards; }
 .docs-wait[hidden], .docs-section[hidden] { display: none; }
 
 @container main (max-width: 760px) {
