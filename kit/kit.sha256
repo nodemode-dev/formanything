@@ -30,7 +30,7 @@ a941ca1dfc8a5a8b203d096d589d19a35d0865ba9bb41f721d7b9e2908b49ba6  template/.agen
 391966285906b07ff928868508d76f873063a7988db69dc530fbf15d3652df0e  template/.agents/skills/formstarter-harness/sub-skills/add-router/SUB-SKILL.md
 b60885ded9682c737521057171de86536d38f206f1a027476b241ffff6b36ae1  template/.agents/skills/formstarter-harness/sub-skills/install-and-boot/SUB-SKILL.md
 53ff1a098135c9de2582bf1cb766d22ffccc19bb6dab97eb58a97d208ce49ff9  template/.agents/skills/formstarter-harness/sub-skills/laws-and-logs/SUB-SKILL.md
-6e6dc0eb14a817c49bb4a9337d4b9ddca07f9f3a03ec37e9ca8c72cec17e730a  template/.agents/skills/formstarter-harness/sub-skills/verify/SUB-SKILL.md
+066db4829a6e533f84e000f0dd2f3f6419a2ebac9be15a2f358c16550f844bb0  template/.agents/skills/formstarter-harness/sub-skills/verify/SUB-SKILL.md
 8efe7e732e2873c5623586df763f8cad70983eea72a3b9548a1dd0345ab29a3a  template/.claude/settings.json
 c61cfaecbfaa6020399446861cc2e01e473a347630d7482e80c6e7c90bd3705e  template/.claude/skills/formstarter-driving/SKILL.md
 4317828fe51d42a8cd9a2714de051ec2c50e2019d72579910033acb40296e2d0  template/.claude/skills/formstarter-driving/references/command-catalogue.md
@@ -47,7 +47,7 @@ a941ca1dfc8a5a8b203d096d589d19a35d0865ba9bb41f721d7b9e2908b49ba6  template/.clau
 391966285906b07ff928868508d76f873063a7988db69dc530fbf15d3652df0e  template/.claude/skills/formstarter-harness/sub-skills/add-router/SUB-SKILL.md
 b60885ded9682c737521057171de86536d38f206f1a027476b241ffff6b36ae1  template/.claude/skills/formstarter-harness/sub-skills/install-and-boot/SUB-SKILL.md
 53ff1a098135c9de2582bf1cb766d22ffccc19bb6dab97eb58a97d208ce49ff9  template/.claude/skills/formstarter-harness/sub-skills/laws-and-logs/SUB-SKILL.md
-6e6dc0eb14a817c49bb4a9337d4b9ddca07f9f3a03ec37e9ca8c72cec17e730a  template/.claude/skills/formstarter-harness/sub-skills/verify/SUB-SKILL.md
+066db4829a6e533f84e000f0dd2f3f6419a2ebac9be15a2f358c16550f844bb0  template/.claude/skills/formstarter-harness/sub-skills/verify/SUB-SKILL.md
 b078b05b2f958a36796d7ffbfe45bffda8ebe92bce0f89ce64989cae8445605a  template/.codex/config.toml
 414376e51dfd07d96553eb55fdc40525919338578e07eccb3bf9afcedf875902  template/.cursor/mcp.json
 1627d61a4c70747cc54f7345c4d7740adaabb05f71a499d2f31a7d239086d58f  template/.cursor/rules/formstarter.mdc
@@ -250,7 +250,7 @@ a941ca1dfc8a5a8b203d096d589d19a35d0865ba9bb41f721d7b9e2908b49ba6  template/skill
 391966285906b07ff928868508d76f873063a7988db69dc530fbf15d3652df0e  template/skills/formstarter-harness/sub-skills/add-router/SUB-SKILL.md
 b60885ded9682c737521057171de86536d38f206f1a027476b241ffff6b36ae1  template/skills/formstarter-harness/sub-skills/install-and-boot/SUB-SKILL.md
 53ff1a098135c9de2582bf1cb766d22ffccc19bb6dab97eb58a97d208ce49ff9  template/skills/formstarter-harness/sub-skills/laws-and-logs/SUB-SKILL.md
-6e6dc0eb14a817c49bb4a9337d4b9ddca07f9f3a03ec37e9ca8c72cec17e730a  template/skills/formstarter-harness/sub-skills/verify/SUB-SKILL.md
+066db4829a6e533f84e000f0dd2f3f6419a2ebac9be15a2f358c16550f844bb0  template/skills/formstarter-harness/sub-skills/verify/SUB-SKILL.md
 c40b3bd663f70b6cc65bcb6c37df1baa1d09a2f96e9816e59430396d59d3ab41  template/src-tauri/Cargo.lock
 e4dae6ee9e43b48bfcafcffe90163bfcd5e30cab47463365acd5fe4a52249e71  template/src-tauri/Cargo.toml
 dd92852fb20655c39ed1bae8d4f7a99906445b5857cded25f9f937d2012bd0ef  template/src-tauri/HASHOUT_LOG.md
