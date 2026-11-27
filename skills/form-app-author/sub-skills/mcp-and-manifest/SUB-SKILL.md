@@ -35,6 +35,8 @@ The app's root already names the server for the agent programs, each with the se
 
 `./[id] agents check` (also `agents sync --check`) changes nothing and exits 1 with one `[agents]` line per problem: a mirror missing, stale or different; a pack failing the format gate (front matter, name equal to folder, 64 and 1024 characters, no tag, at most 200 files, under 30 MB, no archive, no long dash or pictograph); an MCP config that does not name the launcher; attribution on; the manifest or the command reference not what the catalogue says; the dock not matching its hashes. CI runs it (5.4).
 
+Step 1 starts `./[id] mcp`, which bridges to a running engine of the app when one answers on its port. So run `sync` and `check` either with no engine running or in a shell whose `[ID]_DATA_DIR` is the running engine's; otherwise the bridge carries another folder's window key and both fail with `tools/list failed: ... HTTP 401`.
+
 Run `sync` after adding or changing a command, a fixed tool, a pack or a sub-skill, and commit what it wrote in the same commit. Never edit the manifest, the command reference or a mirror by hand: the next `check` fails, and the hand edit is lost at the next `sync`.
 
 ## The manifest
