@@ -5,7 +5,7 @@ import { fixLabel, itemsHtml, paintItem } from './items';
 import { checksHtml, outcome, paintCheck, sentences } from './checks';
 import type { Sentence } from './checks';
 import { commandsHtml, copyText, paintCommand } from './commands';
-import { CHECK_NUMBERS, FILE_NAMES, FILE_TABS, ITEM_KEYS } from './types';
+import { AFTER_TABS, CHECK_NUMBERS, FILE_NAMES, FILE_TABS, ITEM_KEYS } from './types';
 import type { CheckResult, StatusItem, SubmitCommands, SubmitFiles, SubmitStatus } from './types';
 
 const T = () => S.submit;
@@ -79,6 +79,12 @@ function render(el: HTMLElement): void {
         <p class="note sub-never" data-tone="wait"><span class="note-glyph">${icon('warn')}</span><span class="note-text">${esc(t.never)}</span></p>
         <ol class="sub-cmds">${commandsHtml()}</ol>
       </section>
+      <section class="card sub-after" aria-labelledby="sub-after">
+        <div class="card-head">${icon('family')}<h2 id="sub-after">${esc(t.afterTitle)}</h2><span class="chip sub-after-chip">${esc(t.afterChip.idle)}</span></div>
+        <p class="sub-after-said">${esc(t.afterLead)}</p>
+        <div class="sub-tabs sub-after-tabs" role="tablist">${AFTER_TABS.map((n, i) => `<button class="sub-tab" type="button" role="tab" data-after="${n}" aria-selected="${i === 0}">${esc(t.afterTabs[n])}</button>`).join('')}</div>
+        <pre class="sub-preview" tabindex="0"><code class="sub-preview-code sub-after-code">${esc(t.afterNone)}</code></pre>
+      </section>
     </div>`;
 }
 
@@ -110,6 +116,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   let focusKey = '';
   let focusCheck = 0;
   let fileTab: string = FILE_NAMES[0];
+  let afterTab: string = AFTER_TABS[0];
   let generation = 0;
   let typedRegistry = false;
   const typedCredit = new Set<string>();
@@ -215,6 +222,24 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
     if (result && (!focusCheck || !outcome(result, focusCheck))) focusCheck = (result.checks.find((c) => c.status === 'FAIL') ?? result.checks.find((c) => c.status === 'NOT RUN') ?? result.checks[0])?.number ?? 0;
     paintSentences(result);
+    paintAfter(result);
+  }
+
+  function paintAfter(result: CheckResult | null): void {
+    const h = result?.handoff ?? null;
+    const chip = $('.sub-after-chip');
+    const state = !result ? 'idle' : !h ? 'none' : h.ok ? 'shown' : 'not';
+    setText(chip, t.afterChip[state]);
+    setAttr(chip, 'data-tone', state === 'shown' ? 'up' : state === 'not' ? 'down' : null);
+    const accepted = h?.said.find((line) => line.startsWith("formcompiler's")) ?? '';
+    const said = !result ? t.afterLead : !h ? t.afterOwn : h.problem ? t.afterProblem(h.problem) : t.afterShown(h.entry ?? '', accepted);
+    setText($('.sub-after-said'), said);
+    setAttr($('.sub-after-said'), 'title', said);
+    for (const tab of Array.from(el.querySelectorAll<HTMLElement>('.sub-after-tabs .sub-tab'))) {
+      setAttr(tab, 'aria-selected', tab.dataset.after === afterTab ? 'true' : 'false');
+      tab.tabIndex = tab.dataset.after === afterTab ? 0 : -1;
+    }
+    setText($('.sub-after-code'), h?.files[afterTab] ?? (h ? t.afterNoFile : t.afterNone));
   }
 
   function paintSentences(result: CheckResult | null): void {
@@ -248,7 +273,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   }
 
   function paintFiles(): void {
-    for (const tab of Array.from(el.querySelectorAll<HTMLElement>('.sub-tab'))) {
+    for (const tab of Array.from(el.querySelectorAll<HTMLElement>('.sub-tab[data-file]'))) {
       setAttr(tab, 'aria-selected', tab.dataset.file === fileTab ? 'true' : 'false');
       tab.tabIndex = tab.dataset.file === fileTab ? 0 : -1;
     }
@@ -433,6 +458,21 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const btn = (ev.target as HTMLElement).closest<HTMLElement>('.sub-sentence-open');
     const file = btn?.dataset.file;
     if (file) ctx.openPane('project', { path: file, line: Number(btn.dataset.line) || 0 });
+  });
+  $('.sub-after-tabs').addEventListener('click', (ev) => {
+    const tab = (ev.target as HTMLElement).closest<HTMLElement>('.sub-tab');
+    if (!tab?.dataset.after) return;
+    afterTab = tab.dataset.after;
+    paintAfter(status?.check ?? null);
+  });
+  $('.sub-after-tabs').addEventListener('keydown', (ev) => {
+    const step = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    ev.preventDefault();
+    const at = AFTER_TABS.indexOf(afterTab as (typeof AFTER_TABS)[number]);
+    afterTab = AFTER_TABS[(at + step + AFTER_TABS.length) % AFTER_TABS.length];
+    paintAfter(status?.check ?? null);
+    el.querySelector<HTMLElement>(`.sub-after-tabs .sub-tab[data-after="${afterTab}"]`)?.focus();
   });
   $('.sub-tabs').addEventListener('click', (ev) => {
     const tab = (ev.target as HTMLElement).closest<HTMLElement>('.sub-tab');
