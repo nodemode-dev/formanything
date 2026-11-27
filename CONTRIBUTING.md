@@ -10,7 +10,7 @@ them against the contract, keeps their clean-room papers, builds them with their
 public apps and prepares and checks a submission, from the window, `./formanything cli` or an agent through
 `./formanything mcp`. The window has a pane for each step (Family, Spec, Check, Build, Submit), the agent dock for four
 agent programs and the owner's icon, and `skills/` holds three skill packs. It never pushes, signs or opens the
-registry's pull request. No desktop build of FormAnything itself has been made yet. Open an issue before larger work.
+registry's pull request. A first Linux desktop build of FormAnything was made (see `src-tauri/HASHOUT_LOG.md`); none exists for macOS or Windows yet. Open an issue before larger work.
 
 ## Which repository your change belongs in
 
