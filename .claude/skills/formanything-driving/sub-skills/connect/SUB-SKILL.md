@@ -1,6 +1,6 @@
 ---
 name: connect
-description: "Reaching FormAnything's engine as an outside agent: the formanything MCP server and its 39 tools, the ./formanything cli command line, the launcher's arms for the four programs, which engine a call lands on, the data folder, the twelve tools that wait for the person's approval in the window and what is refused when no window is open. Use when the formanything tools are missing, a call says the engine is not answering, a project seems to be missing, or a client (Claude Code, Codex, Cursor, Antigravity) needs setting up."
+description: "Reaching FormAnything's engine as an outside agent: the formanything MCP server and its 40 tools, the ./formanything cli command line, the launcher's arms for the four programs, which engine a call lands on, the data folder, the twelve tools that wait for the person's approval in the window and what is refused when no window is open. Use when the formanything tools are missing, a call says the engine is not answering, a project seems to be missing, or a client (Claude Code, Codex, Cursor, Antigravity) needs setting up."
 ---
 
 # connect
