@@ -42,7 +42,8 @@ function render(el: HTMLElement): void {
       <section class="card build-gate" aria-label="${esc(S.check.title)}">${gateHtml('check', B.toCheck)}</section>
       <div class="build-split">
         <section class="card build-steps" aria-labelledby="build-steps-title">
-          <div class="card-head">${icon('build')}<h2 id="build-steps-title">${esc(B.steps)}</h2></div>
+          <div class="card-head">${icon('build')}<h2 id="build-steps-title">${esc(B.steps)}</h2>
+            <button class="btn build-all" type="button" title="${esc(B.allTitle)}" disabled>${icon('play')}<span>${esc(B.all)}</span></button></div>
           <p class="muted build-steps-lead">${esc(B.stepsLead)}</p>
           <ol class="steps" aria-labelledby="build-steps-title">${stepsHtml()}</ol>
           <p class="note build-machine" data-tone="wait"><span class="note-glyph">${icon('engine')}</span><span class="note-text">${esc(B.machineNone)}</span></p>
@@ -197,6 +198,9 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   function paintRows(): void {
     const now = Date.now();
     const held = busy();
+    const allBtn = qs<HTMLButtonElement>(el, '.build-all');
+    const can = !held && [...rows.values()].some((r) => !r.serves && r.offered && !r.blocked && !r.unready);
+    if (allBtn.disabled === can) allBtn.disabled = !can;
     for (const key of ORDER) {
       const item = li(key);
       const r = rows.get(key);
@@ -303,6 +307,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const launcher = qs(el, '.build-launcher');
     setText(launcher, ' ');
     setAttr(launcher, 'data-empty', '');
+    qs<HTMLButtonElement>(el, '.build-all').disabled = true;
     setText(qs(el, '.build-machine .note-text'), B.machineNone);
     note = { text: '', tone: 'wait', glyph: 'review' };
     paintNote();
@@ -342,7 +347,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     try {
       await ctx.engine.post(`/api/projects/${encodeURIComponent(id)}/build`, { steps: step }, START_WAIT_MS);
     } catch (err) {
-      if (log.step !== step) await loadLog(step);
+      if (log.step !== step && rows.has(step)) await loadLog(step);
       note = { text: errorText(err), tone: 'down', glyph: 'error' };
       paintNote();
       return;
@@ -407,6 +412,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (address) window.open(address, '_blank', 'noopener');
   });
   copyBtn.addEventListener('click', () => void copyLog());
+  qs(el, '.build-all').addEventListener('click', () => void start('all'));
   gateBtn.addEventListener('click', () => {
     if (gateBtn.dataset.act === 'run-check' && shown) void ctx.checks.run(shown.id);
     else ctx.openPane('check');
