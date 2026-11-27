@@ -383,7 +383,7 @@ def _plan(pid: str, steps: str) -> tuple[Path, list[str], str, list[str], dict]:
             raise BuildError("not_offered", "the app's window port could not be read from frontend/vite.config.ts (contract clause 4.4), so Run could not say where the app is", "steps")
         busy = build_steps.clashes(found_ports)
         if busy:
-            held = "; ".join(f"port {c['port']} ({'the engine' if c['role'] == 'engine' else 'the window'}) already has something listening" for c in busy)
+            held = "; ".join(f"Port {c['port']} ({'the engine' if c['role'] == 'engine' else 'the window'}) already has something listening" for c in busy)
             raise BuildError("port_busy", f"{held}. Stop what holds it, or change the app's port, before Run.", "steps")
     held = _live(pid)
     if held is not None:
