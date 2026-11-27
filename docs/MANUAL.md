@@ -139,7 +139,31 @@ Starting a step asks nothing in the window when you press Start yourself. When a
 Submit sends your app to formanything-registry, the place the Form family takes new apps from: it prepares the submission, checks it, and gives you the commands that open the pull request. You run them yourself. FormAnything never pushes, never signs and never opens the pull request, and nothing in this pane sends anything over the network.
 
 - **The head** has **Read again**, **Prepare** and **Check**, and a sentence saying what is not ready yet, or how the last check went.
-- **What the submission needs** lists twenty items, each with a sentence, a value and a state (Ready, Missing, Note, Not known), and a count of what is missing. In order: the public repository (the git remote), the commit to review (HEAD), a clean tree (nothing uncommitted), the commit pushed (as far as this computer knows), a version tag (not needed, but useful), the version, the Form App Contract at that commit (checked on the commit itself, not the folder), the proposed registry entry, the products row, a NOTICE row for every direct dependency (build tools included), the instead-of line, the clean-room statement, the provenance, the licence against the registry's eight, the names (not taken and naming no other product), the README with its network section, the screenshot, the changelog entry, the credit, and the registry clone. Choose an item to see what fixes it; where a file and line are named, **Open** shows them in Project.
+- **What the submission needs** lists twenty items, each with a sentence, a value and a state (Ready, Missing, Note, Not known), and a count of what is missing. Choose an item to see what fixes it; where a file and line are named, **Open** shows them in Project. The items, in order, are in the table below.
+
+| Item | What it asks |
+| --- | --- |
+| Public repository | the app's folder is a git repository with a remote on GitHub |
+| Commit to review | there is a commit (HEAD): the one the registry will review |
+| Clean tree | nothing is uncommitted |
+| Commit pushed | that commit is on the remote, as far as this computer knows |
+| Version tag | a tag points at the commit; not needed, but it makes the commit easy to find |
+| Version | the version in `src-tauri/tauri.conf.json`, which must be one the family's rule accepts |
+| Form App Contract at the commit | the contract passes on the commit itself, not on the folder |
+| Proposed registry entry | `apps/[id].json` names the app, its identifier and the platforms to build |
+| Products row | `apps/products-row.json` agrees with the entry on id, kind, identifier and licence |
+| NOTICE rows for dependencies | every direct dependency, build tools included, has a row in `NOTICE.md` and a lock file |
+| Instead of | the line from the Spec step, which is `alt_of` in the products row; a Note when there is none |
+| Clean-room statement | `spec/PROVENANCE.md` holds the statement |
+| Provenance | `spec/PROVENANCE.md` names the public sources the behaviour was specified from |
+| Licence | `LICENSE` reads as one of the registry's eight |
+| Names | the id, name and identifier follow the rules, are not taken and name no other product |
+| README with network section | `README.md` has What it is and a section saying what the app sends over the network |
+| Screenshot | one image of the app at this commit, named with "screenshot", in `docs/` or `assets/`, as PNG, JPEG or WebP |
+| Changelog entry | `CHANGELOG.md` has an entry for the version |
+| Credit | author, contact and the person's GitHub login are known; see below |
+| Registry clone | a local clone of formanything-registry is chosen; a Note when none is |
+
 - **Registry folder** is where Prepare writes. With a local clone of formanything-registry chosen (**Use**), it writes `submissions/[id]/` in that clone, and Check runs the clone's own checker. With none (**Clear**), it writes into the app's own `dist/submission/[id]/`, and Check runs what FormAnything can check itself.
 - **The credit** the submission gives, under it: **Author**, **Contact** (an email address or a web address), **GitHub login of a person**, **Submitted repository**, **Original repository to credit** and **Fork in nodemode-dev**, each showing under it where FormAnything found the value ("From NOTICE.md line 4", "Not known: type it here and save", "Given here and saved") until you set it, and **Save credit**. Only the values you typed are saved; a value FormAnything found is never written back as yours. The login must be a person's: `nodemode-dev` is refused on its field with the reason. The original repository follows the submitted one until you name another, and the fork is named after the submitted repository. An app whose repository is already in nodemode-dev is not forked: the Fork field says "The repository itself, already in nodemode-dev: no fork is made", and the commands clone the registry itself and open the pull request from the branch.
 - **Prepare** writes the submission: `submission.json`, `README.md`, `PROVENANCE.md`, `CHANGELOG.md` and the screenshot. Every word comes from your app's own files (its registry entry, its desktop configuration, its README, `spec/PROVENANCE.md`, `NOTICE.md` and its changelog). A part that has no source is left out and named with the file that would hold it, never made up; fix that file in the app, commit, push, and Prepare again. Other files already in the folder are named too, because the registry refuses anything but the four files and one screenshot.
