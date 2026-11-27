@@ -37,6 +37,10 @@ frontend/
 
 ---
 
+## New refuses an engine port on the preview's port before asking the engine · 0.6.0 (src/panes/new/rules.ts, src/strings.ts)
+
+The window refused only an engine port equal to the window port, so an engine port one above it (the preview's) went to the kit, which refused it with status 502 and its own sentence under the button. The window now refuses both on the Engine port field: "Not the window port or the next, which the preview takes." Checked on 9170 at 1280 by 800 and 1000 by 700 with 9174 and 9175: the field showed the sentence and nothing was sent.
+
 ## Family's list note keeps three lines for what the engine says · 0.6.0 (src/styles/family.css)
 
 The family list card's note starts as one line ("Reading") and becomes the engine's sentence, which in a narrow main area (1000 by 700 with the dock at the right) takes three lines; the card grew a line and the cards below moved, 0.0024 on load without input. The note now has a minimum height of three lines, the most the sentences take at the narrowest main area. Checked on 9170 at 1000 by 700 with the dock at the right and closed, under 4x CPU and a slow network: 0.

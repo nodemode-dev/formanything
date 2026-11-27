@@ -102,7 +102,7 @@ export const S = {
     badIdentifier: 'Dot-separated lower case parts, such as ai.nodemode.formblocks.',
     badKind: 'Lower case letters and hyphens, starting with a letter, 2 to 24 characters.',
     badPort: 'A whole number from 1024 to 65535.',
-    samePort: 'The two ports must differ.',
+    samePort: 'Not the window port or the next, which the preview takes.',
     fixFields: 'Some fields need a change before the app can be written.',
   },
   project: {
