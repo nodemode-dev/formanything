@@ -716,6 +716,7 @@ export const S = {
     readAgain: 'Read the manual again',
     reading: 'Reading the manual from the engine.',
     from: (size: string, when: string) => `docs/MANUAL.md · ${size} · changed ${when}`,
+    packed: (size: string, version: string) => `docs/MANUAL.md · ${size} · ${version ? `as built into FormAnything ${version}` : 'as built into this FormAnything'}`,
     down: 'The engine is not reachable, so the manual cannot be read. It appears here when the engine answers.',
     failed: (why: string) => `The manual could not be read: ${why}`,
     same: 'The manual has not changed since it was read.',

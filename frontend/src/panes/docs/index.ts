@@ -17,6 +17,7 @@ interface Manual {
   bytes: number;
   modified: string | null;
   digest: string | null;
+  packed?: string | null;
   problem: string | null;
 }
 
@@ -193,7 +194,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       const had = digest !== '';
       digest = m.digest ?? '';
       if (asked && had) say(same ? D.same : D.changed(changed), 'up');
-      else say(D.from(D.size(m.bytes), ago(m.modified)), 'up');
+      else say(m.modified ? D.from(D.size(m.bytes), ago(m.modified)) : D.packed(D.size(m.bytes), m.packed ?? ''), 'up');
     } catch (err) {
       say(digest ? D.failed(errorText(err)) : D.down, 'down');
     } finally {

@@ -43,6 +43,10 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## The frozen engine's manual gives its version, not a change time · 0.6.0 (app/services/manual.py, ../frontend/src/panes/docs/index.ts, ../frontend/src/strings.ts)
+
+In the desktop app the manual is a file PyInstaller unpacks at every start, so its modification time is the start, and Docs said "changed just now" every time. When the engine is frozen, `GET /api/manual` now gives `modified: null` and `packed` with the engine's version, and Docs says "docs/MANUAL.md · 39 kB · as built into FormAnything 0.6.0" instead of a time. From source it still gives the file's time, since there the manual is edited. Checked by calling the service with `sys.frozen` set and unset (`modified` null and `packed` 0.5.0, then the file's time); the frozen desktop app itself was not built or run by this lane.
+
 ## Check names the app's uncommitted files when the registry will refuse them · 0.6.0 (app/services/submit_check.py)
 
 The registry's `--source` now refuses a checkout with uncommitted changes, and Submit passes the person's own working folder, so an app with one changed file failed check 2 with only the registry's long sentence about checkouts. When a clone is chosen and git lists changed tracked files (untracked ones aside, which the registry only notes), the result now starts its notes, and check 2's, with one sentence that names the files (up to the usual count, then "and N more") and the commit, and says Repository fails until they are committed and pushed, or set aside. The window says the same before Check (frontend log). Checked on 9170 with a scratch clone of FormBlocks at main and a scratch copy of the registry with the three family checkouts beside it: with README.md changed, check 2 failed with the sentence naming README.md first; with it put back, all eight passed.
