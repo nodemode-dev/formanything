@@ -25,7 +25,9 @@ backend/
     │                         two-line router per feature made by op_routes
     └── services/             paths, bus, origin, window_key, settings, startup, runtime, errors, kit_tool,
                               projects, project_files, contract, family, sources, source_read, skills, spec,
-                              build, consent (#consent), agent_token, agent_feed
+                              build (one launcher step at a time, kept logs, Run), build_steps (the steps,
+                              ports and this computer's needs, read with the kit's own parser),
+                              consent (#consent), agent_token, agent_feed
 
 the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
     routers/terminal.py       /api/terminal: list, open, resize, restart, close, the stream socket; the window-key-only guard
