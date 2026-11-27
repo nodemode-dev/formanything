@@ -226,6 +226,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
     const made = rows.get('desktop-build');
     desktop.bundles(made?.bundles, made?.state === 'running');
+    paintTook();
     paintRun();
   }
 
@@ -482,10 +483,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (shown && run.id === shown.id) paintGateFor(run);
   });
   const tick = window.setInterval(() => {
-    if ([...rows.values()].some((r) => shownState(r) === 'running')) {
-      paintRows();
-      paintTook();
-    }
+    if ([...rows.values()].some((r) => shownState(r) === 'running')) paintRows();
   }, TICK_MS);
 
   return () => {
