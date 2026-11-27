@@ -52,17 +52,17 @@ The example adds `note.rename` to a new app `formdemo`. Replace the names with y
    ```
 
    The function takes the document and the parameters by name, changes only the document's state, and returns a small dict. It refuses with `CommandError("A plain sentence.")`, which every surface shows as written. It never writes files, starts processes or keeps state of its own. A command that only reads adds `read_only=True` to `@command(...)` and changes nothing.
-3. **Sync**, from the app's root:
+3. **Sync**, from the app's root, in a shell that has the same `FORMDEMO_DATA_DIR` as the running engine (or with no engine running):
 
    ```sh
+   export FORMDEMO_DATA_DIR=/tmp/formdemo-data
    ./formdemo agents sync
    ```
 
    It prints `[agents] wrote agents/manifest.json`, `[agents] wrote skills/formdemo-driving/references/command-catalogue.md` and the two mirrored copies of that reference. Those generated files go into the same commit as the command.
-4. **See it everywhere.** On a throwaway data folder:
+4. **See it everywhere.** In the same shell, on the throwaway data folder:
 
    ```sh
-   export FORMDEMO_DATA_DIR=/tmp/formdemo-data
    backend/venv/bin/python backend/formdemo_engine.py --selfcheck      # "commands": 4, "tools": 10
    ./formdemo cli commands rename --compact                            # the catalogue entry
    ./formdemo cli run note.add text=hello --compact                    # {"ok":true,... "id":"n1" ...}
@@ -88,6 +88,16 @@ Anything that changes the document is a command: it reaches every surface and ge
 ## Replacing the starter document
 
 When the app's own model replaces the list of notes, follow `references/replace-the-document.md`: it lists every file that carries the notes model in the engine, the window and the packs, and what to change in each while keeping undo, saving and the live channel intact.
+
+## Common failures
+
+| What you see | Why, and the fix |
+| --- | --- |
+| `agents sync` or `agents check`: `tools/list failed: ... HTTP 401: ... A valid X-[Name]-Token is required` | An engine of the app is running from another data folder, and the MCP server sync starts bridged to it with this shell's folder's window key. Export the running engine's `[ID]_DATA_DIR` in this shell, or stop the engine, and run it again. |
+| `agents check`: `agents/manifest.json is not what the engine's catalogue says` | A command changed and `agents sync` was not run, or its output was not committed. |
+| the selfcheck exits non-zero after adding a module | The module does not import: run `python -m compileall -q app` in `backend/` and read the error. |
+| `cli run` answers `takes no parameter` or `needs` | The parameter names on the command line differ from the `Param` names; `cli commands [filter]` shows them. |
+| the window does not list the new command | The engine was not restarted or reloaded; `./[id]` reloads the engine on change, `./[id] serve` does not. |
 
 ## Gate
 
