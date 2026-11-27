@@ -31,17 +31,18 @@
   root.setAttribute('data-theme', mode);
   root.style.colorScheme = mode;
   if (window.__TAURI_INTERNALS__ && /Mac/.test(navigator.platform)) root.classList.add('has-overlay-titlebar');
-  var open = false, h = 300, w = 440;
+  var open = false, h = 300, w = 440, side = 'bottom';
   try {
     var dock = JSON.parse(localStorage.getItem('formanything.dock') || '{}');
     open = dock.open === true;
     if (typeof dock.h === 'number') h = dock.h;
     if (typeof dock.w === 'number') w = dock.w;
+    if (dock.side === 'right' && window.innerWidth >= 960) side = 'right';
   } catch (e) {}
   h = Math.round(Math.max(140, Math.min(window.innerHeight * 0.7, h)));
   w = Math.round(Math.max(320, Math.min(window.innerWidth * 0.6, w)));
   root.setAttribute('data-ft-dock', open ? 'open' : 'closed');
-  root.setAttribute('data-ft-dock-side', 'bottom');
+  root.setAttribute('data-ft-dock-side', side);
   root.setAttribute('data-ft-dock-h', String(h));
   root.setAttribute('data-ft-dock-w', String(w));
   root.style.setProperty('--ft-dock-size', h + 'px');
