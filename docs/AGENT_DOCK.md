@@ -49,3 +49,19 @@ Every program is found the same way (`backend/app/services/agent_programs.py`, a
 ## One window holds the key
 
 The engine gives its window key to the first page that asks. While that page is present (one of its live streams is admitted, or it used the key in the last 15 seconds; the window beats every 4 seconds) every other page is told that FormAnything is already open in another window and can only read. When the page has gone (2.5 seconds after its last live stream closed, so a reload of the same tab, which keeps its key, never notices) the next page that asks gets a fresh key and works fully; a page that comes back with the old key is refused and shows the note.
+
+## What was run here, and what was not
+
+On Linux, 27 November 2026, with the window built by Vite and served by the engine on a scratch port and data folder, opened in headless Chrome through Playwright at 1280 by 800 with the processor slowed four times and the network at 400 ms and 50 kB/s, layout shift recorded with a `PerformanceObserver`, every step screenshotted and looked at.
+
+Real programs: Claude Code 2.1.332 (installed, not signed in) and Codex 0.172.0 installed from npm into a scratch folder (not signed in). Stand-ins: Cursor and Antigravity are not installable here, so a small script named `cursor-agent` or `agy`, put in place through the override variable, recorded its arguments, folder and variable names, read the MCP entry it was given, started that server and called `formanything_projects_list` through it. The same script stood in for `claude` and `codex` where a signed-in session would have been needed.
+
+- Placement: load, open at the bottom, move to the right, a hard reload (opened on the right from storage), the More agents menu, back to the bottom, closed: no layout shift without input at any step.
+- Not installed (no program on the engine's PATH, its shell or its folders): the three head buttons hidden, each menu row saying the program is not on this computer with its install line, the Claude Code button showing its install line.
+- Installed: all four head buttons shown on load, each row saying the program is installed, no layout shift on load, on the menu or on opening any tab. Real Claude Code started in its tab at its first-run screen and real Codex at its sign-in screen, both in the project's folder with the arguments above; the stand-ins for Cursor and Antigravity listed the projects through their entries.
+- Address and token: every tab's program had the token and address in its environment or in a 0600 file and neither on its command line; the Cursor file held only references; a call with each tab's token reached `/mcp` while the tab was open and was refused 401 after it closed; the project's `git status` was clean after the tabs closed, after two Antigravity tabs closed newest first, and after the engine was stopped with tabs open. A shell tab's environment had no token and no MCP address.
+- Consent: a Cursor stand-in in a tab calling `formanything_spec_init` raised the question in the window with Deny and Allow once; the tab's token was refused 403 at `/api/consent/answer` as a bearer and as the window key; Allow once let the call finish; the Agent calls tab showed the call and its end.
+- A second page: while the first was open, it showed "FormAnything is already open in another window"; after the first page closed, its note cleared within seconds, its dock showed all four buttons and a new shell tab ran a command, with no layout shift.
+- The arms: `./formanything codex|cursor|antigravity --in <project>` with stand-ins, and the real Codex given `mcp list --json` through the Codex arm, which listed the server it was given.
+
+Not run: a signed-in session of any program, so no real agent turn and no real Chat turn; Cursor and Antigravity themselves; the `.bat` scripts; macOS and Windows; the desktop window (no WebKitGTK here).
