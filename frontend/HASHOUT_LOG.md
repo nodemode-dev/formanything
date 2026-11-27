@@ -31,6 +31,12 @@ frontend/
 
 ---
 
+## The dock's More agents menu stays inside the dock, and a tab behind keeps its size · 0.4.0 (src/styles/dock-tokens.css)
+
+Seen in the review walk at 1440 by 900 with the dock at the bottom: the menu with three programs' notes and install lines ran past the dock's lower edge into the status bar, so its last rows could not be reached. FormBlocks met the same in 0.4.0 and fixed it outside the module, which is never edited; the same four rules go here: the menu is at most the dock's height below its head and scrolls inside, its rows and command lines wrap within it, and a terminal tab that is not in front is hidden by visibility at full size instead of `display: none`, so xterm keeps laying it out and the tab shows its newest output when it comes forward. Checked headless on the engine-served window: the menu's box inside the dock at the bottom (scrolling) and at the right, every tab behind at the stage's height, layout shift 0.
+
+---
+
 ## Submit: a check sentence opens its file, the tabs take the arrow keys · 0.4.0 (src/panes/submit/)
 
 A check's error names a file in two forms: the registry's checker writes `owner/repo@sha:path` for the app at the commit and `submissions/<id>/...` for the submission folder; FormAnything's own checks write the path in the tree, except Shape, whose files are the submission's. Only a path inside the app opens Project (`projectFile` refuses Shape, the submission folder, the kit, absolute paths and `..`), and each sentence is a button so the keyboard reaches it; the others stay plain and are skipped by Tab. The four file tabs are one tab stop with a roving tabindex and Left and Right move between them, wrapping. The stale flags are read with optional chaining, because an engine older than the pane has none and a thrown paint left the check card on Checking. Checked headless on 8294: a removed NOTICE row in a scratch app, Dependencies failing, its sentence opening `src-tauri/Cargo.toml` at line 11, layout shift 0.

@@ -72,6 +72,10 @@
 .fa-dock-ibtn:disabled { opacity: 0.4; cursor: default; }
 .fa-dock-ibtn:focus-visible, .fa-dock-select:focus-visible { outline: var(--sp-hair) solid var(--focus); outline-offset: calc(-1 * var(--sp-hair)); }
 .fa-dock-note { color: var(--ink-faint); }
+.ft-dock .ft-dock-menu { max-height: calc(100% - var(--dock-head-h) - 2 * var(--dock-space-1)); overflow-y: auto; overscroll-behavior: contain; }
+.ft-dock .ft-dock-menu-row { max-width: 100%; }
+.ft-dock .ft-dock-menu-how, .ft-dock .ft-dock-menu-cmd { max-width: 100%; overflow-wrap: anywhere; }
+.ft-dock .ft-dock-stage > .ft-term[hidden] { display: block; position: absolute; top: var(--dock-space-1); left: var(--dock-space-2); right: var(--dock-space-2); bottom: 0; height: auto; visibility: hidden; pointer-events: none; }
 .fa-dock-select {
   height: var(--ctl-sm);
   padding: 0 var(--sp-2);
