@@ -1,0 +1,83 @@
+:root {
+  --dock-bg: var(--bar);
+  --dock-bar-bg: var(--bar);
+  --dock-raised: var(--raise);
+  --dock-hover: var(--hover);
+  --dock-input-bg: var(--main);
+  --dock-border: var(--edge);
+  --dock-edge: var(--edge);
+  --dock-divider: var(--edge);
+  --dock-tab-border: var(--edge-strong);
+  --dock-outline: var(--edge-strong);
+  --dock-scrim: var(--veil);
+  --dock-text: var(--ink);
+  --dock-text-dim: var(--ink-soft);
+  --dock-text-muted: var(--ink-faint);
+  --dock-tab-text: var(--ink-soft);
+  --dock-accent: var(--accent);
+  --dock-accent-line: var(--accent-line);
+  --dock-accent-ink: var(--accent);
+  --dock-danger: var(--error);
+  --dock-danger-text: var(--error);
+  --dock-space-1: var(--sp-1);
+  --dock-space-2: var(--sp-2);
+  --dock-space-3: var(--sp-3);
+  --dock-space-4: var(--sp-4);
+  --dock-radius-xs: var(--radius-xs);
+  --dock-radius-sm: var(--radius-sm);
+  --dock-radius: var(--radius);
+  --dock-radius-md: var(--radius-md);
+  --dock-tab-radius: var(--radius);
+  --dock-head-h: var(--ctl-lg);
+  --dock-tab-h: var(--ctl-sm);
+  --dock-ibtn: var(--ctl-sm);
+  --dock-ask-h: var(--ctl-xl);
+  --dock-chat-bar-h: var(--ctl-lg);
+  --dock-ctl-h: var(--ctl-sm);
+  --dock-icon: var(--icon-dock);
+  --dock-icon-sm: var(--icon-dock-sm);
+  --dock-icon-xs: var(--icon-dock-xs);
+  --dock-icon-note: var(--icon-dock-note);
+  --dock-icon-send: var(--icon-dock-send);
+  --dock-stage-pad: var(--sp-1) 0 0 var(--sp-2);
+  --dock-ask-ctl-h: var(--ctl-md);
+  --dock-tab-accent: var(--accent);
+  --dock-fs-xs: var(--fs-11);
+  --dock-fs-sm: var(--fs-12);
+  --dock-fs-md: var(--fs-13);
+  --dock-font-mono: var(--font-code);
+  --dock-term-bg: var(--bar);
+  --dock-term-fg: var(--ink);
+  --dock-term-cursor: var(--accent);
+  --dock-term-selection: var(--accent-dim);
+  --dock-term-font-size: var(--fs-13);
+  --dock-term-line-height: var(--term-line);
+  --dock-term-contrast: var(--term-contrast);
+}
+
+.fa-dock-ibtn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--ctl-sm);
+  height: var(--ctl-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.fa-dock-ibtn:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+.fa-dock-ibtn:disabled { opacity: 0.4; cursor: default; }
+.fa-dock-ibtn:focus-visible, .fa-dock-select:focus-visible { outline: var(--sp-hair) solid var(--focus); outline-offset: calc(-1 * var(--sp-hair)); }
+.fa-dock-note { color: var(--ink-faint); }
+.fa-dock-select {
+  height: var(--ctl-sm);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius);
+  background: var(--control);
+  color: var(--ink);
+  font-size: var(--fs-12);
+}

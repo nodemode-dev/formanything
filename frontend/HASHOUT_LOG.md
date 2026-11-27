@@ -27,6 +27,14 @@ frontend/
 
 ---
 
+## The dock's tokens come from the window's tokens · 0.3.0 (src/styles/dock-tokens.css, src/styles/tokens.css)
+
+The module styles itself only from the `--dock-*` names its `DOCK_PUBLIC.tokens` lists. `dock-tokens.css` gives each of them a value from `tokens.css` and from nowhere else, so the dock follows the theme switch and the accent with no rule of its own: the bar colour for its ground and its terminals, the accent for the cursor, the tab marks and the ask line's mark, the veil for the consent dialog's backdrop. Sizes the window had no token for were added to `tokens.css` rather than written as numbers here: `--ctl-sm` (24px, the dock's buttons and tabs), `--ctl-lg` (34px, its head), `--ctl-xl` (40px, the ask line), `--radius-xs`, the five dock icon sizes, the terminal's line height and minimum contrast, and `--dock-h-closed` (the dock's row when closed, 0). The module layers itself on `--z-raised` and `--z-overlay`; the window's scale had no `--z-overlay`, so it is now 650, above dialogs (the guide's spotlight must cover a pane's dialog) and below the palette and toasts.
+
+The adapter's classes are the window's own where they exist (`btn`, `btn primary`, `input`) and three small ones here: `fa-dock-ibtn` for the head's icon buttons, `fa-dock-select` for the Chat mode list (the window has no select yet) and `fa-dock-note` for the module's quiet notes.
+
+---
+
 ## The family's dock module, unchanged · 0.3.0 (src/dock/)
 
 `src/dock/` is the shared dock module 2.2.1, its sixteen files copied byte for byte from FormVis, the app that writes it. Nothing in the folder is edited here, ever: the window reaches it only through `src/dock-adapter.ts`, and every one of its fifteen other files matches the SHA-256 in its `MANIFEST.json` (checked with a small hash script outside the repository when it was copied). A newer module version is taken by copying the folder again whole. `CONTRACT.md` in the folder is what the engine has to provide; the engine's side of each clause is noted in `backend/HASHOUT_LOG.md`. The folder type-checks under this window's strict settings with nothing added.
