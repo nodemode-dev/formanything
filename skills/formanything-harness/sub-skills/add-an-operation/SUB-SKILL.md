@@ -1,0 +1,100 @@
+---
+name: add-an-operation
+description: "Adding or changing an engine operation in FormAnything: the service that does the work, one Op in backend/app/features/[feature].py that declares it once for the routes, the command line and the MCP server, the two-line router, the read-only, approval and network marks, refusal codes, then agents sync for the manifest and the driving pack's tool reference. Use for a new route, command or MCP tool, a new parameter, a changed summary, or when the window, ./formanything cli and the formanything tools disagree."
+---
+
+# add-an-operation
+
+## Purpose
+
+Add a capability once, so the window, `./formanything cli` and the `formanything` MCP server all get it the same way. Hands back the operation's name, its route, its command words, its tool name, and the checks that prove all three.
+
+## Preconditions
+
+`laws-and-logs` is loaded. Read `backend/HASHOUT_LOG.md`, at least its entry on the operations table (`#operations`), and one existing feature as a model: `backend/app/features/contract.py` is the smallest, `projects.py` the fullest.
+
+## How the table works
+
+`backend/app/operations.py` holds one table of `Op` objects. Each feature module in `backend/app/features/` registers its operations with `register("[feature]", Op(...), ...)`; `operations.load()` imports every module there, so nothing in the core lists features. From that one table:
+
+- `op_routes.router_for("[feature]")` makes one FastAPI route per operation that has a `route`;
+- `app/cli.py` makes one command per operation that has command words;
+- the MCP server makes one tool per operation, named `formanything_[name]`;
+- `./formanything agents sync` writes `agents/manifest.json` and `skills/formanything-driving/references/tools.md` from the MCP server's own tool list.
+
+A capability one surface has and another lacks is a bug in the table, never a reason to hand-write a route or a command beside it.
+
+## Procedure
+
+1. **The service.** Write the work as plain functions in `backend/app/services/[feature].py`. It owns all state; it reads and writes only inside the data folder (`services/paths.py`) or a project's folder, never follows a symbolic link out, and refuses with `OpError(code, message, field)`. Use a code already in `services/errors.py` `STATUS` when one fits; a new code is added there with its HTTP status in the same commit.
+2. **The declaration.** In `backend/app/features/[feature].py`:
+
+   ```python
+   from app.operations import Op, Param, register
+   from app.services import tides
+
+   def chart(id: str, days: int = 7) -> dict:
+       return {"chart": tides.chart(id, days)}
+
+   register(
+       "tides",
+       Op("tides_chart", "Tide chart", "One sentence an agent reads as the tool's description: what it returns, and what it changes.", chart, [
+           Param("id", help="The project's id.", required=True, positional=True),
+           Param("days", "integer", "How many days, 1 to 31.", minimum=1, maximum=31),
+       ], route=("GET", "/api/tides/{id}")),
+   )
+   ```
+
+   | Field | Rule |
+   | --- | --- |
+   | `name` | `[feature]_[verb]`, or the feature's name alone for its one main operation (`check`, `contract`). The tool becomes `formanything_[name]`; the command line splits it at the first underscore (`tides chart`) unless `cli` gives other words. |
+   | `summary` | The tool's description and the command's help. Say what it returns and what it changes, in plain words; no other vendor's name. |
+   | `params` | `string`, `integer`, `boolean` or `object`; `required`, `enum`, `minimum` and `maximum` are checked before the function runs. `positional` and `flag` shape the command line; `local_path` makes a path absolute against the caller's folder; `cli_default` fills a value a person would otherwise type. |
+   | `read_only` | True only when nothing anywhere changes. Anything that writes is False. |
+   | `approval` | True when the operation writes outside the data folder, changes a project, starts a process or reaches the network for the person; an agent's call then waits for the person in the window (`call(name, args, agent)`). |
+   | `open_world` | True when it reaches the network. |
+   | `route` | GET for a read; POST or DELETE for anything that writes. The window key guard admits every GET, HEAD and OPTIONS without the key, so a GET that writes is a hole any local page can use. |
+   | `cli` | Other command words, `None` for no command, or left empty for the default. |
+   | `mcp` | False only for an operation agents must never call. |
+   | `checks` | False only when the service already checks every field with its own codes. |
+   | `resolve` | A hook that picks another operation from the command line's arguments, as `check` does for a folder. |
+
+3. **The router.** When any operation has a route, `backend/app/routers/[feature].py` is two lines:
+
+   ```python
+   from app.op_routes import router_for
+
+   router = router_for("tides")
+   ```
+
+   `main.py` finds it; nothing else is registered by hand.
+4. **The window.** A pane calls the route through `frontend/src/engine.ts`, which sends the window key on writes (`add-a-pane`). Nothing in the window keeps its own copy of the state.
+5. **The agents.** Run `./formanything agents sync`. It asks the MCP server for its tools and rewrites `agents/manifest.json` and the driving pack's `references/tools.md`; commit both with the change, never edited by hand. If the operation changes what an agent should do, update the driving pack's sub-skill that covers it.
+6. **The log.** An entry in `backend/HASHOUT_LOG.md`, in the same commit: what the operation does, why its marks are what they are, and what you ran.
+
+Arriving in 0.3.0: the MCP server (`app.mcp`) and the consent step behind `approval`. Their exact behaviour (the tool naming, how a declined or unanswerable request is refused) is settled by the engine lane in this version; read `backend/HASHOUT_LOG.md` for its entries before relying on this paragraph.
+
+## Check it
+
+Through `verify`, at least:
+
+- `backend/venv/bin/python backend/formanything_engine.py --selfcheck` and `curl -s 127.0.0.1:$FORMANYTHING_PORT/api/health`: the feature's router is in `routers`, nothing in `router_errors`.
+- `./formanything cli [words] --help`, then a real call and a refused one (a bad value must come back with its code and `field`).
+- For a write route: a call over plain HTTP without the window key answers 403 with the code `window_key`.
+- `./formanything agents check` exits 0 after the sync.
+- An MCP client's `tools/call` on `formanything_[name]`, and for an approval-gated operation the refusal when no window is open.
+
+## Common issues
+
+- **The router is missing from health.** The feature module failed to import; `router_errors` and the engine's log name the exception.
+- **`agents check` fails after the change.** The sync was not run, or its output was not committed.
+- **The command line takes a relative path the engine refuses.** The parameter needs `local_path=True`.
+- **The operation is declared twice.** `register` refuses two features declaring one name; rename one.
+
+## Gate
+
+The operation answers through its route, the command line and its MCP tool with the same result; its write route refuses a call without the key; `agents check` exits 0; the HASHOUT entry is in the commit.
+
+## Hands back
+
+The operation's name, route, command words and tool name, its marks, and the checks run.
