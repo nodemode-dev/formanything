@@ -6,6 +6,12 @@ Current build version: v0.3.0
 
 ---
 
+## setup/codex is the Codex arm · 0.4.0 (setup/codex, setup/codex.bat)
+
+`./formanything codex [--in <folder or project id>] [args]` is `agents launch codex`. The twin keeps the folder it was called from in `FORMANYTHING_CALLER_DIR` before it moves to the repository, as the root launcher does, so the default folder is the caller's on Windows too. Checked here: `setup/codex --in formdemo` with a stand-in through `FORMANYTHING_CODEX_BIN`, and the real Codex 0.172.0 from npm, run as `setup/codex --in formdemo mcp list --json`, listed the `formanything` server the arm gave it with its `env_vars` and time limits. The twin was not run (no Windows here).
+
+---
+
 ## agents launch starts Codex, Cursor or Antigravity in a folder with FormAnything registered for the run · 0.4.0 (setup/agents.py)
 
 `./formanything claude` opened Claude Code in this repository; the other three programs had no such arm. `agents launch codex|cursor|antigravity [--in <folder or project id>] [args]` finds the program the way the engine does (its `FORMANYTHING_<PROGRAM>_BIN` override, the PATH, the usual install folders, the login shell's PATH), starts it in the folder (default: where the launcher was called from, `FORMANYTHING_CALLER_DIR`; a project id is looked up in FormAnything's list) and registers the launcher's `mcp` as `formanything` for that run only. Codex gets it as `-c` overrides, with `env_vars` naming `FORMANYTHING_HOME` and `FORMANYTHING_PORT` when they are set, because Codex passes a server only the variables it names and the server finds the agent token and the engine by them. Cursor and Antigravity read their servers from the folder, so the entry is lent into `.cursor/mcp.json` or `.agents/mcp_config.json` with the engine's own `lend` and given back with `give_back` when the program ends, whatever was in the file before kept byte for byte. The launcher ignores Ctrl+C while the program runs, so the program gets it and the entry is still given back. Checked here with stand-ins for all three in a scratch project: each started in the project, found the entry and listed the projects through it, and `git status` was clean afterwards, also when the folder's `.cursor/mcp.json` already held a `formanything` entry.
