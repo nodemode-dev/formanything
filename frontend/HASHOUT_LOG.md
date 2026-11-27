@@ -35,6 +35,18 @@ frontend/
 
 ---
 
+## The top bar says when the engine is not answering, and says when it is back · 0.6.0 (src/shell/topbar.ts)
+
+When the engine stopped, the only sign was the status bar's small "Engine not reachable"; the panes kept what they showed (they only patch on answers) and picked up again by themselves once the health watch found the engine (every 3 s while down), which is right, but nothing said so where a person reads, and nothing was said to a screen reader. The top bar's note, a `role="status"` line in the middle of the bar that already held the second-window sentence, now holds the engine's state too: "not answering yet" when the first answer has not come, "stopped answering, what you see stays, the window picks up again by itself" once it had answered, and nothing when it answers (the second-window sentence when that is the case). The line is in the bar from the first paint and its text is clipped to one line, so it moves nothing. When the engine comes back the polite region says "The engine answers again." Checked headless on the built window under 4x CPU and the slow network: the engine stopped with Project open (the sentence shown, the pane kept, Run the check refused and said as an alert), started again (the note cleared, the sentence said, the pane live again), and a load with every `/api` request refused (the not-yet sentence, Home's list saying so) then let through (Home filled in, the note cleared); layout shift 0 with and without input across all of it.
+
+---
+
+## Said aloud: a finished check and a failure, without taking the focus · 0.6.0 (index.html, src/shell/announce.ts, src/shell/shell.ts)
+
+A check could take seconds and nothing told a screen reader it had finished: Check's chip and rows changed in place, and Project's summary line is not a live region. Two visually hidden regions sit after `#app` in the page from the start (`#fa-say`, polite, and `#fa-alert`, `role="alert"`, so their first message is not lost to a region created at the same moment), and `announce(text, urgent)` writes into one, emptying it first and writing on the next frame so the same sentence twice is still said. The shell watches the checks module once, not per pane, so a check run from Project, Check, the palette or Alt+Shift+C is said once wherever the person is: "The check of FormProbe finished: the contract passes" (or how many MUST clauses fail, or how many SHOULD clauses are not held), or as an alert that it could not run and why. Only a run that was running is said, never a kept report read at load. Nothing takes the focus. Checked headless on the built window under 4x CPU and the slow network: Alt+Shift+C from Project put the sentence in the polite region when the report came, the focus followed the pane opened by the command as before, layout shift 0.
+
+---
+
 ## A text field shows a ring when it has the focus · 0.6.0 (src/styles/controls.css, src/styles/spec.css)
 
 Fields, selects and Spec's text areas drew their focus only as a 1 px border turning to `--focus`, which is easy to miss beside the other borders and is not the ring every button gets from `:focus-visible`. They keep `outline: none` (a 2 px outline outside a field's own border would sit 1 px off the button rings and clip inside the narrow field rows) and add `box-shadow: 0 0 0 1px var(--focus)` to the border, a 2 px ring that takes no room, so focusing moves nothing. Seen on New in the built window (Tab from Name to Id), layout shift 0.

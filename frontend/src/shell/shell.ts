@@ -18,6 +18,7 @@ import { palette } from '../palette/palette';
 import { mountKeys } from './keys';
 import { DOCK_RIGHT_MIN, dockChord, isChord as isDockChord, windowDock } from '../dock-adapter';
 import { keepFocus } from './focus';
+import { announceChecks } from './announce';
 import type { FocusKeeper } from './focus';
 import type { WindowDock } from '../dock-adapter';
 import type { DockApi } from './types';
@@ -134,6 +135,7 @@ export function boot(): void {
   void loadWindowKey().then(holdWindow);
   startEngineWatch();
   projects.start();
+  announceChecks(checks, projects);
   live.start();
   settings.start();
   watchEngine((s) => {
