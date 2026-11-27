@@ -587,10 +587,18 @@ def claude_program(home: Path) -> str | None:
     return None
 
 
+def claude_file(home: Path) -> Path:
+    return Path(os.environ["CLAUDE_CONFIG_DIR"]) / ".claude.json" if os.environ.get("CLAUDE_CONFIG_DIR") else home / ".claude.json"
+
+
+def claude_user_servers(home: Path) -> dict:
+    return json_names(claude_file(home))
+
+
 def run(cmd: list[str], home: Path) -> subprocess.CompletedProcess:
     env = dict(os.environ, HOME=str(home))
     try:
-        return subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+        return subprocess.run(cmd, env=env, cwd=str(home) if home.is_dir() else None, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired) as err:
         return subprocess.CompletedProcess(cmd, 1, "", str(err))
 
@@ -621,15 +629,16 @@ def copy_packs(root: Path, dry: bool, said: list) -> None:
 def install_claude(home: Path, dry: bool, said: list) -> None:
     said.append("Claude Code:")
     claude = claude_program(home)
+    held = claude_user_servers(home)
     if claude:
         for name, (cmd, args) in servers().items():
-            have = run([claude, "mcp", "get", name], home)
-            if have.returncode == 0 and cmd in have.stdout:
-                said.append(f"  MCP server {name} already set (user scope)")
+            have = held.get(name)
+            if isinstance(have, dict) and have.get("command") == cmd and have.get("args") == args:
+                said.append(f"  MCP server {name} already set (user scope, {claude_file(home)})")
                 continue
-            said.append(f"  claude mcp add --scope user {name} -- {cmd} {' '.join(args)}")
+            said.append(f"  claude mcp add --scope user {name} -- {subprocess.list2cmdline([cmd, *args])}")
             if not dry:
-                if have.returncode == 0:
+                if have is not None:
                     run([claude, "mcp", "remove", name, "--scope", "user"], home)
                 done = run([claude, "mcp", "add", "--scope", "user", name, "--", cmd, *args], home)
                 if done.returncode != 0:
@@ -694,7 +703,7 @@ def install_cursor(home: Path, dry: bool, said: list) -> None:
 def install_antigravity(home: Path, dry: bool, said: list) -> None:
     said.append("Antigravity:")
     json_servers(home / ".gemini" / "config" / "mcp_config.json", dry, said, True)
-    said.append("  skills: Antigravity gets the MCP servers only")
+    copy_packs(home / ".gemini" / "config" / "skills", dry, said)
 
 
 def installed_packs(root: Path) -> int:
@@ -731,46 +740,54 @@ def status() -> int:
             return
         if f.state == "runs":
             signed = programs.signed_in(kind, f.path)
-            said = "signed in" if signed else "not signed in" if signed is False else "sign-in state not known here"
+            said = "signed in" if signed else "not signed in" if signed is False else "sign-in state not known (it has no status command)"
             print(f"  program: {f.path}, version {f.version or 'unknown'}, {said}")
         elif f.state == "broken":
             print(f"  program: {f.path}, does not start: {f.error}")
         else:
-            print(f"  program: not installed; {programs.install(kind)}")
-        print(f"  here: {arm}; in the window, the dock's {f.title} button opens a tab in the open project with its own token")
+            print(f"  program: not installed; looked in {', '.join(f.looked)}; install it with: {programs.install(kind)}")
+        print(f"  start it: {arm} [-- first message]; or the dock's {f.title} button, in the open project with a token of its own")
+
+    def line(name: str, there: bool, where: Path, kind: str) -> None:
+        print(f"  MCP {name}: " + (f"set in {where}" if there else f"not set in {where} (./formanything agents install {kind} sets it)"))
+
+    def packs_line(root: Path) -> None:
+        have = installed_packs(root)
+        print(f"  skills in {root}: {have} of {count} current" + ("" if have == count else f" (./formanything agents install copies {', '.join(user_packs())})"))
 
     claude = claude_program(home)
     print("Claude Code:")
-    program("claude", "./formanything claude (this repository)")
+    program("claude", "./formanything claude [--in <folder or project id>]")
     if not found:
         print(f"  program: {claude or 'not installed'}")
-    for name in want:
-        if claude:
-            print(f"  MCP {name}: {'set (user scope)' if run([claude, 'mcp', 'get', name], home).returncode == 0 else 'not set'}")
-        else:
-            print(f"  MCP {name}: unknown without the claude command")
-    print(f"  skills in {home / '.claude' / 'skills'}: {installed_packs(home / '.claude' / 'skills')} of {count} current")
+    held = claude_user_servers(home)
+    for name, (cmd, args) in want.items():
+        same = isinstance(held.get(name), dict) and held[name].get("command") == cmd and held[name].get("args") == args
+        line(name, same, claude_file(home), "claude")
+    packs_line(home / ".claude" / "skills")
     cfg = Path(os.environ.get("CODEX_HOME") or home / ".codex") / "config.toml"
     text = cfg.read_text(encoding="utf-8") if cfg.is_file() else ""
     print("Codex:")
     program("codex", "./formanything codex [--in <folder or project id>]")
     for name in want:
-        print(f"  MCP {name}: {'set' if f'[mcp_servers.{name}]' in text else 'not set'} in {cfg}")
-    print(f"  skills in {home / '.agents' / 'skills'}: {installed_packs(home / '.agents' / 'skills')} of {count} current")
+        line(name, f"[mcp_servers.{name}]" in text, cfg, "codex")
+    packs_line(home / ".agents" / "skills")
     cur = home / ".cursor" / "mcp.json"
     held = json_names(cur)
     print("Cursor:")
     program("cursor", "./formanything cursor [--in <folder or project id>]")
     for name in want:
-        print(f"  MCP {name}: {'set' if name in held else 'not set'} in {cur}")
-    print(f"  skills: Cursor reads {home / '.agents' / 'skills'}, counted above")
+        line(name, name in held, cur, "cursor")
+    print(f"  skills: Cursor reads {home / '.agents' / 'skills'}, the folder counted under Codex")
     gem = home / ".gemini" / "config" / "mcp_config.json"
     held = json_names(gem)
     print("Antigravity:")
     program("antigravity", "./formanything antigravity [--in <folder or project id>]")
     for name in want:
-        print(f"  MCP {name}: {'set' if name in held else 'not set'} in {gem}")
-    print("This repository's own .mcp.json, .codex/config.toml, .cursor/mcp.json and .cursor/rules are read when an agent program starts in this folder.")
+        line(name, name in held, gem, "antigravity")
+    packs_line(home / ".gemini" / "config" / "skills")
+    print("In this repository, .mcp.json, .codex/config.toml, .cursor/mcp.json with .cursor/rules, and .agents/mcp_config.json name the server for a program started here, whatever is set above.")
+    print(f"On Windows give a first message in {MESSAGE_VAR}, or in a file named by {MESSAGE_FILE_VAR}, rather than on the command line.")
     return 0
 
 
