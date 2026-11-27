@@ -45,6 +45,20 @@ Checked headless on the built window, 4x CPU, 400 ms and 50 kB/s, Ctrl+J open an
 
 ---
 
+## The Build pane: eight steps, bundles, the Rust folder, what cannot be done here, and nothing cut short · 0.6.0 (src/panes/build/, src/styles/build.css)
+
+The pane follows the engine's new order (doctor, install, desktop toolchain, window build, engine freeze, cargo check, desktop build, Run), all eight rows in the first paint. Three regions are new and also in the first paint, each at its final size: Bundles (a fixed list of three two-line rows, file, kind and size above the folder, patched by path, scrolling past three), the Rust build folder and jobs form under it, and "Not on this computer", three list items of reserved height that the engine's `limits` fill.
+
+What was cut short, and how each is fixed:
+- The log's title ("Log · Desktop toolchain") was cut at 1280 wide because the head held the title, the line count, Copy log and Jump. The line count moved to a line under the box with the step's duration (running for, or took), so the head is the title and two buttons that do not shrink. The steps and the log now stack below a main area of 1200 px, which is 1280 and 1440 windows; side by side, a 580 px steps column left the log 360 px, too narrow for its own lines. When the person starts a step, the log card is scrolled into view (nearest), which moves no layout.
+- A step's line was one line with an ellipsis, so every Not ready and Cannot run here reason was cut. It is now two lines of fixed height in a 68 px row; the step's whole sentence is still under the log when it is chosen. The two lines are reserved even when the text needs one, because centring a one-line text and then a two-line one moved the title up (measured as one shift of 0.0003 on load before the fix).
+- The notes under the log and under the steps were clamped at two lines and cut a failure's sentence; they are three lines high and scroll inside themselves.
+- The contract line at the top was one line with an ellipsis at 1000 wide; in this pane it takes two lines of reserved height.
+
+The bundle rows show the folder, not the whole path, with the path in the row's title. Saving the Rust folder sends both fields; a refusal marks its field and says why in the line under the form, which is reserved. Measured in the built window served by the engine on 9120 with Playwright and Chrome, CPU 4x slower and the network at 400 ms and 50 kB/s: a hard reload, choosing four steps, saving jobs twice and a refused relative folder recorded no layout shift at 1280 by 800 and 1000 by 700 (counted with and without recent input). Screenshots of the whole pane at both sizes were read.
+
+---
+
 ## The Docs contents column keeps its rows when the dock opens · 0.5.0 (src/styles/docs.css)
 
 The contents column is a flex column that scrolls. Opening the dock at the bottom made it shorter than its rows, and flex items shrink by default, so the state lines under the title gave up their reserved height and the whole list moved up 32 px, and back down on closing: a layout shift of 0.0019 and 0.0026 each time. The column's children no longer shrink; the column scrolls instead. Checked in the built window at 1280 by 800 and 1000 by 700: Ctrl+J open and closed on Docs, the list stays at the same place and layout shift is 0, with or without recent input; the same toggle on every other pane with the dock at the bottom is 0 too.

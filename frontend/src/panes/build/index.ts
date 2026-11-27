@@ -4,6 +4,7 @@ import { LogView, LOG_SCREEN } from './log';
 import { machineLine, ORDER, paintStep, shownState, stepsHtml } from './steps';
 import type { Overview, Ports, StepRow } from './steps';
 import { gateHtml, gateOf, paintGate } from './gate';
+import { Desktop, desktopHtml } from './desktop';
 
 const B = S.build;
 const READ_WAIT_MS = 10000;
@@ -50,7 +51,6 @@ function render(el: HTMLElement): void {
         </section>
         <section class="card build-log-card" aria-labelledby="build-log-title">
           <div class="card-head">${icon('terminal')}<h2 id="build-log-title" class="build-log-title">${esc(B.log)}</h2>
-            <span class="chip build-log-count">${esc(B.lines(0))}</span>
             <button class="btn ghost build-copy" type="button" disabled>${icon('copy')}<span class="build-copy-label">${esc(B.copy)}</span></button>
             <button class="btn ghost icon build-jump" type="button" title="${esc(B.jump)}" aria-label="${esc(B.jump)}" disabled>${icon('to-end')}</button>
           </div>
@@ -58,10 +58,11 @@ function render(el: HTMLElement): void {
             <div class="log-lines"></div>
             <div class="list-state"><span class="list-state-text">${esc(B.logNone)}</span></div>
           </div>
-          <p class="note build-said" data-tone="wait"><span class="note-glyph">${icon('review')}</span><span class="note-text"></span>
-            <span class="build-capped"></span></p>
+          <p class="build-log-foot"><span class="build-log-count">${esc(B.lines(0))}</span><span class="build-took"></span><span class="build-capped"></span></p>
+          <p class="note build-said" data-tone="wait"><span class="note-glyph">${icon('review')}</span><span class="note-text"></span></p>
         </section>
       </div>
+      ${desktopHtml()}
       <section class="card build-run" aria-labelledby="build-run-title">
         <div class="card-head">${icon('play')}<h2 id="build-run-title">${esc(B.runTitle)}</h2>
           <span class="chip build-run-state">${esc(B.notRunning)}</span>
@@ -106,6 +107,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const gate = qs(el, '.gate');
   const gateBtn = qs<HTMLButtonElement>(el, '.gate-act');
   const log = new LogView(logBox, qs<HTMLButtonElement>(el, '.build-jump'));
+  const desktop = new Desktop(el, ctx);
   const rows = new Map<string, StepRow>();
   let shown: Facts | null = null;
   let ov: Overview | null = null;
@@ -154,10 +156,26 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     paintNote();
   }
 
+  function paintTook(): void {
+    const r = rows.get(log.step);
+    let text = '';
+    if (r?.state === 'running') {
+      const at = Date.parse(r.started_at ?? '');
+      text = B.running(B.took(Number.isNaN(at) ? 0 : Date.now() - at));
+    } else if (r && r.duration_ms !== null && r.state !== 'none') {
+      text = B.tookFor(B.took(r.duration_ms));
+    }
+    setText(qs(el, '.build-took'), text);
+  }
+
   function paintLogHead(): void {
     const r = rows.get(log.step);
-    setText(qs(el, '.build-log-title'), r ? B.logOf(r.title) : B.log);
+    const title = r ? B.logOf(r.title) : B.log;
+    const head = qs(el, '.build-log-title');
+    setText(head, title);
+    setAttr(head, 'title', title);
     setText(qs(el, '.build-log-count'), B.lines(log.end));
+    paintTook();
     setText(qs(el, '.build-capped'), log.start > 0 ? B.capped(log.count, log.end) : '');
     setAttr(logBox, 'aria-label', r ? B.logLabel(r.title) : B.log);
     const can = log.end > 0 && !loading;
@@ -206,6 +224,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       const r = rows.get(key);
       if (item && r) paintStep(item, r, held, now);
     }
+    const made = rows.get('desktop-build');
+    desktop.bundles(made?.bundles, made?.state === 'running');
     paintRun();
   }
 
@@ -276,6 +296,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       setAttr(launcher, 'data-empty', got.launcher ? null : '');
       setText(qs(el, '.build-machine .note-text'), machineLine(got.machine));
       setAttr(qs(el, '.build-machine'), 'data-tone', got.machine ? (Object.values(got.machine.needs).every((n) => n.ok) ? 'up' : 'down') : 'wait');
+      desktop.limits(got.limits);
+      desktop.rust(got.rust);
       paintRows();
       if (!log.step || reload) void loadLog(log.step || choose());
       else noteFor(log.step);
@@ -308,6 +330,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setText(launcher, ' ');
     setAttr(launcher, 'data-empty', '');
     qs<HTMLButtonElement>(el, '.build-all').disabled = true;
+    desktop.bundles(null, false);
     setText(qs(el, '.build-machine .note-text'), B.machineNone);
     note = { text: '', tone: 'wait', glyph: 'review' };
     paintNote();
@@ -352,6 +375,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       paintNote();
       return;
     }
+    qs(el, '.build-log-card').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     void refresh();
   }
 
@@ -440,7 +464,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (ev.name === 'build.step' && typeof d.step === 'string') {
       const r = rows.get(d.step);
       if (r) {
-        for (const k of ['state', 'started_at', 'ended_at', 'duration_ms', 'exit_code', 'summary', 'lines', 'address'] as const) {
+        for (const k of ['state', 'started_at', 'ended_at', 'duration_ms', 'exit_code', 'summary', 'lines', 'address', 'bundles'] as const) {
           if (k in d) (r as unknown as Record<string, unknown>)[k] = d[k];
         }
         paintRows();
@@ -458,7 +482,10 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (shown && run.id === shown.id) paintGateFor(run);
   });
   const tick = window.setInterval(() => {
-    if ([...rows.values()].some((r) => shownState(r) === 'running')) paintRows();
+    if ([...rows.values()].some((r) => shownState(r) === 'running')) {
+      paintRows();
+      paintTook();
+    }
   }, TICK_MS);
 
   return () => {
