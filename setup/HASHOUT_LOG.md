@@ -6,6 +6,12 @@ Current build version: v0.5.0
 
 ---
 
+## The doctor's missing Node, npm and Python lines say where to get them · 0.6.0 (setup/doctor, setup/doctor.bat)
+
+Every other line of the doctor that reports a missing tool says how to get it (rustup, `xcode-select --install`, the apt package), and the first three did not: "Python 3.12 or newer is required" and the like. They now give the download page, and on macOS the Homebrew line `build_app` already prints; on Windows the Python line names the installer's "Add python.exe to PATH" box, because the launcher in Git Bash finds Python by `python` on the path and not by the `py` launcher. Checked: the doctor run with a path holding neither Node nor Python printed the three new lines. `doctor.bat` was not run.
+
+---
+
 ## The frozen engine carries the skill packs a dock tab is given · 0.6.0 (setup/freeze_backend, ../backend/formanything_engine.py)
 
 A Claude Code tab and Chat get FormAnything's packs through `--plugin-dir` on the data folder's `agent-skills/`, which `claude_code.skills_plugin()` copies from `skills/` beside the engine's resources; when that folder is missing it returns nothing and the tab starts without the packs. The freeze packed the window, the manual and the kit but not `skills/`: `pyi-archive_viewer -l` on the 0.5.0 build's engine lists `docs/MANUAL.md` and the kit's template packs and no top-level `skills/`. So in the desktop app no dock tab ever had the packs, while the same tab from source did. The freeze now adds `skills/` as `skills`, and the self-check reports `skills` (the driving pack's `SKILL.md` is there) and fails a frozen engine without it. Checked: the freeze's self-check said `"skills": true`, and in the rebuilt `.deb` under Xvfb a Claude Code tab opened from the dock (the real Claude Code 2.1.332, not signed in) was started with `--plugin-dir <data folder>/agent-skills`, which held `form-app-author` and `formanything-driving`.
