@@ -31,6 +31,14 @@ frontend/
 
 ---
 
+## The dock goes at the bottom or on the right · 0.4.0 (src/styles/layout.css, src/dock-adapter.ts)
+
+The family offers the dock at the bottom and on the right; FormAnything had hidden the side button (`canDockRight` false). The shell's grid now has a third column, `--fa-dock-col`, that is zero unless the dock is open on the right, where it takes `--ft-dock-wsize`; on the right the grid areas put the dock beside the main area from the top bar to the status bar, and at the bottom the dock row spans the main area and that empty column. Every size comes from the attributes the module and the pre-paint script set, so the side is decided before the first paint and the module's first `apply` changes nothing. Right is offered from 960 px of window width (`DOCK_RIGHT_MIN`, the same number in index.html); below it a stored right side shows at the bottom and is kept for a wider window. The module remembers the side in `formanything.dock`.
+
+Checked headless on 8291 at 1280 by 800, 4x CPU, the network at 400 ms and 50 kB/s: load, open at the bottom, move right, a hard reload (opened on the right, read from storage), the More agents menu, back to the bottom and closed; no layout shift without input at any step (the move itself shifts the main area by 0.37 inside the input window, as any placement change must). Screenshots read: the dock fills the right column, the menu drops below its button. The module's Chat bar is wider than 440 px and is clipped on the right at the default width; that bar is the module's.
+
+---
+
 ## The window keeps its hold, and a second page takes over when the first has gone · 0.4.0 (src/shell/hold.ts, src/shell/shell.ts, src/dock-adapter.ts)
 
 The engine now ends a window's hold on its key when the page has gone (backend log, same day). `hold.ts` sends `POST /api/window/beat` every 4 s and when the page becomes visible again; for the page that holds the key that keeps the hold, and for a page that was told another window holds it, the engine client's own retry turns the same beat into a new claim, so the second page takes over within a few seconds of the first closing, its top bar note clears and its dock reads the programs again. While a page really is the second one, the dock no longer says the engine is not reachable: a refusal reads as the top bar's sentence, and the programs' status answers empty rather than null.

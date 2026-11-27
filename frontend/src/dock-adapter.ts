@@ -21,6 +21,7 @@ interface ChatStatus extends ProgramRow { running: boolean; state: string; sessi
 
 export const DOCK_KEY = 'formanything.dock';
 export const DOCK_SIZES = { minHeight: 140, maxHeightShare: 0.7, defaultHeight: 300, minWidth: 320, maxWidthShare: 0.6, defaultWidth: 440 };
+export const DOCK_RIGHT_MIN = 960;
 const CONTRACT_MAJOR = '2.';
 const KINDS: Kind[] = ['shell', 'claude', 'codex', 'cursor', 'antigravity'];
 const PROGRAMS: Program[] = ['claude', 'codex', 'cursor', 'antigravity'];
@@ -169,7 +170,7 @@ export function windowDock(ctx: ShellContext): WindowDock {
       chatPlaceholder: S.dock.chatPlaceholder,
       tourAskBody: S.dock.tourAskBody,
     },
-    placement: { mode: 'own', storage: { key: DOCK_KEY }, sizes: DOCK_SIZES, canDockRight: () => false },
+    placement: { mode: 'own', storage: { key: DOCK_KEY }, sizes: DOCK_SIZES, canDockRight: () => window.innerWidth >= DOCK_RIGHT_MIN },
     isDockChord: isChord,
     chordLabel: () => S.dock.chord(mac()),
     tabs: () => ({ builtin: pty ? ALL_TABS : ['chat'] }),

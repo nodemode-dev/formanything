@@ -1,15 +1,17 @@
 #app {
   display: grid;
-  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--fa-dock-col);
   grid-template-rows: var(--title-h) minmax(0, 1fr) var(--fa-dock-row) var(--statusbar-h);
-  grid-template-areas: "top top" "side main" "side dock" "status status";
+  grid-template-areas: "top top top" "side main main" "side dock dock" "status status status";
   width: 100vw;
   height: 100vh;
   background: var(--main);
 }
 
-:root { --fa-dock-row: var(--dock-h-closed); }
-:root[data-ft-dock="open"] { --fa-dock-row: var(--ft-dock-size); }
+:root { --fa-dock-row: var(--dock-h-closed); --fa-dock-col: var(--dock-h-closed); }
+:root[data-ft-dock="open"]:not([data-ft-dock-side="right"]) { --fa-dock-row: var(--ft-dock-size); }
+:root[data-ft-dock="open"][data-ft-dock-side="right"] { --fa-dock-col: var(--ft-dock-wsize); }
+:root[data-ft-dock-side="right"] #app { grid-template-areas: "top top top" "side main dock" "side main dock" "status status status"; }
 
 .fa-dock-host {
   grid-area: dock;
