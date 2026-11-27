@@ -1,0 +1,70 @@
+# The launcher's commands
+
+Every Form app is driven from its root by one launcher, `./[id]` (`[id].bat` on Windows), which changes to its own folder and hands each command to a script in `setup/`. This is the launcher of an app made from FormStarter; `./[id] help` prints the same list from the app itself, and when the two differ the app wins.
+
+## Contents
+
+- Install, boot and build
+- Agents and the command line
+- What formcompiler calls
+- The kit and FormAnything
+
+## Install, boot and build
+
+| Command | Script | What it does |
+| --- | --- | --- |
+| `./[id]_oc_install` | `setup/install_all` | The one-step install after cloning: the engine venv in `backend/venv`, then `npm ci` in `frontend/`. |
+| `./[id] install [--lite]` | `setup/install_all` | The same install. `--lite` is accepted for formcompiler and installs the same until the app has an optional heavy part. |
+| `./[id] install-desktop` | `setup/install_desktop` | PyInstaller into the venv; checks Rust and the Tauri command line. |
+| `./[id] doctor` | `setup/doctor` | ok, warn or FAIL for Node 22.12+, npm, Python 3.12+, the venv, `node_modules`, Rust, WebKitGTK on Linux, `src-tauri/icons`, and the three ports. Exit 0 when no FAIL. |
+| `./[id]` (also `boot`, `dev`) | `setup/boot_all` | The engine on 127.0.0.1 at the engine port with reload, and the window's Vite server on localhost at the window port. Ctrl-C stops both. |
+| `./[id] backend` | `setup/boot_backend` | The engine only. |
+| `./[id] frontend` | `setup/boot_frontend` | The window only; it proxies `/api` to `[ID]_PORT`. |
+| `./[id] build` | `setup/build_frontend` | Type check and production build of the window into `frontend/dist`. |
+| `./[id] serve` | `setup/serve` | The built window served by the engine on its own port. |
+| `./[id] freeze` | `setup/freeze_backend` | The engine frozen with PyInstaller into `src-tauri/engine`. |
+| `./[id] desktop dev` | `setup/desktop_dev` | The Tauri shell with the frozen engine beside it. |
+| `./[id] desktop build [--config FILE]` | `setup/desktop_build` | Window build, freeze, then the desktop bundle; every argument goes on to the bundler. Needs `src-tauri/icons`. |
+| `./build_app` | | The installable desktop app for a person, start to finish. |
+| `./[id] clean [--all]` | `setup/clean` | Build output; `--all` also the venv and `node_modules`. |
+| `./[id] version` | | The version from `frontend/src/version.ts` and the short commit. |
+
+## Agents and the command line
+
+| Command | What it does |
+| --- | --- |
+| `./[id] mcp` | The MCP server on stdio. When an engine of this app is running it bridges to it, so the window shows every change; otherwise it runs headless on the same data folder. |
+| `./[id] agents sync` | Writes `agents/manifest.json` and `skills/[id]-driving/references/command-catalogue.md` from the catalogue and the live tool list, and mirrors `skills/` into `.claude/skills` and `.agents/skills`. |
+| `./[id] agents sync --check`, `./[id] agents check` | Changes nothing; exit 1 with one line per problem when the mirrors, the pack format, the MCP configs, the manifest, the command reference or the dock module's hashes have drifted. |
+| `./[id] agents install [client ...] [--dry-run]` | Registers the app's MCP server and copies the packs for the agent programs of this user; `--dry-run` says what it would change. |
+| `./[id] cli commands [FILTER]` | The catalogue as JSON. |
+| `./[id] cli run NAME [PARAMS]` | Runs one command. PARAMS is a JSON object or `key=value` words: `./[id] cli run note.add text=hello`. |
+| `./[id] cli doc` | The document and its revision. |
+| `./[id] cli undo [N]`, `./[id] cli redo [N]` | Takes back or puts back N changes. |
+
+Shared options of `cli`: `--settings-dir DIR` (an empty value means a throwaway folder: `--settings-dir ''`), `--compact`, `--version`. Every `cli` command prints one JSON object and exits 0, 1 when the command failed, 2 on a usage error. With an engine running the command goes through it; otherwise it runs in-process on the same data folder.
+
+## What formcompiler calls
+
+From the root of a fresh checkout, on every platform, with nothing typed:
+
+```
+./[id] install --lite
+./[id] install-desktop
+./[id] desktop build --config FILE
+```
+
+or `call [id].bat` with the same words when the registry entry sets `build.windows_shell` to `cmd`. Contract clauses 2.4 and 2.11.
+
+## The kit and FormAnything
+
+Run from a FormAnything checkout (or from the registry's `kit/` copy, which is the same files):
+
+| Command | What it does |
+| --- | --- |
+| `python3 -I kit/tools/formapp.py new DEST --id ID --name NAME [options]` | Makes a new app from the template. DEST must not exist or must be empty, and its parent folder must exist. |
+| `python3 -I kit/tools/formapp.py validate FOLDER [--json]` | The contract report; exit 1 when a MUST clause failed. |
+| `python3 -I kit/tools/formapp.py entry FOLDER` | Prints the proposed `apps/[id].json` as the checker reads it. |
+| `python3 -I kit/tools/formapp.py --version` | The contract version the checker checks by (`Form App Contract 1`). |
+| `./formanything cli projects new NAME --id ID [--folder DIR] [options]` | The same `new`, through FormAnything's engine; the app is made at `DIR/ID` and added to the projects list. |
+| `./formanything cli check ID-OR-PATH` | The contract report of a listed project or a folder, as JSON. |
