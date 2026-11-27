@@ -359,14 +359,14 @@ def _plan(pid: str, steps: str) -> tuple[Path, list[str], str, list[str], dict]:
         found = build_steps.probe()
         build_steps.remember(found)
     if steps == "all":
-        chosen = [n for n in build_steps.PIPELINE if rows.get(n, {}).get("offered") and not build_steps.blocked(n, found)]
+        chosen = [n for n in build_steps.PIPELINE if rows.get(n, {}).get("offered") and not build_steps.blocked(n, found) and not build_steps.unready(root, n)]
         if not chosen:
             raise BuildError("not_offered", "the launcher offers no step that can run on this computer", "steps")
     else:
         row = rows.get(steps)
         if row is None or not row["offered"]:
             raise BuildError("not_offered", (row or {}).get("reason") or f"the contract has no {steps} step", "steps")
-        why = build_steps.blocked(steps, found)
+        why = build_steps.blocked(steps, found) or build_steps.unready(root, steps)
         if why:
             raise BuildError("cannot_run_here", f"{row['title']} cannot run here: {why}. Run Doctor again once it is installed.", "steps")
         chosen = [steps]
@@ -440,7 +440,7 @@ def overview(pid: str) -> dict:
     rows = []
     for row in cat["steps"]:
         rec = _record(row["step"], kept.get(row["step"]), live)
-        rows.append({**row, **rec, "blocked": build_steps.blocked(row["step"], found) if row["offered"] else None})
+        rows.append({**row, **rec, "blocked": build_steps.blocked(row["step"], found) if row["offered"] else None, "unready": build_steps.unready(root, row["step"]) if row["offered"] else None})
     return {"id": pid, "launcher": cat["launcher"], "steps": rows, "running": live.step if live else None, "build": job.view() if job else None, "machine": found, "ports": build_steps.ports(root)}
 
 

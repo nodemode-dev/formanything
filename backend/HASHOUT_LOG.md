@@ -112,6 +112,10 @@ The owner settled the accepted licences on 26 November 2026: Apache-2.0, MIT, BS
 
 ---
 
+## A desktop build with no icons is not started · 0.4.0 (app/services/build_steps.py, app/services/build.py)
+
+The template ships `src-tauri/icons/` empty, since an app's icon is its owner's art, and the bundler stops on it only after the window's build, the freeze and the Rust compile. `unready` names that before the start: `build_steps` gives it as `unready` beside `blocked` (what this computer lacks), and a start of `desktop-build` is refused as `cannot_run_here` with the reason. It is kept apart from the machine's needs because it is the project's to fix, not the computer's. Checked on 8293: the FormStarter app shows both reasons on its desktop build.
+
 ## A project row carries its identifier and ports · 0.4.0 (app/services/projects.py, app/features/projects.py)
 
 The Project pane and the Build step need the facts a build depends on: the bundle identifier from `tauri.conf.json` (or the catalogue entry) and the window, preview and engine ports. `identity` now reads the identifier, and every row's view reads the ports fresh from the app's files through `build_steps.ports`, so a port changed in the Vite config shows at once and the row never holds a stale copy. Checked on 8293: `GET /api/projects` gave `ai.nodemode.formtrial` and 16293, 16294, 18293 for an app made with those ports.

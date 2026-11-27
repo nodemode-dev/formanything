@@ -311,6 +311,15 @@ def remember(found: dict) -> None:
     os.replace(tmp, target)
 
 
+def unready(root: Path, step: str) -> str | None:
+    if step != "desktop-build":
+        return None
+    icons = root / "src-tauri" / "icons"
+    if icons.is_symlink() or not icons.is_dir() or not any(p.is_file() for p in icons.iterdir()):
+        return "the app has no icons in src-tauri/icons, and the desktop bundle is made from them; add the app's own icon art first"
+    return None
+
+
 def blocked(step: str, found: dict | None) -> str | None:
     if not found:
         return None
