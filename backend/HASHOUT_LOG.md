@@ -139,6 +139,22 @@ For an app already in nodemode-dev the login cannot come from the repository's o
 
 ---
 
+## What running every step from the window showed · 0.6.0 (app/services/build.py, build_steps.py)
+
+Run on 27 November 2026 from the Build pane of the built window served by an engine on 9120 (data folder `/home/claude/v6/scratch/A2/home`), on an app made by `python3 -I kit/tools/formapp.py new --id fabuild --name FaBuild` in scratch, with FormAnything's own icon files copied in as a stand-in (a made app brings its own; nothing of it is committed), the Rust folder set with `build options --target-dir /home/claude/w/scratch/cargo-target --jobs 2`, and the engine started under the shared cargo lock for the two Rust steps. Headless Chrome with the processor four times slower and the network at 400 ms and 50 kB/s throughout.
+
+- Doctor passed in 3 s, Install in 1 min 39 s, the desktop toolchain in 34 s, the window build in 8 s, the freeze in 3 min 3 s (then 2 min 24 s) with the frozen engine's self-check printing `"modules": "ok"`, cargo check in 1 min 25 s in the shared folder, and the desktop build in 18 min 23 s: a release compile of 8 min 27 s and a deb (29.5 MB), an rpm (29.5 MB) and an AppImage (102.3 MB), listed with their paths and copied out of the shared folder at once.
+- The page was reloaded 200 s into the desktop build: it came back on the running step with its log, line count and running time, and followed the build to its end.
+- Stop: a freeze stopped after 47 s, and a desktop build stopped after 4 min 21 s while `rustc` compiled the shell under `cargo`, `tauri build` and the app's `desktop_build`; `ps` listed none of the four afterwards, nor any process of the freeze. Run answered at http://localhost:9121/ and Stop ended it the same way.
+- A second start while the desktop build ran (`./formanything cli build start fabuild --steps doctor`) was refused before anyone was asked: "One build at a time: Desktop build is already running for fabuild. Stop it, or wait for it to end, then start again."
+- An agent's start (the command line counts as one) raised the question in the window naming the step; Allow once ran Doctor, Deny refused the window build.
+- With the made app's window broken on purpose (a string given to a number), the window build failed and its sentence named the second TypeScript error of the line, which led to taking a compiler's first error (the entry before this one). The log showed the failing lines at its end.
+- What was changed from this: the passed freeze says the frozen engine answered its self-check; a bundle whose file has gone is marked, since the next app's bundling empties the shared `release/bundle` tree.
+
+Layout shift was 0 on every load and through each run, the streaming logs included.
+
+---
+
 ## The Build step is what formcompiler does with the app, in its order · 0.6.0 (app/services/build.py, build_steps.py, app/features/build.py)
 
 The steps are now doctor, install, install-desktop, the window's build, the freeze, `cargo check`, the desktop build, then Run: formcompiler's contract build runs `install`, `install-desktop` and `desktop build --config <file>`, and the family's workflow type-checks the shell with `cargo check --locked`, so the step walks the same road a release will and fails where a release would. The desktop toolchain moved before the window's build because the freeze needs the PyInstaller it installs.
