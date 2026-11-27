@@ -248,7 +248,7 @@ def rules_network(title: str) -> bool:
 def _screenshot(f: dict) -> dict:
     shot = f["screenshot"]
     if not shot:
-        return item("screenshot", "missing", "", "No screenshot: put one image of the app as it is at this commit in docs/ or assets/, named with \"screenshot\" (for example docs/screenshot.png, at most 4 MB), and commit it.", "project", None)
+        return item("screenshot", "missing", "", "No screenshot: put one image of the app as it is at this commit in docs/ or assets/, named with \"screenshot\" (for example docs/screenshot.png; PNG, JPEG or WebP whose name matches its bytes, at most 5 MiB), and commit it.", "project", None)
     return item("screenshot", "ready", shot, f"{shot} is copied into the submission and shown by its README.", "project", shot)
 
 

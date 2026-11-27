@@ -4,8 +4,19 @@ REGISTRY = "nodemode-dev/formanything-registry"
 REGISTRY_URL = f"https://github.com/{REGISTRY}"
 FORK_OWNER = "nodemode-dev"
 FILES = ("submission.json", "README.md", "PROVENANCE.md", "CHANGELOG.md")
-IMAGE_EXT = (".png", ".webp", ".jpg", ".jpeg", ".gif")
-SCREENSHOT_MAX = 4 * 1024 * 1024
+SCREENSHOT_TYPES = {"PNG": (".png",), "JPEG": (".jpg", ".jpeg"), "WebP": (".webp",)}
+IMAGE_EXT = tuple(ext for exts in SCREENSHOT_TYPES.values() for ext in exts)
+SCREENSHOT_MAX = 5 << 20
+
+
+def image_type(head: bytes) -> str | None:
+    if head.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "PNG"
+    if head.startswith(b"\xff\xd8\xff"):
+        return "JPEG"
+    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+        return "WebP"
+    return None
 
 ID_RE = re.compile(r"^[a-z][a-z0-9-]{1,31}\Z")
 NAME_MAX = 40

@@ -178,7 +178,9 @@ def screenshot(root: Path) -> str | None:
         for p in sorted(folder.iterdir()):
             if p.is_file() and not p.is_symlink() and "screenshot" in p.name.lower() and p.suffix.lower() in rules.IMAGE_EXT:
                 try:
-                    if p.stat().st_size <= rules.SCREENSHOT_MAX:
+                    with p.open("rb") as f:
+                        kind = rules.image_type(f.read(16))
+                    if p.stat().st_size <= rules.SCREENSHOT_MAX and kind and p.suffix.lower() in rules.SCREENSHOT_TYPES[kind]:
                         return p.relative_to(root).as_posix()
                 except OSError:
                     continue

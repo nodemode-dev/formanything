@@ -163,7 +163,17 @@ def _shape(folder: Path, doc: dict | None, text: str) -> dict:
         if p.is_symlink():
             err("shape.files", "a symbolic link does not belong in a submission folder", rel)
         elif p.is_file() and rel not in rules.FILES and p.suffix.lower() not in rules.IMAGE_EXT:
-            err("shape.files", "only the four files and the README's screenshots belong in a submission folder; the app's code stays in its repository", rel)
+            err("shape.files", "only the four files and one screenshot belong in a submission folder; the app's code stays in its repository", rel)
+    images = [p for p in sorted(folder.iterdir()) if p.is_file() and not p.is_symlink() and p.suffix.lower() in rules.IMAGE_EXT]
+    if len(images) > 1:
+        err("shape.files", f"one screenshot belongs in a submission folder, and there are {len(images)}: {', '.join(p.name for p in images)}", images[1].name)
+    for p in images:
+        with p.open("rb") as f:
+            kind = rules.image_type(f.read(16))
+        if p.stat().st_size > rules.SCREENSHOT_MAX:
+            err("shape.screenshot", f"{p.name} is larger than {rules.SCREENSHOT_MAX >> 20} MiB", p.name)
+        if not kind or p.suffix.lower() not in rules.SCREENSHOT_TYPES[kind]:
+            err("shape.screenshot", f"{p.name} is not a PNG, JPEG or WebP image whose name ends as its bytes say", p.name)
     if doc is None:
         if (folder / "submission.json").is_file():
             err("shape.json", "submission.json is not a JSON object", "submission.json", 1)
