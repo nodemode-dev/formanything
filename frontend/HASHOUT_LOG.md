@@ -35,6 +35,12 @@ frontend/
 
 ---
 
+## Docs marks its current section by weight as well as by colour · 0.6.0 (src/styles/docs.css)
+
+The contents marked the section shown only by a border and a lighter ground, a difference of colour alone that is faint in the light theme. Its entry is now also set in the medium weight. This is also the last unused preload: Docs was the one pane whose first paint used no Inter 500 (see the preload entry below), and now it does, so every preloaded face is used by every pane's first paint. The entry's box is fixed in height and width and clips its text, so the heavier text moves nothing. Checked headless on the built window under 4x CPU and the slow network: Inter 500 loaded on a hard reload of Docs, three entries chosen, layout shift 0.
+
+---
+
 ## Spec's checklist gives up its tag column beside a narrow main area · 0.6.0 (src/styles/spec.css, src/panes/spec/index.ts)
 
 At 1280 wide with the dock at the right the checklist's rows held the glyph, label, detail, the Registry tag (9ch) and Open in 464 px of card, which cut the label and detail to two or three words each. Where the main area is 640 px or narrower the Registry tag is left out (which items the registry asks for is said in the card's lead and by the detail) and the label and detail share the row three to two. Each label carries its full text as a title. Checked headless at 1280 by 800 with the dock open at the right (screenshot read: every label whole but one, ellipsised with its title), and Ctrl+J with the side at the right still 0 without input.
