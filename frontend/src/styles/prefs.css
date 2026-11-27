@@ -31,6 +31,21 @@
 }
 .card .prefs-hint { max-width: none; color: var(--ink-faint); }
 
+.prefs-licence { display: flex; gap: var(--sp-2); }
+.prefs-select { flex: none; width: var(--prefs-select-w); }
+.prefs-licence .prefs-other { flex: 1; }
+.prefs-other:disabled { opacity: 0.45; }
+.prefs-licence-text { display: flex; flex-direction: column; gap: 0; }
+.prefs-licence-text p { max-width: none; color: var(--ink-faint); }
+.prefs-licence-text .field-error { color: var(--error); }
+.prefs-note {
+  display: -webkit-box;
+  height: calc(3 * var(--fs-12) * var(--line));
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
 .seg {
   display: inline-flex;
   padding: var(--sp-hair);

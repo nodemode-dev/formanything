@@ -3,9 +3,10 @@ import { esc, icon, qs, S } from '../../shell';
 import type { PaneDef, ShellContext } from '../../shell';
 import type { PrefsSection } from './section';
 import { look } from './look';
+import { licence } from './licence';
 
 const P = S.prefs;
-const SECTIONS: PrefsSection[] = [look];
+const SECTIONS: PrefsSection[] = [look, licence];
 
 function mount(el: HTMLElement, ctx: ShellContext): () => void {
   el.innerHTML = `
