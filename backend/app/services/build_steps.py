@@ -379,7 +379,8 @@ def shell_missing(root: Path, inputs: bool) -> str | None:
     if named:
         gone = [p for p in named if not (shell / p).is_file()]
         if gone:
-            return f"the app's icons are not all in src-tauri ({', '.join(gone[:3])}{', ...' if len(gone) > 3 else ''} missing), and the desktop shell is made from them; add the app's own icon art first"
+            more = f" and {len(gone) - 1} more" if len(gone) > 1 else ""
+            return f"src-tauri/{gone[0]}{more} of the app's icons are missing, and the desktop shell is made from them; add the app's own icon art first"
     elif icons.is_symlink() or not icons.is_dir() or not any(p.is_file() for p in icons.iterdir()):
         return "the app has no icons in src-tauri/icons, and the desktop bundle is made from them; add the app's own icon art first"
     if not inputs:
