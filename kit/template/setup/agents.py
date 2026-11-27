@@ -39,9 +39,9 @@ VENV_PYTHON_NT = os.path.join(BACKEND, "venv", "Scripts", "python.exe")
 
 
 def server_command():
-    if os.name == "nt" and os.path.isfile(VENV_PYTHON_NT):
+    if os.name == "nt":
         return VENV_PYTHON_NT, [ENGINE, "mcp"]
-    return os.path.join(ROOT, LAUNCHER + (".bat" if os.name == "nt" else "")), ["mcp"]
+    return os.path.join(ROOT, LAUNCHER), ["mcp"]
 
 
 LAUNCH, ARGS = server_command()
