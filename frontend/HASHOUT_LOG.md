@@ -37,6 +37,14 @@ The engine now ends a window's hold on its key when the page has gone (backend l
 
 ---
 
+## The sidebar groups panes by a field of the pane · 0.4.0 (index.html, src/shell/sidebar.ts, src/shell/types.ts, src/styles/sidebar.css)
+
+The sidebar listed every pane in one column under "Studio". The studio now has two labelled groups in the order a person works: Studio (Home, New, Project) and Steps (Family, Spec, Check, Build, Submit). Both group containers and their headings are in index.html, so first paint already has the final height; sidebar.ts only appends buttons into the group named by the pane's `group` field ('studio' or 'steps'), inside each group by `order` as discovery already sorts. A pane with no `group` falls into Steps when its `order` is 30 or more and Studio below that, so Check (order 40) lands in Steps without being edited. A pane should still set `group` itself. The sidebar scrolls vertically if the window is too short for the groups.
+
+Values for the panes: Family order 30, Spec 35, Check 40 (existing), Build 50, Submit 60, all group 'steps'. Checked headless on 6295 with a throwaway Family pane (deleted, never committed): groups as listed in both themes, theme switch and the Agents control working, layout shift 0 under 4x CPU and slow network on Home, New and Check.
+
+---
+
 ## The drawn letter mark is gone · 0.4.0 (src/icons.ts, src/shell/index.ts)
 
 Nothing draws the letter mark any more: the top bar, Home and the splash page use the owner's `mark.png`. `mark()` and its SVG are removed from icons.ts and from the shell's re-exports, and the `.fa-brand-mark svg` and `.home-mark svg` rules went with the three picture commits. `tsc --noEmit` is clean. The shell index is not in any lane's list; the one-word edit is only the export.

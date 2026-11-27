@@ -1,12 +1,18 @@
 import { qs, esc, setAttr } from './dom';
 import { icon } from '../icons';
-import type { PaneDef } from './types';
+import type { PaneDef, PaneGroup } from './types';
 
 const navs = new Map<string, HTMLButtonElement>();
+const STEPS_FROM = 30;
+
+export function paneGroup(def: PaneDef): PaneGroup {
+  if (def.group) return def.group;
+  return def.order >= STEPS_FROM ? 'steps' : 'studio';
+}
 
 export function buildSidebar(defs: PaneDef[], open: (id: string) => void): void {
-  const nav = qs(document, '.fa-side-nav');
   for (const def of defs) {
+    const nav = qs(document, `.fa-side-group[data-group="${paneGroup(def)}"] .fa-side-nav`);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'fa-nav';

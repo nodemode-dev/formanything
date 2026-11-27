@@ -59,8 +59,14 @@
       </div>
     </header>
     <aside class="fa-side" aria-label="Panes">
-      <div class="fa-side-title">Studio</div>
-      <nav class="fa-side-nav" aria-label="Panes"></nav>
+      <div class="fa-side-group" data-group="studio">
+        <div class="fa-side-title" id="fa-side-studio">Studio</div>
+        <nav class="fa-side-nav" aria-labelledby="fa-side-studio"></nav>
+      </div>
+      <div class="fa-side-group" data-group="steps">
+        <div class="fa-side-title" id="fa-side-steps">Steps</div>
+        <nav class="fa-side-nav" aria-labelledby="fa-side-steps"></nav>
+      </div>
     </aside>
     <main class="fa-main"></main>
     <div class="fa-dock-host"></div>
