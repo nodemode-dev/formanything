@@ -28,7 +28,8 @@ frontend/
     ├── shell/            boot, pane discovery and host, top bar, sidebar, status bar, theme, DOM helpers,
     │                     keyed lists, pane arguments, projects, checks, contract clauses (bundled, then the engine's),
     │                     folder choice, formats, live channel, the dock's status item, settings (the engine's),
-    │                     commands (the one catalogue) and command-sets, keys (the one key listener), outside links
+    │                     commands (the one catalogue) and command-sets, keys (the one key listener), outside links,
+    │                     focus (where the person works, window or dock), announce (the two hidden live regions)
     └── panes/<name>/     one folder per pane, found by the shell (home, new, project, check, build: its style sheet is styles/build.css, its gate line is shared with project and check;
                           docs and prefs at the sidebar's foot)
 ```
