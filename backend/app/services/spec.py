@@ -18,7 +18,9 @@ UNSOURCED_SHOWN = 50
 READ_ON = re.compile(r"\bRead (\d{1,2} [A-Z][a-z]+ \d{4})\b")
 DAY = re.compile(r"^(\d{4})-(\d{2})-(\d{2})\Z")
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
-LIMITS = {"address": 600, "kind": 120, "title": 200, "established": 2000}
+LIMITS = {"address": 600, "kind": 120, "title": 200, "established": 2000, "used_for": 400}
+HEADING = re.compile(r"^## (.+?)\s*$")
+NUMBERED = re.compile(r"^\d+(?:\.\d+)*\.?\s+")
 _locks: dict[str, threading.Lock] = {}
 _guard = threading.Lock()
 
@@ -182,6 +184,104 @@ def _day(value) -> date:
         raise OpError("bad_request", f"read is not a real date: {exc}", "read") from exc
 
 
+def _split(text: str) -> tuple[list[str], list[dict]]:
+    lines = text.splitlines()
+    parts: list[dict] = []
+    fenced = False
+    for number, line in enumerate(lines):
+        if line.strip().startswith("```"):
+            fenced = not fenced
+            continue
+        found = None if fenced else HEADING.match(line)
+        if found:
+            if parts:
+                parts[-1]["end"] = number
+            parts.append({"title": found.group(1), "start": number, "end": len(lines)})
+    return lines, parts
+
+
+def _norm(title: str) -> str:
+    return NUMBERED.sub("", title).strip().lower()
+
+
+def _find(parts: list[dict], title: str) -> dict | None:
+    wanted = title.lower()
+    return next((p for p in parts if _norm(p["title"]) == wanted), None)
+
+
+def _trim(lines: list[str]) -> list[str]:
+    start, end = 0, len(lines)
+    while start < end and not lines[start].strip():
+        start += 1
+    while end > start and not lines[end - 1].strip():
+        end -= 1
+    return lines[start:end]
+
+
+def _preamble(lines: list[str], parts: list[dict]) -> tuple[int, int]:
+    end = parts[0]["start"] if parts else len(lines)
+    start = 1 if lines and lines[0].startswith("# ") else 0
+    return start, end
+
+
+def _body(text: str, title: str, fallback: bool = False) -> str | None:
+    lines, parts = _split(text)
+    found = _find(parts, title)
+    if found:
+        return "\n".join(_trim(lines[found["start"] + 1 : found["end"]]))
+    if fallback:
+        start, end = _preamble(lines, parts)
+        return "\n".join(_trim(lines[start:end]))
+    return None
+
+
+def _put(text: str, title: str, body: str, order: list[str], fallback: bool = False) -> str:
+    lines, parts = _split(text)
+    block = [f"## {title}", ""] + (body.splitlines() if body.strip() else []) + [""]
+    found = _find(parts, title)
+    if found:
+        out = lines[: found["start"]] + block + lines[found["end"] :]
+    elif fallback:
+        start, end = _preamble(lines, parts)
+        out = lines[:start] + [""] + block + lines[end:]
+    else:
+        later = {t.lower() for t in order[order.index(title) + 1 :]} if title in order else set()
+        anchor = next((p for p in parts if _norm(p["title"]) in later), None)
+        at = anchor["start"] if anchor else len(lines)
+        head = lines[:at]
+        while head and not head[-1].strip():
+            head.pop()
+        out = head + [""] + block + lines[at:]
+    return "\n".join(out).rstrip("\n") + "\n"
+
+
+def _add_line(text: str, title: str, line: str, pattern: re.Pattern) -> str:
+    lines, parts = _split(text)
+    found = _find(parts, title)
+    if not found:
+        head = text.rstrip("\n")
+        return f"{head}\n\n## {title}\n\n{line}\n"
+    body = lines[found["start"] + 1 : found["end"]]
+    while body and not body[-1].strip():
+        body.pop()
+    if body and not pattern.match(body[-1].strip()):
+        body.append("")
+    body.append(line)
+    out = lines[: found["start"] + 1] + body + [""] + lines[found["end"] :]
+    return "\n".join(out).rstrip("\n") + "\n"
+
+
+def _save(target: Path, text: str) -> None:
+    if target.is_symlink():
+        raise OpError("symbolic_link", f"{target.name} is a symbolic link, which is not followed", "id")
+    tmp = target.with_name(f".{target.name}.{os.getpid()}.tmp")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(tmp, flags, 0o644)
+    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+    os.replace(tmp, target)
+
+
 def cite(pid: str, address: str, kind: str, established: str, title: str | None = None, read: str | None = None) -> dict:
     address = _line(address, "address", True)
     kind = _line(kind, "kind", True)
@@ -201,11 +301,6 @@ def cite(pid: str, address: str, kind: str, established: str, title: str | None 
         number = max([e["number"] for e in found] + [int(e["source"][1:]) for e in found] + [0]) + 1
         head = f"{title}. {address}" if title else address
         entry = f"{number}. **[S{number}]** {head} · {kind}. Read {_spoken(day)}. Established: {established}\n"
-        lead = "" if current["text"].endswith("\n") else "\n"
-        if not found:
-            lead += "\n"
-        fd = os.open(target, os.O_WRONLY | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0))
-        with os.fdopen(fd, "a", encoding="utf-8", newline="\n") as handle:
-            handle.write(lead + entry)
+        _save(target, _add_line(current["text"], "Sources", entry.strip(), ENTRY))
     bus.emit("spec.changed", {"id": pid, "files": [f"{FOLDER}/PROVENANCE.md"], "source": f"S{number}"})
     return {"id": pid, "source": f"S{number}", "entry": entry.strip(), "path": f"{FOLDER}/PROVENANCE.md"}
