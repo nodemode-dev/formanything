@@ -56,6 +56,12 @@ Each tab is a program, a reader thread and up to 256 K of kept output, and nothi
 
 ---
 
+## Health names the operations and the open windows · 0.3.0 (app/routers/health.py)
+
+`GET /api/health` adds `operations` (how many the table holds), `feature_errors` (each feature module that failed to import, beside `router_errors`) and `windows` (how many keyed windows are open, the number consent asks). The doctor and an agent read one route to see that the engine's operations all loaded and whether a gated tool can be approved now. Checked on 8271: 28, none, 0.
+
+---
+
 ## Text arguments have one ceiling · 0.3.0 (app/operations.py)
 
 Every text value the table checks is now refused past 8192 characters or with a NUL character, before any service sees it, so a path, a query or a cited sentence cannot carry a megabyte into a regular expression, a file name or a log line through a route, the command line or a tool. Each service keeps its own, tighter limits (a search query 200, a cited address 600). The two operations whose services check their own values (`projects_new`, `projects_open`) are unchanged. Checked on 8271: a search with a NUL and one of 9000 characters were refused with `field: "query"`, an ordinary one answered.
