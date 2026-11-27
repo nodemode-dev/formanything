@@ -100,3 +100,27 @@ Check reads the open app against the Form App Contract, clause by clause, with t
 - **Findings** lists every finding, grouped by section, each with its clause, its rule and the file and line it is about; choose one to open that file at that line in Project. Clauses an owner checks at review are listed as Review. Under it, every section of the contract with its state.
 
 A check of the app's folder is not yet a check of the submission: the Submit step checks the contract again on the commit you will submit.
+
+## Build
+
+Build runs the app's own launcher, step by step, in the app's folder. FormAnything has no build recipe of its own: each step is one command the app's launcher already offers, the same ones the family's build pipeline calls. The launcher's name is shown at the top right.
+
+- **The band at the top** comes from the last check: run the check first, or the contract passes, or which MUST clauses block, with a button to Check.
+- **Steps** lists the steps in order, each with its command, the launcher's own words for it, its state (Not run, Running, Passed, Failed, Cancelled, Not ready, Cannot run here) and **Start**:
+
+| Step | Command | What it does |
+| --- | --- | --- |
+| Doctor | `./[app] doctor` | checks the toolchain, installs and ports; FormAnything adds what it read of this computer |
+| Install | `./[app] install --lite` | the engine's environment and the window's packages |
+| Window build | `./[app] build` | the window's production build |
+| Desktop toolchain | `./[app] install-desktop` | the desktop packager, and checks Rust and the desktop toolchain |
+| Engine freeze | `./[app] freeze` | the engine frozen for the desktop app |
+| Desktop build | `./[app] desktop build` | the desktop app |
+| Run | `./[app] boot` | the app's engine and window on its own ports |
+
+- **Run Doctor first.** Until Doctor has read this computer, FormAnything cannot say what it lacks. Then a step this computer cannot run (no Rust, or the platform's web view missing, which a desktop build on Linux needs as WebKitGTK 4.1 and its development files) says **Cannot run here** with the reason, and a step that needs another first (Install before the freeze and Run, the app's own icons before the desktop build) says **Not ready** with what to do. Neither can be started. A line under the steps says what Doctor last read: the versions of Node, Python and Rust, and whether the web view is there.
+- **One step runs at a time.** **Build all** runs every step this computer can run, up to the desktop build, stopping at the first failure; it does not include Run.
+- **The log** on the right shows the chosen step's output as it comes, with its line count, **Copy log**, and a download of the whole log. Each step keeps its last log, so a step that ended earlier can still be read; choose a step, or move between steps with the arrow keys, to see its log. Under the log, a failed step's last sentence, or how long a passed one took.
+- **Run** has its own card: where the running app answers, its window and engine ports, its identifier and version. Before it starts, FormAnything checks that nothing already listens on those ports and says which one is taken if one is. Run serves until you press **Stop**. A running step's **Start** becomes **Cancel**, which ends the step and every process it started.
+
+Starting a step asks nothing in the window when you press Start yourself. When an agent starts one, FormAnything asks you first, naming the step.
