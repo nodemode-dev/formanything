@@ -1780,15 +1780,25 @@ def badge_label(licence: str) -> str:
     return quote(licence.replace("-", "--").replace("_", "__").replace(" ", "_"), safe="-_.")
 
 
+def statement_part(value: object) -> str | None:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list) and value and all(isinstance(piece, str) for piece in value):
+        return "".join(value)
+    return None
+
+
 def licence_statements(template: Path, block: dict, words: dict[str, str]) -> dict[str, list[tuple[str, str]]]:
     statements = block.get("statements", [])
     if not isinstance(statements, list):
         raise NewError(f"{TEMPLATE_MAP}: licence.statements must be a list")
     edits: dict[str, list[tuple[str, str]]] = {}
     for s in statements:
-        if not isinstance(s, dict) or not isinstance(s.get("files"), list) or not s["files"] or not isinstance(s.get("text"), str) or not s["text"] or not isinstance(s.get("with"), str):
-            raise NewError(f"{TEMPLATE_MAP}: each licence statement needs files, text and with")
-        new = s["with"]
+        text = statement_part(s.get("text")) if isinstance(s, dict) else None
+        new = statement_part(s.get("with")) if isinstance(s, dict) else None
+        if text is None or not text or new is None or not isinstance(s.get("files"), list) or not s["files"]:
+            raise NewError(f"{TEMPLATE_MAP}: each licence statement needs files, text and with (a string, or a list of strings joined with nothing between them)")
+        s = {**s, "text": text}
         for key, word in words.items():
             new = new.replace("{" + key + "}", word)
         for rel in s["files"]:
