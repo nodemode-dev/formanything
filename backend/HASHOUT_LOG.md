@@ -18,6 +18,16 @@ backend/
     ├── routers/              health, window, settings, live, projects, project_files, check (one file per feature)
     └── services/             paths, bus, origin, window_key, settings, startup, runtime,
                               errors, kit_tool, projects, project_files
+
+the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
+    routers/terminal.py       /api/terminal: list, open, resize, restart, close, the stream socket; the window-key-only guard
+    routers/claude.py         /api/claude/tab: Claude Code in a tab
+    routers/agents.py         /api/agents/status and /api/agents/tab: the four programs, Codex, Cursor, Antigravity tabs
+    routers/chat.py           /api/chat/*: Chat on claude -p, its stream socket
+    services/terminal.py      sessions on pseudo-terminals, scrollback, tab tokens (tab_of), refusal codes
+    services/agent_programs.py  finding and checking the four programs, the child environment, the other tabs
+    services/claude_code.py   the 0600 MCP config file with formanything_tab and formmcp, the Claude Code tab
+    services/chat.py          the stream-JSON conversation, permission answers, replay
 ```
 
 ---
