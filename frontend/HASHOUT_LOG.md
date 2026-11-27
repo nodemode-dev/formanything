@@ -37,6 +37,10 @@ frontend/
 
 ---
 
+## Family's list note keeps three lines for what the engine says · 0.6.0 (src/styles/family.css)
+
+The family list card's note starts as one line ("Reading") and becomes the engine's sentence, which in a narrow main area (1000 by 700 with the dock at the right) takes three lines; the card grew a line and the cards below moved, 0.0024 on load without input. The note now has a minimum height of three lines, the most the sentences take at the narrowest main area. Checked on 9170 at 1000 by 700 with the dock at the right and closed, under 4x CPU and a slow network: 0.
+
 ## Build's gate line keeps its first line where it is when the check's answer is shorter · 0.6.0 (src/styles/build.css)
 
 Build's gate reserves two lines, and its text was centred in them, so at 1000 by 700 the two-line "not checked yet" text gave way to a one-line verdict half a line lower: a layout shift of 0.0002 on every load without input. The gate's text, glyph and button now start at the top: the text has padding that centres its first line on the button, and the box keeps that padding and two lines. Checked on 9170 at 1000 by 700 under 4x CPU and a slow network on a hard reload of Build: 0.

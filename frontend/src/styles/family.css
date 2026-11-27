@@ -6,6 +6,7 @@
 .fam-count[data-verdict="read"] { border-color: color-mix(in srgb, var(--warning) 45%, var(--edge)); color: var(--warning); }
 .fam-count[data-verdict="review"] { border-color: var(--accent-line); color: var(--accent); }
 .fam-rights-lead { height: calc(3 * var(--fs-13) * var(--line)); overflow: hidden; color: var(--ink); }
+.fam-note { min-height: calc(3 * var(--fs-13) * var(--line)); }
 .fam-rule { height: calc(2 * var(--fs-13) * var(--line)); overflow: hidden; }
 .fam-detail-verdict:empty, .fam-detail[data-empty] .fam-detail-verdict { visibility: hidden; }
 
