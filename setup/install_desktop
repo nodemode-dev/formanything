@@ -12,7 +12,7 @@ if ! command -v cargo >/dev/null 2>&1; then
 fi
 if [ "$(fa_os)" = linux ] && ! pkg-config --exists webkit2gtk-4.1 2>/dev/null; then
   fa_say "Tauri needs system libraries. On Debian or Ubuntu run:"
-  fa_say "sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf"
+  fa_say "sudo apt install build-essential pkg-config libwebkit2gtk-4.1-dev"
   exit 1
 fi
 [ -x "$FORMANYTHING_ROOT/frontend/node_modules/.bin/tauri" ] || "$FORMANYTHING_ROOT/setup/install_frontend"
