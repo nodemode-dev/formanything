@@ -35,6 +35,12 @@ frontend/
 
 ---
 
+## A command run from the palette leaves the focus somewhere · 0.6.0 (src/palette/palette.ts)
+
+Escape gave the focus back to where the palette was opened, but Enter closed the palette without giving it back, so the focus fell to the page's body when the command did not place it itself (Open Docs, the theme, the dock's side): the next Tab started from the top of the page and a screen reader lost its place. After the command runs, if it left the focus on the body or in the closed palette, the focus goes back to where the palette was opened when that is still shown, or else to the pane now in front. A command that places the focus itself (Open a folder into Home's path field, Claude Code into the dock) keeps its choice. Checked headless on the built window: from Home's path field, Open Docs left the focus on the Docs pane, the theme left it on the pane it was on; Enter with nothing matching did nothing and Escape went back to the field; layout shift 0.
+
+---
+
 ## A loading line shows only for an answer slower than 300 ms, and Refresh keeps the tree · 0.6.0 (src/styles/lists.css, src/styles/docs.css, src/styles/tokens.css, src/panes/project/index.ts)
 
 A list in its `loading` state showed its line ("Reading the projects", "Reading the folder") the moment the state was set, and an answer a moment later replaced it, so a fast engine flashed a sentence for a frame or two; Docs' waiting line did the same. The line is now held hidden for `--dur-late` (300 ms) by an animation that starts with `visibility: hidden` and fills backwards, so it costs no script and no timer: a state that changes sooner never shows it, a slow one shows it in its reserved box, and nothing moves either way because the box was already there. Every pane's `.list` gets it, the other lanes' included. Project's Refresh no longer puts the tree into `loading` at all while it already shows rows: the rows stay and the list is marked `aria-busy` until the new ones are patched in; choosing another project still clears the tree first. Checked headless on the built window: Refresh with and without 4x CPU and the slow network kept the 33 rows and never showed the line; a throttled hard reload of Home kept the line hidden for its first 300 ms and showed it for the rest of the wait; layout shift 0.

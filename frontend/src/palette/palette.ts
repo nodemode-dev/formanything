@@ -99,8 +99,13 @@ function move(by: number): void {
 function choose(index: number): void {
   const item = shown[index];
   if (!item || item.why) return;
+  const from = back;
   close(false);
   run(item.cmd.id);
+  const now = document.activeElement;
+  if (now && now !== document.body && !root.contains(now)) return;
+  const to = from instanceof HTMLElement && from.isConnected && from.getClientRects().length ? from : document.querySelector<HTMLElement>('.fa-pane[data-active]');
+  to?.focus({ preventScroll: true });
 }
 
 export function isOpen(): boolean {
