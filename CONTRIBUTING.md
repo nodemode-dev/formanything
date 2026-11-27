@@ -42,12 +42,15 @@ The code lives in:
 
 ### Adding an engine operation
 
-An operation is a service in `backend/app/services/` that does the work and a router in `backend/app/routers/` that
-answers it; `main.py` finds the router, so neither file edits the core. Refuse with `errors.OpError` and a code from
-`errors.STATUS` (add a code there when no existing one fits), so every caller sees `{"error": {"code", "message",
-"field"}}`. Run the kit's tools only through `services/kit_tool.py`. Give the command line (`backend/app/cli.py`) a
-subcommand that calls the route, so the window and `./formanything cli` stay one engine, and try both, with curl
-against the engine on 8269 and with `./formanything cli`, including each refusal.
+An operation is a service in `backend/app/services/` that does the work and one `Op` in a module of
+`backend/app/features/` that declares it: its name, title, one sentence, parameters, whether it only reads, whether an
+agent's call waits for approval, and its route. `app/operations.py` finds the module, and the engine's route, the
+command line and the MCP tool `formanything_<name>` are all made from that one declaration, so no core file changes.
+Refuse with `errors.OpError` and a code from `errors.STATUS` (add a code there when no existing one fits), so every
+caller sees `{"error": {"code", "message", "field"}}`. Run the kit's tools only through `services/kit_tool.py`. Then
+run `./formanything agents sync`, which adds the tool to `agents/manifest.json` and the driving pack's tool reference,
+and commit both. Try the operation with curl against the engine, with `./formanything cli` and through
+`./formanything mcp`, including each refusal.
 
 ## Before you open a pull request
 
