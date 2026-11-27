@@ -349,6 +349,10 @@ def check(pid: str) -> dict:
             raise OpError("invalid_folder", f"the chosen registry clone cannot be used: {info['problem']}", "registry")
         if info:
             result = run_registry(found, folder)
+            if rules.in_organisation(found["submission"].get("repository")):
+                from app.services.submit_status import PRIVATE
+
+                result["notes"].append(f"Read from {found['root']} with --source, so nothing was fetched. {PRIVATE.format(repo=rules.fork_of(found['submission']['repository']))}")
         else:
             try:
                 found["contract"] = submit.contract_at(pid, found["root"], found["facts"].get("head"))

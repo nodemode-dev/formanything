@@ -8,6 +8,7 @@ from app.services import submit_sources as sources
 from app.services.submit import AUTHOR_LOGIN, _shown, item
 
 SHOWN_LIMIT = 3
+PRIVATE = "While {repo} is private, the registry's verify workflow cannot fetch it with its own token, so on the pull request check 2 fails and the checks that read the app do not run. Check here reads the commit from this folder instead, and its report is the one that counts until the repository is public: give it in the pull request."
 
 
 def cap(text: str) -> str:
@@ -22,7 +23,7 @@ def _repository(f: dict) -> dict:
         return item("repository", "missing", "", "The app's folder is not a git repository. Make it one, push it to a public GitHub repository, and come back.")
     if not facts["root"]:
         return item("repository", "missing", "", "The app's folder is inside a larger git repository. The registry reads an app from the root of its own repository.")
-    home = f" It is already in {rules.FORK_OWNER}, so no fork is made: this repository is what the family builds, and it may stay private until its release." if rules.in_organisation(facts["repository"]) else " The registry fetches the commit from here, so it must be public by the time the pull request is checked."
+    home = f" It is already in {rules.FORK_OWNER}, so no fork is made: this repository is what the family builds, and it may stay private until its release. {PRIVATE.format(repo=rules.fork_of(facts['repository']))}" if rules.in_organisation(facts["repository"]) else " The registry fetches the commit from here, so it must be public by the time the pull request is checked."
     if facts.get("repository_given"):
         if facts.get("given_remote"):
             return item("repository", "ready", facts["repository"], f"Given in the Submit step; the remote {facts['given_remote']} points at it.{home}")
