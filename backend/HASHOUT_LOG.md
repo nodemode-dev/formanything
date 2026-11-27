@@ -22,6 +22,16 @@ backend/
 
 ---
 
+## The dock's terminals: sessions, scrollback and tab tokens · 0.3.0 (app/services/terminal.py)
+
+The engine owns every terminal tab (dock contract clauses 3 to 9): a `Session` holds the program on a pseudo-terminal, its working folder, its kind (`shell`, `claude`, `codex`, `cursor`, `antigravity`), the last 256 K characters of output and the set of attached readers. One reader thread per program reads the output, keeps it and hands it to each reader's queue on the event loop; a reader whose queue holds 4000 pieces misses the next ones, so a slow window never stops a program. A restart keeps the id, raises the session's generation so the old reader thread goes quiet, clears the scrollback, sends a terminal reset to attached readers and starts the program again; close kills it, runs the tab's own clean-up and is safe to repeat. Sizes are clamped (10 to 500 columns, 4 to 200 rows) rather than refused.
+
+A tab is opened in a project's folder by the project's id (`projects.folder`), or in the person's home folder when no project is open. The child's environment is the engine's without its own secrets: every `FORMANYTHING_*` name holding KEY, TOKEN, SECRET or PASSWORD and the window key's stdout switch are dropped, and `FORMANYTHING_URL` and `FORMANYTHING_TERMINAL` are set. Agent tabs get a token made for the tab (`issue_token`), kept with the tab's id and dropped when the tab closes; `tab_of(value)` answers which open tab a token belongs to, compared in constant time, and is the one thing the `/mcp` route needs from this file. No route of the dock accepts a tab token: they take the window key only.
+
+Refusals carry fixed codes (`Refusal`, with `REFUSALS` giving the status): `no_terminal`, `folder_missing`, `not_installed`, `not_running`, `busy`, `start_failed`, `no_pty`, `no_question`, `bad_request`, so the window's adapter reads a code, never English (clause 13). They live here, not in `errors.py`, because that file is outside the dock's lane; the body has the same `{error: {code, message, field}}` shape. When neither PTY package can be imported the module still loads and `available()` is false, so the window offers no terminal tabs (clause 14). `DOCK_CONTRACT` is the module version the engine implements (clause 16).
+
+---
+
 ## Pseudo-terminals for the dock · 0.3.0 (requirements.txt)
 
 The dock's terminal tabs are programs the engine runs on a pseudo-terminal: `ptyprocess` 0.7.0 (ISC) on macOS and Linux and `pywinpty` 3.0.5 (MIT, ConPTY) on Windows, each behind its platform marker, the pins form.ext carries for the same tabs. Installed here into a venv under `/tmp` with `pip install -r requirements.txt`.
