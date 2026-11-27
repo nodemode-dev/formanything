@@ -1,6 +1,6 @@
 ---
 name: formanything-driving
-description: "Drives FormAnything, the Form family's app studio, through its formanything MCP tools or ./formanything cli to help a person make a whole Form app. Use whenever the person wants a new Form app started, an app folder opened, its Form App Contract check run and fixed, a released Form app's source or skills read, the clean-room spec and provenance written, the app built with its own launcher, or the app readied for formanything-registry. Covers formanything_projects, formanything_check, formanything_contract, formanything_family, formanything_source, formanything_skills, formanything_spec and formanything_build, choosing an app's name, id and ports, the person's approval of changes in the window, and refusal codes. Not for changing FormAnything's own source code (use formanything-harness) and not for how a Form app's engine, window, commands or skill packs are written (use form-app-author)."
+description: "Drives FormAnything, the Form family's app studio, through its formanything MCP tools or ./formanything cli to help a person make a whole Form app. Use whenever the person wants a new Form app started, an app folder opened, its Form App Contract check run and fixed, a released Form app's source or skills read, the clean-room spec and provenance written, the app built with its own launcher, or the app readied for formanything-registry. Covers the formanything_ tools such as formanything_projects_new, formanything_check, formanything_contract, formanything_family, formanything_source_get, formanything_skills_list, formanything_spec_cite and formanything_build_start, choosing an app's name, id and ports, the person's approval of changes in the window, and refusal codes. Not for changing FormAnything's own source code (use formanything-harness) and not for how a Form app's engine, window, commands or skill packs are written (use form-app-author)."
 license: GPL-3.0-only
 metadata:
   product: FormAnything
@@ -29,7 +29,7 @@ Paths that start with `references/` resolve from this pack's root, also when a s
 
 ## Start every job
 
-1. Connect (`sub-skills/connect/SUB-SKILL.md`): one `formanything_projects` call, or `./formanything cli projects list`. Know which data folder is in use and whether a FormAnything window is open to approve changes.
+1. Connect (`sub-skills/connect/SUB-SKILL.md`): one `formanything_projects_list` call, or `./formanything cli projects list`. Know which data folder is in use, and ask the person to keep the FormAnything window open for the tools that need their approval.
 2. Read `references/tools.md` once per session for the exact tool and argument names. The live tool list wins over it; never guess a name.
 3. Find or make the project (`make-a-project`), then check it (`check-and-fix`) before and after every piece of work.
 
@@ -62,16 +62,16 @@ For a whole app from an idea, follow the loop above and load each sub-skill as i
 ## Rules that hold everywhere
 
 - **Never touch FormAnything.** No edit to its checkout, its `kit/`, its checker or its template, even to make a check pass. A clause that looks wrong is reported to the person, not worked around.
-- **Changes wait for the person.** Every write waits for approval in FormAnything's window; with no window open it is refused. A declined change is not retried. Reads never wait.
+- **Say before you change.** Most writes run at once and the person sees them in the window, so say what you are about to make, open, check, pull or cite first. A tool marked for approval (today `formanything_build_start`) waits for the person in the window and is refused with no window open; a declined change is not retried. Reads never wait.
 - **Verify before you claim.** An app passes only when the last check, made after the last change, has `ok: true`. Never say an app builds, boots or looks a certain way unless that step ran and you read its output.
 - **Pulled source is read only.** The family's source lives in FormAnything's data folder, never in a project. Code crosses into a project only when its licence allows, with credit (`read-the-family`).
 - **Clean room.** The app is written from public functional descriptions only, and no other vendor's name goes into its names, code, commands, tools or interface (`write-the-spec`).
 - **Branch on codes.** Refusals are `{"error": {"code", "message", "field"}}`; act on `code` (`references/errors.md`).
 - **Plain words.** No emoji and no long dashes in anything written into a project; the family's laws apply there too.
 
-## What is still arriving
+## Versions
 
-This pack is written for 0.3.0, where the MCP server, the consent step and the operations `contract`, `family`, `source`, `skills`, `spec` and `build` join `projects` and `check`. Sections that describe those are marked "Arriving in 0.3.0". If a call says an operation does not exist, the engine is older than this pack: use what exists and tell the person. The Submit step, which opens the registry pull request, comes in a later version.
+This pack is written for FormAnything 0.3.0, the first version with the MCP server, the approval step and the operations `contract`, `family`, `source`, `skills`, `spec` and `build` beside `projects` and `check`. If a tool this pack names is missing, the FormAnything in use is older or its engine started before an update (`connect`): use what exists and tell the person. The Submit step, which opens the registry pull request, comes in a later version.
 
 ## References
 
