@@ -5,6 +5,7 @@ import './styles/dock-tokens.css';
 import { engine, EngineError, socketUrl, watchHeld, windowHello } from './engine';
 import type { ShellContext } from './shell';
 import { S } from './strings';
+import { passes } from './shell/keys';
 
 type Extra = 'antigravity';
 type Kind = Exclude<PtyKind, 'agent'> | Extra;
@@ -71,7 +72,7 @@ function errorKind(err: unknown): DockErrorKind | null {
   return null;
 }
 
-function isChord(event: KeyboardEvent): boolean {
+export function isChord(event: KeyboardEvent): boolean {
   const mod = mac() ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
   return mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'j';
 }
@@ -173,6 +174,7 @@ export function windowDock(ctx: ShellContext): WindowDock {
     },
     placement: { mode: 'own', storage: { key: DOCK_KEY }, sizes: DOCK_SIZES, canDockRight: () => window.innerWidth >= DOCK_RIGHT_MIN },
     isDockChord: isChord,
+    passKey: passes,
     chordLabel: () => S.dock.chord(mac()),
     tabs: () => ({ builtin: pty ? ALL_TABS : ['chat'] }),
     classes: { iconButton: 'fa-dock-ibtn', button: 'btn', primaryButton: 'primary', input: 'input', select: 'fa-dock-select', note: 'fa-dock-note' },

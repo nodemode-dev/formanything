@@ -16,7 +16,9 @@ import { commands } from './commands';
 import { paneCommands, projectCommands, windowCommands } from './command-sets';
 import { palette } from '../palette/palette';
 import { mountKeys } from './keys';
-import { DOCK_RIGHT_MIN, dockChord, windowDock } from '../dock-adapter';
+import { DOCK_RIGHT_MIN, dockChord, isChord as isDockChord, windowDock } from '../dock-adapter';
+import { keepFocus } from './focus';
+import type { FocusKeeper } from './focus';
 import type { WindowDock } from '../dock-adapter';
 import type { DockApi } from './types';
 import { mountDockItem } from './dockbar';
@@ -27,13 +29,23 @@ import { holdWindow } from './hold';
 const REVEAL_WAIT_MS = 600;
 
 let theDock: WindowDock['dock'] | null = null;
+let keeper: FocusKeeper | null = null;
 const dockWatchers = new Set<() => void>();
 
 const dockApi: DockApi = {
-  open: () => theDock?.toggle(true),
-  toggle: () => theDock?.toggle(),
+  open: () => {
+    keeper?.wantDock();
+    theDock?.toggle(true);
+  },
+  toggle: () => {
+    if (!theDock?.isOpen()) keeper?.wantDock();
+    theDock?.toggle();
+  },
   isOpen: () => theDock?.isOpen() ?? false,
-  claude: (prompt) => (theDock ? theDock.claude(prompt) : Promise.resolve(false)),
+  claude: (prompt) => {
+    keeper?.wantDock();
+    return theDock ? theDock.claude(prompt) : Promise.resolve(false);
+  },
   side: () => theDock?.side() ?? 'bottom',
   storedSide: () => theDock?.storedSide() ?? 'bottom',
   canRight: () => window.innerWidth >= DOCK_RIGHT_MIN,
@@ -95,8 +107,14 @@ export function boot(): void {
   onPaneChange(markCurrent);
   const made = windowDock(ctx);
   theDock = made.dock;
+  const focus = keepFocus({ dockOpen: () => made.dock.isOpen(), isDockChord });
+  keeper = focus;
   const paintDock = mountDockItem(dockApi, made.terminals, dockChord());
+  let wasOpen = made.dock.isOpen();
   made.dock.onChange = () => {
+    const open = made.dock.isOpen();
+    if (wasOpen && !open) focus.dockClosed();
+    wasOpen = open;
     paintDock();
     made.prime();
     for (const cb of dockWatchers) cb();
