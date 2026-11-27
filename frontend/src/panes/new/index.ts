@@ -31,6 +31,7 @@ interface LicenceAnswer {
 }
 
 const JUDGE_MS = 250;
+const LATE_MS = 300;
 
 function views(desktop: boolean): Record<FieldName, FieldView> {
   return {
@@ -135,10 +136,13 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     return out;
   }
 
+  let late = 0;
   function setBusy(on: boolean): void {
     busy = on;
-    create.disabled = on;
-    setText(qs(el, '.new-create-label'), on ? N.creating : N.create);
+    setAttr(create, 'aria-disabled', on ? 'true' : null);
+    window.clearTimeout(late);
+    if (on) late = window.setTimeout(() => setText(qs(el, '.new-create-label'), N.creating), LATE_MS);
+    else setText(qs(el, '.new-create-label'), N.create);
   }
 
   const pick = qs<HTMLSelectElement>(el, '.new-licence-pick');

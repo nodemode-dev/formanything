@@ -36,6 +36,12 @@ frontend/
 
 ---
 
+## Open and Create wait 300 ms before saying they are busy, and keep the focus · 0.6.0 (src/panes/home/start.ts, src/panes/new/index.ts)
+
+Home's Open and New's Create both swapped their label ("Opening", "Writing the app") the moment they were pressed and set themselves `disabled`: a fast answer (a refusal, or opening a listed folder) flashed the word for a frame, and a keyboard press threw the focus to the page's body until the answer moved it. Both are now `aria-disabled` while busy (the busy flag already refused a second press, so the attribute only says so), keep the focus, and write their busy label only if the answer has not come after 300 ms. Checked headless on the built window: Home's Open of a missing folder and of a listed one never showed "Opening" (a `MutationObserver` on the label saw only "Open"), the refusal landed under the field with the focus there; New's Create refused within 300 ms under 4x CPU and the slow network with no label change and the focus in Folder; a real Create of a scratch app under the same throttling showed "Writing the app" from 328 ms to 1221 ms and then opened Project; layout shift 0.
+
+---
+
 ## Docs marks its current section by weight as well as by colour · 0.6.0 (src/styles/docs.css)
 
 The contents marked the section shown only by a border and a lighter ground, a difference of colour alone that is faint in the light theme. Its entry is now also set in the medium weight. This is also the last unused preload: Docs was the one pane whose first paint used no Inter 500 (see the preload entry below), and now it does, so every preloaded face is used by every pane's first paint. The entry's box is fixed in height and width and clips its text, so the heavier text moves nothing. Checked headless on the built window under 4x CPU and the slow network: Inter 500 loaded on a hard reload of Docs, three entries chosen, layout shift 0.
