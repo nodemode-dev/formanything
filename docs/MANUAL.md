@@ -143,7 +143,7 @@ Build runs the app's own launcher, step by step, in the app's folder. FormAnythi
 - **The Rust build folder** is where `cargo check` and the desktop build compile Rust, and how many jobs they use. Empty means each app's own `src-tauri/target`, and 0 jobs means cargo's own choice; set them and press **Save** to share one folder between apps on a small disk. The folder reaches the app's own scripts as its prefix and `_CARGO_TARGET_DIR` (for TideTwo, `TIDETWO_CARGO_TARGET_DIR`).
 - **What this computer cannot do**, a card with the limits in plain words. On Linux the desktop build makes a `.deb`, an `.rpm` and an AppImage and nothing for macOS or Windows, which are made on those systems; nothing is signed or notarised and the updater's files are not made; the signed releases for every system are made by formai-build, and FormAnything does not push, sign or start a release build. The signing variables are taken out of every step's environment.
 
-Starting a step asks nothing in the window when you press Start yourself. When an agent starts one, FormAnything asks you first, naming the step.
+Starting a step asks nothing in the window when you press Start yourself. When an agent starts one, stops one that is running, or changes where Rust builds, FormAnything asks you first, naming the step or the folder.
 
 ## Submit
 
@@ -242,6 +242,6 @@ The dock is the panel where you work with agents. Open it with **Agents** in the
 
 `./formanything agents status` says, for each of the four programs, whether it is on this computer and signed in, where FormAnything's server is registered, and the line that starts it. On Windows, `formanything.bat` does the same with the message in `FORMANYTHING_MESSAGE` or its file rather than on the command line; no `.bat` file was run here, so that is written from the design, not from a Windows run.
 
-**When an agent asks.** An agent may read anything at once. When it asks to run a program, bring code from the network or write outside FormAnything's own data folder (make an app, open a new folder, write the spec, pull source, start a build step, prepare or check a submission), the window shows a question: who is asking, what it asked for, and what that does, with **Deny** and **Allow once**. Escape denies. Allow once lets that one call run; the next one asks again. A question nobody answers within two minutes is refused, and one whose agent hung up goes away by itself.
+**When an agent asks.** An agent may read anything at once. When it asks to run a program, bring code from the network or write outside FormAnything's own data folder (make an app, open a new folder, write the spec, pull source, start or stop a build step, change where Rust builds, prepare or check a submission), the window shows a question: who is asking, what it asked for, and what that does, with **Deny** and **Allow once**. Escape denies. Allow once lets that one call run; the next one asks again. A question nobody answers within two minutes is refused, and one whose agent hung up goes away by itself.
 
 **The guide.** The first time the dock opens, a short guide of five steps shows what is where; **Close the guide** ends it, and More agents can show it again.

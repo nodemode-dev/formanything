@@ -30,7 +30,7 @@ Whether Antigravity reads a project's own `.agents/mcp_config.json` before sign-
 
 ## What asks you first
 
-An agent may read anything at once. A call that runs a program, brings code from the network or writes outside FormAnything's data folder waits for you: making an app, opening a folder not yet on the list, writing the spec, pulling a source, starting a build step, choosing the registry folder, preparing or checking a submission. The window shows who asked and what for, with **Deny** and **Allow once**; Escape denies, an unanswered question is refused after two minutes, and with no window open the call is refused as `no_window`.
+An agent may read anything at once. A call that runs a program, brings code from the network or writes outside FormAnything's data folder waits for you: making an app, opening a folder not yet on the list, writing the spec, pulling a source, starting or stopping a build step, changing where Rust builds, choosing the registry folder, preparing or checking a submission. The window shows who asked and what for, with **Deny** and **Allow once**; Escape denies, an unanswered question is refused after two minutes, and with no window open the call is refused as `no_window`.
 
 ## The skill packs
 
