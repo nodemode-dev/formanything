@@ -6,7 +6,8 @@ export type FieldName = 'name' | 'id' | 'folder' | 'identifier' | 'kind' | 'summ
 
 export const FIELDS: FieldName[] = ['name', 'id', 'folder', 'identifier', 'kind', 'summary', 'licence', 'window_port', 'engine_port'];
 
-const ID = /^[a-z][a-z0-9-]{1,31}$/;
+const NAME = /^[A-Za-z][A-Za-z0-9]{1,39}$/;
+const ID = /^[a-z][a-z0-9]{1,31}$/;
 const IDENTIFIER = /^[a-z0-9]+(\.[a-z0-9-]+)+$/;
 const KIND = /^[a-z][a-z-]{1,23}$/;
 
@@ -15,12 +16,10 @@ export function idFrom(name: string): string {
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/[^a-z0-9]+/g, '')
     .replace(/^[^a-z]+/, '')
-    .replace(/-+$/, '')
-    .slice(0, 32)
-    .replace(/-+$/, '');
-  if (out.length === 1) out = `${out}-app`;
+    .slice(0, 32);
+  if (out.length === 1) out = `${out}app`;
   return out;
 }
 
@@ -37,6 +36,7 @@ function port(value: string): string {
 export function problems(v: Record<FieldName, string>): Partial<Record<FieldName, string>> {
   const out: Partial<Record<FieldName, string>> = {};
   if (!v.name) out.name = N.required;
+  else if (!NAME.test(v.name)) out.name = N.badName;
   if (!v.id) out.id = N.required;
   else if (!ID.test(v.id)) out.id = N.badId;
   if (!v.folder) out.folder = N.required;

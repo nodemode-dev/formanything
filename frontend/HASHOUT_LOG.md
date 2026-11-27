@@ -27,6 +27,12 @@ frontend/
 
 ---
 
+## New follows the kit's name and id rules · 0.3.0 (src/panes/new/rules.ts, src/strings.ts)
+
+Making a project for the dock's checks, the engine refused "Dock Demo" and `dock-demo`: the kit's `new` now takes a display name of one word of letters and digits (`^[A-Za-z][A-Za-z0-9]{1,39}$`) and an id of lower case letters and digits with no hyphen (`^[a-z][a-z0-9]{1,31}$`), since the template writes the id into Python, Rust and tool names. The New pane still derived `form-demo` and let a spaced name through, so a person met the refusal only after Create, in the status line. The window now checks the name against the kit's pattern, derives the id by dropping every character that is not a letter or digit (`Form Demo` becomes `formdemo`), and checks the id without hyphens; both sentences say why. Checked headless on 8273: typing "Form Demo" filled the id `formdemo`, Create put the name rule under Name, and with "FormDemo" and a folder the app was written and the Project pane opened on it.
+
+---
+
 ## Claude Code from the Project pane · 0.3.0 (src/panes/project/index.ts, src/strings.ts)
 
 The plan's exit step is "open Claude Code in the dock in that app's folder". The Project pane's files card now has Claude Code here (terminal glyph, ghost button, before Refresh), disabled until a project whose folder exists is shown, which calls `ctx.dock.claude()`: the dock opens if it was closed, and the engine starts Claude Code in the current project's folder with the formanything and formMCP servers, or brings forward the live Claude Code tab already in that folder. The button is in the markup from the first render, disabled, so enabling it changes nothing in the layout.
