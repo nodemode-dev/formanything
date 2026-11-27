@@ -12,7 +12,7 @@ Not there yet: the Family, Spec, Build and Submit panes, the submission and its 
 
 ## The command line
 
-`./formanything cli` drives the engine and prints JSON: `projects list`, `projects new <Name> --id <id> [--folder DIR]`, `projects open <path>`, `projects forget <id>`, `projects show|tree <id>`, `projects file <id> <path>` and `check <id-or-path>`. It reads from a running engine with the same data folder and otherwise runs the engine's routes in its own process; writes always run in-process until the MCP route arrives. A refusal is `{"error": {"code", "message", "field"}}` with exit code 1; branch on `code`, not on the message. `check` exits 1 when a MUST clause fails, and its report follows `kit/schema/contract-report.schema.json`. `projects forget` never deletes a file.
+`./formanything cli` drives the engine and prints JSON; it is made from the same operations table as the MCP tools, so `./formanything cli --help` lists the same operations in groups: `projects`, `check`, `last-check`, `contract`, `family`, `family-app`, `source`, `skills`, `spec` and `build`. With an engine running on the same data folder it reads through the engine's routes and sends every other call to the engine's `/mcp` with the agent token, so a gated call (`build start`) waits for the person's approval in the window like an agent's; with none running, or with `--local`, it runs the operation in its own process. A refusal is `{"error": {"code", "message", "field"}}` with exit code 1; branch on `code`, not on the message. `check` exits 1 when a MUST clause fails, and its report follows `kit/schema/contract-report.schema.json`. `projects forget` never deletes a file.
 
 ## Using FormAnything as an agent
 
