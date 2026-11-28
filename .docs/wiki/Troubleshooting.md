@@ -33,6 +33,10 @@ It names the argument that matched nothing, such as `no project has the id nothe
 
 `./formanything doctor` prints ok or warn per line. A `warn` for `pyinstaller` goes when `./formanything install-desktop` has run. A missing `webkit2gtk-4.1`, `javascriptcoregtk-4.1`, `libsoup-3.0`, `gtk+-3.0` or `dbus-1` on Linux means the desktop build cannot run on that computer; the Build pane marks those steps "Cannot run here" with the reason.
 
+## An app you made refuses its ports
+
+An engine port that is the app's window port or its preview port used to start a window that answered 502, because the window sent its engine requests to itself. The app's own launcher now says so and exits 1: run `./<app> doctor` and it prints, for example, "FAIL engine port · TIDETWO_PORT is 6310, a port the window takes (6310 for the window, 6311 for its preview), so the window would send its engine requests to itself. Unset TIDETWO_PORT to use 8310, or set it to another free port." A port that another program already holds is named in a sentence too when you boot; that sentence was read in the app's `setup/lib.sh` and not brought about here.
+
 ## The desktop app says it could not start
 
 The dialog says what to do. A data folder that cannot be written: make it writable or set `FORMANYTHING_HOME` to another. A data folder another copy holds: switch to the running copy or quit it. A copy cannot reach its own engine: allow local connections. Click OK and the app exits with code 1. A second copy started on the same data folder hands over to the first and exits; on another `FORMANYTHING_HOME` it opens its own window. This was seen in the Linux `.deb` under a virtual display; the code 3 case was not brought about, and macOS and Windows were not run.
