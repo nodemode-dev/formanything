@@ -30,6 +30,7 @@ import { holdWindow } from './hold';
 const REVEAL_WAIT_MS = 600;
 
 let theDock: WindowDock['dock'] | null = null;
+let theProgram: WindowDock['program'] | null = null;
 let keeper: FocusKeeper | null = null;
 const dockWatchers = new Set<() => void>();
 
@@ -46,6 +47,10 @@ const dockApi: DockApi = {
   claude: (prompt) => {
     keeper?.wantDock();
     return theDock ? theDock.claude(prompt) : Promise.resolve(false);
+  },
+  program: (kind, text) => {
+    keeper?.wantDock();
+    return theProgram ? theProgram(kind, text) : Promise.resolve(false);
   },
   side: () => theDock?.side() ?? 'bottom',
   storedSide: () => theDock?.storedSide() ?? 'bottom',
@@ -108,6 +113,7 @@ export function boot(): void {
   onPaneChange(markCurrent);
   const made = windowDock(ctx);
   theDock = made.dock;
+  theProgram = made.program;
   const focus = keepFocus({ dockOpen: () => made.dock.isOpen(), isDockChord });
   keeper = focus;
   const paintDock = mountDockItem(dockApi, made.terminals, dockChord());

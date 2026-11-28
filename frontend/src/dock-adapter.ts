@@ -1,4 +1,4 @@
-import type { ChatMode, ConsentRequest, DockAdapter, DockAgentStatus, DockChannel, DockChatEvent, DockChatStatus, DockErrorKind, DockKind, DockProgramStatus, DockTerminal, PtyKind } from './dock/adapter';
+import type { ChatMode, ConsentRequest, DockAdapter, DockAgentStatus, DockChannel, DockChatEvent, DockChatStatus, DockErrorKind, DockKind, DockOpen, DockProgramStatus, DockTerminal, PtyKind } from './dock/adapter';
 import { Dock } from './dock/dock';
 import './dock/dock.css';
 import './styles/dock-tokens.css';
@@ -30,6 +30,17 @@ const PROGRAMS: Program[] = ['claude', 'codex', 'cursor', 'antigravity'];
 const ALL_TABS: Array<DockKind | Extra> = ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity'];
 const REFUSED = new Set(['window_key', 'origin', 'refused']);
 export const dockChord = (): string => keyText(DOCK_CHORD);
+
+export type AgentProgram = Program;
+export type DockRow = Row;
+export type DockOpener = (kind: string, o: DockOpen) => Promise<DockRow>;
+const PASTE_ENTER_MS = 250;
+let nextOpener: DockOpener | null = null;
+let nextPrompt = '';
+
+export function openNext(open: DockOpener): void {
+  nextOpener = open;
+}
 
 function request(r: Ask): ConsentRequest {
   const title = r.title || r.tool || r.operation || '';
@@ -84,10 +95,13 @@ export interface WindowDock {
   dock: Dock<Extra>;
   terminals(): number;
   prime(): void;
+  program(kind: AgentProgram, text?: string): Promise<boolean>;
 }
 
 export function windowDock(ctx: ShellContext): WindowDock {
   const open = new Map<string, Kind | 'agent'>();
+  const living = new Set<string>();
+  const senders = new Map<string, (chunk: string) => void>();
   let pty = true;
   let held = false;
   let refresh = (): void => undefined;
@@ -96,6 +110,8 @@ export function windowDock(ctx: ShellContext): WindowDock {
   const record = (row: Row): DockTerminal<Extra> => {
     const kind = kindOf(row.kind);
     open.set(row.id, kind);
+    if (row.alive === false) living.delete(row.id);
+    else living.add(row.id);
     const status = row.alive === false ? S.dock.ended(row.code ?? null, row.signal ?? null) : '';
     return { id: row.id, title: row.title, alive: row.alive !== false, kind, ...(row.tip ? { tip: row.tip } : {}), ...(status ? { status } : {}) };
   };
@@ -133,12 +149,18 @@ export function windowDock(ctx: ShellContext): WindowDock {
         return;
       }
       if (ctl.type !== 'exit') return;
+      living.delete(id);
       data(`\r\n\x1b[2m${S.dock.exited(S.dock.names[open.get(id) ?? 'shell'] ?? '')}\x1b[0m\r\n`);
       ended = true;
       status(S.dock.ended(ctl.code ?? null, ctl.signal ?? null));
       exit();
     });
-    socket.addEventListener('close', () => lost());
+    const typeIn = (chunk: string): void => send({ type: 'input', data: chunk });
+    senders.set(id, typeIn);
+    socket.addEventListener('close', () => {
+      if (senders.get(id) === typeIn) senders.delete(id);
+      lost();
+    });
     return {
       send: (chunk) => send({ type: 'input', data: chunk }),
       resize: (cols, rows) => {
@@ -217,16 +239,23 @@ export function windowDock(ctx: ShellContext): WindowDock {
         return listed.terminals.map(record);
       },
       open: async (kind, o) => {
+        const own = nextOpener;
+        nextOpener = null;
+        const wanted = nextPrompt;
+        nextPrompt = '';
+        const prompt = o.prompt || wanted || undefined;
+        if (own) return record(await own(kind, { ...o, ...(prompt ? { prompt } : {}) }));
         const body = { cols: o.cols, rows: o.rows, project: project() };
         if (kind === 'shell') return record(await engine.post<Row>('/api/terminal', body));
-        if (kind === 'claude') return record(await engine.post<Row>('/api/claude/tab', { ...body, prompt: o.prompt || undefined, resume: o.resume || undefined }));
-        return record(await engine.post<Row>('/api/agents/tab', { ...body, kind }));
+        if (kind === 'claude') return record(await engine.post<Row>('/api/claude/tab', { ...body, prompt, resume: o.resume || undefined }));
+        return record(await engine.post<Row>('/api/agents/tab', { ...body, kind, ...(prompt ? { prompt } : {}) }));
       },
       restart: async (id) => {
         await engine.post(`/api/terminal/${encodeURIComponent(id)}/restart`);
       },
       close: async (id) => {
         open.delete(id);
+        living.delete(id);
         await engine.del(`/api/terminal/${encodeURIComponent(id)}`);
       },
       channel,
@@ -365,5 +394,25 @@ export function windowDock(ctx: ShellContext): WindowDock {
     primed = true;
     void engine.read<Status>('/api/agents/status', 30000).then(() => refresh(), () => { primed = false; });
   };
-  return { dock, terminals: () => open.size, prime };
+  const startProgram = async (kind: AgentProgram, text = ''): Promise<boolean> => {
+    const tab = nextOpener ? undefined : [...open].find(([id, k]) => k === kind && living.has(id) && senders.has(id))?.[0];
+    if (tab && text) {
+      await dock.show(kind);
+      const typeIn = senders.get(tab);
+      if (!typeIn) return false;
+      typeIn(`\x1b[200~${text}\x1b[201~`);
+      window.setTimeout(() => senders.get(tab)?.('\r'), PASTE_ENTER_MS);
+      return true;
+    }
+    if (tab) {
+      await dock.show(kind);
+      return true;
+    }
+    if (kind === 'claude') return dock.claude(text || undefined);
+    nextPrompt = text;
+    const made = await dock.program(kind);
+    nextPrompt = '';
+    return made;
+  };
+  return { dock, terminals: () => open.size, prime, program: startProgram };
 }
