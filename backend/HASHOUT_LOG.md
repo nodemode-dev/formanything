@@ -43,6 +43,10 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## A step that cannot run here names the missing tool and where to get it · 0.7.0 (app/services/build_steps.py)
+
+Until now "Cannot run here" had never been seen on a computer that has every tool. Seen with the engine started from a PATH without cargo (and an empty HOME, since the probe adds ~/.cargo/bin), and again without node: the rows said "Rust is not installed", which is wrong when cargo is installed for another user or is a rustup proxy with no toolchain. Each reason is now one clause naming the program as the person types it and the address to get it from: Node 22.12 or newer from nodejs.org, Python 3.12 or newer from python.org, cargo from rustup.rs, pkg-config and libwebkit2gtk-4.1-dev from the system's package manager. A cargo that is found but does not answer `cargo --version` gets its own sentence with its path and `rustup default stable`. The same words reach the rows, Doctor's log and an agent's `cannot_run_here` refusal, which still comes before the person is asked.
+
 ## Family's offline sentence speaks plainly · 0.7.0 (app/services/family.py)
 
 With the network blocked and a kept list, Family's note read "family.json could not be reached ([Errno 111] Connection refused), so this is the copy fetched 2026-11-28T03:24:35Z": an errno and a UTC stamp, under a Fetched row that already gives the time in the person's own zone. The reason now drops the `[Errno n]` prefix and the sentence says the copy kept on this computer from its last fetch is shown; `fetched_at` still carries the time for an agent. Checked with `https_proxy` pointed at a closed port, with and without a kept list.

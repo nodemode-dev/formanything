@@ -29,8 +29,12 @@ JOBS_MAX = 256
 ENGINE_GLOBS = ("src-tauri/engine/*-engine", "src-tauri/engine/*-engine.exe", "src-tauri/binaries/*-engine-*")
 BUNDLE_KINDS = {".deb": "deb", ".rpm": "rpm", ".appimage": "AppImage", ".dmg": "dmg", ".app": "app", ".msi": "msi", ".exe": "installer"}
 TEXT_MAX = 256 * 1024
-WEBVIEW_MISSING = "the platform's web view is missing: a desktop build on Linux needs WebKitGTK 4.1 and its development files (libwebkit2gtk-4.1-dev), and pkg-config does not find webkit2gtk-4.1"
-NO_PKG_CONFIG = "pkg-config is not installed, so the desktop build cannot find WebKitGTK 4.1, the web view it needs on Linux"
+WEBVIEW_MISSING = "pkg-config does not find webkit2gtk-4.1, the web view a desktop build on Linux compiles against: install WebKitGTK 4.1 and its development files (libwebkit2gtk-4.1-dev) with the system's package manager"
+NO_PKG_CONFIG = "pkg-config is not on this computer's path, so the desktop build cannot find WebKitGTK 4.1, the web view it needs on Linux: install pkg-config with the system's package manager"
+RUST_MISSING = "cargo (Rust) is not on this computer's path or in ~/.cargo/bin: install Rust from https://rustup.rs"
+RUST_UNSET = "cargo at {} did not answer cargo --version, so Rust is not set up for this user: run rustup default stable, or install Rust from https://rustup.rs"
+NODE_MISSING = "Node 22.12 or newer is not on this computer's path: install it from https://nodejs.org"
+PYTHON_MISSING = "Python 3.12 or newer is not on this computer's path: install it from https://www.python.org"
 _kit: dict = {"mod": None, "stamp": None}
 _kit_lock = threading.Lock()
 
@@ -287,9 +291,9 @@ def probe() -> dict:
     found: dict[str, dict] = {}
     node = shutil.which("node", path=path)
     nv = _version([node, "-v"], env) if node else None
-    found["node"] = {"ok": bool(nv) and _numbers(nv) >= (22, 12), "found": nv, "reason": "Node 22.12 or newer is not on this computer's path; the window's packages and build need it (nodejs.org)" if not nv else f"Node {nv} is older than 22.12, which the window's packages and build need"}
+    found["node"] = {"ok": bool(nv) and _numbers(nv) >= (22, 12), "found": nv, "reason": NODE_MISSING if not nv else f"Node {nv} is older than 22.12, which the window's packages and build need: install a newer one from https://nodejs.org"}
     if found["node"]["ok"] and not shutil.which("npm", path=path):
-        found["node"] = {"ok": False, "found": nv, "reason": "npm is not on this computer's path; the window's packages are installed with it"}
+        found["node"] = {"ok": False, "found": nv, "reason": "npm is not on this computer's path, and the window's packages are installed with it: it comes with Node from https://nodejs.org"}
     py = None
     for name in ("python3.14", "python3.13", "python3.12", "python3", "python"):
         cmd = shutil.which(name, path=path)
@@ -297,10 +301,10 @@ def probe() -> dict:
         if pv and _numbers(pv) >= (3, 12):
             py = pv
             break
-    found["python"] = {"ok": bool(py), "found": py, "reason": "Python 3.12 or newer is not on this computer's path; the engine's environment and its freeze need it (python.org)"}
+    found["python"] = {"ok": bool(py), "found": py, "reason": PYTHON_MISSING}
     cargo = shutil.which("cargo", path=path)
     rv = _version([cargo, "--version"], env) if cargo else None
-    found["rust"] = {"ok": bool(rv), "found": rv, "reason": "Rust is not installed; a desktop build compiles the app's shell with it (rustup.rs)"}
+    found["rust"] = {"ok": bool(rv), "found": rv, "reason": RUST_UNSET.format(cargo) if cargo and not rv else RUST_MISSING}
     if sys.platform.startswith("linux"):
         pkg = shutil.which("pkg-config", path=path)
         wv = _version([pkg, "--modversion", "webkit2gtk-4.1"], env) if pkg else None
