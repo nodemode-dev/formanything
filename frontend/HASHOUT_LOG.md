@@ -38,6 +38,10 @@ frontend/
 
 ---
 
+## Preferences' licence list survives an answer that is not JSON · 0.7.0 (src/panes/prefs/licence.ts)
+
+The engine client gives `null` for a body that is not JSON, and the licence card read `c.licences` straight from it inside the promise's success handler, so such an answer threw outside any `catch` and the page reported an unhandled error (lane A4 saw "Cannot read properties of null (reading 'licences')" once at load). The card now reads `c?.licences` and fills an empty list instead. New's own read of the same route was already inside a `try`.
+
 ## The platform module's two patterns are named for the Mac, not a company · 0.7.0 (src/shell/platform.ts)
 
 The two patterns that decide "is this a Mac?" were named after the company that makes it, and the family names no other vendor in identifiers. They are `MAC_PLATFORM` and `MAC_AGENT` now; what they match is unchanged.

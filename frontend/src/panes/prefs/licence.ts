@@ -107,7 +107,7 @@ export const licence: PrefsSection = {
       asked = true;
       void ctx.engine.get<Choices>('/api/new/licences').then(
         (c) => {
-          fill(Array.isArray(c.licences) ? c.licences.map((x) => x?.id).filter((x): x is string => typeof x === 'string') : []);
+          fill(Array.isArray(c?.licences) ? c.licences.map((x) => x?.id).filter((x): x is string => typeof x === 'string') : []);
           paint(ctx.settings.state());
         },
         () => {
