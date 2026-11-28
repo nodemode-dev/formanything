@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## The window key's refusal says which window holds the engine and what to do · 0.7.0 (app/services/window_key.py)
+
+`REFUSED` was "Only the FormAnything window can do this", which a person in a second window read without knowing which window was meant or what to do. It is now "Another FormAnything window holds the engine. Use that one, or close it to work here", matching the window's own top line (frontend log). It is the refusal of a write that lacks the window key, so it reaches only a window or a script without the key; an agent's calls go through `/mcp`, which never gives it. Nothing reads the old text. Checked on the built window: a theme change in a second page was refused with this sentence.
+
+---
+
 ## Left open: with no window present, any local process can claim the window key of a browser-served engine · 0.7.0 (app/services/window_key.py, app/routers/window.py)
 
 Found in the 0.7.0 security pass and tried again after the other fixes: with no FormAnything page present, `POST /api/window/key` from any program on this computer (no `Origin` header, or a forged one) gets the key, and with it can answer its own consent questions and make every write the window can. The desktop app is not affected: it never claims (the shell injects the key, and the route answers 404 there). While a window is present a claim is refused 409, and tokens are never accepted for the key, as before.
