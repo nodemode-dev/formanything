@@ -311,6 +311,11 @@ def _port(body: dict, key: str) -> int | None:
 def validate_new(body) -> dict:
     if not isinstance(body, dict):
         raise OpError("bad_request", "Send the new app's fields as one JSON object, such as {\"name\": \"FormDemo\", \"id\": \"formdemo\", \"folder\": \"/home/you/apps\"}.")
+    if isinstance(body.get("idea"), str) and body["idea"]:
+        from app.services import brief
+
+        held = brief.read(body["idea"])
+        body = {**{k: held[k] for k in ("name", "id", "kind", "summary") if held[k]}, **{k: v for k, v in body.items() if v not in (None, "")}}
     name = _plain(body, "name", "invalid_name", NAME_MAX, True)
     if not NEW_NAME_RE.match(name):
         raise OpError("invalid_name", "Write the name as one word of 2 to 40 letters and digits, starting with a letter, such as FormDemo (not \"Form Demo\").", "name")
