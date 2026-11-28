@@ -95,7 +95,7 @@ Reads need no key. Every write route is refused with 403 unless it carries the w
 ./formanything cli submit status formdemo
 ```
 
-The command line prints JSON. With an engine running on the same data folder it reads through the engine's routes and sends every other call to the engine's `/mcp`, as an agent would; with none, or with `--local`, it runs the operation in its own process. It counts as an agent, so the twelve operations that run a program, bring code from the network or write outside the data folder (`projects new`, `projects open` of a folder not yet listed, a `source get` that fetches, `spec init`, `write`, `undo`, `cite` and `borrow`, `build start`, `submit choose`, `prepare` and `check`) wait for the person to allow them in the window, and are refused when no window is open (always so with no engine). Each of those commands says so in its `--help`.
+The command line prints JSON. With an engine running on the same data folder it reads through the engine's routes and sends every other call to the engine's `/mcp`, as an agent would; with none, or with `--local`, it runs the operation in its own process. It counts as an agent, so the fourteen operations that run a program, bring code from the network, write outside the data folder, decide where a build writes or stop a running build (`projects new`, `projects open` of a folder not yet listed, a `source get` that fetches, `spec init`, `write`, `undo`, `cite` and `borrow`, `build start`, `build options` when it changes something, `build cancel` when a build runs, `submit choose`, `prepare` and `check`) wait for the person to allow them in the window, and are refused when no window is open (always so with no engine). Each of those commands says so in its `--help`.
 
 ## Agents
 
