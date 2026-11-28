@@ -640,13 +640,14 @@ def with_message(kind: str, args: list[str], message: str | None) -> list[str]:
     return [*args, "--", message]
 
 
-def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int, prompt: str | None = None) -> dict:
+def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int, prompt: str | None = None,
+             folder: str | None = None, title: str | None = None) -> dict:
     from app.services import claude_code, terminal
 
     if kind not in TABS:
         raise terminal.Refusal("bad_request", f"There is no agent program called {kind}.", "kind")
     path = claude_code.found_or_refuse(kind)
-    folder = terminal.folder_for(project)
+    folder = folder or terminal.folder_for(project)
     sid = terminal.new_id()
     token = terminal.issue_token(sid)
     env = child_env(path, base=terminal.base_env(port), extra=claude_code.tab_env(port, token))
@@ -667,7 +668,7 @@ def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int, pr
     try:
         if lent:
             lend(lent, claude_code.TAB_SERVER, entry)
-        session = terminal.open_session(folder, cols, rows, PROGRAMS[kind]["title"], argv, env, kind, sid)
+        session = terminal.open_session(folder, cols, rows, title or PROGRAMS[kind]["title"], argv, env, kind, sid)
     except BaseException as exc:
         terminal.revoke_token(token)
         if lent:
