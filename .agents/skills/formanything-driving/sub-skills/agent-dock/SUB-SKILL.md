@@ -1,6 +1,6 @@
 ---
 name: agent-dock
-description: "FormAnything 0.6.0's agent dock and the four agent programs it starts, Claude Code (claude), Codex (codex), Cursor (cursor-agent) and Antigravity (agy): what each program gets in a dock tab (folder, the formanything_tab server, its own token, skills and instructions), how an agent inside a dock tab differs from one started outside, the Agent calls tab, the launcher's arms, and the one-window rule. Use when an agent finds itself in a dock tab, the person asks which program to use or why a program's button is missing, a tab's tools stopped answering, or an agent outside the window needs the same reach."
+description: "FormAnything 0.7.0's agent dock and the four agent programs it starts, Claude Code (claude), Codex (codex), Cursor (cursor-agent) and Antigravity (agy): what each program gets in a dock tab (folder, the formanything_tab server, its own token, skills and instructions), how an agent inside a dock tab differs from one started outside, the Agent calls tab, the launcher's arms, and the one-window rule. Use when an agent finds itself in a dock tab, the person asks which program to use or why a program's button is missing, a tab's tools stopped answering, or an agent outside the window needs the same reach."
 ---
 
 # agent-dock
@@ -26,7 +26,7 @@ Every program tab gets the server `formanything_tab`: the launcher's `./formanyt
 | | Claude Code | Codex | Cursor | Antigravity |
 | --- | --- | --- | --- | --- |
 | Program | `claude` | `codex` | `cursor-agent` | `agy` |
-| Address and token | a 0600 file named by `--mcp-config`, deleted when the tab closes | its environment; the tab passes `-c` settings that name the variables, never their values | its environment; the entry is lent into the folder's `.cursor/mcp.json` with `${env:NAME}` references only | a 0600 `.agents/mcp_config.json` in the folder holds the entry with the token |
+| Address and token | a 0600 file named by `--mcp-config`, deleted when the tab closes | its environment; the tab passes `-c` settings that name the variables, never their values | its environment; the entry is lent into the person's own `~/.cursor/mcp.json` with `${env:NAME}` references only and given back when the last Cursor tab closes | an entry with no token lent into the person's `~/.gemini/config/mcp_config.json` (the file the program reads before sign-in; the project's `.agents/mcp_config.json` is not read), restored on close |
 | Skills and instructions | `--plugin-dir` on a copy of `formanything-driving` and `form-app-author`, a tab note, and the read-only tools allowed without asking | the tab note as `developer_instructions`; the project's `AGENTS.md` and `.agents/skills` | the server's own instructions; the project's rules and `AGENTS.md` | the server's own instructions; the project's files |
 | Signed in, as the dock reports | yes or no | yes or no | not known | not known |
 

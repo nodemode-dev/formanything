@@ -16,10 +16,10 @@ Every Form app is driven from its root by one launcher, `./[id]` (`[id].bat` on 
 | `./[id]_oc_install` | `setup/install_all` | The one-step install after cloning: the engine venv in `backend/venv`, then `npm ci` in `frontend/`. |
 | `./[id] install [--lite]` | `setup/install_all` | The same install. `--lite` is accepted for formcompiler and installs the same until the app has an optional heavy part. |
 | `./[id] install-desktop` | `setup/install_desktop` | PyInstaller into the venv; checks Rust and the Tauri command line. |
-| `./[id] doctor` | `setup/doctor` | ok, warn or FAIL for Node 22.12+, npm, Python 3.12+, the venv, `node_modules`, Rust, WebKitGTK on Linux, `src-tauri/icons`, and the three ports. Exit 0 when no FAIL. |
-| `./[id]` (also `boot`, `dev`) | `setup/boot_all` | The engine on 127.0.0.1 at the engine port with reload, and the window's Vite server on localhost at the window port. Ctrl-C stops both. |
-| `./[id] backend` | `setup/boot_backend` | The engine only. |
-| `./[id] frontend` | `setup/boot_frontend` | The window only; it proxies `/api` to `[ID]_PORT`. |
+| `./[id] doctor` | `setup/doctor` | ok, warn or FAIL for Node 22.12+, npm, Python 3.12+, the venv, `node_modules`, Rust, WebKitGTK on Linux, `src-tauri/icons`, and the three ports; FAIL when `[ID]_PORT` is not a port number or is the window's or the preview's. Exit 0 when no FAIL. |
+| `./[id]` (also `boot`, `dev`) | `setup/boot_all` | The engine on 127.0.0.1 at the engine port (reloading only with `[ID]_RELOAD=1`), and the window's Vite server on localhost at the window port. Ctrl-C stops both. A taken port, or `[ID]_PORT` set to the window's or the preview's, stops it before anything starts, with one sentence naming the port and what to do, and exit 1. |
+| `./[id] backend` | `setup/boot_backend` | The engine only; refuses a taken or clashing engine port the same way. |
+| `./[id] frontend` | `setup/boot_frontend` | The window only; it proxies `/api` to `[ID]_PORT`, and its Vite config refuses an `[ID]_PORT` equal to the window's or the preview's port, which would proxy the window to itself. |
 | `./[id] build` | `setup/build_frontend` | Type check and production build of the window into `frontend/dist`. |
 | `./[id] serve` | `setup/serve` | The built window served by the engine on its own port. |
 | `./[id] freeze` | `setup/freeze_backend` | The engine frozen with PyInstaller into `src-tauri/engine`. |

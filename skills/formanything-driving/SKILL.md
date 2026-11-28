@@ -4,7 +4,7 @@ description: "Drives FormAnything, the Form family's app studio, through its for
 license: GPL-3.0-only
 metadata:
   product: FormAnything
-  pack-version: "0.6.0"
+  pack-version: "0.7.0"
   audience: operating agent
 ---
 
@@ -69,7 +69,7 @@ For a whole app from an idea, follow the loop above and load each sub-skill as i
 ## Rules that hold everywhere
 
 - **Never touch FormAnything.** No edit to its checkout, its `kit/`, its checker or its template, even to make a check pass. A clause that looks wrong is reported to the person, not worked around.
-- **Say before you change.** A tool that runs a program, brings code from the network or writes outside FormAnything's data folder (making or newly opening a project, any spec write, a source pull that fetches, a build step, the Submit step's choose, prepare and check) waits for the person in the window and is refused with no window open, from the MCP server and from the command line alike; a declined change is not retried. Other writes (a check, forgetting a project) run at once. Reads never wait. Say what you are about to do first, so nothing in the window is a surprise.
+- **Say before you change.** A tool that runs a program, brings code from the network or writes outside FormAnything's data folder (making or newly opening a project, any spec write, a source pull that fetches, a build step, stopping a running build step, a change to where Rust builds, the Submit step's choose, prepare and check) waits for the person in the window and is refused with no window open, from the MCP server and from the command line alike; a declined change is not retried. Other writes (a check, forgetting a project) run at once. Reads never wait. Say what you are about to do first, so nothing in the window is a surprise.
 - **Verify before you claim.** An app passes only when the last check, made after the last change, has `ok: true`. Never say an app builds, boots or looks a certain way unless that step ran and you read its output.
 - **Pulled source is read only.** The family's source lives in FormAnything's data folder, never in a project. Code crosses into a project only when `family_rights` says take, recorded as a borrowed part with credit (`family-step`).
 - **The pull request is the person's.** FormAnything never pushes, signs or opens a pull request, and neither does an agent following this pack: give the commands (`submit-step`).
@@ -79,7 +79,7 @@ For a whole app from an idea, follow the loop above and load each sub-skill as i
 
 ## Versions
 
-This pack is written for FormAnything 0.6.0: 42 tools, fourteen of them waiting for the person, with the Family, Spec, Build and Submit steps in the window and the agent dock's four programs. 0.5.0 had 41 tools, without `build_options`. 0.4.0 had 40 tools, without `projects_licences`; 0.3.0 had 27 tools and no `family_rights`, `source_search_all`, `spec_write`, `spec_undo`, `spec_borrow`, `build_steps` or `submit_` tools, and ran a build as one job. If a tool this pack names is missing, the FormAnything in use is older or its engine started before an update (`connect`): use what exists and tell the person.
+This pack is written for FormAnything 0.7.0: 42 tools, fourteen of them waiting for the person, with the Family, Spec, Build and Submit steps in the window and the agent dock's four programs. 0.6.0 had the same 42 tools. 0.5.0 had 41 tools, without `build_options`. 0.4.0 had 40 tools, without `projects_licences`; 0.3.0 had 27 tools and no `family_rights`, `source_search_all`, `spec_write`, `spec_undo`, `spec_borrow`, `build_steps` or `submit_` tools, and ran a build as one job. If a tool this pack names is missing, the FormAnything in use is older or its engine started before an update (`connect`): use what exists and tell the person.
 
 ## References
 

@@ -59,7 +59,8 @@ register(
     ], read_only=False, approval=True, precheck=ready, route=("POST", "/api/projects/{id}/submit/choose"), cli=("submit", "choose")),
     Op("submit_prepare", "Prepare submission", "Write the submission folder: submission.json, README.md, PROVENANCE.md and CHANGELOG.md and the app's screenshot, into submissions/<id>/ of the chosen registry clone, or into the project's own dist/submission/<id>/ when none is chosen. "
        "Every word comes from the project's own files (its registry entry, tauri.conf.json, README, spec/PROVENANCE.md, NOTICE.md and CHANGELOG.md); a part with no source is left out and listed in missing with the file that would hold it, never made up. "
-       "Nothing else in the folder is touched; files already there that this did not write are listed in extra, since the registry refuses them. "
+       "It is refused while a file it reads is changed in the app's folder and not committed, since the files would then say what the commit does not. "
+       "A file the previous Prepare wrote there and this one does not (an old screenshot's name) is removed and listed in removed; nothing else in the folder is touched, and files already there that Prepare did not write are listed in extra, since the registry refuses them. "
        "It also writes the pull request's text, the registry's template filled in from these files, into the data folder. Nothing leaves the computer.",
        prepare, [P_ID], read_only=False, approval=True, precheck=ready, destructive=True, route=("POST", "/api/projects/{id}/submit/prepare"), cli=("submit", "prepare")),
     Op("submit_check", "Check submission", "Run the registry's eight checks (Shape, Repository, The Form App Contract, The proposed registry entry, Dependencies, Refusals, Names, Block list) on the prepared folder: "

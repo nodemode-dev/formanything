@@ -190,7 +190,7 @@ export class FileTree {
     } else {
       this.selected = path;
       this.draw();
-      if (!n.link) this.onOpen(path);
+      this.onOpen(path);
     }
     if (!byPointer) this.row(path)?.focus();
   }

@@ -80,7 +80,7 @@ def read() -> dict:
     try:
         info = source.stat()
     except OSError as exc:
-        raise OpError("kit_missing", f"the kit's contract is not here: {source}") from exc
+        raise OpError("kit_missing", f"The kit's contract is not at {source}: install FormAnything again, or start the engine from a whole copy of the repository.") from exc
     stamp = (info.st_mtime_ns, info.st_size)
     with _lock:
         if _cache["stamp"] != stamp:
@@ -94,4 +94,4 @@ def clause(number: str) -> dict:
         for item in section["clauses"]:
             if item["number"] == number:
                 return {**item, "section_title": section["title"]}
-    raise OpError("not_found", f"the contract has no clause {number}", "clause")
+    raise OpError("not_found", f"The contract has no clause {number}: give a clause number from kit/CONTRACT.md, such as 7.2.", "clause")

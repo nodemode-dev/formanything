@@ -1,6 +1,7 @@
 import '../../styles/spec.css';
 import { errorField, errorText, esc, icon, qs, S, setAttr, setHtml, setText } from '../../shell';
 import type { PaneDef, Project, ShellContext } from '../../shell';
+import { onMac } from '../../shell/platform';
 import { markdown } from './markdown';
 import { ALT_MAX, CHECK_KEYS, SECTION_KEYS } from './types';
 import type { CheckItem, Section, SectionKey, SpecRead, WriteAnswer } from './types';
@@ -449,7 +450,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     });
     slot.field.addEventListener('keydown', (ev) => {
       const e = ev as KeyboardEvent;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      const primary = onMac() ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+      if (primary && !e.altKey && !e.shiftKey && e.code === 'KeyS') {
         e.preventDefault();
         void save(slot);
       } else if (e.key === 'Enter' && slot.key === 'instead_of') {

@@ -9,6 +9,7 @@ FILES = ("submission.json", "README.md", "PROVENANCE.md", "CHANGELOG.md")
 SCREENSHOT_TYPES = {"PNG": (".png",), "JPEG": (".jpg", ".jpeg"), "WebP": (".webp",)}
 IMAGE_EXT = tuple(ext for exts in SCREENSHOT_TYPES.values() for ext in exts)
 SCREENSHOT_MAX = 5 << 20
+ARCHIVE_EXT = (".zip", ".tar", ".tgz", ".tbz", ".tbz2", ".txz", ".gz", ".bz2", ".xz", ".zst", ".lz", ".lzma", ".7z", ".rar", ".cab", ".whl", ".egg", ".nupkg", ".vsix", ".crx", ".xpi")
 
 
 def image_type(head: bytes) -> str | None:
@@ -74,7 +75,10 @@ def parse_repository(url: str) -> tuple[str, str] | None:
     if not m:
         return None
     owner, repo = m.groups()
-    return owner, repo[:-4] if repo.endswith(".git") else repo
+    repo = repo[:-4] if repo.endswith(".git") else repo
+    if repo in ("", ".", "..") or repo.lower().endswith(".git"):
+        return None
+    return owner, repo
 
 
 def fork_of(url: str) -> str | None:

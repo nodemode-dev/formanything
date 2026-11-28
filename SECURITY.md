@@ -25,7 +25,7 @@ can be held or declined.
 
 ## What counts
 
-FormAnything runs on your own machine. At 0.6.0 it is a window (ports 6269 and 6270) with the agent dock, an engine
+FormAnything runs on your own machine. At 0.7.0 it is a window (ports 6269 and 6270) with the agent dock, an engine
 on 8269 that keeps a list of projects, makes new apps from the kit's template, checks and builds them, reads the
 family's public apps, keeps their clean-room papers and prepares and checks a submission, a command line and an MCP
 server over the same engine, and the contract kit. The things that matter most are the ways something outside the
@@ -41,6 +41,13 @@ machine, or a page that is not FormAnything's window, could get further than it 
   list of open paths in `backend/app/services/window_key.py`. A write that succeeds without it, a key that outlives
   its engine, or a second page receiving it in the desktop app is a vulnerability. Started from source, the engine
   gives the key to the first page that asks; that is a known limit of a source run, not a vulnerability.
+  **Known limit at 0.7.0:** with no FormAnything window open, another program running under the same account on the
+  same computer can ask the engine for the window key and is given it, whether or not it sends an Origin header; with
+  the key it can answer the engine's own questions to the person and make every write the window can. This holds for
+  an engine served to a browser (`./formanything serve`, or a boot from source). While a window is present a second
+  claim is refused, an agent's token is never accepted for the key, and the desktop app is not affected, because
+  its shell hands the key to its own window and the route answers 404 there. The design for closing it is recorded in
+  `backend/HASHOUT_LOG.md`; it is not built in 0.7.0.
 - **The desktop shell and its sidecar**: the shell starting an engine binary other than the one it ships, or passing
   the window key anywhere but the engine's own window. The main window refuses to navigate off the engine's own
   address and never opens a second web view: an `http`, `https` or `mailto` address is handed to the system's opener
@@ -71,7 +78,7 @@ machine, or a page that is not FormAnything's window, could get further than it 
   of its own, which ends when the tab closes). Neither token opens a window route. Tools marked read-only must
   change nothing. A tool that runs a program, brings code from the network or writes outside the data folder
   (`projects_new`, `projects_open` of a folder not yet listed, `spec_init`, `spec_cite`, `spec_write`, `spec_undo`,
-  `spec_borrow`, a `source_get` that fetches, `build_start`, `submit_choose`, `submit_prepare`, `submit_check`) waits for the person's answer in the window and is refused when no window is open or the person
+  `spec_borrow`, a `source_get` that fetches, `build_start`, `build_options` when it changes where Rust builds, `build_cancel` while a build runs, `submit_choose`, `submit_prepare`, `submit_check`) waits for the person's answer in the window and is refused when no window is open or the person
   declines. A read-only tool that changes something, a gated tool that runs without the person's answer, `/mcp`
   answering without a token, a tab's token outliving its tab, or a token reaching a page or another account, is a
   vulnerability.
@@ -87,7 +94,7 @@ bugs: please open an issue for those.
 
 ## What FormAnything sends over the network
 
-FormAnything 0.6.0 collects nothing about you and has no account, no telemetry and no update check. It sends
+FormAnything 0.7.0 collects nothing about you and has no account, no telemetry and no update check. It sends
 nothing about you or your projects anywhere. It makes these requests, each only when you or your agent ask for it:
 
 - **The family list** (`formanything_family`, `./formanything cli family`): one GET of the public
@@ -104,4 +111,4 @@ nothing about you or your projects anywhere. It makes these requests, each only 
 The Submit step reads the project and git on this computer and writes only its own state and the prepared folder; it
 sends nothing, and it never pushes, signs, runs `gh` or opens a pull request.
 
-Any other request from FormAnything 0.6.0, or any of these sending something of yours, is a vulnerability.
+Any other request from FormAnything 0.7.0, or any of these sending something of yours, is a vulnerability.

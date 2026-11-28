@@ -6,6 +6,7 @@ import { engine, EngineError, socketUrl, watchHeld, windowHello } from './engine
 import type { ShellContext } from './shell';
 import { S } from './strings';
 import { passes } from './shell/keys';
+import { DOCK_CHORD, keyText, matches } from './shell/commands';
 
 type Extra = 'antigravity';
 type Kind = Exclude<PtyKind, 'agent'> | Extra;
@@ -28,8 +29,7 @@ const KINDS: Kind[] = ['shell', 'claude', 'codex', 'cursor', 'antigravity'];
 const PROGRAMS: Program[] = ['claude', 'codex', 'cursor', 'antigravity'];
 const ALL_TABS: Array<DockKind | Extra> = ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity'];
 const REFUSED = new Set(['window_key', 'origin', 'refused']);
-const mac = (): boolean => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-export const dockChord = (): string => S.dock.chord(mac());
+export const dockChord = (): string => keyText(DOCK_CHORD);
 
 function request(r: Ask): ConsentRequest {
   const title = r.title || r.tool || r.operation || '';
@@ -73,8 +73,7 @@ function errorKind(err: unknown): DockErrorKind | null {
 }
 
 export function isChord(event: KeyboardEvent): boolean {
-  const mod = mac() ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
-  return mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'j';
+  return matches(DOCK_CHORD, event);
 }
 
 function stale(contract: string | undefined): void {
@@ -195,7 +194,7 @@ export function windowDock(ctx: ShellContext): WindowDock {
     placement: { mode: 'own', storage: { key: DOCK_KEY }, sizes: DOCK_SIZES, canDockRight: () => window.innerWidth >= DOCK_RIGHT_MIN },
     isDockChord: isChord,
     passKey: passes,
-    chordLabel: () => S.dock.chord(mac()),
+    chordLabel: dockChord,
     tabs: () => ({ builtin: pty ? ALL_TABS : ['chat'] }),
     classes: { iconButton: 'fa-dock-ibtn', button: 'btn', primaryButton: 'primary', input: 'input', select: 'fa-dock-select', note: 'fa-dock-note' },
     t: (_key, english) => english,

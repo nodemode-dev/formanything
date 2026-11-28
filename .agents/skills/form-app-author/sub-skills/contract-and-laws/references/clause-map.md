@@ -79,7 +79,7 @@ Every clause of the Form App Contract, version 1 (`kit/CONTRACT.md`), with its l
 | 4.15 | MUST | review | No interface framework. |
 | 4.16 | SHOULD | tool | No raw colour in CSS outside custom property definitions and the dock. |
 | 4.17 | SHOULD | tool | The frozen entry answers `--selfcheck`. |
-| 4.18 | SHOULD | tool | Preview port is window port plus one. |
+| 4.18 | SHOULD | tool | Preview port is window port plus one. The engine port is a third port; the checker reads only the two. |
 
 ## 5 The command catalogue
 

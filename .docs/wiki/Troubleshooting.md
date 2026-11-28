@@ -23,7 +23,7 @@ The command line and the window agree only when they use the same data folder. `
 
 ## New says "Some fields need a change"
 
-The form names each problem under its field before anything is written. Seen: under Name for "Tide Chart", "One word of letters and digits, starting with a letter, 2 to 40 characters: FormDemo, not Form Demo."; under Id for an id already made, "the id tidechart is already used by" and the folder's path. Choose another id or folder, and never empty a folder to make room. The command line and the tools say the same as refusals (`tool_failed` with the kit's sentence, `id_taken`, `folder_exists`; `references/errors.md` in the driving pack lists them).
+The form names each problem under its field before anything is written. Seen: under Name for "Tide Chart", "One word of letters and digits, starting with a letter, 2 to 40 characters: FormDemo, not Form Demo."; under Id for an id already made, "The id tidechart is already used by", the folder's path and "choose another id." Choose another id or folder, and never empty a folder to make room. The command line and the tools say the same as refusals (`tool_failed` with the kit's sentence, `id_taken`, `folder_exists`; `references/errors.md` in the driving pack lists them).
 
 ## `not_found`
 
@@ -32,6 +32,10 @@ It names the argument that matched nothing, such as `no project has the id nothe
 ## Doctor warns
 
 `./formanything doctor` prints ok or warn per line. A `warn` for `pyinstaller` goes when `./formanything install-desktop` has run. A missing `webkit2gtk-4.1`, `javascriptcoregtk-4.1`, `libsoup-3.0`, `gtk+-3.0` or `dbus-1` on Linux means the desktop build cannot run on that computer; the Build pane marks those steps "Cannot run here" with the reason.
+
+## An app you made refuses its ports
+
+An engine port that is the app's window port or its preview port used to start a window that answered 502, because the window sent its engine requests to itself. The app's own launcher now says so and exits 1: run `./<app> doctor` and it prints, for example, "FAIL engine port · TIDETWO_PORT is 6310, a port the window takes (6310 for the window, 6311 for its preview), so the window would send its engine requests to itself. Unset TIDETWO_PORT to use 8310, or set it to another free port." A port that another program already holds is named in a sentence too when you boot; that sentence was read in the app's `setup/lib.sh` and not brought about here.
 
 ## The desktop app says it could not start
 

@@ -14,8 +14,8 @@
   launch claude|codex|cursor|antigravity [--in <folder or project id>] [args ...]
                    start the program in that folder (default: the folder you are in) with the formanything server
                    registered for that run only: Claude Code by an inline --mcp-config with the packs as a session
-                   plugin, Codex by its -c overrides, Cursor and Antigravity by an entry lent
-                   into the folder's .cursor/mcp.json or .agents/mcp_config.json and taken out when the program ends
+                   plugin, Codex by its -c overrides, Cursor and Antigravity by an entry lent into the
+                   folder's .cursor/mcp.json or your ~/.gemini/config/mcp_config.json and given back when the program ends
   arm claude|codex|cursor|antigravity [--in <folder or project id>] [args ...]
                    what ./formanything claude|codex|cursor|antigravity runs: launch, except that claude without --in
                    opens Claude Code in this repository with .mcp.json and the read-only tools allowed
@@ -821,7 +821,8 @@ def status() -> int:
     for name in want:
         line(name, name in held, gem, "antigravity")
     packs_line(home / ".gemini" / "config" / "skills")
-    print("In this repository, .mcp.json, .codex/config.toml, .cursor/mcp.json with .cursor/rules, and .agents/mcp_config.json name the server for a program started here, whatever is set above.")
+    print("In this repository, .mcp.json, .codex/config.toml and .cursor/mcp.json with .cursor/rules name the server for a program started here, whatever is set above.")
+    print(f"Antigravity 1.5.18 was seen reading only {gem} before sign-in, not the folder's .agents/mcp_config.json, so for it the line above under Antigravity is the one that counts.")
     print(f"On Windows give a first message in {MESSAGE_VAR}, or in a file named by {MESSAGE_FILE_VAR}, rather than on the command line.")
     return 0
 
@@ -981,6 +982,9 @@ def launch(rest: list[str]) -> int:
     if message is not None and "--" in args:
         print(f"agents: give the first message either after -- or in {MESSAGE_VAR} or {MESSAGE_FILE_VAR}, not both", file=sys.stderr)
         return 2
+    if message is None and kind in ("cursor", "antigravity") and "--" in args:
+        cut = args.index("--")
+        args, message = args[:cut], " ".join(args[cut + 1:]) or None
     folder = arm_folder(given)
     programs = engine_module("agent_programs")
     found = programs.usable(kind)
@@ -1016,7 +1020,7 @@ def launch(rest: list[str]) -> int:
         print(f"agents: {err}. Put a first message in {MESSAGE_FILE_VAR} instead, or start {found.title} from its own folder.", file=sys.stderr)
         return 1
     if kind not in ("claude", "codex"):
-        lent = programs.servers_file(kind, folder)
+        lent = programs.servers_file(kind, Path.home() if kind == "antigravity" else folder)
         try:
             programs.lend(lent, APP, entry)
         except (OSError, ValueError) as err:

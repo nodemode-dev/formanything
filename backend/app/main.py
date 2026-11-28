@@ -76,13 +76,16 @@ if DIST is not None:
     page_headers = {"Cache-Control": "no-cache", "Content-Security-Policy": window_policy(dist_root)}
 
     @app.get("/{rel:path}", include_in_schema=False)
-    def frontend(rel: str):
+    def frontend(rel: str, request: Request):
         if rel == "api" or rel.startswith("api/"):
             return JSONResponse({"detail": "Not Found"}, status_code=404)
         target = (dist_root / rel).resolve() if rel else dist_root / "index.html"
         if rel and (dist_root in target.parents) and target.is_file():
             headers = {"Cache-Control": "public, max-age=31536000, immutable"} if rel.startswith("assets/") else page_headers if target.suffix == ".html" else {"Cache-Control": "no-cache"}
-            return FileResponse(target, headers=headers)
+            sent = FileResponse(target, headers=headers, stat_result=target.stat())
+            if target.suffix != ".html" and request.headers.get("if-none-match") == sent.headers.get("etag"):
+                return Response(status_code=304, headers={**headers, "ETag": sent.headers["etag"]})
+            return sent
         index = dist_root / "index.html"
         if index.is_file():
             return FileResponse(index, headers=page_headers)

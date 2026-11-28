@@ -35,9 +35,9 @@ def _place(path) -> Path | None:
 def open_ready(path=None) -> None:
     place = _place(path)
     if place is None:
-        raise OpError("invalid_path", "path must be an absolute path", "path")
+        raise OpError("invalid_path", "Give the app's folder as a full path, such as /home/you/apps/formdemo, or start it with ~/.", "path")
     if not place.is_dir():
-        raise OpError("not_found", f"there is no folder at {place}", "path")
+        raise OpError("not_found", f"There is no folder at {place}: check the path's spelling, or choose the folder again.", "path")
     projects.identity(place)
 
 

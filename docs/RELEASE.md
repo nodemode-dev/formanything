@@ -44,18 +44,24 @@ The version sites are:
 | `src-tauri/tauri.conf.json` | the desktop app's version, and the one formcompiler reads |
 | `src-tauri/Cargo.toml` | the desktop shell's crate version |
 
-Beside them the release commit writes the section of `CHANGELOG.md` for the version, and brings every document that names the current version up to it: the README's "What works in" heading and status note, `docs/MANUAL.md`, `AGENTS.md`, `CLAUDE.md` and the three skill packs. Where the packs or the tool list changed, `./formanything agents sync` is run and what it writes is committed before the release commit, as its own commit.
+Two lock files repeat it and move with it: `frontend/package-lock.json` (its top `version` and the root package's) and `src-tauri/Cargo.lock` (the `formanything` package), since `cargo check --locked` refuses a lock that disagrees with `Cargo.toml`. So do the "Current build version" lines at the top of `backend/`, `frontend/`, `setup/` and `src-tauri/HASHOUT_LOG.md`.
+
+Beside them the release commit writes the section of `CHANGELOG.md` for the version, and brings every document that names the current version up to it: the README's "What works in" heading and status note, the first paragraph of `docs/MANUAL.md`, `AGENTS.md`, `CLAUDE.md`, `SECURITY.md`, `CONTRIBUTING.md` and the `pack-version` of the skill packs and the descriptions that name the version. Where the packs or the tool list changed, `./formanything agents sync` is run and what it writes is committed before the release commit, as its own commit.
 
 Before the release commit the whole tree is checked as `ci.yml` checks it, from a clean checkout:
 
 ```sh
 (cd frontend && npm ci && npm run typecheck && npm run build)
+python -m compileall -q backend/app backend/formanything_engine.py setup/agents.py
 python backend/formanything_engine.py --selfcheck
 python3 -I kit/tools/kit_hashes.py --check
 python3 -I kit/tools/formapp.py validate .
 ./formanything agents check
+(cd src-tauri && cargo check --locked)
 ./formanything doctor
 ```
+
+CI also runs `bash -n` on every shell script and requires each to be executable in git.
 
 `formapp.py validate .` must report no MUST clause failed, because FormAnything keeps its own contract. The working tree is clean.
 
@@ -81,7 +87,7 @@ The pull request text looks like this:
 ## Merging
 ```
 
-Summary is two to six bullets of what a person or a developer gets. Commits is one line per commit, the release commit last. Version names which sites were bumped. Checks says what was run and what it showed, then a line that begins "Not run:" with what was not. Merging says the pull request is merged with a merge commit and not squashed. The text has no emoji and no long dash.
+Summary is two to six bullets of what a person or a developer gets. Commits is one line per commit, oldest first and the release commit last, with no commit hashes, since signing at the push gives every commit a new one. The file is kept outside the repository and handed over beside the work: its first line is the title after `# `, as the maintainer's `fpush` reads it. Version names which sites were bumped. Checks says what was run and what it showed, then a line that begins "Not run:" with what was not. Merging says the pull request is merged with a merge commit and not squashed. The text has no emoji and no long dash.
 
 ## The build
 
@@ -130,6 +136,8 @@ A release's text is written by the rules of the family's release notes guide, fr
 - Every claim is in the range of changes. Nothing is said to be tested or measured unless the repository says so for this version.
 - Nothing from a private repository, and no internal names of machines, people, tokens, buckets or projects.
 - Plain markdown: headings, bullets and backticks. No tables, pictures, HTML, emoji or long dashes. The table of files and the "needs" line are made by the maintainer's tool from the files that are really on the release, so the text never writes them.
+
+The notes are one file per release, named with the repository's exact name, `formai_notes/formanything_v0.7.0.md` for example, and handed over in a zip named `formai_release_notes_v[NN].zip`; the maintainer's `fnotes` reads it, makes the tables of files from what is really on the release and refuses a file that breaks these rules. FormAnything has never been published, so the notes of its first release start by saying that they carry every version from 0.1.0 up to that one.
 
 When a release has no section of its own in `CHANGELOG.md`, the draft's text is one line naming the commit. The changelog entry for a version is therefore written in the release commit, in the same plain words.
 

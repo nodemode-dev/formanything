@@ -3,7 +3,7 @@ import type { CheckRun, PaneDef, Project, ShellContext } from '../../shell';
 import { LogView, LOG_SCREEN } from './log';
 import { machineLine, ORDER, paintStep, shownState, stepsHtml } from './steps';
 import type { Overview, Ports, StepRow } from './steps';
-import { gateHtml, gateOf, paintGate } from './gate';
+import { gateHtml, gateOf, GONE, paintGate } from './gate';
 import { Desktop, desktopHtml } from './desktop';
 
 const B = S.build;
@@ -114,6 +114,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   let viewToken = 0;
   let logToken = 0;
   let loading = false;
+  let filling = false;
   let queued: LogEvent[] = [];
   let note = { text: '', tone: 'wait', glyph: 'review' };
   let copiedTimer = 0;
@@ -176,7 +177,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setAttr(head, 'title', title);
     setText(qs(el, '.build-log-count'), B.lines(log.end));
     paintTook();
-    setText(qs(el, '.build-capped'), log.start > 0 ? B.capped(log.count, log.end) : '');
+    setText(qs(el, '.build-capped'), log.behind > 0 ? B.behind(log.behind) : log.start > 0 ? B.capped(log.count, log.end) : '');
     setAttr(logBox, 'aria-label', r ? B.logLabel(r.title) : B.log);
     const can = log.end > 0 && !loading;
     if (copyBtn.disabled === can) copyBtn.disabled = !can;
@@ -269,6 +270,29 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
   }
 
+  async function fill(step: string): Promise<void> {
+    if (!shown || filling || loading || log.step !== step) return;
+    const id = shown.id;
+    const token = logToken;
+    filling = true;
+    try {
+      for (;;) {
+        const got = await ctx.engine.get<LogAnswer>(`/api/projects/${encodeURIComponent(id)}/build?step=${encodeURIComponent(step)}&since=${log.end}&lines=${LOG_SCREEN}`, READ_WAIT_MS);
+        if (token !== logToken) return;
+        if (!log.append(got.from, got.lines)) {
+          filling = false;
+          void loadLog(step);
+          return;
+        }
+        if (!got.lines.length || got.next >= got.total) break;
+      }
+    } catch {
+      return;
+    } finally {
+      filling = false;
+    }
+  }
+
   function choose(): string {
     if (ov?.running) return ov.running;
     let best = '';
@@ -340,7 +364,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   }
 
   function paintGateFor(run: CheckRun | null): void {
-    const g = gateOf(run);
+    const g = shown && !shown.exists ? GONE : gateOf(run);
     paintGate(gate, g);
     const report = !!run?.report;
     setText(gateBtn, report || run?.state === 'running' ? B.toCheck : B.runCheck);
@@ -354,6 +378,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setText(qs(el, '.build-lead'), p ? B.lead(p.name) : B.noProject);
     if (!changed) {
       paintRun();
+      if (p) paintGateFor(ctx.checks.last(p.id));
       return;
     }
     viewToken++;
@@ -459,7 +484,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (ev.name === 'build.log' && typeof d.step === 'string' && Array.isArray(d.lines) && typeof d.from === 'number') {
       if (d.step !== log.step) return;
       if (loading) queued.push(d as LogEvent);
-      else if (!log.append(d.from, d.lines)) void loadLog(d.step);
+      else if (!log.append(d.from, d.lines)) void fill(d.step);
       return;
     }
     if (ev.name === 'build.step' && typeof d.step === 'string') {
@@ -472,12 +497,21 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       }
       if (d.state === 'running' && !d.address) void loadLog(d.step);
       else if (d.step === log.step) noteFor(d.step);
+      if (d.state !== 'running' && d.step === log.step) void fill(d.step);
       if (d.state !== 'running') void refresh();
       return;
     }
     void refresh();
   });
-  const offOpened = ctx.live.on(ctx.live.opened, () => void refresh(true));
+  async function reopened(): Promise<void> {
+    const step = log.step;
+    const before = step ? rows.get(step)?.started_at : null;
+    await refresh();
+    if (!step || step !== log.step) return;
+    if (before && rows.get(step)?.started_at === before) void fill(step);
+    else void loadLog(step);
+  }
+  const offOpened = ctx.live.on(ctx.live.opened, () => void reopened());
   const offProjects = ctx.projects.watch((s) => show((s.list.find((p) => p.id === s.currentId) as Facts | undefined) ?? null));
   const offChecks = ctx.checks.watch((run) => {
     if (shown && run.id === shown.id) paintGateFor(run);

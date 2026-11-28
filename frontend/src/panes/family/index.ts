@@ -124,6 +124,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   let fetching = false;
   let searching = false;
   const pulling = new Set<string>();
+  const listed: string[] = [];
   const notes = new Map<string, { tone: string; text: string }>();
   let familyToken = 0;
   let rightsToken = 0;
@@ -202,7 +203,9 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   }
 
   function paintSources(): void {
-    const present = (held?.sources.filter((s) => s.present) ?? []).sort((a, b) => (a.fetched_at ?? '').localeCompare(b.fetched_at ?? ''));
+    const fresh = (held?.sources.filter((s) => s.present) ?? []).sort((a, b) => (a.fetched_at ?? '').localeCompare(b.fetched_at ?? ''));
+    for (const s of fresh) if (!listed.includes(s.app)) listed.push(s.app);
+    const present = fresh.sort((a, b) => listed.indexOf(a.app) - listed.indexOf(b.app));
     patchList(srcRows, present, sourceRow);
     setText(qs(el, '.fam-pulled-count'), F.pulledCount(present.length));
     const root = qs(el, '.fam-root');

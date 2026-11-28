@@ -13,7 +13,8 @@ FormAnything prepares and checks the submission and prints the commands. It neve
 - [The three family pull requests](#the-three-family-pull-requests)
 - [9 to 11 December: the first builds](#9-to-11-december-the-first-builds)
 - [When a check fails](#when-a-check-fails)
-- [The rehearsal of 27 November 2026](#the-rehearsal-of-27-november-2026)
+- [The rehearsal at 0.7.0](#the-rehearsal-at-070)
+- [The rehearsal at 0.6.0](#the-rehearsal-at-060)
 
 ## Who does what
 
@@ -32,7 +33,7 @@ FormAnything prepares and checks the submission and prints the commands. It neve
 
 Each of these is checked before the day; the first four are needed by Submit itself.
 
-1. **FormBlocks' release commit is on `main`.** The release pull request of the version to submit is merged into `nodemode-dev/formblocks` with a merge commit, `ci.yml` passed on the merge commit, and the version's `CHANGELOG.md` section and `src-tauri/tauri.conf.json` agree. The submission names that commit and no other: anything merged later is not submitted.
+1. **FormBlocks' release commit is on `main`.** The release pull request of the version to submit is merged into `nodemode-dev/formblocks` with a merge commit, `ci.yml` passed on the merge commit, and the version's `CHANGELOG.md` section and `src-tauri/tauri.conf.json` agree. The submission names that commit and no other: anything merged later is not submitted. FormBlocks' release commit (the lead's `chore(release): version 0.7.0 (0.7.0)` on its working branch) is pushed and merged before the day; until it is on `main`, Submit's **Commit pushed** is a note saying the commit is not on `origin/main`, and **Changelog entry** is a note if `CHANGELOG.md` already heads a newer version than `tauri.conf.json` says.
 2. **One folder holds five clones, each up to date.** The registry's README gives this layout, and Submit finds the registry beside the app:
 
    ```sh
@@ -43,14 +44,13 @@ Each of these is checked before the day; the first four are needed by Submit its
    ```
 
    If they exist already, bring each to its `main`: `git -C <clone> switch main && git -C <clone> pull --ff-only`. FormBlocks' clone must be clean (`git status` prints nothing) and at the release's merge commit, because the registry's checker reads it with `--source` and refuses a checkout whose `HEAD` is not the submitted commit or whose files differ from it.
-3. **The registry's checker can run.** It needs Python 3.12 or newer with `jsonschema` 4.26.0: `python3 -m pip install -r formanything-registry/tools/requirements.txt` for the Python on your path, or a `.venv` inside the registry clone, which Submit tries first. The registry's 0.6.0 pull request must be merged, because Submit shows what approval writes with its hand-off's `--preview`.
+3. **The registry's checker can run.** It needs Python 3.12 or newer with `jsonschema` 4.26.0: `python3 -m pip install -r formanything-registry/tools/requirements.txt` for the Python on your path, or a `.venv` inside the registry clone, which Submit tries first. The registry's 0.7.0 pull request must be merged and the clone at its `main`: Submit shows what approval writes with the clone's hand-off `--preview`, and its own checklist reads the changelog heading, archives in the tree and the repository address the way that version's checker does. The clone has no local change under `tools/`, `kit/`, `schema/` or `registry/`: with one, **Registry clone** is Missing, since the report would not be the registry's judgement.
 4. **FormAnything is the version that carries this page,** started with `./formanything` or as the desktop app. No other tab of the agent dock is open on FormBlocks during the day: an Antigravity tab changes `.agents/mcp_config.json`, a file of the commit, and the registry's check then refuses the checkout.
-5. **The private repository is settled.** FormBlocks is private until 13 December. The registry's `verify` workflow fetches the submitted commit with the registry's own token, which cannot read another private repository, so on the pull request its check 2 fails ("could not be read") and checks 3 to 6 do not run. The `candidate` workflow checks the app out with the same kind of token, so it cannot build FormBlocks either while it is private. The owners decide before the day which of these holds, and say it in the pull request:
-   - approve on the local report: Submit runs the registry's own checker on a clean local checkout at the same commit and puts its report into the pull request's text; the reviewing owner runs the same check from their own clones (see the review below); `verify`'s red check 2 is expected until 13 December; or
-   - give `verify` a read-only token that reaches private nodemode-dev repositories (a change to the registry, made in its own pull request before the day); or
-   - wait for 13 December.
+5. **The private repository is settled.** FormBlocks is private on the day of the submission. The registry's `verify` workflow fetches the submitted commit with the registry's own token, which cannot read another private repository, so on the pull request its check 2 fails ("could not be read") and checks 3 to 6 do not run. The `candidate` workflow checks the app out with the same kind of token, so it cannot build FormBlocks either while it is private. Nothing is added to the registry to let `verify` read a private repository: no secret, no wider token, no `pull_request_target` (the registry's `docs/REVIEWING.md`, "A private app"). How the pull request is checked meanwhile is the owner's choice (decision 35, still open), made before the day and said in the pull request. Both paths are built and this page writes out both; neither is the default:
+   - **Path A, approve on the local report.** Submit runs the registry's own checker with `--source` on a clean local checkout at the same commit, puts the eight results into the pull request's text and prints the command that posts the whole markdown report as a comment. The reviewing owner runs the same check from their own clones and posts their report beside it (the review below). The pull request is approved and merged on those two reports while `verify` shows check 2 failing.
+   - **Path B, wait.** The pull request is opened on the day and Submit's report is still posted as the record of what was checked, but nobody approves it until the repository is public; then `verify` is run again, reads FormBlocks with the registry's own token, and the review goes on from its result. The hand-off and the family pull requests wait with it.
 
-   The first is what this page follows, because it keeps the calendar.
+   Either way, until the repository is public `verify` shows check 1, 7 and 8 passing, check 2 failing with `repository.access` ("GitHub did not let this run read nodemode-dev/formblocks: it does not exist, or it is private and this run's read-only token cannot see it"), and checks 3 to 6 NOT RUN. That is what the rehearsal's run of the registry's checker without `--source` printed.
 6. **The `candidate` environment exists** in the registry's settings, with both owners as required reviewers, made before any run of `candidate`, since GitHub otherwise makes it on first use with no protection. It is not used for FormBlocks while FormBlocks is private (point 5).
 7. **formcompiler's release credential reaches `nodemode-dev/formblocks`,** and its read token reaches it while it is private, so `formai-build` can build it from 9 December.
 
@@ -75,11 +75,11 @@ They are read, not changed, today.
 
 Open **Submit**. It reads FormBlocks, its git and the contract at `HEAD`, which takes a few seconds.
 
-- **What the submission needs** lists twenty items. On the release commit all are **Ready** but two notes: **Credit** (a login to confirm, below) and **Registry clone** until one is chosen. **Version tag** is ready with "none needed": formcompiler makes the tag `vx.y.z` itself, so do not tag by hand. If anything else is **Missing**, choose the row: the sentence under the list says what fixes it, and **Open** shows the file. The fix is made in FormBlocks' repository by pull request, then **Read again**.
+- **What the submission needs** lists twenty items. On the release commit all are **Ready** but two notes, **Credit** (a login to confirm, below) and **Registry clone** until one is chosen, and **Names**, which says whether the names are taken is not known until the clone with formcompiler beside it is chosen. **Version tag** is ready with "none needed": formcompiler makes the tag `vx.y.z` itself, so do not tag by hand. If anything else is **Missing**, choose the row: the sentence under the list says what fixes it, and **Open** shows the file. The fix is made in FormBlocks' repository by pull request, then **Read again**.
 - **Registry folder**: the **Registry clone** field already holds the clone found beside FormBlocks. Press **Use**. The item then says the clone is up to date with `origin/main` as last fetched, and names formcompiler, formadaptor and formportal beside it. If it says the clone is behind, or that a checkout is missing, run the commands it gives and **Read again**.
 - **The credit**: **Author** is NodeAgentc, Inc., from `NOTICE.md`. **GitHub login of a person** is offered as `nodemode-ai`, from the newest commit that is not a merge; press **Save credit** to confirm it, and its source line then says "Given here and saved". **Contact** follows the login's GitHub page. **Submitted repository** and **Original repository to credit** are `https://github.com/nodemode-dev/formblocks`, and **Fork in nodemode-dev** says no fork is made.
-- **Prepare** writes `submissions/formblocks/` in the registry clone: `submission.json`, `README.md`, `PROVENANCE.md`, `CHANGELOG.md` and `screenshot.png`, the app's own `assets/screenshot.png`. **Left out** must say "Nothing: every part had a source".
-- **Check** asks nothing more: it runs the registry's own `tools/check.py` from the clone with `--source` on FormBlocks' folder and the three checkouts beside it. **Registry checks** must show all eight **Pass**. Its notes name the registry's commit, the kit copy and the three checkouts, and say that `verify` cannot fetch FormBlocks while it is private, so this report is the one that counts.
+- **Prepare** writes `submissions/formblocks/` in the registry clone: `submission.json`, `README.md`, `PROVENANCE.md`, `CHANGELOG.md` and `screenshot.png`, the app's own `assets/screenshot.png`. **Left out** must say "Nothing: every part had a source". Prepare is refused while a file it reads (README.md, CHANGELOG.md, NOTICE.md, the spec papers, the entry, LICENSE, `tauri.conf.json`, the screenshot) is changed and not committed; a second Prepare replaces the first one's files and removes a screenshot it wrote under another name.
+- **Check** asks nothing more: it runs the registry's own `tools/check.py` from the clone with `--source` on FormBlocks' folder and the three checkouts beside it. **Registry checks** must show all eight **Pass**. Its notes name the registry's commit, the kit copy and the three checkouts, and say that `verify` cannot fetch FormBlocks while it is private and that the owners choose between approving on this local report and waiting (path A or path B above). In the rehearsal the check took 17 to 34 seconds under a four times slower processor.
 - **Submission files** shows the four files and a fifth tab, **Pull request text**: the registry's pull request template filled in from the prepared files and this check, with the eight results. Read all five as the reviewer will.
 - **What approval writes** shows, read only, what the registry's hand-off will write when the submission is approved: formcompiler's `apps/formblocks.json` (with `repository` `nodemode-dev/formblocks` and `release` `draft`), FormPortal's row for `catalog/products.json` and formadaptor's row for `spec/ids.json`, made by the clone's own `tools/handoff.py --preview`, with formcompiler's registry check accepting the entry.
 
@@ -102,9 +102,9 @@ The branch is pushed to the registry itself, not to a fork, because `nodemode-ai
 - tick the two boxes that are yours to tick: that `PROVENANCE.md` names the public sources and nothing of another product was used, and that you have read `POLICY.md`;
 - leave the report section as it is.
 
-Then the last row, **Copy** or **Copy gh**: the registry's whole report from Submit's check, with this computer's folders left out, posted as a comment on the pull request (`gh pr comment submit/formblocks-x.y.z --repo nodemode-dev/formanything-registry --body-file <file>`, or paste what `cat` prints). While FormBlocks is private this comment is the record of the checks.
+Then the last row, **Copy** or **Copy gh**: the registry's whole report from Submit's check, with this computer's folders left out, posted as a comment on the pull request (`gh pr comment submit/formblocks-x.y.z --repo nodemode-dev/formanything-registry --body-file <file>`, or paste what `cat` prints). On path A this comment is what the owners approve on, beside the reviewer's own; on path B it is the record of what was checked on the day, until `verify` can read the repository.
 
-`verify` then runs on the pull request. While FormBlocks is private it shows check 1, 7 and 8 passing, check 2 failing with `repository.access` (the repository does not exist or is private to this run) and checks 3 to 6 not run. That is expected and is said in the pull request's text; nothing in the submission is changed for it.
+`verify` then runs on the pull request. While FormBlocks is private it shows check 1, 7 and 8 passing, check 2 failing with `repository.access` (the repository does not exist or is private to this run) and checks 3 to 6 not run. That is expected and is said in the pull request's text, which names both paths; nothing in the submission is changed for it. On path B the pull request now waits; the rest of this page happens once the repository is public, starting with `verify` run again.
 
 ## The review and the hand-off
 
@@ -112,7 +112,7 @@ Then the last row, **Copy** or **Copy gh**: the registry's whole report from Sub
 
 ### 1. Check it yourself
 
-From your own clones, laid out as above, with the pull request's branch and a fresh clone of FormBlocks at the submitted commit:
+On path A this is the check the approval rests on; on path B it is optional on the day, and once the repository is public `verify`'s own run takes its place. From your own clones, laid out as above, with the pull request's branch and a fresh clone of FormBlocks at the submitted commit:
 
 ```sh
 cd formanything-registry
@@ -131,7 +131,7 @@ Work through `docs/REVIEWING.md`, sections 1 to 4: the notes of check 3 and the 
 
 ### 3. The hand-off, before merging
 
-On the pull request's branch, in the same clone:
+On path A this is done on the day; on path B once `verify` has passed on the public repository, when `--source` may be left out. On the pull request's branch, in the same clone:
 
 ```sh
 python3 tools/handoff.py formblocks --source ../formblocks-check --formcompiler ../formcompiler
@@ -148,7 +148,7 @@ It writes `dist/handoff/formblocks/`: formcompiler's `apps/formblocks.json`, For
 
 ### 4. Approve and merge
 
-Approve, then merge with a merge commit. If the ruleset wants an approval after the last push, the owner who did not push the approved row's commit gives it. While FormBlocks is private, the registry's `self-check` on `main` then shows FormBlocks red at check 2 until 13 December; that is expected, and it is run again once the repository is public.
+Approve, then merge with a merge commit. If the ruleset wants an approval after the last push, the owner who did not push the approved row's commit gives it. On path A, merged while FormBlocks is private, the registry's `self-check` on `main` then shows FormBlocks red at check 2 until the repository is public; that is expected, and it is run again then. On path B the merge comes after `verify` has passed on the public repository, so `self-check` has nothing to wait for.
 
 Nothing is forked: FormBlocks is already `nodemode-dev/formblocks`. Confirm its README and `NOTICE.md` name NodeAgentc, Inc., the author in `origin`, and that `nodemode-ai` can maintain it.
 
@@ -168,7 +168,7 @@ FormAnything's own three entries (its `apps/formanything.json` and `apps/product
 
 ## 9 to 11 December: the first builds
 
-When formcompiler's entry is merged and `ci.yml` is green on FormBlocks' `main`, the maintainer runs `formai-build` from any folder, picks FormBlocks by its number, confirms it and types `BUILD`. The tool creates `compile_vx.y.z` at `main` itself and starts the release; nobody creates that branch, moves it, pushes it or starts the release workflow by hand.
+On path B this section waits too: formcompiler's entry is merged only after the approval, once the repository is public. When formcompiler's entry is merged and `ci.yml` is green on FormBlocks' `main`, the maintainer runs `formai-build` from any folder, picks FormBlocks by its number, confirms it and types `BUILD`. The tool creates `compile_vx.y.z` at `main` itself and starts the release; nobody creates that branch, moves it, pushes it or starts the release workflow by hand.
 
 formcompiler builds the entry's four platforms and leaves a draft release on `nodemode-dev/formblocks` with its tag `vx.y.z` at the built commit. While the repository is private the draft stays a draft and the catalogue leaves it out. The owners install each installer on macOS, Windows and Linux and use the app: it starts, fetches or finds the parts library after consent, places and snaps parts, saves and opens files, and closes with nothing left running.
 
@@ -187,21 +187,54 @@ The rule is the registry's: a check is never weakened to let an app in, and the 
 | **Commit pushed** missing | the commit is on no branch this computer knows of the remote | `git pull` in FormBlocks' clone after the release merge, or the push command the item gives; then **Read again** |
 | **Registry clone** note | no clone chosen, the clone is behind `origin/main`, or a family checkout is missing beside it | run the commands the item gives, then **Read again** |
 | **Credit** note | the login is offered, not confirmed | **Save credit** |
+| **Commit to review** missing | the commit holds an archive file (`.zip`, `.tar.gz`, `.7z` and the like), which the registry's check 6 refuses | commit the files it holds instead, or remove it, in FormBlocks |
+| **Commit pushed** note | the commit is on a branch of `origin` but not on `origin/main`, which is what formcompiler builds | merge the release into `main`, `git pull`, **Read again** |
+| **Changelog entry** missing or note | no heading names the version as markdown reads headings (a `-rc` suffix or a heading in a code block does not count), or a newer version heads the file | write `## x.y.z` or `## vx.y.z` and its date above the entry; bump every version site if the newer one is the release |
+| **Screenshot** missing with a file named | the screenshot is over 5 MiB, or its bytes are not the PNG, JPEG or WebP its name says | save it smaller or under the right name, commit it |
+| **Registry clone** missing | the clone has local changes under `tools/`, `kit/`, `schema/` or `registry/`, so its report is not the registry's judgement | `git -C <clone> status`, set them aside, Prepare and Check again |
+| Prepare refused | a file Prepare reads is changed and not committed | commit and push it through FormBlocks' pull request, or set it aside |
 | Check stops: "the registry's checker needs Python 3.12 or newer with jsonschema" | no Python here has the checker's one requirement | `python3 -m pip install -r <clone>/tools/requirements.txt`, or point `FORMANYTHING_PYTHON` at a Python that has it |
 | 1 Shape | the prepared folder does not follow the registry's rules | read the error's file and line: a missing source in FormBlocks is named under **Left out**; a file in the folder that Prepare did not write must be removed from the clone's `submissions/formblocks/` |
 | 2 Repository, in Submit | the checkout is not clean at the commit, or `LICENSE` does not read as the declared licence | the sentence names the files; make the clone clean at the release commit |
-| 2 Repository, on the pull request only | `repository.access` while FormBlocks is private | expected until 13 December; the posted local report stands for it |
+| 2 Repository, on the pull request only | `repository.access` while FormBlocks is private | expected until the repository is public; on path A the two posted local reports stand for it, on path B the pull request waits and `verify` is run again then |
 | 3 The Form App Contract | a MUST clause is broken at the commit | the error names the clause, the file and the line; fix it in FormBlocks |
 | 4 The proposed registry entry | `apps/formblocks.json` or `apps/products-row.json` disagrees with the submission, or formcompiler's own check refuses the entry | fix the entry in FormBlocks; "not run" means formcompiler's checkout is missing beside the clone |
 | 5 Dependencies | a direct dependency has no `NOTICE.md` row, or a lock file is missing | add the row in FormBlocks |
-| 6 Refusals | a secret, a prebuilt binary, a line over 1000 characters, an encoded blob or a link leaving the app | remove it from FormBlocks |
+| 6 Refusals | a secret, a prebuilt binary, an archive, a line over 1000 characters, an encoded blob or a link leaving the app | the error ends with what to do; do it in FormBlocks (a secret is revoked as well as removed) |
 | 7 Names | the id, name or identifier is taken, or names another product | the names are settled; a failure here means a family list changed, and the owners decide |
 | 8 Block list | the id or version is blocked | the owners decide |
 | **What approval writes** "Not shown" | Shape failed, or the clone's hand-off has no `--preview` | fix Shape; bring the clone to the registry's `main` |
 
 When `verify` fails at its first step, the kit copy's own check, that is the registry's to fix, not the submission's.
 
-## The rehearsal of 27 November 2026
+## The rehearsal at 0.7.0
+
+The day was rehearsed again on 27 November 2026, on a Linux computer, entirely on scratch copies and with nothing on GitHub. FormBlocks' release commit did not exist yet: its working branch for 0.7.0 still said 0.6.0 in every version file, so that branch's head stood in for the release commit, and the version on this page's screens and commands was 0.6.0. The registry was a clone of its working branch, standing in for a `main` that holds its 0.7.0 work; formcompiler, formadaptor and formportal were fresh clones beside it. FormBlocks' clone had `origin` set to `https://github.com/nodemode-dev/formblocks.git` with the remote branches as last fetched.
+
+What ran, in the order of this page:
+
+1. FormAnything served by its engine with a new, empty data folder, driven in headless Chrome with real clicks, at 1440 by 900 and at 1024 by 700, the processor four times slower and the network at 400 ms and 50 kB/s: Home, Open folder; Family, Spec, Check, Build; Submit. Layout shift with no recent input: 0 at both sizes, over the whole walk.
+2. In Submit, before anything was chosen: every item Ready but **Credit**, **Registry clone** and **Names** (as section 3 says), and **Commit pushed**, a note because the working branch's head is not on `origin/main`; on the day, with the release merged, that note is gone. **Use** and **Save credit** made the other three Ready. **Prepare** wrote five files with nothing left out (5 to 7 seconds). **Check** passed all eight with the registry's checker (17 to 34 seconds), and the preview showed the three family files, formcompiler's check accepting the entry (38 entries, 38 valid).
+3. An agent's **Prepare** and **Check** through `./formanything cli`: each waited for the person in the window; Deny gave `declined` and nothing ran, Allow once ran the check (eight passed). With no window open, `choose`, `prepare` and `check` were refused as `no_window`; `status`, `files` and `commands` answered at once. No operation pushes, signs, runs `gh` or opens a pull request.
+4. In a terminal, the printed `git switch`, `git add` and `git commit`: the commit held the five files and nothing else.
+5. As the reviewing owner: `tools/check.py --source` on a fresh clone of FormBlocks at the commit, with the three checkouts and `--markdown`, passed all eight, the report's first lines saying the tools had no local change; `tools/handoff.py --source --formcompiler` wrote the hand-off, and its three family files were byte for byte the ones Submit showed, once both ran at the same registry commit (see the note on a clone that differs from `main`, below); the approved row pasted with `approved_by` `gbarnai` and committed, the hand-off then confirmed it, and `tools/registry.py check` found 0 problems.
+6. The three family checks on scratch clones: formcompiler's `scripts/registry.py check` with `apps/formblocks.json` in place (38 entries, 38 valid); formadaptor's `ids --check` in step with the row in place and formcompiler's entry present, and "formblocks: in spec/ids.json, not in the registry" without the entry; FormPortal's `catalog/products.json` with the row valid against its schema; formadaptor's `manifest.py check` on FormBlocks' `agents/manifest.json`.
+7. `tools/check.py` without `--source`, as `verify` runs it: check 2 failed with `repository.access` and checks 3 to 6 were NOT RUN, which is what the pull request shows until the repository is public.
+
+Tried on purpose, each with what Submit now says:
+
+- a registry clone behind `origin/main`, and one on a working branch whose `tools/` differ from `main`: a note with the commands. The second is why the preview first differed from the reviewer's hand-off by an empty Windows minimum in FormPortal's row: the preview ran the newer hand-off;
+- a changed line in the clone's `tools/check.py`: Missing, and the pull request's box for the check left unticked; a missing formportal checkout: a note with the clone command;
+- an uncommitted README line in FormBlocks: Clean tree Missing and Prepare refused; only an untracked file: a note, and Prepare runs;
+- a commit only on a branch that is not `main`: a note on Commit pushed;
+- a screenshot of 6.6 MiB, one with JPEG bytes named `.png`, one with GIF bytes: each named with its reason;
+- a changelog headed by "Unreleased" and a newer version: a note; a 0.6.0 section of 220 entries and about 196,000 characters under an indented heading: Ready, written whole, eight passed; sixteen heading forms read the same way by Submit and by the registry's checker;
+- a committed zip: Commit to review Missing and check 6 FAIL, with the same advice;
+- a second Prepare after the screenshot changed name: the old screenshot removed, Shape passed.
+
+What could not be run here: any push, the pull request, `verify`, `self-check` and `candidate` on GitHub, the compare page filling in the text, `gh pr create` and `gh pr comment`, approving and merging, `git fetch` of the private repositories, `fpush`, `formpr` and the family pull requests, `formai-build` and the drafts, FormAnything on macOS or Windows, and any `.bat`.
+
+## The rehearsal at 0.6.0
 
 The whole day was rehearsed on 27 November 2026 on a Linux computer, with FormBlocks' `main` of that day (version 0.5.0) standing in for the release commit, and run again from a clean data folder after the fixes it led to. Everything ran on copies: a fresh clone of FormBlocks whose `origin` was set to `https://github.com/nodemode-dev/formblocks.git` (its remote branches as last fetched), a copy of the registry at the head of its 0.6.0 work, standing in for its `main`, and shallow clones of formcompiler, formadaptor and formportal beside it.
 

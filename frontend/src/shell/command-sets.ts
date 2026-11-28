@@ -8,6 +8,7 @@ import { DOCK_RIGHT_MIN } from '../dock-adapter';
 
 const slug = (text: string): string => text.toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
 import type { Command, Keys } from './commands';
+import { DOCK_CHORD } from './commands';
 import type { PaneDef, PaneGroup, ShellContext } from './types';
 
 const SIDEBAR: PaneGroup[] = ['studio', 'steps', 'foot'];
@@ -105,7 +106,7 @@ export function windowCommands(ctx: ShellContext, defs: PaneDef[], palette: () =
       icon: 'terminal',
       title: () => C.dock,
       detail: () => C.dockDetail,
-      keys: { mod: true, code: 'KeyJ', label: 'J' },
+      keys: DOCK_CHORD,
       owner: 'dock',
       run: () => ctx.dock.toggle(),
     },

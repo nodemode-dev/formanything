@@ -19,6 +19,11 @@ export const CONTRACT: Section[] = [];
 
 const listeners = new Set<() => void>();
 let loading: Promise<void> | null = null;
+let failures = 0;
+let again = 0;
+const RETRY_MS = 2000;
+const RETRY_MAX_MS = 30000;
+export const CONTRACT_WAIT_MS = 20000;
 
 function readClause(raw: unknown): Clause | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -42,6 +47,7 @@ function readContract(raw: unknown): Section[] | null {
 export function loadContract(get: (path: string) => Promise<unknown>): Promise<void> {
   loading ??= get('/api/contract')
     .then((raw) => {
+      failures = 0;
       const read = readContract(raw);
       if (!read || JSON.stringify(read) === JSON.stringify(CONTRACT)) return;
       CONTRACT.splice(0, CONTRACT.length, ...read);
@@ -49,6 +55,9 @@ export function loadContract(get: (path: string) => Promise<unknown>): Promise<v
     })
     .catch(() => {
       loading = null;
+      failures += 1;
+      window.clearTimeout(again);
+      again = window.setTimeout(() => void loadContract(get), Math.min(RETRY_MAX_MS, RETRY_MS * 2 ** Math.min(failures - 1, 4)));
     });
   return loading;
 }

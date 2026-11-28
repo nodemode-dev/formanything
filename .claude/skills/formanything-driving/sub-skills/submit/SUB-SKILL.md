@@ -59,7 +59,7 @@ The registry's `verify` workflow runs these on the pull request; each must pass.
 3. **The contract.** The kit's checker finds no failed MUST clause at that commit: the same report as `check-and-fix`, on the pushed commit rather than the working folder.
 4. **The proposed entry.** `apps/[id].json` and `apps/products-row.json` agree with `submission.json` and pass the family's own checks.
 5. **Dependencies.** A lock file for each toolchain, and a `NOTICE.md` row for every direct dependency, build tools included (`devDependencies`, `build-dependencies` and `dev-dependencies` too).
-6. **Refusals.** No secrets, no prebuilt executables or libraries, no line over 1000 characters, no long encoded blobs. Links in the app are never followed, and a link that points outside the app refuses the submission.
+6. **Refusals.** No secrets, no prebuilt executables or libraries, no archives (a file named as a zip, tar, gzip or 7z archive, or a package such as a wheel: commit what it holds instead), no line over 1000 characters, no long encoded blobs. Links in the app are never followed, and a link that points outside the app refuses the submission.
 7. **Names.** The id, name and identifier are not taken in the family and hold no other vendor's name.
 8. **Block list.** The id and version are not blocked.
 

@@ -102,6 +102,7 @@ def run_registry(found: dict, folder: Path) -> dict:
         "checks": checks,
         "notes": list(report.get("notes") or []) + [f"registry: {p}" for p in report.get("registry_problems") or []],
         "family": info["family"],
+        "changed": list(info.get("changed") or []),
         "report_md": sources.read(markdown.parent, markdown.name),
     }
 
@@ -215,8 +216,8 @@ def _shape(folder: Path, doc: dict | None, text: str) -> dict:
             err("shape.readme", "README.md needs a section whose heading names the network, saying what the app sends over it, or that it sends nothing", "README.md", 1)
     changelog = sources.read(folder, "CHANGELOG.md")
     version = str(doc.get("version", ""))
-    if changelog is not None and not re.search(r"^#{1,4}\s.*(?<![\d.])%s(?![\d.])" % re.escape(version), changelog, flags=re.M):
-        err("shape.changelog", f"CHANGELOG.md has no heading for the submitted version {version}", "CHANGELOG.md", 1)
+    if changelog is not None and not any(re.search(sources.VERSION_AT % re.escape(version), title) for _i, _lv, title in sources.md_headings(changelog)):
+        err("shape.changelog", f"CHANGELOG.md has no heading for the submitted version {version}: write a line such as `## {version}` or `## v{version}` and its date above that version's entry", "CHANGELOG.md", 1)
     provenance = sources.read(folder, "PROVENANCE.md")
     if provenance is not None and len(re.sub(r"^#.*$", "", provenance, flags=re.M).strip()) < 100:
         err("shape.provenance", "PROVENANCE.md must state which public sources the behaviour was specified from and that no other product's code, binary, text, artwork or data was used", "PROVENANCE.md", 1)
@@ -354,6 +355,8 @@ def check(pid: str) -> dict:
             raise OpError("invalid_folder", f"the chosen registry clone cannot be used: {info['problem']}", "registry")
         if info:
             result = run_registry(found, folder)
+            if result["changed"]:
+                result["notes"].insert(0, f"The registry clone has local changes in {submit._shown(result['changed'])}, so this report is not the registry's judgement and the pull request's box for tools/check.py is left for you; set them aside and Check again.")
             loose = set(found["facts"].get("untracked") or [])
             changed = [d for d in found["facts"].get("dirty") or [] if d not in loose]
             if changed:

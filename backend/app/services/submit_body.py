@@ -83,7 +83,8 @@ def report(found: dict, check: dict | None) -> list[str]:
         lines += [""] + [f"- {n}" for n in notes] if notes else []
     if check.get("by") == "registry" and rules.in_organisation(sub.get("repository")):
         repo = rules.fork_of(sub["repository"])
-        lines += ["", f"{repo} is already in {rules.FORK_OWNER} and may be private until its release. While it is, `verify` cannot fetch it with the registry's own token, so its check 2 fails on this pull request and the checks that read the app do not run; the report above was made from a local checkout at the same commit, with nothing fetched."]
+        lines += ["", f"{repo} is already in {rules.FORK_OWNER} and may be private until its release. While it is, `verify` cannot fetch it with the registry's own token, so its check 2 fails on this pull request and the checks that read the app do not run; the report above was made from a local checkout at the same commit, with nothing fetched. "
+                      "Until it is public the owners choose: approve on this report with the reviewing owner's own run beside it, or wait and run `verify` again once it is public."]
     return lines + [""]
 
 
@@ -105,7 +106,7 @@ def text(found: dict, check: dict | None) -> str:
     template = sources.read(Path(info["path"]), TEMPLATE) if info and info.get("ok") else None
     lines = template.splitlines() if template else own_template()
     said = answers(found)
-    passed = bool(check and check.get("passed") and check.get("by") == "registry" and check.get("commit") == found["submission"].get("commit") and all((check.get("family") or {}).values()))
+    passed = bool(check and check.get("passed") and check.get("by") == "registry" and check.get("commit") == found["submission"].get("commit") and all((check.get("family") or {}).values()) and not check.get("changed"))
     change = is_change(found)
     app_id = found["submission"].get("id") or found["row"]["id"]
     out: list[str] = [GUIDE, ""]

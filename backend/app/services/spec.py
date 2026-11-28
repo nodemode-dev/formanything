@@ -217,7 +217,7 @@ def checklist(root: Path, licence: str | None, data: dict) -> list[dict]:
     if not papers:
         items.append(_item("sources", "Every cited source is listed", "todo", "Start the spec first.", "sources", True))
     elif checks.get("missing"):
-        items.append(_item("sources", "Every cited source is listed", "fail", f"Cited in SPEC.md but not in Sources: {', '.join(checks['missing'])}.", "sources", True))
+        items.append(_item("sources", "Every cited source is listed", "fail", f"Cited in spec/ but not in Sources: {', '.join(checks['missing'])}.", "sources", True))
     elif not count:
         items.append(_item("sources", "Every cited source is listed", "todo", "No public source is listed yet. Add each page you read with Add a source.", "sources", True))
     elif checks.get("unused"):
@@ -274,7 +274,8 @@ def _ordered(ids: set[str]) -> list[str]:
 def cross(spec_text: str, sources: list[dict], others: list[str] | None = None, prose: set[int] | None = None) -> dict:
     cited: set[str] = set()
     for text in others or []:
-        for mark in TAG.findall(text):
+        outside = re.sub(r"^```.*?^```[^\n]*$", "", text, flags=re.M | re.S)
+        for mark in TAG.findall(CODE_SPAN.sub("", outside)):
             cited.update(SOURCE.findall(mark))
     unsourced = []
     fenced = False
@@ -543,7 +544,30 @@ def _write_row(root: Path, value: str | None) -> None:
             out["alt_of"] = value
     if value is not None and "alt_of" not in out:
         out["alt_of"] = value
-    _save(target, json.dumps(out, indent=2, ensure_ascii=False) + "\n")
+    _save(target, _row_text(project_files.read_text(root, ROW)["text"], value, out))
+
+
+ALT_VALUE = re.compile(r'("alt_of"\s*:\s*)"(?:[^"\\\n]|\\.)*"')
+ALT_LINE = re.compile(r'\n[ \t]*"alt_of"\s*:\s*"(?:[^"\\\n]|\\.)*"[ \t]*,')
+NAME_LINE = re.compile(r'\n([ \t]*)"name"\s*:\s*"(?:[^"\\\n]|\\.)*"[ \t]*,')
+
+
+def _row_text(text: str, value: str | None, wanted: dict) -> str:
+    said = json.dumps(value, ensure_ascii=False) if value is not None else ""
+    if value is not None and len(ALT_VALUE.findall(text)) == 1:
+        made = ALT_VALUE.sub(lambda m: m.group(1) + said, text)
+    elif value is None and len(ALT_LINE.findall(text)) == 1:
+        made = ALT_LINE.sub("", text)
+    elif value is not None and len(NAME_LINE.findall(text)) == 1 and not ALT_VALUE.search(text):
+        made = NAME_LINE.sub(lambda m: f'{m.group(0)}\n{m.group(1)}"alt_of": {said},', text)
+    else:
+        made = ""
+    try:
+        if made and json.loads(made) == wanted:
+            return made
+    except ValueError:
+        pass
+    return json.dumps(wanted, indent=2, ensure_ascii=False) + "\n"
 
 
 def _write(root: Path, key: str, text: str | None) -> None:

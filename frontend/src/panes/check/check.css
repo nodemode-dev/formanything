@@ -2,7 +2,8 @@
 .check-status { min-width: 13ch; }
 .check-kv { grid-template-columns: 18ch minmax(0, 1fr); }
 
-.check-sections { margin: 0; padding: 0; list-style: none; }
+.check-sections { min-height: var(--check-sections-h); margin: 0; padding: 0; list-style: none; }
+.check-sec-wait { padding: var(--sp-2); color: var(--ink-faint); animation: fa-late var(--dur-fast) var(--dur-late) backwards; }
 .check-sec {
   display: grid;
   grid-template-columns: 4ch minmax(0, 1fr) minmax(0, min(32ch, 40%));
@@ -50,8 +51,8 @@
   align-items: center;
   column-gap: var(--sp-3);
   width: 100%;
-  height: var(--finding-h);
-  padding: 0 var(--sp-2);
+  min-height: var(--finding-h);
+  padding: var(--sp-1) var(--sp-2);
   border: 0;
   background: transparent;
   color: var(--ink);
@@ -66,8 +67,15 @@ button.check-row-main:focus-visible { outline-offset: calc(-1 * var(--sp-hair));
 .check-level[data-level="REVIEW"] { color: var(--accent); }
 .check-clause { color: var(--ink-soft); }
 .check-text { display: flex; flex-direction: column; min-width: 0; }
-.check-rule, .check-message { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.check-rule { font-weight: var(--weight-mid); }
-.check-message { color: var(--ink-soft); font-size: var(--fs-12); }
+.check-rule { overflow: hidden; font-weight: var(--weight-mid); text-overflow: ellipsis; white-space: nowrap; }
+.check-message { color: var(--ink-soft); font-size: var(--fs-12); overflow-wrap: anywhere; }
 .check-where { overflow: hidden; color: var(--ink-faint); text-align: right; text-overflow: ellipsis; white-space: nowrap; }
 button.check-row-main .check-where { color: var(--accent); }
+@container main (max-width: 900px) {
+  .check-explain { grid-template-columns: 18ch minmax(0, 1fr); padding-left: calc(8ch + var(--sp-3) + var(--sp-2)); }
+}
+@container main (max-width: 640px) {
+  .check-explain { grid-template-columns: minmax(0, 1fr); padding-left: var(--sp-2); }
+  .check-row-main { grid-template-columns: 8ch 5ch minmax(0, 1fr); }
+  .check-where { grid-column: 3; text-align: left; }
+}

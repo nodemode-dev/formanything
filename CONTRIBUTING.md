@@ -5,7 +5,7 @@ app from a working template, checks it against the Form App Contract, builds it 
 Contributing here is different from submitting an app, and different again from changing the contract, so first
 find which of these you want to do.
 
-FormAnything is at 0.6.0: it makes a new app from the template in `kit/template/`, keeps a list of projects, checks
+FormAnything is at 0.7.0: it makes a new app from the template in `kit/template/`, keeps a list of projects, checks
 them against the contract, keeps their clean-room papers, builds them with their own launcher, reads the family's
 public apps and prepares and checks a submission, from the window, `./formanything cli` or an agent through
 `./formanything mcp`. The window has a pane for each step (Family, Spec, Check, Build, Submit), the agent dock for four
@@ -61,14 +61,16 @@ Run the same checks CI runs:
 
 ```sh
 (cd frontend && npm ci && npm run typecheck && npm run build)
+python -m compileall -q backend/app backend/formanything_engine.py setup/agents.py
 python backend/formanything_engine.py --selfcheck
 python3 -I kit/tools/kit_hashes.py --check
 python3 -I kit/tools/formapp.py validate .
 ./formanything agents check
+(cd src-tauri && cargo check --locked)   # when you changed the desktop shell
 ./formanything doctor
 ```
 
-`formapp.py validate .` checks FormAnything against its own contract and fails on any MUST clause. `agents check`
+CI also runs `bash -n` on every shell script and fails on one that is not executable in git (mode 100755). `formapp.py validate .` checks FormAnything against its own contract and fails on any MUST clause. `agents check`
 starts the MCP server and fails when `agents/manifest.json`, the driving pack's tool reference or the skill mirrors
 no longer match it; `./formanything agents sync` rewrites them, and the result is committed with your change.
 

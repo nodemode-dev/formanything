@@ -71,6 +71,7 @@ Branch on `code`. `message` is for the person and may change wording; `field` na
 | `cannot_run_here` | 422 | this computer lacks what the step needs, a step before it has not run, or the desktop build has no icons | install or run what the message names, then Doctor again |
 | `port_busy` | 409 | Run found something already listening on the app's window or engine port | stop what holds it, or change the app's ports |
 | `invalid_folder` on `registry` | 400 | `submit_choose` or Prepare: the path is not a clone of formanything-registry | give the clone's own folder, or an empty string to forget it (`submit-step`) |
+| `invalid_folder` on `id` | 400 | Prepare: a file it reads, such as the README, is changed in the app's folder and not committed | commit and push the change, or set it aside, then Prepare (`submit-step`) |
 | `not_found` from `submit_check` | 404 | nothing has been prepared yet | `formanything_submit_prepare` first |
 
 ## The kit and the engine

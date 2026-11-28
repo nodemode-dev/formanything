@@ -2,6 +2,7 @@ import { esc, icon, qs, setText, S } from '../../shell';
 import type { Command } from '../../shell';
 import type { PrefsSection } from './section';
 import { inTerminal } from '../../shell/keys';
+import { onMac } from '../../shell/platform';
 
 const P = S.prefs;
 const K = S.keys;
@@ -11,6 +12,7 @@ export const keys: PrefsSection = {
   html: () => `
     <div class="card-head">${icon('keys')}<h2 id="prefs-keys">${esc(P.keysTitle)}</h2></div>
     <p>${esc(K.text)}</p>
+    <p class="fa-keys-system">${esc(onMac() ? K.onMac : K.elsewhere)}</p>
     <div class="fa-keys"></div>`,
   mount(box, ctx) {
     const list = qs(box, '.fa-keys');

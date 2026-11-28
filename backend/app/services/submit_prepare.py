@@ -112,12 +112,25 @@ def _folder(dest: Path, stop: Path) -> None:
         p.mkdir(exist_ok=True)
 
 
+READS = ("README.md", "CHANGELOG.md", "NOTICE.md", sources.CONF, "spec/PROVENANCE.md", "spec/SPEC.md", "spec/README.md", *rules.LICENCE_FILES)
+
+
+def unread(found: dict) -> list[str]:
+    loose = set(found["facts"].get("untracked") or [])
+    shot = found["screenshot"]
+    return [d for d in found["facts"].get("dirty") or [] if d not in loose and (d in READS or d.startswith("apps/") or d == shot)]
+
+
 def prepare(pid: str) -> dict:
     with submit.lock(pid):
         found = submit.gather(pid)
         info = found["registry"]
         if info and not info["ok"]:
             raise OpError("invalid_folder", f"the chosen registry clone cannot be used: {info['problem']}; choose it again or clear it", "registry")
+        changed = unread(found)
+        if changed:
+            head = (found["facts"].get("head") or "")[:7]
+            raise OpError("invalid_folder", f"{submit._shown(changed)} {'is' if len(changed) == 1 else 'are'} changed in the app's folder but not in the commit {head}, and Prepare takes the submission's words from {'it' if len(changed) == 1 else 'them'}: the files would say what the commit does not. Commit and push the change, or set it aside, then Prepare.", "id")
         sub = found["submission"]
         if not sub.get("id"):
             raise OpError("not_a_project", f"{found['entry_rel']} gives no catalog.id, so the submission has no folder name", "id")
@@ -144,8 +157,16 @@ def prepare(pid: str) -> dict:
             if not src.is_symlink() and src.is_file():
                 _write(dest / shot_name, src.read_bytes())
                 written.append(shot_name)
+        before = submit.state(pid).get("prepared")
+        removed = []
+        if isinstance(before, dict) and before.get("folder") == str(dest):
+            for name in before.get("written") or []:
+                old = dest / str(name)
+                if name not in written and Path(str(name)).name == name and old.is_file() and not old.is_symlink():
+                    old.unlink()
+                    removed.append(name)
         extra = sorted(p.name for p in dest.iterdir() if p.name not in written and not p.name.startswith("."))
-        prepared = {"folder": str(dest), "commit": sub.get("commit"), "at": submit.now(), "written": written, "missing": missing, "extra": extra, "in_registry": bool(info)}
+        prepared = {"folder": str(dest), "commit": sub.get("commit"), "at": submit.now(), "written": written, "removed": removed, "missing": missing, "extra": extra, "in_registry": bool(info)}
         submit.update_state(pid, prepared=prepared, check=None)
         submit_body.write(pid, found, None)
     bus.emit("submit.changed", {"id": pid, "what": "prepared"})
@@ -161,7 +182,7 @@ def preview(pid: str) -> dict:
     for name in rules.FILES:
         path = folder / name
         try:
-            files[name] = path.read_text(encoding="utf-8")[:200_000] if path.is_file() and not path.is_symlink() else None
+            files[name] = path.read_text(encoding="utf-8")[:sources.TEXT_MAX] if path.is_file() and not path.is_symlink() else None
         except OSError:
             files[name] = None
     body = submit_body.read(pid)

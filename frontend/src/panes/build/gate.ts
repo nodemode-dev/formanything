@@ -14,6 +14,8 @@ export interface Gate {
   passes: boolean;
 }
 
+export const GONE: Gate = { tone: 'down', glyph: 'warn', text: S.project.missing, passes: false };
+
 export function gateOf(run: CheckRun | null): Gate {
   if (run?.state === 'running') return { tone: 'wait', glyph: 'wait', text: B.gateRunning, passes: false };
   if (run?.state === 'error') return { tone: 'down', glyph: 'error', text: B.gateError(run.error), passes: false };

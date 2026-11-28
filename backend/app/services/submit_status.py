@@ -3,12 +3,14 @@ import shlex
 from pathlib import Path
 
 from app.services import licences
+from app.services import submit_git as gitfacts
 from app.services import submit_rules as rules
 from app.services import submit_sources as sources
 from app.services.submit import AUTHOR_LOGIN, _shown, item
 
 SHOWN_LIMIT = 3
-PRIVATE = "While {repo} is private, the registry's verify workflow cannot fetch it with its own token, so on the pull request check 2 fails and the checks that read the app do not run. Check here reads the commit from this folder instead, and its report is the one that counts until the repository is public: give it in the pull request."
+PRIVATE = ("While {repo} is private, the registry's verify workflow cannot fetch it with its own token, so on the pull request check 2 fails with repository.access and checks 3 to 6 do not run. Check here reads the commit from this folder instead. "
+           "Until the repository is public the owners choose how the pull request is checked: on this local report, posted in the pull request with the reviewing owner's own run beside it, or by waiting and running verify again once it is public.")
 
 
 def cap(text: str) -> str:
@@ -40,6 +42,10 @@ def _commit(f: dict) -> dict:
     if not head:
         return item("commit", "missing", "", "There is no commit yet. Commit the app first.")
     branch = f["facts"]["branch"] or "a detached HEAD"
+    listed = gitfacts.run(Path(f["root"]), "ls-tree", "-r", "-z", "--name-only", head)
+    packed = [n for n in listed.stdout.decode("utf-8", "replace").split("\0") if n.lower().endswith(rules.ARCHIVE_EXT)] if listed.returncode == 0 else []
+    if packed:
+        return item("commit", "missing", head, f"HEAD on {branch} holds {len(packed)} archive {'file' if len(packed) == 1 else 'files'}: {_shown(packed)}. The registry's check 6 refuses an archive in the tree, since neither the checks nor the review read what it holds: commit the files it holds instead, or remove it, then commit and push.", "project", packed[0])
     return item("commit", "ready", head, f"HEAD on {branch}. The checks, the review and the first build all read this commit and no other.")
 
 
@@ -110,6 +116,9 @@ def _pushed(f: dict) -> dict:
     if facts["pushed"] is None:
         return item("pushed", "unknown", "", f"Add the repository as a remote and push: in the app's folder run git remote add submit {repo}.git, then git push submit {branch or '<branch>'}, {after} No remote names it now, so whether the commit is there cannot be told.")
     if facts["pushed"]:
+        main = f"{facts.get('given_remote') or facts['remote']}/main"
+        if rules.in_organisation(repo) and main not in facts["pushed_on"] and gitfacts.text(Path(f["root"]), "rev-parse", "--verify", "--quiet", f"refs/remotes/{main}") is not None:
+            return item("pushed", "warn", _shown(facts["pushed_on"]), f"The commit is on {_shown(facts['pushed_on'])} but not on {main}, as far as this computer knows from its last fetch. formcompiler builds an app already in {rules.FORK_OWNER} from its main branch, so the commit to submit is main's: merge the release into main, then git pull in the app's folder and Read again.")
         return item("pushed", "ready", _shown(facts["pushed_on"]), f"The commit is on {_shown(facts['pushed_on'])}, as far as this computer knows from its last fetch.")
     lead, command = push_step(facts)
     return item("pushed", "missing", "not pushed", f"Push it: in the app's folder run {command}, {after} The commit is {head[:7]}. {lead}")
@@ -144,9 +153,9 @@ def _tag(f: dict) -> dict:
 def _version(f: dict) -> dict:
     version = f["conf"].get("version")
     if not isinstance(version, str) or not version:
-        return item("version", "missing", "", f"{sources.CONF} has no version.", "project", sources.CONF)
+        return item("version", "missing", "", f"{sources.CONF} has no version. Give it the version to submit, x.yy.z, at every version site, then commit and push.", "project", sources.CONF)
     if not rules.VERSION_RE.match(version):
-        return item("version", "missing", version, f"Version {version}: {rules.version_advice(version)}.", "project", sources.CONF)
+        return item("version", "missing", version, f"Version {version}: {rules.version_advice(version)}. Change it at every version site, then commit and push.", "project", sources.CONF)
     return item("version", "ready", version, f"From {sources.CONF}, a released version by the family rule.", "project", sources.CONF)
 
 
@@ -189,7 +198,7 @@ def _entry(f: dict) -> dict:
     if not isinstance(catalog.get("project_extensions", []), list):
         problems.append("catalog.project_extensions must be a list")
     if problems:
-        return item("entry", "missing", rel, f"{rel}: {'; '.join(problems)}.", "project", rel)
+        return item("entry", "missing", rel, f"{rel}: {'; '.join(problems)}. Correct the entry, then commit and push.", "project", rel)
     repo = f["facts"].get("repository")
     built = f"Its repository in formcompiler stays {repo}, already in {rules.FORK_OWNER}." if rules.in_organisation(repo) else "The registry sets its repository to the fork."
     return item("entry", "ready", rel, f"{rel}: {catalog.get('id')}, {catalog.get('kind')}, {catalog.get('identifier')}, {', '.join(bare)}. {built}", "project", rel)
@@ -203,7 +212,7 @@ def _products_row(f: dict) -> dict:
     catalog = (f["entry"] or {}).get("catalog") if isinstance((f["entry"] or {}).get("catalog"), dict) else {}
     differ = [k for k in ("id", "kind", "identifier", "licence") if catalog and row.get(k) != catalog.get(k)]
     if differ:
-        return item("products_row", "missing", rel, f"{rel} and {f['entry_rel']} disagree on {', '.join(differ)}; they must agree with the submission.", "project", rel)
+        return item("products_row", "missing", rel, f"{rel} and {f['entry_rel']} disagree on {', '.join(differ)}; they must agree with the submission. Make the row say what the entry says, then commit and push.", "project", rel)
     return item("products_row", "ready", rel, f"{rel} agrees with {f['entry_rel']} on the id, kind, identifier and licence.", "project", rel)
 
 
@@ -274,7 +283,7 @@ def _licence(f: dict) -> dict:
     matches = rules.identify(text, accepted)
     if declared not in matches:
         reads = " or ".join(matches) if matches else "no licence on the list"
-        return item("licence", "missing", declared, f"{lf['file']} reads as {reads}, but {f['entry_rel']} declares {declared}.", "project", lf["file"])
+        return item("licence", "missing", declared, f"{lf['file']} reads as {reads}, but {f['entry_rel']} declares {declared}. Put the full text of {declared} in {lf['file']}, or declare the licence the file holds, then commit and push.", "project", lf["file"])
     copyleft = " It is copyleft: if approved, the app cannot share code with the Apache-2.0 apps." if row.get("copyleft") else ""
     return item("licence", "ready", declared, f"{lf['file']} reads as {declared}, which is on {where}.{copyleft}", "project", lf["file"])
 
@@ -304,7 +313,7 @@ def _names(f: dict) -> dict:
         if identifier and t.get("identifier") == identifier:
             problems.append(f"the identifier {identifier} is taken by {t['where']}")
     if problems:
-        return item("names", "missing", str(app_id or ""), f"{cap('; '.join(problems[:4]))}.", "project", f["entry_rel"])
+        return item("names", "missing", str(app_id or ""), f"{cap('; '.join(problems[:4]))}. Give the app names of its own in {f['entry_rel']} and {sources.CONF}, then commit and push.", "project", f["entry_rel"])
     if not read_from:
         return item("names", "unknown", str(app_id or ""), "The id, name and identifier follow the rules. Whether they are taken is not known here: there is no formcompiler checkout beside the registry clone and no kept family list. The registry's check 7 answers it.", "project", f["entry_rel"])
     return item("names", "ready", str(app_id or ""), f"The id, name and identifier follow the rules, hold no product named in alt_of and are not taken in {' or '.join(read_from)}.", "project", f["entry_rel"])
@@ -313,11 +322,11 @@ def _names(f: dict) -> dict:
 def _readme(f: dict) -> dict:
     r = f["readme"]
     if not r["exists"]:
-        return item("readme", "missing", "", "README.md is missing.", "project", "README.md")
+        return item("readme", "missing", "", "README.md is missing. Write one with a ## section that says what the app does and one whose heading names the network, then commit and push.", "project", "README.md")
     if not r["about"]:
-        return item("readme", "missing", "", "README.md has no ## section of plain text to say what the app does.", "project", "README.md")
+        return item("readme", "missing", "", "README.md has no ## section of plain text to say what the app does. Add one, then commit and push.", "project", "README.md")
     if not any(rules_network(d["title"]) for d in r["drawn"]):
-        return item("readme", "missing", r["about"]["title"], f"README.md has no ## section whose heading names the network. The submission's README must say what the app sends over the network, or that it sends nothing.", "project", "README.md")
+        return item("readme", "missing", r["about"]["title"], f"README.md has no ## section whose heading names the network. The submission's README must say what the app sends over the network, or that it sends nothing: add that section, then commit and push.", "project", "README.md")
     titles = [r["about"]["title"]] + [d["title"] for d in r["drawn"]]
     return item("readme", "ready", f"{len(titles)} sections", f"The submission's README takes {_shown(titles)} from README.md.", "project", "README.md", r["about"]["line"])
 
@@ -328,6 +337,9 @@ def rules_network(title: str) -> bool:
 
 def _screenshot(f: dict) -> dict:
     shot = f["screenshot"]
+    refused = None if shot else sources.screenshot_refused(Path(f["root"]))
+    if refused:
+        return item("screenshot", "missing", refused["file"], f"Not taken: {refused['why']}, then commit it. The submission's screenshot is one PNG, JPEG or WebP image of at most 5 MiB whose name matches its bytes.", "project", None)
     if not shot:
         return item("screenshot", "missing", "", "No screenshot: put one image of the app as it is at this commit in docs/ or assets/, named with \"screenshot\" (for example docs/screenshot.png; PNG, JPEG or WebP whose name matches its bytes, at most 5 MiB), and commit it.", "project", None)
     return item("screenshot", "ready", shot, f"{shot} is copied into the submission and shown by its README.", "project", shot)
@@ -339,7 +351,11 @@ def _changelog(f: dict) -> dict:
     if sources.read(f["root"], "CHANGELOG.md") is None:
         return item("changelog", "missing", "", "CHANGELOG.md is missing.", "project", "CHANGELOG.md")
     if not found:
-        return item("changelog", "missing", "", f"CHANGELOG.md has no heading for {version}. Add the entry for the submitted version.", "project", "CHANGELOG.md")
+        return item("changelog", "missing", "", f"CHANGELOG.md has no heading for {version} as markdown reads headings (a {version}-rc or a heading inside a code block does not count). Write a line such as ## {version} or ## v{version} and its date above that version's entry, commit and push.", "project", "CHANGELOG.md")
+    newest = sources.changelog_newest(Path(f["root"]))
+    if newest and newest["version"] != version and newest["line"] < found["line"]:
+        return item("changelog", "warn", str(version), f"The newest version in CHANGELOG.md is {newest['version']} (line {newest['line']}), but {sources.CONF} says {version}, so the submission takes the older entry under line {found['line']}. "
+                    f"If {newest['version']} is the release, bump every version site to it and commit; if not, the entry above is not submitted.", "project", "CHANGELOG.md", newest["line"])
     return item("changelog", "ready", str(version), f"The entry under CHANGELOG.md line {found['line']} is the submission's changelog.", "project", "CHANGELOG.md", found["line"])
 
 
@@ -370,6 +386,11 @@ def _registry(f: dict) -> dict:
         return item("registry", "warn", "", f"No registry clone chosen. Prepare writes into {own}, and Check runs FormAnything's own checks instead of the registry's. To use the registry's own checker, clone it (git clone {rules.REGISTRY_URL}.git) with formcompiler, formadaptor and formportal beside it, then give its folder and Use.")
     if not info["ok"]:
         return item("registry", "missing", info["path"], info["problem"])
+    changed = info.get("changed") or []
+    if changed:
+        clone = shlex.quote(info["path"])
+        return item("registry", "missing", info["path"], f"A clone of {rules.REGISTRY}, but {_shown(changed)} {'is' if len(changed) == 1 else 'are'} changed or added in its tools/, kit/, schema/ or registry/, which the registry's own report names as its judgement. "
+                    f"A check run with them is not the registry's rules, and its report says so. See them with git -C {clone} status, set them aside, then Prepare and Check again.")
     have = [k for k, v in info["family"].items() if v]
     lack = [k for k, v in info["family"].items() if not v]
     parent = shlex.quote(str(Path(info["path"]).parent))
@@ -378,8 +399,16 @@ def _registry(f: dict) -> dict:
         loop = f"for r in {' '.join(lack)}; do git clone --depth 1 https://github.com/{rules.FORK_OWNER}/$r.git {parent}/$r; done" if len(lack) > 1 else f"git clone --depth 1 https://github.com/{rules.FORK_OWNER}/{lack[0]}.git {parent}/{lack[0]}"
         what = "the registry's checks 4 and 7 do not run without formcompiler, and a check that does not run does not pass" if "formcompiler" in lack else "the checks read less than verify reads (the agent manifest's schema, the products row's schema and the names taken)"
         beside += f" Not beside it: {', '.join(lack)}, so {what}. Clone them beside the clone, as verify does, then Check again: {loop}"
-    if info.get("behind"):
+    if info.get("behind") or info.get("differs"):
         up = info["upstream"]
+        if not info.get("behind"):
+            on = f" on {info['branch']}" if info.get("branch") else ""
+            sub = f["submission"]
+            branch = shlex.quote(f"submit/{sub.get('id') or f['row']['id']}-{sub.get('version') or '0.0.0'}")
+            clone = shlex.quote(info["path"])
+            return item("registry", "warn", info["path"],
+                        f"A clone of {rules.REGISTRY}, but its HEAD{on} differs from {up}/main in {_shown(info['differs'])}, so Check and the preview of what approval writes would run other tools than verify and the reviewer's hand-off, which run main's. "
+                        f"Start from main first: git -C {clone} fetch {up} && git -C {clone} switch -c {branch} --no-track {up}/main (the branch the pull request commands name), then Prepare and Check again.{beside}")
         clone = shlex.quote(info["path"])
         sub = f["submission"]
         branch = shlex.quote(f"submit/{sub.get('id') or f['row']['id']}-{sub.get('version') or '0.0.0'}")

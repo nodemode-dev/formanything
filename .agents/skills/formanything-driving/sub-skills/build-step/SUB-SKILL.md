@@ -1,6 +1,6 @@
 ---
 name: build-step
-description: "The Build step of FormAnything 0.6.0, in the window's Build pane and through its tools: build_steps read first, Doctor run first, then one step at a time with build_start (doctor, install, install-desktop, build, freeze, cargo-check, desktop-build, run, or all), its log with build_status and step, build_cancel, build_options for the Rust build folder and jobs, and the refusals not_offered, cannot_run_here, port_busy and build_busy. Use when the person wants their app installed, built, frozen, bundled or run from FormAnything, asks why a step will not start, or wants the log of one step."
+description: "The Build step of FormAnything 0.7.0, in the window's Build pane and through its tools: build_steps read first, Doctor run first, then one step at a time with build_start (doctor, install, install-desktop, build, freeze, cargo-check, desktop-build, run, or all), its log with build_status and step, build_cancel, build_options for the Rust build folder and jobs, and the refusals not_offered, cannot_run_here, port_busy and build_busy. Use when the person wants their app installed, built, frozen, bundled or run from FormAnything, asks why a step will not start, or wants the log of one step."
 ---
 
 # build-step
@@ -47,7 +47,7 @@ Where Rust builds is a setting for every project, not for one: `formanything_bui
 | Code | Meaning | Next |
 | --- | --- | --- |
 | `not_offered` (422) | the app's launcher has no such command, or `all` found nothing this computer can run, or Run cannot read the window port from `frontend/vite.config.ts` | read the `reason`; fix the launcher in the project (`check-and-fix`, section 2) |
-| `cannot_run_here` (422) | this computer lacks what the step needs (Rust, the web view), or a step before it has not run, or the app has no icons for a desktop build | tell the person what to install or run first; run Doctor again once it is there |
+| `cannot_run_here` (422) | this computer lacks what the step needs (Rust, the web view), or a step before it has not run, or the app has no icons for a desktop build | the message names the missing tool (Rust, Node, the web view) and where to get it: pass that on to the person, and run Doctor again once it is there; an agent's request for such a step is refused before the person is asked anything |
 | `port_busy` (409) | something already listens on the app's window or engine port | stop what holds it (an old copy of the app), or change the app's ports everywhere they are written |
 | `build_busy` (409) | a step of this project is already running | follow it with `build_status`, or `build_cancel` |
 | `no_launcher` (422) | no runnable launcher at the project's root | fix the launcher (contract clauses 1.1 and 2.1) |

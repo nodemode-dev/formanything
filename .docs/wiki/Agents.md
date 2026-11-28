@@ -21,12 +21,12 @@ FormAnything never installs a program, never signs one in and never sees a sign-
 
 ## Outside the window
 
-- `./formanything mcp` is the MCP server on stdio. In a run on a scratch data folder it answered `initialize`, listed 41 tools (12 of them marked as waiting for the person) with a read-only mark on each, answered `formanything_projects_list`, refused an unknown project with an error code and refused an unknown tool as a protocol error.
+- `./formanything mcp` is the MCP server on stdio. In a run on a scratch data folder it answered `initialize`, listed 42 tools (25 marked as only reading, and 14 that wait for the person, as `agents/manifest.json` lists them), answered `formanything_projects_list`, refused an unknown project with an error code and refused an unknown tool as a protocol error.
 - `./formanything claude`, `codex`, `cursor` and `antigravity` start a program with the server for that run only. `--in <folder or project id>` starts it in an app's folder, and a first message goes after `--`.
 - `./formanything agents install --dry-run` says what registering with all four would change for your account, and `agents install` does it, backing up each file first.
 - `./formanything cli` is the command line, and it counts as an agent.
 
-Whether Antigravity reads a project's own `.agents/mcp_config.json` before sign-in is unproven; version 1.5.18 started only the servers in its own user file.
+Antigravity 1.5.18 was seen reading only its user file, `~/.gemini/config/mcp_config.json`, before sign-in, never a project's `.agents/mcp_config.json`. So an Antigravity tab and `./formanything antigravity` lend FormAnything's entry, with no token, into that user file for the run and put your own file back when the program closes. What it reads after sign-in is not known. All four programs were real in the checks and none was signed in.
 
 ## What asks you first
 
