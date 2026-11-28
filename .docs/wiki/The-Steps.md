@@ -1,9 +1,11 @@
 # The steps
 
-An app goes through the sidebar's Steps group in order: Family, Spec, Check, Build, Submit. Studio (Home, New, Project) is where you start and come back. Each step is a pane in the window, a command under `./formanything cli`, and a tool named `formanything_<operation>`; all three are made from one table of operations, so they do the same thing. `./formanything cli operations` prints the table.
+An app goes through the sidebar's Steps group in order: Family, Spec, Check, Build, Submit. Studio (Idea, Home, New, Project) is where you start and come back. A guide strip at the top of Project and of each step shows where the app is and hands the next stage to an agent; see [[From-an-Idea]]. Each step is a pane in the window, a command under `./formanything cli`, and a tool named `formanything_<operation>`; all three are made from one table of operations, so they do the same thing. `./formanything cli operations` prints the table.
 
 | Step | Pane | Command line | What it does |
 | --- | --- | --- | --- |
+| Idea | Idea | `idea start`, `list`, `read`, `write`, `item`, `prompt`, `project` | the brief: what the person wants, settled with an agent; settling is the person's own and fills in New |
+| Stages | the guide | `stage list`, `stage prompt`, `stage item` | where the app is on the path, FormAnything's text for a stage, and marking an item being built or stuck; ticking an item done is the window's own |
 | Make | New | `projects new`, `projects ports`, `projects licences` | writes the app from the kit's template under the licence you choose, on a free block of ports |
 | Open | Home | `projects open`, `list`, `show`, `forget`, `tree`, `file` | adds a folder that holds a Form app, reads its row and files; forgetting removes only the list entry |
 | Family | Family | `family`, `family-app`, `family-rights`, `source get`, `source search-all` | the family's public apps, what your app may take from each, their source to read |
