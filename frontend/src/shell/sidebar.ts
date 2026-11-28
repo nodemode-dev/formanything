@@ -25,6 +25,15 @@ export function buildSidebar(defs: PaneDef[], open: (id: string) => void): void 
   }
 }
 
+export function markAgent(id: string, text: string): void {
+  for (const [key, btn] of navs) {
+    const here = key === id && text !== '';
+    setAttr(btn, 'data-agent', here ? '' : null);
+    const label = btn.querySelector('.label')?.textContent ?? '';
+    setAttr(btn, 'title', here ? `${label} · ${text}` : label);
+  }
+}
+
 export function markCurrent(id: string): void {
   for (const [key, btn] of navs) setAttr(btn, 'aria-current', key === id ? 'page' : null);
 }

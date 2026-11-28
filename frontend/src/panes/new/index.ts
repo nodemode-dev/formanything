@@ -3,6 +3,8 @@ import { chooseFolder, errorField, errorText, esc, icon, inDesktop, qs, setAttr,
 import type { NewProject, PaneDef, ShellContext } from '../../shell';
 import { FIELDS, identifierFrom, idFrom, problems } from './rules';
 import type { FieldName } from './rules';
+import { fillKinds, kinds } from './kinds';
+import { NB } from './strings';
 
 const N = S.new;
 
@@ -58,6 +60,7 @@ function fieldHtml(name: FieldName, v: FieldView): string {
     `aria-describedby="${id}-hint ${id}-error"`,
     v.max ? `maxlength="${v.max}"` : '',
     v.numeric ? 'inputmode="numeric"' : '',
+    name === 'kind' ? 'list="new-kinds"' : '',
     v.placeholder ? `placeholder="${esc(v.placeholder)}"` : '',
     v.licence ? `readonly value="${esc(N.licenceValue)}"` : '',
   ]
@@ -89,6 +92,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       </header>
       <form class="card new-form" novalidate>
         <div class="new-grid">${FIELDS.map((f) => fieldHtml(f, v[f])).join('')}</div>
+        <datalist id="new-kinds"></datalist>
         <div class="new-actions">
           <button class="btn primary lg new-create" type="submit">${icon('plus')}<span class="new-create-label">${esc(N.create)}</span></button>
           <span class="new-status" role="status"></span>
@@ -126,8 +130,11 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (!touched.identifier) input('identifier').value = identifierFrom(input('id').value.trim());
   }
 
+  let fromIdea = '';
+
   function body(vals: Record<FieldName, string>): NewProject {
-    const out: NewProject = { name: vals.name, id: vals.id, folder: vals.folder, licence: vals.licence };
+    const out: NewProject & { idea?: string } = { name: vals.name, id: vals.id, folder: vals.folder, licence: vals.licence };
+    if (fromIdea) out.idea = fromIdea;
     if (vals.identifier) out.identifier = vals.identifier;
     if (vals.kind) out.kind = vals.kind;
     if (vals.summary) out.summary = vals.summary;
@@ -283,6 +290,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       touched.id = false;
       touched.identifier = false;
       tried = false;
+      fromIdea = '';
       void propose();
       ctx.openPane('project', { from: 'new', id: made.id });
     } catch (err) {
@@ -299,23 +307,59 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
   });
 
+  let proposed = '';
+  const portsNow = (): string => `${input('window_port').value.trim()} ${input('engine_port').value.trim()}`;
+
   async function propose(): Promise<void> {
-    if (input('window_port').value.trim() || input('engine_port').value.trim()) return;
+    const mine = proposed !== '' && portsNow() === proposed;
+    if (!mine && (input('window_port').value.trim() || input('engine_port').value.trim())) return;
     try {
       const block = await ctx.engine.get<{ window: number; engine: number }>('/api/new/ports');
-      if (input('window_port').value.trim() || input('engine_port').value.trim()) return;
-      input('window_port').value = String(block.window);
-      input('engine_port').value = String(block.engine);
+      if (portsNow() !== (mine ? proposed : ' ')) return;
+      if (input('window_port').value !== String(block.window)) input('window_port').value = String(block.window);
+      if (input('engine_port').value !== String(block.engine)) input('engine_port').value = String(block.engine);
+      proposed = portsNow();
     } catch {
       return;
     }
   }
 
-  const offProjects = ctx.projects.watch(() => void propose());
-  const offOpen = ctx.onOpen('new', () => {
-    input('name').focus();
+  const offTied = ctx.live.on('idea', (event) => {
+    const d = event.data as { idea?: unknown; project?: unknown; what?: unknown } | null;
+    if (busy || !fromIdea || d?.idea !== fromIdea || d.what !== 'tied' || typeof d.project !== 'string') return;
+    const made = input('name').value.trim() || d.project;
+    fromIdea = '';
+    for (const f of FIELDS) if (f !== 'licence' && f !== 'folder' && f !== 'window_port' && f !== 'engine_port') input(f).value = '';
+    touched.id = false;
+    touched.identifier = false;
+    tried = false;
+    showErrors({});
+    setText(status, NB.madeElsewhere(made));
+  });
+
+  const kindList = qs<HTMLDataListElement>(el, '#new-kinds');
+  const offerKinds = (): void => void kinds(ctx).then((found) => fillKinds(kindList, found));
+  const offProjects = ctx.projects.watch(() => {
+    void propose();
+    offerKinds();
+  });
+  const offOpen = ctx.onOpen('new', (args) => {
+    const brief = args.brief as Partial<Record<'idea' | 'name' | 'id' | 'kind' | 'summary', string>> | undefined;
+    if (args.from === 'idea' && brief && typeof brief.idea === 'string') {
+      fromIdea = brief.idea;
+      for (const f of ['name', 'id', 'kind', 'summary'] as const) input(f).value = typeof brief[f] === 'string' ? brief[f] : '';
+      touched.id = input('id').value.trim() !== '';
+      touched.identifier = false;
+      derive();
+      if (tried) showErrors(problems(values()));
+      setText(status, NB.fromBrief(input('name').value));
+      input('folder').focus();
+    } else {
+      input('name').focus();
+    }
     void propose();
     void loadLicences();
+    offerKinds();
   });
   const offEngine = ctx.engine.watch((s) => {
     if (s.state === 'up') void loadLicences();
@@ -330,6 +374,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     offEngine();
     offOpen();
     offProjects();
+    offTied();
   };
 }
 

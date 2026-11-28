@@ -2,7 +2,7 @@
 
 Living log for the engine (Python, FastAPI). Source files stay comment-free; what they would have said lives here, newest entry first.
 
-Current build version: v0.7.0
+Current build version: v0.8.0
 
 ## Map
 
@@ -42,6 +42,74 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 ```
 
 ---
+
+## One rule for a tab's first message, one opener for the three other programs · 0.8.0 (app/services/agent_programs.py, app/services/idea_tab.py, app/services/claude_code.py)
+
+The Idea tab kept its own `_message` and its own copy of `agent_programs.open_tab`, so a change to how a program reads its first message would have had to be made twice. `open_tab` now takes the folder and the tab's title, the Idea tab calls it for Codex, Cursor and Antigravity, and both Claude Code argv builders (`claude_code.argv` and the Idea tab's, which adds the idea operations to the allowed list) go through `with_message`. Seen with a real, unsigned tab of each program: the ideation prompt and a fault text with quotes, backticks, `$( )` and newlines arrived byte for byte as one argument, and no process held either after the tab closed.
+
+---
+
+## An item's state belongs to the stages, and an ideation agent may make the app · 0.8.0 (app/features/idea.py, app/services/projects.py, app/services/idea_prompt.py, app/services/idea_tab.py)
+
+`idea_item_state` let an agent tick an item done, and `idea_item` could set any state. Done is the person's word, and the stages already hold that line in one place (`stage_item` for an agent, doing or stuck; `stage_tick`, person only), so the idea operations no longer touch an item's state: `idea_item` adds (always todo), edits, moves and removes. `brief.set_item_state` stays as the function the stages call.
+
+The ideation prompt's sixth step lets the agent make the app once the person has settled the brief and asks: `projects_new` with the idea, the folder the person names and the brief's fields, so the one approval question names the app. A field the call leaves out is taken from the brief. In an idea's Claude Code tab `projects_new` is on the allowed list, so the program does not ask before FormAnything's window does.
+
+---
+
+## Every dock program's tab can start with a first message · 0.8.0 (app/services/agent_programs.py, app/routers/agents.py)
+
+Before, `/api/agents/tab` dropped `prompt`, so a stage handed to Codex, Cursor or Antigravity arrived as an empty tab. `agent_programs.with_message` now gives the message in the form each program reads, the same forms the launcher arms in `setup/agents.py` use: after `--` for Codex, `agent -- <text>` for Cursor (`cursor-agent -- status` would run its status command), `--prompt-interactive=<text>` for Antigravity (it ends with code 2 given `-- <text>`). It is one argument of a list, never a shell line; where `start_argv` refuses to carry it through a batch file, the tab starts without it and the engine types it once the program has drawn its screen, as Claude Code's tab does. All four were seen holding the text byte for byte in their argv before sign-in; what each does with it after sign-in was not seen, so the guide offers the text to copy. The Idea tab (`idea_tab.py`) has its own `_message` with the same three forms; it can call `with_message` instead.
+
+## Every agent call names its pane, its agent and what it does · 0.8.0 (app/services/follow.py, app/services/agent_feed.py, app/services/settings.py)
+
+The window follows an agent by the pane of each call, and that pane comes from the operation's name by prefix in one table, `follow.PANES`, so a new operation lands on the right page with nothing registered: `idea_` Idea, `projects_new` New, other `projects_` Project, `family` and `source_` Family, `spec_` Spec, `check` and `contract` Check, `build_` Build, `submit_` Submit, anything else (`stage_`, `skills_`, `operations`) no page.
+
+`bindsProject` is false for the projects operations that make, open or list projects, whose `id` is not the open project. The few plain words come from the operation's title: a first word that is a verb becomes its -ing form, but a word that is also a noun (Build, Pull, List, Show, Set) is a verb only alone or before an article, so Build steps reads "looking at build steps" and Build reads "building"; New something reads "making a new something"; any other title reads "looking at" it, keeping the family's capital Form. The agent's plain name comes from its client name (claude, codex, cursor, antigravity or agy), with the dock tab suffix taken off.
+
+`agent_feed` keeps what it worked out at the start of a call until the call ends, so `agents.done` carries the same fields and a window that joins between start and end needs no lookup. `follow` is a setting (true or false, true by default) so it is remembered across reloads and windows.
+
+## The brief, the idea operations and the idea's agent tab · 0.8.0 (app/services/brief.py, app/services/idea_prompt.py, app/services/idea_tab.py, app/features/idea.py, app/routers/idea.py, app/services/projects.py, app/features/projects.py, app/operations.py)
+
+A project's brief is what the person wants, settled before New: `id`, `name`, `kind`, `summary`, `instead_of`, `who_for`, `items` (each `title`, `detail`, `state` todo, doing, done or stuck), `rules`, `state` draft or settled. It lives in the data folder, one folder per idea (`ideas/<idea>/brief.json`), never in the app's tree, because an idea exists before its app and the folder is also where its agent tab works. Tying it to an app writes `project` into the same file rather than moving it, so a brief has one home; `read_brief(project_id)` finds it by that field and answers `None` for a 0.7.0 project, which every reader treats as "no brief yet". Each write bumps `revision`, so the window ignores an answer older than what it shows.
+
+Every field is bounded and plain text: control characters, line and paragraph separators and the bidirectional controls are refused, one-line fields refuse a newline, and the window only ever sets `value` and `textContent`. The idea operations write only inside the data folder, so none asks for approval; settle and reopen are the person's alone. `Op.person_only` carries the sentence an agent is answered with, and `operations.call` (the path of every MCP tool, dock tab and command line) refuses such an operation as `declined` before it runs, while the window's own route runs it: a separate route-only operation would have left the agent with "no such tool" instead of a reason. An item may be added untitled (the pane's Add one), and "a title for every item" is then among what the brief still needs.
+
+New takes `idea`: a brief that is not settled, or already tied, is refused before the person is asked; after the kit makes the app the brief is tied to it. The tie is not rolled back if it fails after the app exists: the app is made and the brief can be written again from the Idea pane.
+
+`POST /api/idea/tab` is a window route, not an operation, because opening a program is the window's act. It mirrors the dock's own opening of Claude Code and the other three (their helpers are called, not changed) with the idea's folder in place of a project's, and the ideation prompt given as each program reads a first message (the arm's rule in `setup/agents.py`). Claude Code is also allowed `idea_write` and `idea_item`, so the person is not asked by the program at every answer. The prompt names no app and no path; for a project without a brief it reads the README and the specification first.
+
+---
+
+## Trust for a dock tab in one project · 0.8.0 (app/services/trust.py, app/services/consent.py, app/features/trust.py, app/routers/trust.py, app/routers/mcp.py, app/operations.py, app/mcp.py, app/services/agent_feed.py)
+
+In the first real run on a Mac the specification stage alone raised more than 30 Allow once questions. A question can now be answered Always allow in this project, and the engine keeps that answer in the data folder's `trust.json` (0600): the project's id, the agent program (`claude`, `codex`, `cursor` or `antigravity`, taken from the tab's own session in the engine, never from the name a client gives), the folder's real path, its device and inode, and when it was given. A data folder without the file (every 0.7.0 one) has no trust, and everything asks as before.
+
+The same project means: the same id in the projects list, whose folder resolves to the same real path and is the same folder on disk (device and inode). A folder that was moved (the list's path no longer holds the app, or the project was opened again from elsewhere) or replaced (a copy or a fresh clone at the same path has a new inode) does not match, so the trust is shown as not in force and asks again until the person gives it anew. A new tab of the same program in the same project, and a restarted engine, keep the trust, since it names the program and the folder and not the tab.
+
+Who can be trusted: only a call that reaches `/mcp` with the token of a live dock tab of one of the four programs (the Chat pane's Claude Code counts as `claude`), in the project whose folder the tab was opened in, about that same project. A call names its project by its `id` argument; `source_get`, which names none and writes only into the data folder, counts as the tab's own project. Everything else is outside trust and asks with Deny and Allow once only: the command line and any client with the agent token (`outside`), a tab opened outside the listed projects (`no_project`), and a call about another project or about every project (`other_project`, which is where `projects_open` of a new folder and `build_options` fall).
+
+The rule of what always asks is one function, `trust.always_asks`: `projects_new`; any operation of the `submit` feature (so a Submit operation added later is caught without a list); and `build_cancel` unless the running build's job is the one this very tab started, which `consent.ran` records from `build_start`'s answer through the one line added to `operations.call`. The fourteen operations that ask, by side: always asking, `projects_new`, `submit_choose`, `submit_prepare`, `submit_check`, and `build_cancel` of a build the tab did not start; outside one project, so never trusted, `projects_open` (a new folder) and `build_options` (every project's builds); trusted in the tab's project, `build_start`, `build_cancel` of the tab's own build, `source_get`, `spec_init`, `spec_cite`, `spec_write`, `spec_undo` and `spec_borrow`.
+
+Only the window gives trust: `POST /api/consent/answer` with `always`, which the window key guard holds like every write, and only for a question that offered it. No operation, route or tool grants or widens it; `trust_revoke` is a route only (no tool, no command), and `trust_list` reads. An always answer also answers allow to every waiting question with the same project and program, so a person in the middle of many questions answers once. A trusted call runs without a window and is still in the agent calls feed: `agents.done` carries `trusted`, read once per call from consent's thread-local, and the agent calls tab says done, allowed by trust. Revoking takes effect at the next call, in a tab that is already open too, since every call reads the file.
+
+Each operation that asks has one plain sentence of what will happen and one of why it asks, in `trust.ASKS`, keyed by name, since the feature modules belong to other lanes; an operation not in the table falls back to its title. The question also carries who is asking (the program and the dock, the command line, or an outside agent with the name it gives itself), the project's name, the answers it offers and, when always is not offered, why.
+
+Limits, said plainly. An agent that can write the person's files can write `trust.json` as it can write any file of the data folder; FormAnything does not sign it. In a browser window (not the desktop app) a program on this computer can still claim the window key while no window is present (the 0.7.0 security pass's finding), and with it answer its own question, now including always. Device numbers can change for a removable disk across a restart, which would void the trust and ask again.
+
+Run on 9110 with the data folder in the lane's scratch: a real Claude Code tab opened by the window's dock in a project, and calls made over `./formanything mcp` with that tab's own MCP entry (its token and address), as the tab makes them; three waiting questions answered once with always, all three ran; later calls ran with no question and were marked in the feed; after an engine restart and in a new tab the trust held; taking it back in Preferences made the next three calls ask.
+
+`projects_new`, `submit_prepare`, `spec_init` of another project and `build_options` from the trusted tab asked without always, and always was refused for them; stopping a build the window started asked, stopping the tab's own did not; the same `spec_cite` from `./formanything cli` and from an outside stdio client with no tab token asked without always; the tab token and the agent token as bearer, window key or tab header were refused 403 on `trust/revoke` and on `consent/answer`; a moved and a replaced folder were not in force.
+
+A copy of a 0.7.0 data folder opened with no trust and its call answered `no_window` as before. Not run: macOS, Windows, a signed-in agent.
+
+---
+
+## The stage texts are FormAnything's own and the path is worked out, never stored · 0.8.0 (app/services/stages.py, app/features/stages.py, app/templates/stages/)
+
+The first real run worked only because each stage had a prompt written by hand. The words now live in `app/templates/stages/`, one file per stage and one per shared block (opening, about, items, rules, session); `stages.py` only gathers facts and fills `{{field}}` in one pass, so a value (a fault report full of quotes, backticks, dollar signs and blank lines) is never read again as a field. Nothing about the path is kept: `stage_list` reads the brief, the spec's checklist, the last check, the build records and, once the earlier stages are done, Submit's items, every time.
+
+Submit's survey runs git and is the slowest read, so it is reached only when the path gets there. With no brief (a 0.7.0 project) the texts take what the app is from the README and the specification, and the path cannot tell when the build is finished, so it keeps offering the next part and a brief. Plans stay out of the app's folder because the made app's own CLAUDE.md says planning documents live outside it; the texts say so and name no path. Items are counted from 1 in every operation. `stage_item` lets an agent say doing or stuck; done is only `stage_tick`, which has no tool and no command, so only the window's key reaches it.
 
 ## Opening a second folder with an id already listed says why and how · 0.7.0 (app/services/projects.py)
 

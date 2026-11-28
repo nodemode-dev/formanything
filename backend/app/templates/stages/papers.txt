@@ -1,0 +1,20 @@
+{{opening}}
+{{about}}
+{{rules}}THIS STAGE: THE PAPERS, SO THE APP CAN BE REVIEWED BY SOMEONE WHO HAS NEVER SEEN IT
+
+The app runs and I have used it. Bring every one of these in step with what the app really does now. Every sentence must be true of this build; where something is not built or was never run, say so.
+
+1. README.md in the Form family layout: what the app is, its instead-of line, a quick start, the ports, what works and what does not, what was run and what never was (name the systems), the trademark notice.
+2. docs/MANUAL.md: how a person uses each thing the app does, and a plain list of what does not work yet.
+3. NOTICE.md: a row for every direct dependency with its exact version and licence, compared against the lock files, and a row for every asset or library the app ships or fetches, with its origin and terms.
+4. spec/SPEC.md and spec/PROVENANCE.md, through FormAnything's spec tools: the specification matches the build, and every public source that shaped the app is listed with the date read and what it established. State that no other product's code, binary, text, artwork or data was used, only if that is true.
+5. CHANGELOG.md: the first section is for the version in the app's files and is written for a reader who has never seen the app.
+6. The two skill packs in skills/ ({{id}}-harness and {{id}}-driving): in step with the command catalogue. Run ./{{id}} agents sync and commit what it writes.
+7. assets/screenshot.png: a picture of the real window with real work in it, not edited. If you cannot take one on this computer, say so and I will.
+8. apps/{{id}}.json and apps/products-row.json: true of this app. Leave the repository field for me.
+
+What FormAnything's Submit step says about the papers now:
+
+{{papers_now}}
+
+Call formanything_check (0 MUST failed), then formanything_submit_status, and tell me which of its items are ready, which are missing and what each missing one needs, separating what you can do from what only I can do (the repository on GitHub, the push). Commit as you go. Never push, and write no tests.

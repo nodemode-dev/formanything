@@ -5,6 +5,9 @@ import { machineLine, ORDER, paintStep, shownState, stepsHtml } from './steps';
 import type { Overview, Ports, StepRow } from './steps';
 import { gateHtml, gateOf, GONE, paintGate } from './gate';
 import { Desktop, desktopHtml } from './desktop';
+import { guide, guideHtml, handStage, mountGuide } from '../../guide';
+import { watchGuide } from '../../guide/store';
+import { G } from '../../guide/strings';
 
 const B = S.build;
 const READ_WAIT_MS = 10000;
@@ -40,6 +43,7 @@ function render(el: HTMLElement): void {
         <div class="pane-head-text"><h1>${esc(B.title)}</h1><p class="muted build-lead">${esc(B.noProject)}</p></div>
         <span class="chip mono build-launcher" data-empty>&nbsp;</span>
       </header>
+      ${guideHtml()}
       <section class="card build-gate" aria-label="${esc(S.check.title)}">${gateHtml('check', B.toCheck)}</section>
       <div class="build-split">
         <section class="card build-steps" aria-labelledby="build-steps-title">
@@ -60,6 +64,7 @@ function render(el: HTMLElement): void {
           </div>
           <p class="build-log-foot"><span class="build-log-count">${esc(B.lines(0))}</span><span class="build-took"></span><span class="build-capped"></span></p>
           <p class="note build-said" data-tone="wait"><span class="note-glyph">${icon('review')}</span><span class="note-text"></span></p>
+          <div class="build-hand-row"><button class="btn build-hand" type="button" disabled>${icon('send')}<span class="build-hand-label">${esc(G.hand.build_step_failed(G.programs[guide.agent]))}</span></button><span class="muted build-hand-note">${esc(G.handStepNote)}</span></div>
         </section>
       </div>
       ${desktopHtml()}
@@ -102,6 +107,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const list = qs(el, '.steps');
   const logBox = qs(el, '.log');
   const copyBtn = qs<HTMLButtonElement>(el, '.build-copy');
+  const handBtn = qs<HTMLButtonElement>(el, '.build-hand');
+  let handing = false;
   const runBtn = qs<HTMLButtonElement>(el, '.build-run-act');
   const openBtn = qs<HTMLButtonElement>(el, '.build-open');
   const gate = qs(el, '.gate');
@@ -181,9 +188,19 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setAttr(logBox, 'aria-label', r ? B.logLabel(r.title) : B.log);
     const can = log.end > 0 && !loading;
     if (copyBtn.disabled === can) copyBtn.disabled = !can;
+    paintHand();
     if (!loading) listState(logBox, log.count ? 'ready' : log.step ? 'empty' : 'empty', log.step ? B.logEmpty : B.logNone);
   }
   log.onChange = paintLogHead;
+
+  function paintHand(): void {
+    const r = rows.get(log.step);
+    const label = G.hand.build_step_failed(G.programs[guide.agent]);
+    setText(qs(handBtn, '.build-hand-label'), label);
+    setAttr(handBtn, 'title', r ? `${label}: ${r.title}` : label);
+    const can = !!shown && r?.state === 'failed' && !handing;
+    if (handBtn.disabled === can) handBtn.disabled = !can;
+  }
 
   function paintRun(): void {
     const r = rows.get('run');
@@ -229,6 +246,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     desktop.bundles(made?.bundles, made?.state === 'running');
     paintTook();
     paintRun();
+    paintHand();
   }
 
   function paintSelection(): void {
@@ -472,6 +490,21 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (address) window.open(address, '_blank', 'noopener');
   });
   copyBtn.addEventListener('click', () => void copyLog());
+  handBtn.addEventListener('click', () => {
+    const step = log.step;
+    if (!shown || !step) return;
+    handing = true;
+    paintHand();
+    void handStage(ctx, shown.id, { stage: 'build_step_failed', step })
+      .catch((err) => {
+        note = { text: errorText(err), tone: 'down', glyph: 'error' };
+        paintNote();
+      })
+      .finally(() => {
+        handing = false;
+        paintHand();
+      });
+  });
   qs(el, '.build-all').addEventListener('click', () => void start('all'));
   gateBtn.addEventListener('click', () => {
     if (gateBtn.dataset.act === 'run-check' && shown) void ctx.checks.run(shown.id);
@@ -520,7 +553,11 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if ([...rows.values()].some((r) => shownState(r) === 'running')) paintRows();
   }, TICK_MS);
 
+  const offGuide = mountGuide(el, ctx);
+  const offAgent = watchGuide(ctx, paintHand);
   return () => {
+    offGuide();
+    offAgent();
     offLive();
     offOpened();
     offProjects();

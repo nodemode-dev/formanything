@@ -1,0 +1,7 @@
+WHAT {{NAME}} IS
+
+{{summary}}
+
+Who it is for: {{who_for}}
+
+{{instead_of}}{{words}}

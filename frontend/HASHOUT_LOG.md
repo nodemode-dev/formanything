@@ -2,7 +2,7 @@
 
 Living log for the window: the shell, the shared styles, the engine client, the build files and the panes. Source files stay comment-free; what they would have said lives here. Newest entry first.
 
-Current build version: v0.7.0
+Current build version: v0.8.0
 
 ## Org-navi-map
 
@@ -35,6 +35,64 @@ frontend/
     └── panes/<name>/     one folder per pane, found by the shell (home, new, project, check, build: its style sheet is styles/build.css, its gate line is shared with project and check;
                           docs and prefs at the sidebar's foot)
 ```
+
+---
+
+## A key in the approval question does not choose the window · 0.8.0 (src/shell/focus.ts)
+
+The focus keeper reads every key as the person choosing the dock or the window. The question is a modal dialog outside the dock, so Tab or Enter in it chose the window; when it closed, the browser gave the focus back to the dock's terminal and the keeper moved it on to the pane. Keys inside `.ft-consent` (the question's class) are now ignored by the keeper, as keys in the palette are; a press with the pointer already counted the question as the dock's side.
+
+---
+
+## A hand-off reaches the project's own tab · 0.8.0 (src/dock-adapter.ts)
+
+`program()` reused the first live tab of the chosen program wherever it ran, so in one window session the Idea's Claude Code tab (in `ideas/<idea>/`, no project, so no trust and no Always allow) took the specification meant for the new app. A tab is reused only when the engine's row for it (`tip`, its folder) is the current project's folder; otherwise Claude Code goes through `/api/claude/tab`, which finds or opens the tab by folder, and the others open a new tab. The dock has no public way to select a tab by id, so the reused tab is brought forward by handing the dock's own `claude()` or `program()` a one-shot opener that answers that tab's row: the dock selects a tab it already has, and the text is pasted into the same tab the person then sees.
+
+---
+
+## The window follows an agent, and never takes the window from the person · 0.8.0 (src/follow/, src/shell/shell.ts, src/shell/panes.ts, src/shell/sidebar.ts, src/shell/settings.ts, src/shell/checks.ts, src/shell/projects.ts, src/icons.ts, src/dock-adapter.ts, src/shell/types.ts, src/shell/index.ts)
+
+The engine names each call's pane (`backend/app/services/follow.py`), so the window has no table of operations and no lane registers anything. `follow/follow.ts` keeps the calls it heard on the live channel; the newest running call, or the newest one ended less than 8 s ago, is what the sign says. A move is due 350 ms after the latest call and at least 2.5 s after the last move, so a burst lands on one page and a page stays long enough to be seen; calls a second or more apart still show each page in turn, which is the point.
+
+It holds back, and says why in the sign's tip with an arrow that goes there on one press: following off; a call in a project other than the open one (it never switches project by itself; the press opens that project first); a dialog, the tour or the palette open (the approval question is not counted: it is about the very call being followed, and the page behind it is the context the person wants); a field inside a page focused at all, because showing another page would hide the field and drop its focus; a field or the dock's terminal typed in within 4 s; a page chosen by the person within 5 s (any pane change follow did not make counts, the first page at boot included).
+
+A move goes through `openPane`, which leaves the focus alone unless it sat in the page being hidden, so the dock's terminal and the dock's fields keep it (checked by a run that typed nothing but watched `document.activeElement`). The sign is built into the status bar before the first paint: Follow is a fixed-width toggle (pressed is the accent colour, the words never change), the line beside it takes the rest of the bar and is hidden, not removed, when nobody works; the go arrow sits before the words so a longer line never moves it. Below 1280 pixels the address and the version leave the status bar, so the line is not cut to a few letters beside the trust line. The page's own note is a shell element over `.fa-main`, anchored at its left corner (a right-anchored box moved when its words changed) and keeping its words while it fades; the sidebar's dot is a pseudo-element, so no page is rebuilt to show either.
+
+Following is a setting of the engine (`follow`), so it survives a reload and every window agrees. The key is Alt+Shift+F, Option+Shift+F on a Mac, through the one key rule in `commands.ts`; the palette has the toggle and Go where the agent is working.
+
+Panes that did not show an agent's change: Check (and Project, Build and Submit, which read the same checks) did not hear an agent's check, and the projects list did not hear an agent's new or opened project. Both are fixed in the shell: checks read the result back on `project.checked` and mark an agent's check as running while it runs, skipping the window's own runs; projects refresh on `projects.changed`. Family, Spec, Build and Submit already re-read on their own events.
+
+`dock-adapter.ts` gives other panes two things without touching `dock/`: `openNext(opener)`, a one-shot opener the next tab uses instead of the adapter's own posts (the Idea pane opens its tab in the idea's folder this way), and `ctx.dock.program(kind, text)`, which shows a live tab of that program and pastes the text into it (bracketed paste, then Enter a quarter second later so the program sees one paste and one submit), or opens one with the text as its first message.
+
+## The guide strip, and each step pane's own hand-off · 0.8.0 (src/guide/, src/panes/spec/index.ts, src/panes/project/index.ts, src/panes/family/index.ts, src/panes/check/index.ts, src/panes/build/index.ts, src/panes/submit/index.ts, src/styles/submit.css, src/styles/tokens.css)
+
+The engine works out the path (`stage_list`) and writes every stage's text (`stage_prompt`); the window never composes a prompt of its own, so the Check pane's old hand-written fix prompt is gone and every hand-off reads the engine's text. One store in `guide/store.ts` reads the path for the open project and every strip in every pane paints from it; it reads again a quarter second after an idea, spec, check, build, submit or projects event. The strip is in its final layout from the first paint: the rail is nine equal cells, the next sentence has two lines reserved, the primary and secondary buttons and the items button have fixed widths from tokens, the secondary is hidden by visibility, and the right-hand tools sit in one group that wraps whole on a narrow pane.
+
+Panels (items, read, fault) open only on a press and never close by themselves, because a panel shutting when the dock answers moved the page more than half a second after the press. Nothing is handed without a press: Read shows the exact text and Send hands that text; the fault form's three fields go to the engine as they are. Hand-offs go through the adapter's `program()`, which opens a tab of the chosen program first when none is open. Done is only the person's tick, through `stage_tick`, a route an agent's token cannot reach. Spec's Start the spec is primary only while the papers are missing, and a folder path under a title breaks anywhere and opens in full on a press, since a title tooltip is not shown by every web view.
+
+## The Idea pane, and New and Home from a brief · 0.8.0 (src/panes/idea/, src/panes/new/index.ts, src/panes/new/kinds.ts, src/panes/new/strings.ts, src/panes/home/, src/shell/panes.ts, src/shell/command-sets.ts, src/icons.ts)
+
+Idea is first in the Studio group (order -10) and is where a window with no remembered pane and no current project opens. It takes Alt+0 from the catalogue's own keys, because the digits follow the sidebar and Idea would otherwise have moved every pane's key by one.
+
+The brief is drawn whole at mount, before any answer: the kind of idea, the seven fields with their hints and reserved error lines, the settle row and the list. The instead-of field and the sentence for an original app share one grid cell and swap by visibility, so choosing either kind, or an agent writing the field, moves nothing. The ordered list is the last thing in the pane, so rows an agent adds grow the page below everything else; Your ideas sits above the brief in a fixed two-row list, ordered by when each idea was made, so a new idea is added at the end and no row moves.
+
+A field saves itself 450 ms after the last key. Until its save is answered it is dirty, and neither the engine's answer nor an agent's change (read again on `idea.changed`) writes into a dirty field or the one with the focus; every other field is patched in place. Items are keyed by their place, since a brief's items have no ids; a move or removal by the person waits for the engine's answer before focus follows the row. An answer older than the shown revision is dropped.
+
+Work it out with an agent calls the dock's `openNext` with the engine's idea tab route and then `ctx.dock.program`, so the tab opens in the idea's own folder of the data folder with the engine's ideation prompt, whichever of the four programs is chosen. New, opened from Settle with the brief in its arguments, fills its fields from it and sends the idea with Create. The kind fields of New and Idea offer the kept family list's kinds and the known projects' kinds as a datalist, a suggestion and never a rule. New's and Home's own new sentences are in their panes' string modules; only the two hints that named a real app changed in `strings.ts`.
+
+---
+
+## The approval question is the window's own, and trust is shown and taken back · 0.8.0 (src/shell/approval.ts, src/styles/approval.css, src/panes/prefs/trust.ts, src/dock-adapter.ts, src/panes/prefs/index.ts, src/styles/tokens.css)
+
+The owner found the question hard to read: its body was the operation's whole developer description, the one sentence a person needs came last, it did not name the project, and it said "an agent calling itself claude-code". The family dock's consent box shows its notes always, cannot keep anything behind a More link, has no words under its buttons, and its files are never edited here, so the adapter no longer gives the dock a consent provider and mounts `shell/approval.ts` instead. The dialog keeps the dock's public class `ft-consent`, so the shell's keys and focus treat it as they treated the dock's.
+
+Order, top to bottom: how many are waiting (its line kept, hidden at one); who is asking and in which project by name; the engine's plain sentence and why it asks; Deny, Allow once and Always allow in this project, each with a few words of what it does (in place of the third, when it is not offered, the reason); More about this, which opens the step's title, tool, target, full description and arguments below.
+
+The box is anchored at a fixed top instead of centred and holds room for the sentence and the notes, so opening it, and opening More, grow it only downward and nothing above moves; on a short window it stops above the bottom and scrolls inside. It is built once and patched in place: each new question rewrites text nodes and the arguments list's existing rows. Deny takes the focus for every new question, Escape denies (taken in the capture phase while the box is open, since the dock otherwise kept Escape from it), and the keys stay in the box. Words live in the module, not in `strings.ts`, to keep the seam files quiet.
+
+The status bar gains a quiet trust line after the engine's address, present before the first paint with its width held and hidden when nothing is trusted in the open project; it names the trusted programs and opens Preferences. The Trusted agents card, last in Preferences, lists every trust with its project, program, when it was given, and whether it is still in force, each with Take back, which works at once; both read `GET /api/trust` and follow the `trust` events. Seven tokens size the box, its notes, More, the line and a row.
+
+Checked on 9110 against the built window with a real Claude Code tab opened from the dock (not signed in), 4x CPU and a slow network, a Mac user agent, at 1440 by 900 and 1024 by 700, dark and light: layout shift without input 0 on a hard reload, on the question opening and across every question, Take back and More; screenshots read.
 
 ---
 

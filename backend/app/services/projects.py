@@ -311,6 +311,11 @@ def _port(body: dict, key: str) -> int | None:
 def validate_new(body) -> dict:
     if not isinstance(body, dict):
         raise OpError("bad_request", "Send the new app's fields as one JSON object, such as {\"name\": \"FormDemo\", \"id\": \"formdemo\", \"folder\": \"/home/you/apps\"}.")
+    if isinstance(body.get("idea"), str) and body["idea"]:
+        from app.services import brief
+
+        held = brief.read(body["idea"])
+        body = {**{k: held[k] for k in ("name", "id", "kind", "summary") if held[k]}, **{k: v for k, v in body.items() if v not in (None, "")}}
     name = _plain(body, "name", "invalid_name", NAME_MAX, True)
     if not NEW_NAME_RE.match(name):
         raise OpError("invalid_name", "Write the name as one word of 2 to 40 letters and digits, starting with a letter, such as FormDemo (not \"Form Demo\").", "name")
@@ -338,7 +343,16 @@ def validate_new(body) -> dict:
         window_port, engine_port = block["window"], block["engine"]
     if window_port is not None and window_port == engine_port:
         raise OpError("invalid_port", "The window and the engine need different ports: give the engine another port.", "engine_port")
-    return {"name": name, "id": pid, "parent": parent.resolve(), "identifier": identifier or None, "kind": kind or None, "summary": summary, "licence": licence, "window_port": window_port, "engine_port": engine_port}
+    idea = body.get("idea") or None
+    if idea is not None:
+        from app.services import brief
+
+        held = brief.read(idea)
+        if held["project"]:
+            raise OpError("id_taken", f"The brief {idea} already belongs to the project {held['project']}: start a new idea for another app.", "idea")
+        if held["state"] != "settled":
+            raise OpError("bad_request", f"The brief {idea} is not settled yet: settle it in the Idea pane first, or make the app without it.", "idea")
+    return {"name": name, "id": pid, "parent": parent.resolve(), "identifier": identifier or None, "kind": kind or None, "summary": summary, "licence": licence, "window_port": window_port, "engine_port": engine_port, "idea": idea}
 
 
 def create(body) -> dict:
@@ -363,6 +377,14 @@ def create(body) -> dict:
     if not (path / CONF).is_file():
         raise OpError("tool_failed", f"The kit's tool made {path}, but it holds no {CONF.as_posix()}, so it was not added to the projects and is left as it is: remove that folder, then make the app again.", "folder")
     project = _record({**identity(path), "id": pid, "path": str(path), "opened_at": _now()})
+    tied = None
+    if spec["idea"]:
+        from app.services import brief
+
+        try:
+            tied = brief.tie(spec["idea"], pid)["idea"]
+        except OpError:
+            tied = None
     _changed("created", pid)
     files = made.get("files")
     written = made.get("licence") if isinstance(made.get("licence"), str) else spec["licence"]
@@ -370,7 +392,7 @@ def create(body) -> dict:
     said = licences.notes(written)
     if licences.copyleft(written) and any("copyleft" in n for n in kit_notes):
         said = said[:1]
-    return {"project": project, "files": files, "licence": written, "copyleft": licences.copyleft(written), "note": " ".join(said) or None, "kit_notes": kit_notes}
+    return {"project": project, "files": files, "licence": written, "copyleft": licences.copyleft(written), "note": " ".join(said) or None, "kit_notes": kit_notes, "brief": tied}
 
 
 def _report_file(pid: str) -> Path:

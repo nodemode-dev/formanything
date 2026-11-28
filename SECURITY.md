@@ -25,7 +25,7 @@ can be held or declined.
 
 ## What counts
 
-FormAnything runs on your own machine. At 0.7.0 it is a window (ports 6269 and 6270) with the agent dock, an engine
+FormAnything runs on your own machine. At 0.8.0 it is a window (ports 6269 and 6270) with the agent dock, an engine
 on 8269 that keeps a list of projects, makes new apps from the kit's template, checks and builds them, reads the
 family's public apps, keeps their clean-room papers and prepares and checks a submission, a command line and an MCP
 server over the same engine, and the contract kit. The things that matter most are the ways something outside the
@@ -82,6 +82,43 @@ machine, or a page that is not FormAnything's window, could get further than it 
   declines. A read-only tool that changes something, a gated tool that runs without the person's answer, `/mcp`
   answering without a token, a tab's token outliving its tab, or a token reaching a page or another account, is a
   vulnerability.
+- **Trust for a dock tab** (0.8.0): the question the person answers can be answered Always allow in this project.
+  The engine keeps that answer in `trust.json` in the data folder (mode 0600), for one project's id, the folder's real
+  path, device and inode, and one agent program (`claude`, `codex`, `cursor` or `antigravity`), which the engine takes
+  from the live dock tab's own session and never from a name a client gives. With it, a call that would have asked runs
+  without a window, and is still in the agent calls feed, marked as allowed by trust. What trust never does, and a
+  vulnerability if it does:
+  - It is never given to an agent outside the dock. A call from the command line, from an outside MCP client or with
+    the agent token alone is never trusted and always asks, with no Always answer.
+  - It is never given by an agent. Only the window's own answer, with the window key, grants it, and only for a
+    question that offered it. No operation, tool, route or token grants or widens it: an agent's token and a tab's
+    token are refused (403) on `POST /api/consent/answer` and `POST /api/trust/revoke`, and `trust_revoke` has no tool or
+    command. `trust_list` only reads.
+  - It never crosses projects. A call about another project or about every project (`projects_open` of a new folder,
+    `build_options`) asks every time, as does a tab opened outside the listed projects. A folder that was moved, or
+    replaced by a copy, no longer matches and asks again.
+  - Three kinds of action ask every time, trust or no trust, decided by one function (`trust.always_asks`): making a new
+    app (`projects_new`); every operation of the `submit` feature, which includes any added later; and stopping a build
+    (`build_cancel`) that this tab did not start. Their questions show no Always button.
+  The person takes trust back in Preferences, under Trusted agents, and the next call asks again, in a tab that is
+  already open too. A call that runs without a window under trust that it should not have, an Always answer to a
+  question that did not offer it, or trust that outlives a moved or replaced folder, is a vulnerability.
+  **Known limits at 0.8.0.** An agent that can write the person's files can write `trust.json` as it can write any file
+  of the data folder; FormAnything does not sign it, and an agent with that power can already do what trust allows.
+  The 0.7.0 window key limit above still stands and is worse now: while no window is open, another program on the same
+  computer that claims the key from an engine served to a browser could answer an engine question, Always allow
+  included. The desktop app is not affected. A removable disk's device number can change across a restart, which
+  would void a trust and ask again. Run here with a real, unsigned dock tab and a stand-in that makes the tab's calls;
+  not run on macOS, Windows or with a signed-in agent.
+- **The brief and the stage texts** (0.8.0): a project's brief (what the person wants, settled with an agent's help) is
+  JSON in the data folder's `ideas/` folder, never in an app's folder or in `kit/`. The `idea_*` operations write only
+  there. Settling or reopening a brief (`idea_settle`, `idea_reopen`) and ticking an item done (`stage_tick`) are the
+  person's own: an agent's call is refused by the engine whatever route or tool it uses, and `stage_tick` has no tool
+  or command. An agent can mark an item being built or stuck (`stage_item`) and read the stage texts (`stage_prompt`,
+  `stage_list`), which only read. The text of a stage is filled from the brief and the files in one pass, so a value
+  containing quotes, backticks, dollar signs or `{{field}}` is never read again as a field. An agent writing outside
+  the data folder through these operations, an agent settling or ticking, or the person's text reaching a shell, is a
+  vulnerability.
 - **Agent registration** (0.3.0): `./formanything agents install` writes only the four agent programs' own MCP files
   in your home folder (`~/.codex/config.toml`, `~/.cursor/mcp.json`, `~/.gemini/config/mcp_config.json`, and Claude
   Code's through its own `claude mcp add`) and copies two packs into `~/.claude/skills` and `~/.agents/skills`; it backs
@@ -94,7 +131,7 @@ bugs: please open an issue for those.
 
 ## What FormAnything sends over the network
 
-FormAnything 0.7.0 collects nothing about you and has no account, no telemetry and no update check. It sends
+FormAnything 0.8.0 collects nothing about you and has no account, no telemetry and no update check. It sends
 nothing about you or your projects anywhere. It makes these requests, each only when you or your agent ask for it:
 
 - **The family list** (`formanything_family`, `./formanything cli family`): one GET of the public
@@ -111,4 +148,4 @@ nothing about you or your projects anywhere. It makes these requests, each only 
 The Submit step reads the project and git on this computer and writes only its own state and the prepared folder; it
 sends nothing, and it never pushes, signs, runs `gh` or opens a pull request.
 
-Any other request from FormAnything 0.7.0, or any of these sending something of yours, is a vulnerability.
+Any other request from FormAnything 0.8.0, or any of these sending something of yours, is a vulnerability.

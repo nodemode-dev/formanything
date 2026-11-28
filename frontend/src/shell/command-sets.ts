@@ -13,7 +13,7 @@ import type { PaneDef, PaneGroup, ShellContext } from './types';
 
 const SIDEBAR: PaneGroup[] = ['studio', 'steps', 'foot'];
 const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
-const OWN_KEYS: Record<string, Keys> = { prefs: { mod: true, code: 'Comma', label: ',' } };
+const OWN_KEYS: Record<string, Keys> = { prefs: { mod: true, code: 'Comma', label: ',' }, idea: { alt: true, code: 'Digit0', label: '0' } };
 
 function focusLater(sel: string): void {
   requestAnimationFrame(() => document.querySelector<HTMLElement>(sel)?.focus());

@@ -2,7 +2,10 @@ import '../../styles/spec.css';
 import { errorField, errorText, esc, icon, qs, S, setAttr, setHtml, setText } from '../../shell';
 import type { PaneDef, Project, ShellContext } from '../../shell';
 import { onMac } from '../../shell/platform';
+import { guideHtml, mountGuide, pathLead } from '../../guide';
+import { G } from '../../guide/strings';
 import { markdown } from './markdown';
+import { PLAIN } from './plain';
 import { ALT_MAX, CHECK_KEYS, SECTION_KEYS } from './types';
 import type { CheckItem, Section, SectionKey, SpecRead, WriteAnswer } from './types';
 
@@ -96,16 +99,17 @@ function render(el: HTMLElement): void {
         <div class="pane-head-text"><h1>${esc(P.title)}</h1><p class="muted spec-lead">${esc(P.noProject)}</p></div>
         <div class="btn-row">
           <button class="btn spec-undo" type="button" disabled>${icon('undo')}<span class="spec-undo-label">${esc(P.undo(0))}</span></button>
-          <button class="btn primary lg spec-init" type="button" disabled>${icon('plus')}<span>${esc(P.init)}</span></button>
+          <button class="btn lg spec-init" type="button" disabled>${icon('plus')}<span>${esc(P.init)}</span></button>
         </div>
       </header>
+      ${guideHtml()}
       <section class="card spec-check" aria-labelledby="spec-check">
         <div class="card-head">${icon('shield')}<h2 id="spec-check">${esc(P.checkTitle)}</h2><span class="chip spec-check-count">${esc(P.checkNone)}</span></div>
         <p class="muted">${esc(P.checkLead)}</p>
         <ol class="spec-items">${CHECK_KEYS.map(
           (k) => `<li class="spec-item" data-item="${k}" data-state="none">
             <span class="spec-item-glyph">${icon('wait')}</span>
-            <span class="spec-item-label" id="spec-item-${k}" title="${esc(P.items[k])}">${esc(P.items[k])}</span>
+            <span class="spec-item-label" id="spec-item-${k}" title="${esc(`${P.items[k]}: ${PLAIN[k]}`)}"><span class="spec-item-term">${esc(P.items[k])}</span><span class="spec-item-plain">${esc(PLAIN[k])}</span></span>
             <span class="spec-item-detail">${esc(P.itemNone)}</span>
             <span class="chip spec-item-tag"${['instead_of', 'statement', 'borrowed', 'sources'].includes(k) ? '' : ' data-off'}>${esc(P.registry)}</span>
             <button class="btn ghost spec-item-go" type="button" id="spec-go-${k}" aria-labelledby="spec-go-${k} spec-item-${k}" data-go="${k}" disabled>${esc(P.open)}</button>
@@ -246,6 +250,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setText(lead, project ? P.lead(project.name, data?.folder ?? '') : P.noProject);
     setAttr(lead, 'title', lead.textContent || null);
     initBtn.disabled = busy || state !== 'ready' || papers();
+    initBtn.classList.toggle('primary', state === 'ready' && !papers());
+    setAttr(initBtn, 'title', state === 'ready' && papers() ? G.specStarted : null);
     undoBtn.disabled = busy || state !== 'ready' || undoCount === 0;
     setText(qs(el, '.spec-undo-label'), P.undo(undoCount));
     setAttr(undoBtn, 'title', undoCount && data?.undo.section ? P.undoTitle(P.titles[data.undo.section]) : P.undoNone);
@@ -526,7 +532,11 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
 
   for (const slot of slots.values()) paintPreview(slot);
   paintAll();
+  const offGuide = mountGuide(el, ctx);
+  const offPath = pathLead(qs(el, '.spec-lead'));
   return () => {
+    offGuide();
+    offPath();
     window.removeEventListener('beforeunload', guard);
     offProjects();
     for (const off of offLive) off();

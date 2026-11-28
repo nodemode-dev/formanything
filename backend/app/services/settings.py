@@ -10,6 +10,7 @@ from app.services.bus import bus
 DEFAULTS: dict[str, Any] = {
     "theme": "dark",
     "licence": licences.DEFAULT,
+    "follow": True,
 }
 THEMES = ("dark", "light")
 
@@ -52,6 +53,8 @@ def update(patch: dict) -> dict:
         raise ValueError(f"unknown settings: {', '.join(unknown)}")
     if "theme" in patch and patch["theme"] not in THEMES:
         raise ValueError(f"theme is one of {', '.join(THEMES)}")
+    if "follow" in patch and not isinstance(patch["follow"], bool):
+        raise ValueError("follow is true or false")
     if "licence" in patch and not licences.well_formed(patch["licence"]):
         raise ValueError(licences.SHAPE)
     with _lock:

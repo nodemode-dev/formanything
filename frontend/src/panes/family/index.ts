@@ -4,6 +4,7 @@ import type { PaneDef, Project, ShellContext } from '../../shell';
 import { appRow, headHtml, offersHtml, paintOffers, shortCommit, size, sourceRow } from './rows';
 import type { AppItem } from './rows';
 import { hitsHtml } from './search';
+import { guideHtml, mountGuide } from '../../guide';
 import type { FamilyApp, FamilyList, Rights, RightRow, SearchAll, Source, Sources, Verdict } from './types';
 
 const F = S.family;
@@ -25,6 +26,7 @@ function render(el: HTMLElement): void {
         <div class="pane-head-text"><h1>${esc(F.title)}</h1><p class="muted">${esc(F.lead)}</p></div>
         <button class="btn lg fam-fetch" type="button" disabled>${icon('download')}<span>${esc(F.fetch)}</span></button>
       </header>
+      ${guideHtml()}
       <section class="card fam-status" aria-labelledby="fam-status">
         <div class="card-head">${icon('family')}<h2 id="fam-status">${esc(F.listTitle)}</h2><span class="chip fam-from">${esc(F.from.loading)}</span></div>
         <dl class="kv fam-kv">${STATUS_ROWS.map((k) => `<dt>${esc(F.rows[k])}</dt><dd data-row="${k}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
@@ -448,10 +450,12 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   ];
 
   paint();
+  const offGuide = mountGuide(el, ctx);
   return () => {
     offProjects();
     offEngine();
     for (const off of offLive) off();
+    offGuide();
   };
 }
 

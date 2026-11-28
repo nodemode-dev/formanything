@@ -1,0 +1,8 @@
+Continue with {{name}} (id {{id}}).
+
+{{progress}}
+
+If you were in the middle of an item, finish it the way you were asked: run the app with ./{{id}}, use what you built, call formanything_check until 0 MUST failed, commit, then stop and tell me in at most 200 words what a person can now do and exactly what you ran and saw.
+If the item you built last is ticked done, build the next item, that one only, and stop again. Stay within CLAUDE.md, the skill pack skills/{{id}}-harness and every rule you were given; write no tests and never push.
+
+If this session does not know the stage yet, call formanything_stage_prompt with the stage build_item for this project ({{id}}) and follow what it answers.

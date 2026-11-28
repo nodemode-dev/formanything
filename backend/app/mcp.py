@@ -35,7 +35,9 @@ INSTRUCTIONS = (
     "Tools marked read-only change nothing and never ask. A tool that runs a program, brings code from the network or writes outside FormAnything's data folder "
     "(formanything_projects_new, formanything_projects_open of a folder not yet listed, formanything_spec_init, formanything_spec_cite, a formanything_source_get "
     "that fetches, formanything_build_start) waits for the person to allow it in the FormAnything window, and is refused when no "
-    "window is open or the person declines: say so and do not retry on your own."
+    "window is open or the person declines: say so and do not retry on your own. "
+    "In a FormAnything dock tab the person may answer Always allow in this project; then those tools run in that tab's project without asking (formanything_trust_list says where), "
+    "except formanything_projects_new, every formanything_submit_ tool and stopping a build your tab did not start, which always ask. Leave that choice to the person: never ask them to trust you."
 )
 
 

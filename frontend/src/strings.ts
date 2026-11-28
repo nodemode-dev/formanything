@@ -72,7 +72,7 @@ export const S = {
     title: 'New app',
     lead: 'FormAnything writes a working Form app from the template: it boots, and its contract check passes from the first run.',
     name: 'Name',
-    nameHint: 'The app\'s display name, one word, for example FormBlocks.',
+    nameHint: 'The app\'s display name, one word: Form and a noun, for example FormDemo.',
     id: 'Id',
     idHint: 'The registry name and catalogue id. Made from the name; change it if you like.',
     folder: 'Folder',
@@ -82,7 +82,7 @@ export const S = {
     identifier: 'Identifier',
     identifierHint: 'The desktop bundle identifier. Made from the id.',
     kind: 'Kind',
-    kindHint: 'One word or two for the kind of work, for example bricks.',
+    kindHint: 'The kind of work the app does, in a word or two joined by a hyphen, for example viewer. The family\'s kinds are offered as you type; a new one is fine.',
     summary: 'Summary',
     summaryHint: 'One line that says what the app does.',
     licence: 'Licence',
@@ -199,12 +199,6 @@ export const S = {
     badReport: 'The engine answered with something that is not a contract report.',
     fix: 'Ask Claude Code',
     fixTitle: "Open Claude Code in the dock, in this app's folder, with the findings as its first message",
-    fixPrompt: (app: string, lines: string[], total: number) =>
-      [
-        `FormAnything's check of ${app || 'this app'} against the Form App Contract found ${total} ${total === 1 ? 'problem' : 'problems'}${total > lines.length ? `; the first ${lines.length} are` : ':'}`,
-        ...lines.map((l) => `- ${l}`),
-        'Read each clause with the formanything contract tool, fix the app in this folder, then run the check again until no MUST clause fails.',
-      ].join('\n'),
   },
   build: {
     title: 'Build',
@@ -758,9 +752,6 @@ export const S = {
     ended: (code: number | null, signal: number | null) =>
       signal !== null ? `Stopped by signal ${signal}` : code !== null && code !== 0 ? `Ended with code ${code}` : 'Ended',
     names: { shell: 'The shell', claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity' } as Record<string, string>,
-    asked: 'use one of its tools',
-    askedTool: (tool: string, project: string, target: string) => `run ${tool}${target ? ` (${target})` : ''}${project ? ` in the project ${project}` : ''}`,
-    onceNote: 'Allow once lets this one call run. FormAnything asks again next time.',
     oldEngine: 'This engine is older than the dock: update FormAnything and start it again.',
   },
 };

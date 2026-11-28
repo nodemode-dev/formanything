@@ -26,10 +26,12 @@ import { mountDockItem } from './dockbar';
 import { qs } from './dom';
 import { CONTRACT_WAIT_MS, loadContract } from './contract';
 import { holdWindow } from './hold';
+import { mountFollow } from '../follow/follow';
 
 const REVEAL_WAIT_MS = 600;
 
 let theDock: WindowDock['dock'] | null = null;
+let theProgram: WindowDock['program'] | null = null;
 let keeper: FocusKeeper | null = null;
 const dockWatchers = new Set<() => void>();
 
@@ -46,6 +48,10 @@ const dockApi: DockApi = {
   claude: (prompt) => {
     keeper?.wantDock();
     return theDock ? theDock.claude(prompt) : Promise.resolve(false);
+  },
+  program: (kind, text) => {
+    keeper?.wantDock();
+    return theProgram ? theProgram(kind, text) : Promise.resolve(false);
   },
   side: () => theDock?.side() ?? 'bottom',
   storedSide: () => theDock?.storedSide() ?? 'bottom',
@@ -106,8 +112,10 @@ export function boot(): void {
   mountThemeSwitch();
   mountStatusBar();
   onPaneChange(markCurrent);
+  commands.register(mountFollow(ctx).commands());
   const made = windowDock(ctx);
   theDock = made.dock;
+  theProgram = made.program;
   const focus = keepFocus({ dockOpen: () => made.dock.isOpen(), isDockChord });
   keeper = focus;
   const paintDock = mountDockItem(dockApi, made.terminals, dockChord());
@@ -135,6 +143,7 @@ export function boot(): void {
   void loadWindowKey().then(holdWindow);
   startEngineWatch();
   projects.start();
+  checks.start();
   announceChecks(checks, projects);
   live.start();
   settings.start();

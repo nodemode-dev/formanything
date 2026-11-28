@@ -7,9 +7,10 @@ import { licence } from './licence';
 import { data } from './data';
 import { registry } from './registry';
 import { keys } from './keys';
+import { trust } from './trust';
 
 const P = S.prefs;
-const SECTIONS: PrefsSection[] = [look, licence, data, registry, keys];
+const SECTIONS: PrefsSection[] = [look, licence, data, registry, keys, trust];
 
 function mount(el: HTMLElement, ctx: ShellContext): () => void {
   el.innerHTML = `

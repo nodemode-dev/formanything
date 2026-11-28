@@ -1,0 +1,11 @@
+HOW THIS WORK RUNS
+
+FormAnything hands you one stage at a time. Otherwise I will only say continue, or report a fault as what I did, what I saw and what I expected. I will not edit files and I will not tell you how to fix anything.
+
+Use FormAnything's tools for each stage it has a tool for: the specification through formanything_spec_init, formanything_spec_write and formanything_spec_cite; the contract check through formanything_check; the build through formanything_build_start. Some of these wait for my answer in the FormAnything window: that is expected, wait for it.
+
+{{marking}}Plans, questions and review notes are not part of the app, and CLAUDE.md keeps planning documents out of this folder: say your plan in your answer, and if it must be a file, ask me where it goes.
+
+Write no tests, test files or test scripts unless I ask for them: checking by running the app is required, test code is not wanted.
+
+Never push, never sign, and add no attribution line to a commit.

@@ -1,6 +1,6 @@
 ---
 name: spec-step
-description: "The Spec step of FormAnything 0.7.0, in the window's Spec pane and through its tools: spec_read with its nine sections, each section's base and the registry's checklist; spec_write of one whole section against its base; spec_undo; spec_cite for a public source; spec_borrow for a part taken from family code; and the instead-of line, which is the registry entry's alt_of and never a line of SPEC.md. Use when the person wants a section of their spec written or changed, asks what the registry still needs from the spec, wants a change undone, or a write was refused because the section changed since it was read."
+description: "The Spec step of FormAnything 0.8.0, in the window's Spec pane and through its tools: spec_read with its nine sections, each section's base and the registry's checklist; spec_write of one whole section against its base; spec_undo; spec_cite for a public source; spec_borrow for a part taken from family code; and the instead-of line, which is the registry entry's alt_of and never a line of SPEC.md. Use when the person wants a section of their spec written or changed, asks what the registry still needs from the spec, wants a change undone, or a write was refused because the section changed since it was read."
 ---
 
 # spec-step
@@ -11,7 +11,7 @@ Change the project's clean-room papers one whole section at a time, without over
 
 ## Preconditions
 
-A project exists (`make-a-project`). The papers exist, or `formanything_spec_init` makes them (it waits for the person). What goes into the sections, and the clean-room rule, is `write-the-spec`; this sub-skill is how the step's tools carry it. Every write here waits for the person in the window (`connect`), so say which section you are about to replace and show the new text first.
+A project exists (`make-a-project`). The papers exist, or `formanything_spec_init` makes them (it waits for the person). What goes into the sections, and the clean-room rule, is `write-the-spec`; this sub-skill is how the step's tools carry it. Every write here waits for the person in the window (`connect`), unless they answered Always allow in this project for your program in a dock tab, when it runs at once and is still listed; either way say which section you are about to replace and show the new text first. When the guide handed you the `specification` text (`stages`), it already names the app, who it is for, the items and the person's rules: write the papers from those, cite only public sources, and write no code yet.
 
 ## The nine sections
 
@@ -53,7 +53,7 @@ The instead-of line is never written into `SPEC.md`: `SPEC.md` names no other pr
 
 ## In the window
 
-The Spec pane opens with Undo and Start the spec, then What the registry will ask for (the same checklist, "n of 8 done", each row with Open), then one card per section with its file, a state (Template hint, Saved, Not in the file), Revert and Save; Ctrl+S saves the section the cursor is in. The Instead of card counts to 60. Add a source and Add a borrowed part are forms under their sections; the borrowed form lists only pulled sources. The pane says how many sections are not saved and asks before the page closes with any.
+The Spec pane follows you while you write (the window goes to it on your `spec_*` calls and shows each section as you save it), and carries the guide strip at its top. It opens with Undo and Start the spec (quiet once the papers exist), then What the registry will ask for (the same checklist, "n of 8 done", each row with Open), then one card per section with its file, a state (Template hint, Saved, Not in the file), Revert and Save; Ctrl+S saves the section the cursor is in. The Instead of card counts to 60. Add a source and Add a borrowed part are forms under their sections; the borrowed form lists only pulled sources. The pane says how many sections are not saved and asks before the page closes with any.
 
 ## Gate
 

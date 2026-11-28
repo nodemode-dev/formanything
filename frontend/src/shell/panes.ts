@@ -97,8 +97,17 @@ export function initialPane(defs: PaneDef[]): string {
   if (slots.has(fromHash)) return fromHash;
   const last = storage.get(LAST_PANE);
   if (last && slots.has(last)) return last;
+  if (slots.has('idea') && !storage.get('formanything.project')) return 'idea';
   if (slots.has('home')) return 'home';
   return defs[0]?.id ?? '';
+}
+
+export function activePane(): string {
+  return activeId;
+}
+
+export function paneTitle(id: string): string {
+  return slots.get(id)?.def.title ?? '';
 }
 
 export function hasPane(id: string): boolean {

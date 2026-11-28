@@ -630,28 +630,45 @@ def codex_args(note: str) -> list[str]:
             "-c", f"{key}.tool_timeout_sec=600", "-c", f"developer_instructions={json.dumps(note)}"]
 
 
-def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int) -> dict:
+def with_message(kind: str, args: list[str], message: str | None) -> list[str]:
+    if not message:
+        return args
+    if kind == "cursor":
+        return ["agent", *args, "--", message]
+    if kind == "antigravity":
+        return [f"--prompt-interactive={message}", *args]
+    return [*args, "--", message]
+
+
+def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int, prompt: str | None = None,
+             folder: str | None = None, title: str | None = None) -> dict:
     from app.services import claude_code, terminal
 
     if kind not in TABS:
         raise terminal.Refusal("bad_request", f"There is no agent program called {kind}.", "kind")
     path = claude_code.found_or_refuse(kind)
-    folder = terminal.folder_for(project)
+    folder = folder or terminal.folder_for(project)
     sid = terminal.new_id()
     token = terminal.issue_token(sid)
     env = child_env(path, base=terminal.base_env(port), extra=claude_code.tab_env(port, token))
     extra = codex_args(claude_code.note(folder, project, PROGRAMS[kind]["title"])) if kind == "codex" else []
     lent = servers_file(kind, Path.home() if kind in USER_LENT else Path(folder)) if kind in SERVERS_FILES else None
     entry = tab_entry(kind, port, token)
+    typed = None
     try:
-        argv = start_argv([path, *extra], env)
+        try:
+            argv = start_argv([path, *with_message(kind, extra, prompt)], env)
+        except Unsafe:
+            if not prompt:
+                raise
+            argv, typed = start_argv([path, *extra], env), prompt
     except Unsafe as exc:
         terminal.revoke_token(token)
         raise terminal.Refusal("start_failed", f"{PROGRAMS[kind]['title']} was not started: {exc}.")
     try:
         if lent:
             lend(lent, claude_code.TAB_SERVER, entry)
-        session = terminal.open_session(folder, cols, rows, PROGRAMS[kind]["title"], argv, env, kind, sid)
+        session = terminal.open_session(folder, cols, rows, title or PROGRAMS[kind]["title"], argv, env, kind, sid)
     except BaseException as exc:
         terminal.revoke_token(token)
         if lent:
@@ -662,4 +679,6 @@ def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int) ->
     session.on_close.append(lambda: terminal.revoke_token(token))
     if lent:
         session.on_close.append(lambda: give_back(lent, claude_code.TAB_SERVER, entry))
+    if typed:
+        terminal.type_when_ready(session, typed.replace("\r\n", "\n").replace("\r", "\n") + "\r")
     return session.describe()

@@ -18,7 +18,9 @@
 .spec-item[data-state="todo"] .spec-item-glyph { color: var(--ink-soft); }
 .spec-item[data-state="warn"] .spec-item-glyph { color: var(--warning); }
 .spec-item[data-state="fail"] .spec-item-glyph { color: var(--error); }
-.spec-item-label { overflow: hidden; font-weight: var(--weight-mid); text-overflow: ellipsis; white-space: nowrap; }
+.spec-item-label { display: flex; flex-direction: column; min-width: 0; overflow: hidden; font-weight: var(--weight-mid); }
+.spec-item-term, .spec-item-plain { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: var(--line); }
+.spec-item-plain { color: var(--ink-faint); font-size: var(--fs-11); font-weight: var(--weight-body); }
 .spec-item-detail { overflow: hidden; color: var(--ink-soft); font-size: var(--fs-12); text-overflow: ellipsis; white-space: nowrap; }
 .spec-item[data-state="fail"] .spec-item-detail { color: var(--error); }
 .spec-item-tag { min-width: 9ch; }

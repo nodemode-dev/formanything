@@ -5,9 +5,9 @@
 <h1 align="center">FormAnything</h1>
 
 <p align="center">
-  <b>The app studio of the Form family; make a whole Form app.</b><br>
-  Start from a working template, write its spec clean room, check it against the Form App Contract,<br>
-  build it and submit it to the registry. Free and open source.
+  <b>Have an idea for an app? FormAnything is where you and an agent make it.</b><br>
+  Say what you want, settle it as a brief, and be led from there to a working app: spec, check, build and submission.<br>
+  The app studio of the Form family. Free and open source.
 </p>
 
 <p align="center">
@@ -26,13 +26,15 @@
 
 ## What it is
 
+You do not need to know how to build software. You say what you want to make, in your own words. An agent asks you what matters and writes it down as a brief that you read, change and settle. From then on FormAnything shows you where you are, hands each stage to the agent with a text it writes from your brief, follows the agent from page to page so you see the work, asks you before anything changes your files, and has you try each thing the app must do and tick it. You do not copy a prompt and you do not write code.
+
 FormAnything is to whole apps what form.ext is to extensions. A person and their agent start a new Form app from a template that already boots and already keeps the family's laws, write a functional spec and its sources while they work, check the app against the Form App Contract clause by clause, build it with its own launcher, and open its submission to [formanything-registry](https://github.com/nodemode-dev/formanything-registry) as a pull request. FormAnything carries the knowledge of how a Form app is made in three forms that check each other: the contract says it, the checker checks it, the template does it.
 
 It is not a code generator and not a code editor. It gives a working app shell and the knowledge to extend it; the person and their agent write the app.
 
 ## Who it is for
 
-- **A person who wants to make a Form app** and is happy to work with an agent program (Claude Code, Codex, Cursor or Antigravity) beside them, or alone. The window takes you from an empty folder to a submission, one pane per step, and the manual is inside it.
+- **A person who has an idea for an app** and is happy to work with an agent program (Claude Code, Codex, Cursor or Antigravity) beside them, or alone. The window takes you from the idea to a submission, one pane per step, and the manual, which begins with a walk for someone who has never built software, is inside it.
 - **An agent program** that is asked to make an app. It gets the same steps as tools, three skill packs that say how to use them, and a dock in the window where you can watch it work. Anything that changes your disk or runs a program waits for you to allow it.
 - **Someone adding a Form app to the family.** The contract, its checker and the template are in `kit/` and work on their own with Python, without the window.
 
@@ -50,23 +52,28 @@ The Form family is a set of desktop apps that run on your own machine, each for 
 
 <a id="what-works"></a>
 
-## What works in 0.7.0
+## What works in 0.8.0
 
-0.7.0 takes an app the whole way through the studio: every step is a pane, in the order a person works, and every pane is also a set of tools an agent can call. The sidebar has two groups, **Studio** (Home, New, Project) and **Steps** (Family, Spec, Check, Build, Submit), and under a rule at the foot **Docs** and **Preferences**.
-0.7.0 is the frozen version: on a Mac, Command stands where Ctrl does; Submit refuses to prepare from words that are not committed and reads a changelog the way the registry does; Build names the tool a step lacks and keeps a very long log light; a made app says which port clashes; and an Antigravity tab no longer writes into the project.
+0.8.0 takes an app the whole way through the studio: every step is a pane, in the order a person works, and every pane is also a set of tools an agent can call. The sidebar has two groups, **Studio** (Idea, Home, New, Project) and **Steps** (Family, Spec, Check, Build, Submit), and under a rule at the foot **Docs** and **Preferences**.
+0.8.0 is for a person who starts with only an idea: the Idea pane settles a brief with an agent's help and fills New from it; a guide in every step hands the next stage to the agent in FormAnything's own words; a dock tab can be allowed for one project, so it does not ask at every step; and the window goes to the page the agent is working on.
+0.7.0 added the Mac keys and fixes: on a Mac, Command stands where Ctrl does; Submit refuses to prepare from words that are not committed and reads a changelog the way the registry does; Build names the tool a step lacks and keeps a very long log light; a made app says which port clashes; and an Antigravity tab no longer writes into the project.
 0.5.0 adds a choice of licence for the app you make, the manual inside the window, Preferences, a command palette with keys, a Submit credit that names the submitted and the original repository, a first message for an agent started from the launcher, and a first Linux desktop build. 0.6.0 adds a Build step that runs the engine freeze, `cargo check` and the desktop build with a log that streams and a build that survives a reload, a contract check that explains each failed clause, a Submit step rehearsed end to end for a first submission with a read-only preview of the family entries it leads to, and a window that works from the keyboard and says so when the engine is lost. FormAnything keeps every MUST clause of its own contract. It is not released and has no published installers. [`docs/MANUAL.md`](docs/MANUAL.md) walks through each pane as the window shows it.
 
-1. **Home** lists the recent projects, starts a new app or opens a folder that holds one, and shows the engine's state.
-2. **New** makes a working app from the template, FormStarter: name, id, folder, identifier, kind, summary, licence and ports. The app boots and keeps the contract from its first minute.
-3. **Project** shows the app's row (version, identifier, its window, preview and engine ports, licence, kind), its files as a tree with a read-only viewer, and the contract clause by clause with its state from the last check. It leads to Build once the app has been checked.
-4. **Family** shows the Form family's public apps and says, for the open project, which ones its code may come from (take), which may only be read (read only) and which the owners decide (review). It pulls an app's source at its released tag into FormAnything's data folder, read only, searches every pulled source at once, and offers a hit to the Spec step to record as a borrowed part.
-5. **Spec** edits the app's clean-room papers section by section, with a preview: goal, non-goals, who it is for, features, open questions, the clean-room statement, sources and borrowed parts, and the instead-of line, which goes into the registry entry's `alt_of`. A checklist says what the registry will ask for and how much is done. Every save can be undone.
-6. **Check** runs the Form App Contract checker and keeps the report; a finding opens its file at its line, and the result leads to Build or names the MUST clauses that block it. In a terminal the checker also says what to change for each finding, and `--explain` says what a clause wants (`python3 -I kit/tools/formapp.py validate path/to/app --explain 7.2`).
-7. **Build** reads the steps the app's own launcher offers, in the order formcompiler takes them (Doctor, Install, Desktop toolchain, Window build, Engine freeze, Cargo check, Desktop build, Run), says which ones this computer cannot run and why, and runs them one at a time, Doctor first, with each step's log streamed as it comes and kept. A step can be stopped, with every process it started, and a reloaded window shows a running step again. A passed freeze means the frozen engine answered its own self-check; the desktop build's bundles are listed, unsigned, and where Rust builds is a setting. Run boots the app on its own ports and says where it answers.
-8. **Submit** lists everything a submission to [formanything-registry](https://github.com/nodemode-dev/formanything-registry) needs, each with what fixes it; writes the submission folder from the app's own files; runs the registry's eight checks on this computer (all eight when you choose a clone of the registry); fills in the pull request's text from the prepared files; and gives the git commands that open the pull request. You run them: FormAnything never pushes, signs or opens a pull request.
+1. **Idea** is where a person with only an idea starts. They write the idea, work it out with an agent in the dock or by hand, and settle a brief: name, kind, summary, who it is for, what it stands in for, rules every stage keeps, and an ordered list of what a person must be able to do. Only the person settles it, and settling fills in New. The brief lives in the data folder and stays with the app.
+2. **Home** lists the recent projects, starts from an idea, makes a new app or opens a folder that holds one, and shows the engine's state.
+3. **New** makes a working app from the template, FormStarter: name, id, folder, identifier, kind, summary, licence and ports, filled in from a settled brief when there is one. The app boots and keeps the contract from its first minute.
+4. **Project** shows the app's row (version, identifier, its window, preview and engine ports, licence, kind), its files as a tree with a read-only viewer, and the contract clause by clause with its state from the last check. It leads to Build once the app has been checked.
+5. **Family** shows the Form family's public apps and says, for the open project, which ones its code may come from (take), which may only be read (read only) and which the owners decide (review). It pulls an app's source at its released tag into FormAnything's data folder, read only, searches every pulled source at once, and offers a hit to the Spec step to record as a borrowed part.
+6. **Spec** edits the app's clean-room papers section by section, with a preview: goal, non-goals, who it is for, features, open questions, the clean-room statement, sources and borrowed parts, and the instead-of line, which goes into the registry entry's `alt_of`. A checklist says what the registry will ask for and how much is done. Every save can be undone.
+7. **Check** runs the Form App Contract checker and keeps the report; a finding opens its file at its line, and the result leads to Build or names the MUST clauses that block it. In a terminal the checker also says what to change for each finding, and `--explain` says what a clause wants (`python3 -I kit/tools/formapp.py validate path/to/app --explain 7.2`).
+8. **Build** reads the steps the app's own launcher offers, in the order formcompiler takes them (Doctor, Install, Desktop toolchain, Window build, Engine freeze, Cargo check, Desktop build, Run), says which ones this computer cannot run and why, and runs them one at a time, Doctor first, with each step's log streamed as it comes and kept. A step can be stopped, with every process it started, and a reloaded window shows a running step again. A passed freeze means the frozen engine answered its own self-check; the desktop build's bundles are listed, unsigned, and where Rust builds is a setting. Run boots the app on its own ports and says where it answers.
+9. **Submit** lists everything a submission to [formanything-registry](https://github.com/nodemode-dev/formanything-registry) needs, each with what fixes it; writes the submission folder from the app's own files; runs the registry's eight checks on this computer (all eight when you choose a clone of the registry); fills in the pull request's text from the prepared files; and gives the git commands that open the pull request. You run them: FormAnything never pushes, signs or opens a pull request.
 
 Beside the steps:
 
+- **The guide.** Project and every step pane carry a strip that shows where the app is on the path, Idea, Made, Spec, Items, Check, Run, Desktop, Papers, Submit, and the one next thing, with one button that hands that stage to the agent tab. FormAnything writes the text for each stage (the specification, the next item, continue, a fault told as what I did, saw and expected, a failed check, a failed build step, the papers, what Submit lacks) from the brief and the app's files. The person reads it first if they like, tries each item in the app and ticks it; an agent can say an item is being built or stuck, never done.
+- **Always allow in this project.** The approval question gains a third answer, kept by the engine for one project and one agent program, shown in the status bar and in Preferences, and taken back there at once. Making a new app, every Submit step and stopping a build the tab did not start always ask. An agent outside the dock is never trusted, an agent cannot grant it, and it never carries to another project.
+- **Follow.** While an agent works the window goes to the page its work concerns, and a sign in the status bar says who is doing what. It holds still while the person types, has the command palette open or just chose a page, and one switch (Alt+Shift+F) turns it off and on.
 - **A licence for your app.** New offers the registry's eight licences and any other SPDX id, with a sentence on what the choice means. The licence's full text becomes the app's `LICENSE`; the three copyleft ones are marked as such; the dock and the other files taken from the template stay Apache-2.0 in `LICENSES/Apache-2.0.txt`; a licence outside the eight is allowed, gets a placeholder `LICENSE` that fails clause 8.1 until you replace it, and is left to the owners' decision at review.
 - **Docs** shows [`docs/MANUAL.md`](docs/MANUAL.md) inside the window, section by section, with links that open in place or outside the app. **Preferences** holds the theme, the dock's side, the default licence for agents, the data folder and the keys. **Ctrl+K** opens a command palette that lists every command with its key; Alt with a number goes to a pane.
 - **Submit's credit** takes the author, a contact, a person's GitHub login, the submitted repository and the original repository to credit, and does not fork an app that is already in nodemode-dev. The commands start with the app's own push when its commit is not pushed.
@@ -78,11 +85,14 @@ Beside the steps:
 
 ### The engine's operations
 
-One engine answers the window, the command line and agents alike, from one table of 43 operations, 42 of them also MCP tools (the table itself, `operations`, is read from the command line and the engine's routes). The projects list lives in the data folder and only remembers folders you chose; forgetting a project never deletes a file.
+One engine answers the window, the command line and agents alike, from one table of 58 operations, 55 of them also MCP tools (the table itself, `operations`, is read from the command line and the engine's routes). The projects list lives in the data folder and only remembers folders you chose; forgetting a project never deletes a file.
 
 | Step | Command line (`./formanything cli ...`) | What the operations do |
 |---|---|---|
 | Projects | `projects list`, `new`, `ports`, `licences`, `open`, `show`, `forget`, `tree`, `file` | make an app from the template under a licence you choose, on a free block of ports, open a folder, a project's row with its identifier and ports, its files read only |
+| Idea | `idea start`, `list`, `read`, `write`, `item`, `settle`, `reopen`, `prompt`, `project` | the brief: start one from the person's words, write its fields and list, read it, FormAnything's ideation prompt; settling and reopening are the person's own and an agent's call is refused. They write only inside the data folder |
+| Stages | `stage list`, `prompt`, `item` | where the project is on the path and the one next thing, FormAnything's text for a stage, and marking an item being built or stuck; ticking an item done is the window's own and has no tool or command |
+| Trust | `trust list` | which agent programs the person trusts in which project; giving and taking back trust are the window's own and have no tool or command |
 | Family | `family`, `family-app`, `family-rights`, `source get`, `list`, `files`, `read`, `search`, `search-all`, `remove`, `skills list`, `read` | the family's public apps, the take, read and review verdicts for a project, pulled source and its skills |
 | Spec | `spec init`, `read`, `write`, `undo`, `cite`, `borrow` | the clean-room papers, one section at a time, sources and borrowed parts |
 | Check | `check`, `last-check`, `contract` | the contract report, kept per project, and the contract as data |
@@ -105,9 +115,9 @@ The command line prints JSON. With an engine running on the same data folder it 
 
 An agent reaches FormAnything three ways: its MCP server, its skill packs and the agent dock in its window. All three use the same engine as the window and the command line, so a project made by an agent is on the Home pane at once.
 
-**What an agent can do.** `./formanything mcp` is the MCP server on stdio; the running engine also answers MCP at `POST /mcp`. Its 42 tools, named `formanything_<operation>`, are made from the engine's one operations table and do what the panes do: make or open an app; read the family's apps, the verdicts for a project, and pulled source and skills; write the spec section by section; check against the contract; run the build steps; prepare and check a submission and give its commands.
+**What an agent can do.** `./formanything mcp` is the MCP server on stdio; the running engine also answers MCP at `POST /mcp`. Its 55 tools, named `formanything_<operation>`, are made from the engine's one operations table and do what the panes do: write a brief and read the stage texts; make or open an app; read the family's apps, the verdicts for a project, and pulled source and skills; write the spec section by section; check against the contract; run the build steps; prepare and check a submission and give its commands.
 
-Tools that only read say so (`readOnlyHint`) and run at once. The fourteen that run a program, bring code from the network, write outside FormAnything's data folder, decide where a build writes or stop a running build wait for the person to choose Deny or Allow once in the window. An agent in one of the dock's tabs reaches the tools with that tab's own token, which ends when the tab closes; every agent's call shows in the dock's Agent calls tab. [`skills/formanything-driving/references/tools.md`](skills/formanything-driving/references/tools.md) lists every tool with its arguments.
+Tools that only read say so (`readOnlyHint`) and run at once. The fourteen that run a program, bring code from the network, write outside FormAnything's data folder, decide where a build writes or stop a running build wait for the person to choose Deny, Allow once or, for an agent in one of the dock's tabs, Always allow in this project, in the window. Making a new app, every Submit step and stopping a build the tab did not start ask every time, whatever was allowed; trust is never given to an agent outside the dock or by an agent, and never carries to another project (see `SECURITY.md`). An agent in one of the dock's tabs reaches the tools with that tab's own token, which ends when the tab closes; every agent's call shows in the dock's Agent calls tab. [`skills/formanything-driving/references/tools.md`](skills/formanything-driving/references/tools.md) lists every tool with its arguments.
 
 **How to connect one.**
 
@@ -168,6 +178,16 @@ cd formanything
 ./formanything              # window at http://localhost:6269, engine on 127.0.0.1:8269
 ```
 
+**Then, from the window, with only an idea:**
+
+1. Sign in once to an agent program in an ordinary terminal (`claude`, `codex`, `cursor-agent` or `agy`). FormAnything never signs in for you.
+2. On **Idea**, write what you want to make and press **Work it out with an agent**. Answer its questions in the dock; the brief fills in on the page. Read it, change it, and press **Settle the brief**.
+3. On **New**, which is already filled in, choose a folder and press **Create app**.
+4. In **Project**, press the guide's button to hand the specification to the agent, then each item, one at a time. Answer the approvals, or choose **Always allow in this project**. Try each item and tick it, or say what went wrong.
+5. Run the **Check**, press **Build all** in **Build**, and use **Submit** for the papers and the commands you run yourself.
+
+[`docs/MANUAL.md`](docs/MANUAL.md), also inside the window under Docs, walks through it with every button's name.
+
 On Windows use `formanything_oc_install.bat` and `formanything.bat`. `./formanything desktop dev` opens the desktop window over the source engine, and `./build_app` builds the desktop app start to finish, logging to `build_app.log`.
 
 | Service | URL | Notes |
@@ -185,7 +205,7 @@ The app icon is the owner's art: the six originals in `assets/app-icon/`, the de
 An app you make starts with no icons: its Build step marks the desktop build not ready until its own art is in its `src-tauri/icons/`.
 
 > [!IMPORTANT]
-> **Status:** in active development, functional. FormAnything 0.7.0 runs from source, builds as a Linux desktop app, and takes an app from New through Family, Spec, Check, Build and Submit, from the window, the command line or an agent in the dock. There is no release yet.
+> **Status:** in active development, functional. FormAnything 0.8.0 runs from source, builds as a Linux desktop app, and takes an app from Idea and New through Family, Spec, Check, Build and Submit, from the window, the command line or an agent in the dock. There is no release yet.
 
 **Contributing:** changes to the studio and the kit come here as pull requests into `main`; apps you made go to [formanything-registry](https://github.com/nodemode-dev/formanything-registry). See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 

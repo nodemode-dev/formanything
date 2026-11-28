@@ -13,3 +13,7 @@ write the features section of my app's spec
 run the build steps of my Form app one at a time
 prepare and check my submission to formanything-registry
 what does an agent in FormAnything's dock get for Codex, Cursor or Antigravity
+I only have an idea for an app, help me work it out in FormAnything
+write the brief for my idea and the list of what a person must be able to do
+mark the item I am building as doing in FormAnything
+FormAnything asked me Always allow in this project, what does it cover

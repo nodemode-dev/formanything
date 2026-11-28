@@ -79,6 +79,7 @@ register(
         Param("licence", help="The SPDX licence id: " + ", ".join(licences.LICENCES) + " (default " + licences.DEFAULT + "), or any other SPDX id, marked for the owners' decision.", flag="--licence"),
         Param("window_port", "integer", "The window's development port, 1024 to 65535 (default, with engine_port: the block projects_ports proposes).", minimum=1024, maximum=65535),
         Param("engine_port", "integer", "The engine's port, 1024 to 65535.", minimum=1024, maximum=65535),
+        Param("idea", help="A settled brief's idea id (idea_list): the new app's brief, tied to the project so the stages work through its items."),
     ], read_only=False, approval=True, precheck=new_ready, checks=False, route=("POST", "/api/projects/new")),
     Op("projects_ports", "Ports for a new app", "The window, preview and engine ports New gives an app when none are named: the first block from 6300 and 8300, in steps of ten, that no family app or known project uses and nothing on this computer listens on, so two made apps never share ports.", ports, [], route=("GET", "/api/new/ports"), cli=("projects", "ports")),
     Op("projects_licences", "Licences for a new app", "The licences New offers, from the one list the engine keeps: the registry's eight accepted SPDX ids with Apache-2.0 the default, "

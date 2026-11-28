@@ -44,15 +44,15 @@ def _caller(request: Request, message) -> tuple[str, str | None]:
         return _sessions.get(request.headers.get("mcp-session-id") or "", ""), None
 
 
-def _in_tab(request: Request) -> bool:
+def _in_tab(request: Request) -> str | None:
     given = request.headers.get("x-formanything-tab") or agent_token.given(request.headers)
     if not given:
-        return False
+        return None
     try:
         from app.services import terminal
     except ImportError:
-        return False
-    return terminal.tab_of(given) is not None
+        return None
+    return terminal.tab_of(given)
 
 
 def _one(message, agent: str):
@@ -64,8 +64,8 @@ def _one(message, agent: str):
     return answer
 
 
-def _answer(message, agent: str, key: str):
-    consent.calling(key)
+def _answer(message, agent: str, key: str, tab: str | None):
+    consent.calling(key, tab)
     try:
         if isinstance(message, list):
             return [a for a in (_one(m, agent) for m in message) if a] or None
@@ -74,9 +74,9 @@ def _answer(message, agent: str, key: str):
         consent.calling(None)
 
 
-async def _watched(request: Request, message, agent: str):
+async def _watched(request: Request, message, agent: str, tab: str | None):
     key = secrets.token_urlsafe(12)
-    work = asyncio.ensure_future(run_in_threadpool(_answer, message, agent, key))
+    work = asyncio.ensure_future(run_in_threadpool(_answer, message, agent, key, tab))
     while not work.done():
         await asyncio.wait({work}, timeout=HANG_UP_POLL)
         if not work.done() and await request.is_disconnected():
@@ -87,7 +87,8 @@ async def _watched(request: Request, message, agent: str):
 
 @router.post("/mcp", include_in_schema=False)
 async def mcp(request: Request) -> Response:
-    in_tab = _in_tab(request)
+    tab = _in_tab(request)
+    in_tab = tab is not None
     if not in_tab and not agent_token.valid(agent_token.given(request.headers)):
         return _refuse(401, "agent_token", TOKEN_REFUSED)
     if (request.headers.get("content-type") or "").split(";")[0].strip().lower() != "application/json":
@@ -103,7 +104,7 @@ async def mcp(request: Request) -> Response:
     agent = agent or "An agent"
     if in_tab:
         agent = f"{agent} in a FormAnything dock tab"
-    answer = await _watched(request, message, agent)
+    answer = await _watched(request, message, agent, tab)
     if not answer:
         return Response(status_code=202)
     return JSONResponse(answer, headers={"Mcp-Session-Id": session} if session else None)

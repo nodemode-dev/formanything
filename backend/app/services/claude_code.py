@@ -143,9 +143,7 @@ def argv(path: str, mcp_file: str, folder: str, project: str | None, prompt: str
            "--append-system-prompt", note(folder, project)]
     if resume:
         cmd += ["--resume", resume]
-    if prompt:
-        cmd += ["--", prompt]
-    return agent_programs.start_argv(cmd, env)
+    return agent_programs.start_argv(agent_programs.with_message("claude", cmd, prompt), env)
 
 
 def child_env(port: int, path: str) -> dict:

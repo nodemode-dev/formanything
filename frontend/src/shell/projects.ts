@@ -1,5 +1,6 @@
 import { engine, watchEngine } from '../engine';
 import { storage } from './storage';
+import { live } from './live';
 import { S } from '../strings';
 
 export interface Project {
@@ -131,6 +132,8 @@ function start(): void {
     if (s.state === 'down' && st.state === 'loading') publish({ ...st, state: 'error', error: S.engine.unreachable });
     was = s.state;
   });
+  live.on('projects', () => void refresh());
+  live.on(live.opened, () => void refresh());
 }
 
 export const projects = { refresh, open, create, forget, current, watch, start, notes, state: () => st };

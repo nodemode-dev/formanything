@@ -4,6 +4,7 @@ import time
 from collections import deque
 
 from app import operations
+from app.services import follow
 from app.services.bus import bus
 from app.services.errors import OpError
 
@@ -12,6 +13,7 @@ PREFIX = "formanything_"
 _lock = threading.Lock()
 _log: deque = deque(maxlen=KEEP)
 _titles: dict[str, str] = {}
+_open: dict[str, dict] = {}
 DIM, PLAIN, GOOD, BAD = "\x1b[2m", "\x1b[0m", "\x1b[32m", "\x1b[33m"
 
 
@@ -57,11 +59,18 @@ def began(agent: str, params) -> str:
     call = secrets.token_urlsafe(9)
     title = op.title if op else ""
     line = f"{agent or 'An agent'}: {title or name}" + (f" in {project}" if project else "")
-    _publish("agents.call", {"type": "call", "id": call, "agent": agent, "tool": name, "title": title, "project": project, "readOnly": bool(op and op.read_only), "approval": bool(op and op.approval), "at": time.time(), "line": line})
+    shown = follow.describe(op.name if op else "", title, agent, project)
+    with _lock:
+        _open[call] = {"project": project, **shown}
+        while len(_open) > KEEP:
+            _open.pop(next(iter(_open)))
+    _publish("agents.call", {"type": "call", "id": call, "agent": agent, "tool": name, "title": title, "project": project, "readOnly": bool(op and op.read_only), "approval": bool(op and op.approval), "at": time.time(), "line": line, **shown})
     return call
 
 
 def ended(call: str, answer) -> None:
+    with _lock:
+        shown = _open.pop(call, {})
     result = answer.get("result") if isinstance(answer, dict) else None
     ok = isinstance(result, dict) and not result.get("isError")
     code = None
@@ -69,4 +78,8 @@ def ended(call: str, answer) -> None:
         body = result.get("structuredContent")
         if isinstance(body, dict) and isinstance(body.get("error"), dict):
             code = body["error"].get("code")
-    _publish("agents.done", {"type": "done", "id": call, "ok": ok, "code": code, "at": time.time(), "line": "done" if ok else f"refused or failed ({code})" if code else "refused or failed"})
+    from app.services import consent
+
+    trusted = consent.by_trust()
+    line = ("done, allowed by trust" if trusted else "done") if ok else f"refused or failed ({code})" if code else "refused or failed"
+    _publish("agents.done", {"type": "done", "id": call, "ok": ok, "code": code, "at": time.time(), "line": line, "trusted": trusted, **shown})

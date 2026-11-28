@@ -175,6 +175,8 @@ def arguments(op: Op, raw: dict, text: bool = False) -> dict:
 def call(name: str, raw: dict, agent: str | None = None, text: bool = False) -> Any:
     op = find(name)
     args = arguments(op, raw, text)
+    if agent is not None and getattr(op, "person_only", None):
+        raise OpError("declined", op.person_only)
     if agent is not None and op.approval:
         from app.services import consent
 
@@ -182,4 +184,7 @@ def call(name: str, raw: dict, agent: str | None = None, text: bool = False) -> 
             op.precheck(**args)
         if op.asks is None or op.asks(**args):
             consent.ask(op, args, agent)
+        data = op.run(**args)
+        consent.ran(op, args, data)
+        return data
     return op.run(**args)

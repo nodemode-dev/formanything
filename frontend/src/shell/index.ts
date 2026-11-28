@@ -19,3 +19,5 @@ export { patchList, listState } from './keyed';
 export type { KeyedSpec } from './keyed';
 export { icon } from '../icons';
 export { VERSION } from '../version';
+export { openNext } from '../dock-adapter';
+export type { AgentProgram, DockOpener, DockRow } from '../dock-adapter';

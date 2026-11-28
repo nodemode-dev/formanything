@@ -50,7 +50,7 @@ Branch on `code`. `message` is for the person and may change wording; `field` na
 | Code | Status | Meaning | Next step |
 | --- | --- | --- | --- |
 | `no_window` | 409 | the tool needs the person's approval and no FormAnything window is open to ask (always so from the command line with no engine running, or with `--local`) | ask the person to open FormAnything, then call again |
-| `declined` | 403 | the person chose deny | stop; do not call again unless they ask |
+| `declined` | 403 | the person chose deny, or the operation is the person's own and an agent may not call it (`idea_settle`, `idea_reopen`) | stop; do not call again unless they ask; for a settle, read the brief back and ask the person to press Settle the brief |
 | `unanswered` | 408 | nobody answered in the window within two minutes | ask the person to look at the window, then call again |
 
 ## Family, source, spec, build and submit

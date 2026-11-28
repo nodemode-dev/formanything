@@ -15,10 +15,13 @@ Where each part lives and which sub-skill covers changing it. The tree wins over
 | `backend/app/cli.py` | the command line, made from the table | GPL | `add-an-operation` |
 | `backend/app/mcp.py`, `backend/app/routers/mcp.py` | the stdio MCP server made from the table, and the engine's `/mcp` it forwards to with the agent token | GPL | `add-an-operation` |
 | `backend/app/services/consent.py`, `backend/app/routers/consent.py` | the person's approval of gated tools in the window | GPL | `add-an-operation` |
+| `backend/app/features/idea.py`, `stages.py`, `trust.py`; `services/brief.py`, `stages.py`, `trust.py`, `follow.py` | the brief, the path and the stage texts, trust for a dock tab, and the table that names the pane of an agent's call by operation prefix | GPL | `add-an-operation` |
+| `backend/app/templates/stages/` | the eight stage texts and the shared blocks they are filled from, carried into the frozen engine as data | GPL | `add-an-operation` |
 | `backend/app/templates/spec/` | the `SPEC.md` and `PROVENANCE.md` a project's spec starts from | GPL | `add-an-operation` |
 | `backend/formanything_engine.py` | the entry the frozen sidecar and the launcher use: serve, `--selfcheck`, `--version`, `cli`, `mcp` | GPL | `verify`, `freeze-and-ship` |
 | `frontend/src/shell/` | boot, pane discovery, the top bar, the sidebar with its Studio and Steps groups, status bar, theme, the window's hold on the key, DOM helpers, keyed lists | GPL | `add-a-pane` |
-| `frontend/src/panes/[name]/` | one folder per pane: home, new, project (Studio); family, spec, check, build, submit (Steps) | GPL | `add-a-pane` |
+| `frontend/src/panes/[name]/` | one folder per pane: idea, home, new, project (Studio); family, spec, check, build, submit (Steps) | GPL | `add-a-pane` |
+| `frontend/src/follow/`, `frontend/src/guide/`, `frontend/src/shell/approval.ts` | the window following an agent, the guide strip every step pane carries, and the one approval question with Always allow | GPL | `add-a-pane` |
 | `frontend/src/dock-adapter.ts` | the dock's adapter: the four programs, placement at the bottom or right, the Agent calls tab | GPL | `add-a-pane` |
 | `frontend/public/` | the owner's icon files (`favicon.png`, `favicon.ico`, `apple-touch-icon.png`, `mark.png`) and the splash page; never redrawn | the owner's art | `freeze-and-ship` |
 | `frontend/src/styles/tokens.css` | every colour, space, size and layer | GPL | `add-a-pane` |
@@ -52,8 +55,12 @@ Where each part lives and which sub-skill covers changing it. The tree wins over
 | `submit/[id].json` | the Submit step's per-project state: registry clone, credit, last prepare and check, the contract per commit |
 | `agent-skills/` | the copy of the driving and author packs, with a plugin file, that Claude Code tabs and Chat load |
 | `AgentTokens/` | the 0600 MCP config files of open Claude Code tabs, deleted when each tab closes |
+| `ideas/[idea]/` | each brief as JSON, and the folder an Idea tab's agent starts in; never in an app or in `kit/` |
+| `trust.json` | the trust a person gave a dock program in one project (0600), with the folder's real path, device and inode |
 | `agent.token` | the token `./formanything mcp` sends to the engine's `/mcp`; never printed or copied |
 
 ## The operations
 
-Each operation is a tool named `formanything_[name]` and, unless it says otherwise, a command made by splitting the name at its first underscore. The groups at 0.7.0, 43 operations and 42 tools (`operations`, the table itself, has no tool): `projects_*` (list, new, ports, licences, open, show, forget, tree, file), `check`, `check_last`, `check_folder`, `contract`, `family`, `family_app`, `family_rights`, `source_*` (get, list, remove, files, read, search, search_all), `skills_*` (list, read), `spec_*` (init, read, cite, write, undo, borrow), `build_*` (steps, start, options, status, cancel), `submit_*` (status, choose, prepare, check, commands, files). The live list is `./formanything cli --help` and the driving pack's generated `references/tools.md`.
+Each operation is a tool named `formanything_[name]` and, unless it says otherwise, a command made by splitting the name at its first underscore. The groups at 0.8.0, 58 operations and 55 tools (`operations`, the table itself, and `stage_tick` and `trust_revoke`, which only the person runs, have no tool): `idea_*` (start, read, write, item, list, settle, reopen, prompt, of_project), `stage_*` (list, prompt, item, tick), `trust_*` (list, revoke), `projects_*` (list, new, ports, licences, open, show, forget, tree, file), `check`, `check_last`, `check_folder`, `contract`, `family`, `family_app`, `family_rights`, `source_*` (get, list, remove, files, read, search, search_all), `skills_*` (list, read), `spec_*` (init, read, cite, write, undo, borrow), `build_*` (steps, start, options, status, cancel), `submit_*` (status, choose, prepare, check, commands, files).
+
+Since then: `idea_*` (start, list, read, write, item, settle, reopen, prompt, of_project), `stage_*` (list, prompt, item, and `stage_tick`, which has no tool or command) and `trust_*` (list, and `trust_revoke`, which has none), 58 operations and 55 tools in all on the built engine. The live list is `./formanything cli --help` and the driving pack's generated `references/tools.md`.
