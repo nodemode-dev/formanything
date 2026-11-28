@@ -5,9 +5,9 @@
 <h1 align="center">FormAnything</h1>
 
 <p align="center">
-  <b>The app studio of the Form family; make a whole Form app.</b><br>
-  Start from a working template, write its spec clean room, check it against the Form App Contract,<br>
-  build it and submit it to the registry. Free and open source.
+  <b>Have an idea for an app? FormAnything is where you and an agent make it.</b><br>
+  Say what you want, settle it as a brief, and be led from there to a working app: spec, check, build and submission.<br>
+  The app studio of the Form family. Free and open source.
 </p>
 
 <p align="center">
@@ -26,13 +26,15 @@
 
 ## What it is
 
+You do not need to know how to build software. You say what you want to make, in your own words. An agent asks you what matters and writes it down as a brief that you read, change and settle. From then on FormAnything shows you where you are, hands each stage to the agent with a text it writes from your brief, follows the agent from page to page so you see the work, asks you before anything changes your files, and has you try each thing the app must do and tick it. You do not copy a prompt and you do not write code.
+
 FormAnything is to whole apps what form.ext is to extensions. A person and their agent start a new Form app from a template that already boots and already keeps the family's laws, write a functional spec and its sources while they work, check the app against the Form App Contract clause by clause, build it with its own launcher, and open its submission to [formanything-registry](https://github.com/nodemode-dev/formanything-registry) as a pull request. FormAnything carries the knowledge of how a Form app is made in three forms that check each other: the contract says it, the checker checks it, the template does it.
 
 It is not a code generator and not a code editor. It gives a working app shell and the knowledge to extend it; the person and their agent write the app.
 
 ## Who it is for
 
-- **A person who wants to make a Form app** and is happy to work with an agent program (Claude Code, Codex, Cursor or Antigravity) beside them, or alone. The window takes you from an empty folder to a submission, one pane per step, and the manual is inside it.
+- **A person who has an idea for an app** and is happy to work with an agent program (Claude Code, Codex, Cursor or Antigravity) beside them, or alone. The window takes you from the idea to a submission, one pane per step, and the manual, which begins with a walk for someone who has never built software, is inside it.
 - **An agent program** that is asked to make an app. It gets the same steps as tools, three skill packs that say how to use them, and a dock in the window where you can watch it work. Anything that changes your disk or runs a program waits for you to allow it.
 - **Someone adding a Form app to the family.** The contract, its checker and the template are in `kit/` and work on their own with Python, without the window.
 
