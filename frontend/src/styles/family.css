@@ -103,7 +103,7 @@
 .fam-src-by, .fam-src-when { color: var(--ink-soft); font-size: var(--fs-12); }
 .fam-src-when { text-align: right; }
 
-.fam-search-count { min-width: 24ch; }
+.fam-search-count { min-width: 36ch; }
 .fam-search-form {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
