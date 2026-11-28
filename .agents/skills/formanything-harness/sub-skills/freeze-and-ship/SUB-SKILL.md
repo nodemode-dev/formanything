@@ -32,7 +32,7 @@ The frozen engine answers the same entry points as the source one: `--selfcheck`
 ./build_app                                    # the whole chain for a person, logged to build_app.log
 ```
 
-The shell in `src-tauri/` starts the frozen sidecar, shows a splash, and reveals the window after its first paint; its log is `src-tauri/HASHOUT_LOG.md`. Read `build_app.log` from the top to the first failing line.
+The shell in `src-tauri/` starts the frozen sidecar, shows a splash, and reveals the window after its first paint; its log is `src-tauri/HASHOUT_LOG.md`. The engine started on its own opens an app whose engine can start: the one-file bootloader's `_PYI_` variables are left out of the environment it passes on, because the app's sidecar is the same file and, given them, took itself for a child and ended with code 255 (seen in the unpacked `.deb` under a virtual display; not run on macOS or Windows). Read `build_app.log` from the top to the first failing line.
 
 ### The icons
 

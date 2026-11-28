@@ -11,7 +11,7 @@ Turn the person's idea into a project FormAnything knows: a new app made from th
 
 ## Preconditions
 
-`connect` is done: one call answered from the data folder you meant. Making, opening and forgetting are writes that run at once, so agree the values with the person before the call.
+`connect` is done: one call answered from the data folder you meant. Making an app and opening a folder not yet on the list wait for the person in the FormAnything window; forgetting a project and opening a listed one run at once. Agree the values with the person before the call either way.
 
 ## Choose the names before the first call
 
