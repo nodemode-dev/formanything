@@ -1,4 +1,4 @@
-import type { ChatMode, ConsentRequest, DockAdapter, DockAgentStatus, DockChannel, DockChatEvent, DockChatStatus, DockErrorKind, DockKind, DockOpen, DockProgramStatus, DockTerminal, PtyKind } from './dock/adapter';
+import type { ChatMode, DockAdapter, DockAgentStatus, DockChannel, DockChatEvent, DockChatStatus, DockErrorKind, DockKind, DockOpen, DockProgramStatus, DockTerminal, PtyKind } from './dock/adapter';
 import { Dock } from './dock/dock';
 import './dock/dock.css';
 import './styles/dock-tokens.css';
@@ -7,6 +7,7 @@ import type { ShellContext } from './shell';
 import { S } from './strings';
 import { passes } from './shell/keys';
 import { DOCK_CHORD, keyText, matches } from './shell/commands';
+import { mountApprovals } from './shell/approval';
 
 type Extra = 'antigravity';
 type Kind = Exclude<PtyKind, 'agent'> | Extra;
@@ -17,8 +18,6 @@ interface Ended { type?: string; code?: number | null; signal?: number | null }
 interface Listing { terminals: Row[]; contract?: string; pty?: boolean }
 interface ProgramRow { installed?: boolean; version?: string | null; install?: string; signedIn?: boolean | null; label?: string; note?: string }
 interface Status { contract?: string; programs?: Partial<Record<Program, ProgramRow>> }
-interface Ask { id: string; agent?: string; tool?: string; operation?: string; title?: string; target?: string; summary?: string; project?: string; expires?: number }
-interface Pending { windows?: number; pending?: Ask[] }
 interface ChatStatus extends ProgramRow { running: boolean; state: string; session: string | null; mode?: ChatMode; folder?: string | null; formmcp?: boolean }
 
 export const DOCK_KEY = 'formanything.dock';
@@ -40,22 +39,6 @@ let nextPrompt = '';
 
 export function openNext(open: DockOpener): void {
   nextOpener = open;
-}
-
-function request(r: Ask): ConsentRequest {
-  const title = r.title || r.tool || r.operation || '';
-  const what = title ? S.dock.askedTool(title, r.project ?? '', r.target ?? '') : S.dock.asked;
-  const notes = [r.summary, S.dock.onceNote].filter((n): n is string => typeof n === 'string' && n.length > 0);
-  return {
-    id: r.id,
-    agent: r.agent ?? '',
-    what,
-    offers: ['deny', 'once'],
-    always: 'agent',
-    escape: 'deny',
-    notes,
-    ...(typeof r.expires === 'number' ? { expires: r.expires < 1e12 ? r.expires * 1000 : r.expires } : {}),
-  };
 }
 
 const kindOf = (value: string | undefined): Kind | 'agent' => (value === 'agent' ? 'agent' : KINDS.includes(value as Kind) ? (value as Kind) : 'shell');
@@ -327,58 +310,10 @@ export function windowDock(ctx: ShellContext): WindowDock {
         };
       },
     },
-    consent: {
-      subscribe: (add, withdraw) => {
-        const shown = new Set<string>();
-        let reading = false;
-        let again = false;
-        const read = async (): Promise<void> => {
-          if (reading) {
-            again = true;
-            return;
-          }
-          reading = true;
-          try {
-            const got = await engine.read<Pending>('/api/consent/pending');
-            const asks = Array.isArray(got?.pending) ? got.pending : [];
-            const live = new Set(asks.map((r) => r.id));
-            for (const id of [...shown]) {
-              if (live.has(id)) continue;
-              shown.delete(id);
-              withdraw(id);
-            }
-            for (const r of asks) {
-              if (typeof r.id !== 'string' || shown.has(r.id)) continue;
-              shown.add(r.id);
-              add(request(r));
-            }
-          } catch {
-            return;
-          } finally {
-            reading = false;
-            if (again) {
-              again = false;
-              void read();
-            }
-          }
-        };
-        ctx.live.on(ctx.live.opened, () => void read());
-        ctx.live.on('consent', (event) => {
-          const d = event.data as { id?: unknown } | null;
-          if (event.name === 'consent.answered' && typeof d?.id === 'string') {
-            if (shown.delete(d.id)) withdraw(d.id);
-            return;
-          }
-          if (event.name === 'consent.asked') void read();
-        });
-      },
-      answer: async (id, choice) => {
-        await engine.post('/api/consent/answer', { id, answer: choice === 'deny' ? 'deny' : 'allow' });
-      },
-    },
   };
 
   const dock = new Dock<Extra>(adapter);
+  mountApprovals(ctx);
   refresh = () => dock.refresh();
   watchHeld((now) => {
     if (now === held) return;
