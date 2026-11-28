@@ -21,7 +21,11 @@
 .pane-head-icon svg { width: var(--icon-m); height: var(--icon-m); }
 .pane-head-text { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
 .pane-head-text h1 { font-size: var(--fs-20); letter-spacing: var(--track-tight); }
-.pane-head-text p { max-width: var(--prose-max); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pane-head-text p { display: -webkit-box; max-width: var(--prose-max); height: var(--lead-h); overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+@container main (max-width: 640px) {
+  .pane-head { grid-template-columns: auto minmax(0, 1fr); row-gap: var(--sp-3); }
+  .pane-head > :nth-child(3) { grid-column: 1 / -1; justify-self: end; }
+}
 
 .card {
   display: flex;

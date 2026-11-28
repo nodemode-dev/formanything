@@ -37,6 +37,12 @@ frontend/
 
 ---
 
+## A pane's lead line has two lines, and the head's actions go under the title in a narrow main area · 0.7.0 (src/styles/components.css, src/styles/tokens.css)
+
+Every pane head's lead (the sentence under the title) was one line cut by an ellipsis. Beside a dock at the right, or in a 1024 px window, most were cut a third of the way in ("The engine keeps the theme and the li..."), and New and Preferences carried the whole sentence only in a hover title, which the keyboard never reaches. Spec, Check and Family hold buttons in the head's third column, which left their lead a column of one word per line, cut after "No project...". The lead now has two lines, held at that height (`--lead-h`) whether its text needs one or two, so a lead that changes when a project opens (Project, Check, Build, Submit, Spec) never moves the cards under it; beyond two lines it ends in an ellipsis. In a main area 640 px wide or less the head's third child goes to a row of its own under the title, aligned to the end, as Submit's buttons already did. Checked on the built window at 1024 by 700 with the dock at the right and at 1440 by 900 with it at the bottom: every lead of New, Project, Family, Spec, Check, Build, Submit and Preferences reads whole (its scroll height equals its box), and hard reloads under 4x CPU and a slow network of Home, New, Docs and Preferences at 1280 by 720, both themes, the dock at both sides, gave layout shift 0 without input.
+
+---
+
 ## Preferences' keys list wraps a long title instead of cutting it · 0.7.0 (src/styles/prefs.css)
 
 Each row of the Keys card was one line of the control height, the title cut with an ellipsis and no way to read the rest. With the dock at the right of a 1024 px window the card is about 410 px wide and six titles were cut ("Open a folder that holds a Form app", "Read about this pane in the manual"), at 1280 px one. A row is now at least the control height and grows: the title wraps and the "also in a terminal" or "kept by the agent dock" mark wraps under it when it does not fit beside it. The rows are painted once when the card mounts and only a title's words change later, by the person's own theme or dock change. Checked on the built window: no title cut at 1024 by 700, 1280 by 720 and 1440 by 900 in both themes with the dock at the bottom and the right (read from the page and from screenshots), and no layout shift without input on hard reloads of Preferences under 4x CPU and a slow network.
