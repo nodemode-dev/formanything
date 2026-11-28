@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import re
@@ -392,8 +393,8 @@ def status(fresh: bool = False) -> dict:
 
 
 TABS = ("codex", "cursor", "antigravity")
-SERVERS_FILES = {"cursor": (".cursor", "mcp.json"), "antigravity": (".agents", "mcp_config.json")}
-USER_LENT = ("cursor",)
+SERVERS_FILES = {"cursor": (".cursor", "mcp.json"), "antigravity": (".gemini", "config", "mcp_config.json")}
+USER_LENT = ("cursor", "antigravity")
 LEDGER_FOLDER = "AgentTokens"
 LEASE_VAR = "FORMANYTHING_DOCK_LEASE"
 _files_lock = threading.Lock()
@@ -452,7 +453,7 @@ def tab_entry(kind: str, port: int, token: str) -> dict:
 
     own = claude_code.own_command()
     if kind == "antigravity":
-        env = claude_code.tab_env(port, token)
+        env = {}
     else:
         env = {name: "${env:" + name + "}" for name in claude_code.TAB_VARS}
     return {"command": own[0], "args": own[1:], "env": env}
@@ -493,7 +494,8 @@ def _note_lent(path: Path, name: str, held: dict) -> None:
     folder = _ledger()
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     record = {"file": str(path), "name": name, "lease": held["lease"], "pid": os.getpid(), "made_file": held["before"] is None,
-              "made": [str(p) for p in held["made"]], "mode": held["mode"], "prior": held["data"].get("mcpServers", {}).get(name)}
+              "made": [str(p) for p in held["made"]], "mode": held["mode"], "prior": held["data"].get("mcpServers", {}).get(name),
+              "before": base64.b64encode(held["before"]).decode("ascii") if held["before"] is not None else None}
     with os.fdopen(os.open(folder / f"lent-{held['lease']}.json", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
         f.write(json.dumps(record))
 
@@ -537,7 +539,14 @@ def sweep_lent() -> list[str]:
                             except OSError:
                                 pass
                     else:
-                        _replace(path, data, rec.get("mode") or 0o600)
+                        original = base64.b64decode(rec["before"]) if rec.get("before") else None
+                        if original is not None and json.loads(original or b"{}") == data:
+                            part = path.with_name(path.name + f".part-{os.getpid()}")
+                            part.write_bytes(original)
+                            os.chmod(part, rec.get("mode") or 0o644)
+                            os.replace(part, path)
+                        else:
+                            _replace(path, data, rec.get("mode") or 0o600)
                     cleaned.append(str(path))
             except (OSError, ValueError):
                 pass

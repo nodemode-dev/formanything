@@ -14,8 +14,8 @@
   launch claude|codex|cursor|antigravity [--in <folder or project id>] [args ...]
                    start the program in that folder (default: the folder you are in) with the formanything server
                    registered for that run only: Claude Code by an inline --mcp-config with the packs as a session
-                   plugin, Codex by its -c overrides, Cursor and Antigravity by an entry lent
-                   into the folder's .cursor/mcp.json or .agents/mcp_config.json and taken out when the program ends
+                   plugin, Codex by its -c overrides, Cursor and Antigravity by an entry lent into the
+                   folder's .cursor/mcp.json or your ~/.gemini/config/mcp_config.json and given back when the program ends
   arm claude|codex|cursor|antigravity [--in <folder or project id>] [args ...]
                    what ./formanything claude|codex|cursor|antigravity runs: launch, except that claude without --in
                    opens Claude Code in this repository with .mcp.json and the read-only tools allowed
@@ -1020,7 +1020,7 @@ def launch(rest: list[str]) -> int:
         print(f"agents: {err}. Put a first message in {MESSAGE_FILE_VAR} instead, or start {found.title} from its own folder.", file=sys.stderr)
         return 1
     if kind not in ("claude", "codex"):
-        lent = programs.servers_file(kind, folder)
+        lent = programs.servers_file(kind, Path.home() if kind == "antigravity" else folder)
         try:
             programs.lend(lent, APP, entry)
         except (OSError, ValueError) as err:
