@@ -120,23 +120,43 @@ def readme_parts(root: Path) -> dict:
     return {"exists": True, "about": shape(about) if about else None, "drawn": [shape(s) for s in drawn]}
 
 
+VERSION_AT = r"(?<![\w.])v?(%s)(?!\d|\.\d|-[0-9A-Za-z])"
+ANY_VERSION = r"\d+\.\d+\.\d+"
+
+
+def md_headings(text: str) -> list[tuple[int, int, str]]:
+    lines = text.removeprefix("﻿").splitlines()
+    out: list[tuple[int, int, str]] = []
+    fence = ""
+    for i, line in enumerate(lines):
+        opens = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        if fence:
+            if opens and opens.group(1)[0] == fence[0] and len(opens.group(1)) >= len(fence) and not line.strip(" `~"):
+                fence = ""
+            continue
+        if opens:
+            fence = opens.group(1)
+            continue
+        atx = re.match(r"^ {0,3}(#{1,6})(?:[ \t](.*))?$", line)
+        if atx:
+            out.append((i, len(atx.group(1)), (atx.group(2) or "").rstrip(" \t#")))
+            continue
+        under = re.match(r"^ {0,3}(=+|-+)[ \t]*$", lines[i + 1]) if i + 1 < len(lines) else None
+        if line.strip() and under and not re.match(r"^ {0,3}(?:[-*+]|\d+[.)])(?:\s|$)", line):
+            out.append((i, 1 if under.group(1)[0] == "=" else 2, line.strip()))
+    return out
+
+
 def changelog_entry(root: Path, version: str | None) -> dict | None:
     text = read(root, "CHANGELOG.md")
     if text is None or not version:
         return None
-    lines = text.splitlines()
-    pattern = re.compile(r"^(#{1,4})\s.*(?<![\d.])%s(?![\d.])" % re.escape(version))
-    for i, line in enumerate(lines):
-        m = pattern.match(line)
-        if not m:
+    lines = text.removeprefix("﻿").splitlines()
+    found = md_headings(text)
+    for k, (i, level, title) in enumerate(found):
+        if not re.search(VERSION_AT % re.escape(version), title):
             continue
-        level = len(m.group(1))
-        end = len(lines)
-        for j in range(i + 1, len(lines)):
-            h = HEADING.match(lines[j])
-            if h and len(h.group(1)) <= level:
-                end = j
-                break
+        end = next((j for j, lv, _t in found[k + 1:] if lv <= level), len(lines))
         return {"line": i + 1, "text": "\n".join(lines[i:end]).strip()}
     return None
 
@@ -145,10 +165,10 @@ def changelog_newest(root: Path) -> dict | None:
     text = read(root, "CHANGELOG.md")
     if text is None:
         return None
-    for n, line in enumerate(text.splitlines(), 1):
-        m = re.match(r"^#{1,4}\s.*?(?<![\d.])(\d+\.\d+\.\d+)(?![\d.])", line)
+    for i, _level, title in md_headings(text):
+        m = re.search(VERSION_AT % ANY_VERSION, title)
         if m:
-            return {"version": m.group(1), "line": n}
+            return {"version": m.group(1), "line": i + 1}
     return None
 
 

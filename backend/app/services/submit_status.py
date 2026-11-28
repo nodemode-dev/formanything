@@ -350,7 +350,7 @@ def _changelog(f: dict) -> dict:
     if sources.read(f["root"], "CHANGELOG.md") is None:
         return item("changelog", "missing", "", "CHANGELOG.md is missing.", "project", "CHANGELOG.md")
     if not found:
-        return item("changelog", "missing", "", f"CHANGELOG.md has no heading for {version}. Add the entry for the submitted version.", "project", "CHANGELOG.md")
+        return item("changelog", "missing", "", f"CHANGELOG.md has no heading for {version} as markdown reads headings (a {version}-rc or a heading inside a code block does not count). Write a line such as ## {version} or ## v{version} and its date above that version's entry, commit and push.", "project", "CHANGELOG.md")
     newest = sources.changelog_newest(Path(f["root"]))
     if newest and newest["version"] != version and newest["line"] < found["line"]:
         return item("changelog", "warn", str(version), f"The newest version in CHANGELOG.md is {newest['version']} (line {newest['line']}), but {sources.CONF} says {version}, so the submission takes the older entry under line {found['line']}. If {newest['version']} is the release, bump every version site to it and commit; if not, the entry above is not submitted.", "project", "CHANGELOG.md", newest["line"])

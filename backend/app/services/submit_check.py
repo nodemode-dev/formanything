@@ -216,8 +216,8 @@ def _shape(folder: Path, doc: dict | None, text: str) -> dict:
             err("shape.readme", "README.md needs a section whose heading names the network, saying what the app sends over it, or that it sends nothing", "README.md", 1)
     changelog = sources.read(folder, "CHANGELOG.md")
     version = str(doc.get("version", ""))
-    if changelog is not None and not re.search(r"^#{1,4}\s.*(?<![\d.])%s(?![\d.])" % re.escape(version), changelog, flags=re.M):
-        err("shape.changelog", f"CHANGELOG.md has no heading for the submitted version {version}", "CHANGELOG.md", 1)
+    if changelog is not None and not any(re.search(sources.VERSION_AT % re.escape(version), title) for _i, _lv, title in sources.md_headings(changelog)):
+        err("shape.changelog", f"CHANGELOG.md has no heading for the submitted version {version}: write a line such as `## {version}` or `## v{version}` and its date above that version's entry", "CHANGELOG.md", 1)
     provenance = sources.read(folder, "PROVENANCE.md")
     if provenance is not None and len(re.sub(r"^#.*$", "", provenance, flags=re.M).strip()) < 100:
         err("shape.provenance", "PROVENANCE.md must state which public sources the behaviour was specified from and that no other product's code, binary, text, artwork or data was used", "PROVENANCE.md", 1)
