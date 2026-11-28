@@ -6,6 +6,8 @@
   flex-direction: column;
   gap: var(--sp-3);
   width: min(var(--ask-w), calc(100vw - 2 * var(--sp-5)));
+  max-height: calc(100dvh - var(--ask-top) - var(--sp-4));
+  overflow: auto;
   padding: var(--sp-5);
   border: 1px solid var(--edge-strong);
   border-radius: var(--radius-lg);

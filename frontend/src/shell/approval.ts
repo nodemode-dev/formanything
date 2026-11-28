@@ -103,6 +103,13 @@ class Question {
       e.preventDefault();
       void this.pick('deny');
     });
+    window.addEventListener('keydown', (e) => {
+      if (!d.open) return;
+      e.stopPropagation();
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      void this.pick('deny');
+    }, true);
     document.body.append(d);
     this.root = d;
   }
