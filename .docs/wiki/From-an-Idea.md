@@ -21,7 +21,7 @@ The approval question has a third answer, **Always allow in this project**, for 
 
 ## Follow
 
-While an agent works the window goes to the page its work concerns, and the status bar says who is doing what. It holds still while you type, while a dialog is open and just after you chose a page. **Follow** in the status bar, the palette or Alt+Shift+F (Option+Shift+F on a Mac) turns it off and on.
+While an agent works the window goes to the page its work concerns, and the status bar says who is doing what. It holds still while you type, while the command palette is open and just after you chose a page. **Follow** in the status bar, the palette or Alt+Shift+F (Option+Shift+F on a Mac) turns it off and on.
 
 ## What was not seen
 

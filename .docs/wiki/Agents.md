@@ -36,7 +36,7 @@ An agent may read anything at once. A call that runs a program, brings code from
 
 ## Follow
 
-While an agent calls FormAnything's tools, the window goes to the page the call concerns, and the status bar says who is doing what. The page is chosen from the operation's name: `idea_*` Idea, `projects_*` Project or New, `family*` and `source_*` Family, `spec_*` Spec, `check*` and `contract` Check, `build_*` Build, `submit_*` Submit, `stage_*` nowhere. It holds still while you type, while a dialog is open and just after you chose a page. **Follow** in the status bar turns it off and on, and so does Alt+Shift+F.
+While an agent calls FormAnything's tools, the window goes to the page the call concerns, and the status bar says who is doing what. The page is chosen from the operation's name: `idea_*` Idea, `projects_*` Project or New, `family*` and `source_*` Family, `spec_*` Spec, `check*` and `contract` Check, `build_*` Build, `submit_*` Submit, `stage_*` nowhere. It holds still while you type, while the command palette is open and just after you chose a page. **Follow** in the status bar turns it off and on, and so does Alt+Shift+F.
 
 ## The skill packs
 
