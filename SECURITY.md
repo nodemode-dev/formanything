@@ -71,7 +71,7 @@ machine, or a page that is not FormAnything's window, could get further than it 
   of its own, which ends when the tab closes). Neither token opens a window route. Tools marked read-only must
   change nothing. A tool that runs a program, brings code from the network or writes outside the data folder
   (`projects_new`, `projects_open` of a folder not yet listed, `spec_init`, `spec_cite`, `spec_write`, `spec_undo`,
-  `spec_borrow`, a `source_get` that fetches, `build_start`, `submit_choose`, `submit_prepare`, `submit_check`) waits for the person's answer in the window and is refused when no window is open or the person
+  `spec_borrow`, a `source_get` that fetches, `build_start`, `build_options` when it changes where Rust builds, `build_cancel` while a build runs, `submit_choose`, `submit_prepare`, `submit_check`) waits for the person's answer in the window and is refused when no window is open or the person
   declines. A read-only tool that changes something, a gated tool that runs without the person's answer, `/mcp`
   answering without a token, a tab's token outliving its tab, or a token reaching a page or another account, is a
   vulnerability.
