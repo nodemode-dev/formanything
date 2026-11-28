@@ -43,6 +43,14 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## An item's state belongs to the stages, and an ideation agent may make the app · 0.8.0 (app/features/idea.py, app/services/projects.py, app/services/idea_prompt.py, app/services/idea_tab.py)
+
+`idea_item_state` let an agent tick an item done, and `idea_item` could set any state. Done is the person's word, and the stages already hold that line in one place (`stage_item` for an agent, doing or stuck; `stage_tick`, person only), so the idea operations no longer touch an item's state: `idea_item` adds (always todo), edits, moves and removes. `brief.set_item_state` stays as the function the stages call.
+
+The ideation prompt's sixth step lets the agent make the app once the person has settled the brief and asks: `projects_new` with the idea, the folder the person names and the brief's fields, so the one approval question names the app. A field the call leaves out is taken from the brief. In an idea's Claude Code tab `projects_new` is on the allowed list, so the program does not ask before FormAnything's window does.
+
+---
+
 ## Every dock program's tab can start with a first message · 0.8.0 (app/services/agent_programs.py, app/routers/agents.py)
 
 Before, `/api/agents/tab` dropped `prompt`, so a stage handed to Codex, Cursor or Antigravity arrived as an empty tab. `agent_programs.with_message` now gives the message in the form each program reads, the same forms the launcher arms in `setup/agents.py` use: after `--` for Codex, `agent -- <text>` for Cursor (`cursor-agent -- status` would run its status command), `--prompt-interactive=<text>` for Antigravity (it ends with code 2 given `-- <text>`). It is one argument of a list, never a shell line; where `start_argv` refuses to carry it through a batch file, the tab starts without it and the engine types it once the program has drawn its screen, as Claude Code's tab does. All four were seen holding the text byte for byte in their argv before sign-in; what each does with it after sign-in was not seen, so the guide offers the text to copy. The Idea tab (`idea_tab.py`) has its own `_message` with the same three forms; it can call `with_message` instead.
