@@ -53,13 +53,15 @@ You can skip the agent: fill in the brief by hand and settle it. You can also le
 
 Home is where FormAnything opens. Under the large mark and the version are three cards.
 
-- **Start** has **New app**, which takes you to New with the cursor in the Name field, and **Open folder**, with a **Folder path** field: type the full path of a folder on this computer that already holds a Form app, then **Open**. FormAnything adds it to your projects; nothing in the folder is changed.
+- **Start** begins with a line for a person who has only an idea, and **Start from an idea**, which takes you to Idea. **New app** takes you to New with the cursor in the Name field, and **Open folder** shows a **Folder path** field: type the full path of a folder on this computer that already holds a Form app, then **Open**. FormAnything adds it to your projects; nothing in the folder is changed.
 - **Recent projects** lists the projects FormAnything remembers, newest opened first, with each one's version, kind and when it was opened. **Open** makes it the open project and goes to Project. The cross forgets it: the project leaves the list and no file is deleted or moved. With no projects the card says how to make one.
 - **Engine** says whether the engine answers, its address and version, and what it answers as, and whether the window and the engine are the same version.
 
 ## New
 
 New writes a working Form app from the template: it boots, and it keeps the Form App Contract from its first minute. Fill the form and press **Create app**.
+
+When you come from Idea, New is already filled in from the settled brief: the name, id, kind and summary, and a line under the form says "Filled in from the settled brief of" the app's name. Choose the folder and press **Create app**: the app is made and the brief is tied to it, so it stays with the app and every later stage works from it. You can change any field first. Without a brief the form is empty and works as it always did, and the app has no brief until you write one in Idea.
 
 | Field | What to put |
 | --- | --- |
