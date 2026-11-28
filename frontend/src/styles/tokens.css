@@ -152,6 +152,13 @@
   --spec-item-h: 40px;
   --spec-edit-h: 160px;
   --spec-edit-tall-h: 360px;
+  --guide-go-w: 36ch;
+  --guide-also-w: 20ch;
+  --guide-agent-w: 17ch;
+  --guide-next-h: calc(2 * var(--fs-13) * var(--line));
+  --guide-text-h: calc(16 * var(--code-line-h));
+  --guide-field-h: calc(3 * var(--fs-13) * var(--line) + var(--sp-3));
+  --guide-items-h: calc(6 * var(--ctl));
   --docs-toc-w: 248px;
   --docs-toc-narrow-w: 184px;
   --docs-toc-row-h: 30px;
