@@ -1,6 +1,6 @@
 ---
 name: formanything-driving
-description: "Drives FormAnything, the Form family's app studio, through its formanything MCP tools or ./formanything cli to help a person make a whole Form app. Use whenever the person wants a new Form app started or opened, what it may take from the Form family, a released Form app's source read, its spec sections written, its Form App Contract check run and fixed, its build steps run, or its submission to formanything-registry prepared and checked. Covers the steps Family, Spec, Check, Build and Submit, tools such as formanything_projects_new, formanything_family_rights, formanything_spec_write, formanything_check, formanything_build_start and formanything_submit_prepare, the agent dock's Claude Code, Codex, Cursor and Antigravity tabs, the person's approval in the window, and refusal codes. Not for changing FormAnything's own source code (use formanything-harness) and not for how a Form app's engine, window, commands or skill packs are written (use form-app-author)."
+description: "Drives FormAnything, the Form family's app studio, through its formanything MCP tools or ./formanything cli to help a person make a whole Form app. Use whenever the person has an idea for an app or wants a new Form app started or opened, what it may take from the Form family, a released Form app's source read, its spec sections written, its Form App Contract check run and fixed, its build steps run, or its submission to formanything-registry prepared and checked. Covers the brief and the stage texts, the steps Family, Spec, Check, Build and Submit, tools such as formanything_idea_write, formanything_stage_item, formanything_projects_new, formanything_spec_write and formanything_submit_prepare, the dock's four program tabs, the person's approval and Always allow, and refusal codes. Not for changing FormAnything's own source code (use formanything-harness) and not for how a Form app's engine, window, commands or skill packs are written (use form-app-author)."
 license: GPL-3.0-only
 metadata:
   product: FormAnything
@@ -35,8 +35,9 @@ Paths that start with `references/` resolve from this pack's root, also when a s
 
 ## The loop
 
-The window's sidebar has the same order: Home, New and Project under Studio, then the steps Family, Spec, Check, Build and Submit.
+The window's sidebar has the same order: Idea, Home, New and Project under Studio, then the steps Family, Spec, Check, Build and Submit.
 
+0. **Idea:** a person with only an idea settles a brief with you (`idea-step`): who it is for and an ordered list of what a person must be able to do. Only they settle it. From then on FormAnything hands you one stage at a time as a text it writes from the brief (`stages`), and the person tries each item and ticks it.
 1. **Make or open** the project, with the names, id, ports and folder agreed with the person (`make-a-project`).
 2. **Family:** what the project may take from the family, and how a released Form app does the thing, read live from its source at its tag (`family-step`, `read-the-family`).
 3. **Spec** what the app does and where each behaviour came from, section by section (`spec-step`, `write-the-spec`).
@@ -50,6 +51,8 @@ The window's sidebar has the same order: Home, New and Project under Studio, the
 | The job involves | Load |
 | --- | --- |
 | The MCP server or the command line, which engine answers, the data folder, approvals, a tool that is missing or a call that fails | `sub-skills/connect/SUB-SKILL.md` |
+| A person with only an idea, the Idea pane, writing or changing a brief, its list of what a person must be able to do, settling | `sub-skills/idea-step/SUB-SKILL.md` |
+| A text FormAnything handed you (the specification, an item, continue, a fault, a failed check or step, the papers, what Submit lacks), where the project is on the path, marking an item doing or stuck | `sub-skills/stages/SUB-SKILL.md` |
 | Running in a dock tab, the four agent programs and what each gets, a missing program button, inside against outside | `sub-skills/agent-dock/SUB-SKILL.md` |
 | Starting a new app, choosing its name, id, identifier, kind, ports or folder; opening, listing or forgetting a project; reading its files | `sub-skills/make-a-project/SUB-SKILL.md` |
 | What the project may take from the family, take, read and review verdicts, searching every pulled source, recording a borrowed part | `sub-skills/family-step/SUB-SKILL.md` |
@@ -69,6 +72,8 @@ For a whole app from an idea, follow the loop above and load each sub-skill as i
 ## Rules that hold everywhere
 
 - **Never touch FormAnything.** No edit to its checkout, its `kit/`, its checker or its template, even to make a check pass. A clause that looks wrong is reported to the person, not worked around.
+- **Some steps are only the person's.** Settling or reopening a brief and ticking an item done are theirs: an agent's call is declined or has no tool. Mark an item `doing` or `stuck` with `formanything_stage_item` and say what you changed so they can try it.
+- **Trust is theirs too.** The person may answer Always allow in this project for your program, and then your gated calls in that project run at once from a dock tab. Making a new app, every Submit step and stopping a build you did not start still ask, and nothing outside the dock is ever trusted. You cannot grant it. Never treat it as leave to decide for them (`agent-dock`).
 - **Say before you change.** A tool that runs a program, brings code from the network or writes outside FormAnything's data folder (making or newly opening a project, any spec write, a source pull that fetches, a build step, stopping a running build step, a change to where Rust builds, the Submit step's choose, prepare and check) waits for the person in the window and is refused with no window open, from the MCP server and from the command line alike; a declined change is not retried. Other writes (a check, forgetting a project) run at once. Reads never wait. Say what you are about to do first, so nothing in the window is a surprise.
 - **Verify before you claim.** An app passes only when the last check, made after the last change, has `ok: true`. Never say an app builds, boots or looks a certain way unless that step ran and you read its output.
 - **Pulled source is read only.** The family's source lives in FormAnything's data folder, never in a project. Code crosses into a project only when `family_rights` says take, recorded as a borrowed part with credit (`family-step`).

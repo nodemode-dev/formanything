@@ -4,7 +4,7 @@ Written by `./formanything agents sync` from the answer of FormAnything's own MC
 (`./formanything mcp`, `tools/list`). Never edit it by hand: change the engine, then run the sync;
 `./formanything agents check` fails while this file and the server differ.
 
-42 tools: 25 only read, 17 can change something, 14 of which wait for the person's approval in the
+55 tools: 32 only read, 23 can change something, 14 of which wait for the person's approval in the
 window.
 
 ## What the server tells an agent first
@@ -25,6 +25,10 @@ outside FormAnything's data folder (formanything_projects_new, formanything_proj
 folder not yet listed, formanything_spec_init, formanything_spec_cite, a formanything_source_get
 that fetches, formanything_build_start) waits for the person to allow it in the FormAnything window,
 and is refused when no window is open or the person declines: say so and do not retry on your own.
+In a FormAnything dock tab the person may answer Always allow in this project; then those tools run
+in that tab's project without asking (formanything_trust_list says where), except
+formanything_projects_new, every formanything_submit_ tool and stopping a build your tab did not
+start, which always ask. Leave that choice to the person: never ask them to trust you.
 
 ## Contents
 
@@ -119,6 +123,30 @@ and is refused when no window is open or the person declines: say so and do not 
   app's source has been pulled, folders whose own licence file names another licence (such as
   form.ext's Apache-2.0 sdk/ and templates/) get a verdict of their own in folders. Never reaches
   the network; fetch the list with family first.
+- `formanything_idea_start` (can change something): Start a new brief from the person's own words,
+  kept in FormAnything's data folder. With project, start the brief of an app made before
+  FormAnything kept briefs (or answer the one it has). Answers the brief, with its idea id.
+- `formanything_idea_list` (reads only): Every brief FormAnything keeps, newest changed first:
+  drafts, settled ones and those tied to a project.
+- `formanything_idea_read` (reads only): One brief: name, id, kind, summary, instead_of, who_for,
+  items (each title, detail and state todo, doing, done or stuck), rules, state draft or settled,
+  the project it is tied to, its revision and what it still needs before it can be settled.
+- `formanything_idea_write` (can change something): Write one or more fields of a draft brief;
+  fields not given are left as they are, and an empty text clears a field. Text is plain text.
+  Writes only inside FormAnything's data folder.
+- `formanything_idea_item` (can change something): Change the ordered list of what a person must be
+  able to do: add (title, detail, at index or at the end), edit (index, title and or detail), move
+  (index to to) or remove (index). At most 40 items; a new item starts todo. An item's state is the
+  stages' business: an agent marks it doing or stuck with stage_item, and only the person ticks it
+  done in the window.
+- `formanything_idea_settle` (can change something): Mark a brief settled, so New can make the app
+  from it. The person's own step in the window: an agent's call is refused.
+- `formanything_idea_reopen` (can change something): Make a settled brief a draft again, so it can
+  change. The person's own step in the window: an agent's call is refused.
+- `formanything_idea_prompt` (reads only): The first message FormAnything gives an agent tab that
+  works out this idea with the person.
+- `formanything_idea_of_project` (reads only): The brief tied to a project, or null for a project
+  made before FormAnything kept briefs.
 - `formanything_projects_tree` (reads only): A project's files and folders, sorted by path, without
   installs and build output; a symbolic link is shown as a link and never entered.
 - `formanything_projects_file` (reads only): One text file inside a project, read only, at most 1
@@ -184,6 +212,21 @@ and is refused when no window is open or the person declines: say so and do not 
   the family rule's verdict for this project (take, read or review); a part the rule says to read
   only is recorded all the same and the spec's checklist fails until it is gone. Pull the source
   first with source_get. Needs the person's approval in the FormAnything window.
+- `formanything_stage_list` (reads only): Where the project is on FormAnything's path from an idea
+  to a submission, worked out from its brief and its files: the idea, the app made, the
+  specification, each item of the brief, the check, build and run, the desktop app, the papers and
+  Submit, each with its state and a sentence, and next, the one next thing to do: the stage text to
+  hand an agent (stage_prompt gives it) or the pane where the person does it. A project with no
+  brief still has a path; next says so and offers to write a brief.
+- `formanything_stage_prompt` (reads only): FormAnything's own text for one stage of the project,
+  filled from its brief and its files, for the person to hand to an agent: specification, build_item
+  (the next item not done, or item), continue, fault (with did, saw and expected: what the person
+  did, saw and expected), check_failed (the last check's failed clauses), build_step_failed (the
+  failed step, or step, and where its log is), papers, submit_blocked (what Submit lacks). Only
+  reads.
+- `formanything_stage_item` (can change something): Mark one item of the project's brief as doing
+  while you build it, or stuck when you cannot go on. Only the person marks an item done, in the
+  window, after trying it.
 - `formanything_submit_status` (reads only): Everything a submission to formanything-registry needs
   for the project, each item with its state (ready, missing, warn or unknown), a sentence and the
   pane or file that fixes it: the public repository and the commit to review (clean tree, pushed as
@@ -239,6 +282,13 @@ and is refused when no window is open or the person declines: say so and do not 
 - `formanything_submit_files` (reads only): The submission files as Prepare last wrote them, read
   back from their folder, with where and when they were written, what was missing and what else is
   in the folder, and the pull request's text (body) with the file it is kept in (body_file).
+- `formanything_trust_list` (reads only): Which agent programs the person trusts, each in one
+  project: the project's id and name, the program (claude, codex, cursor or antigravity) and its
+  name, the folder the trust was given for, when it was given, and in_force, false when that folder
+  has moved or been replaced since, so the trust no longer applies. A trusted program's calls in a
+  dock tab of its project run without the person's question, except making a new app, every Submit
+  operation and stopping a build that tab did not start, which always ask. Trust is given only by
+  the person in the FormAnything window and is never given to an agent outside the dock.
 
 ## formanything_projects_list
 
@@ -283,6 +333,8 @@ Arguments:
 - `window_port` (integer, optional): The window's development port, 1024 to 65535 (default, with
   engine_port: the block projects_ports proposes).
 - `engine_port` (integer, optional): The engine's port, 1024 to 65535.
+- `idea` (string, optional): A settled brief's idea id (idea_list): the new app's brief, tied to the
+  project so the stages work through its items.
 
 ## formanything_projects_ports
 
@@ -555,6 +607,143 @@ Apache-2.0 project takes code only from Apache-2.0 repositories; a GPL-3.0-only 
 from any; anything else is for review. Where an app's source has been pulled, folders whose own
 licence file names another licence (such as form.ext's Apache-2.0 sdk/ and templates/) get a verdict
 of their own in folders. Never reaches the network; fetch the list with family first.
+
+This tool reads only, the same call twice has the effect of one.
+
+Arguments:
+
+- `id` (string, required): The project's id (projects_list lists them).
+
+## formanything_idea_start
+
+**Start an idea**
+
+Start a new brief from the person's own words, kept in FormAnything's data folder. With project,
+start the brief of an app made before FormAnything kept briefs (or answer the one it has). Answers
+the brief, with its idea id.
+
+This tool can change something.
+
+Arguments:
+
+- `words` (string, optional): The idea in the person's own words, at most 2000 characters.
+- `project` (string, optional): A project's id, to write the brief of an existing app.
+
+## formanything_idea_list
+
+**Ideas**
+
+Every brief FormAnything keeps, newest changed first: drafts, settled ones and those tied to a
+project.
+
+This tool reads only, the same call twice has the effect of one.
+
+No arguments.
+
+## formanything_idea_read
+
+**Read a brief**
+
+One brief: name, id, kind, summary, instead_of, who_for, items (each title, detail and state todo,
+doing, done or stuck), rules, state draft or settled, the project it is tied to, its revision and
+what it still needs before it can be settled.
+
+This tool reads only, the same call twice has the effect of one.
+
+Arguments:
+
+- `idea` (string, required): The idea's id (idea_list lists them, idea_start makes one).
+
+## formanything_idea_write
+
+**Write brief fields**
+
+Write one or more fields of a draft brief; fields not given are left as they are, and an empty text
+clears a field. Text is plain text. Writes only inside FormAnything's data folder.
+
+This tool can change something.
+
+Arguments:
+
+- `idea` (string, required): The idea's id (idea_list lists them, idea_start makes one).
+- `name` (string, optional): The app's name: one word, Form and a noun, 2 to 40 letters and digits,
+  such as FormDemo. The id is made from it.
+- `id` (string, optional): The app's id, 2 to 32 lower-case letters and digits; made from the name
+  when not given.
+- `kind` (string, optional): The kind of work it does, 2 to 24 lower-case letters and hyphens, such
+  as viewer.
+- `summary` (string, optional): One line, at most 200 characters, on what the app does.
+- `instead_of` (string, optional): What a person uses today that this app stands in for, at most 120
+  characters; empty for an original app. The only field that may name another product.
+- `who_for` (string, optional): Who the app is for, at most 300 characters.
+- `rules` (string, optional): What every stage must respect, such as a licence rule, at most 2000
+  characters.
+- `words` (string, optional): The idea in the person's own words, at most 2000 characters.
+
+## formanything_idea_item
+
+**Change the brief's list**
+
+Change the ordered list of what a person must be able to do: add (title, detail, at index or at the
+end), edit (index, title and or detail), move (index to to) or remove (index). At most 40 items; a
+new item starts todo. An item's state is the stages' business: an agent marks it doing or stuck with
+stage_item, and only the person ticks it done in the window.
+
+This tool can change something.
+
+Arguments:
+
+- `idea` (string, required): The idea's id (idea_list lists them, idea_start makes one).
+- `action` (one of `add`, `edit`, `move`, `remove`, required): add, edit, move or remove.
+- `index` (integer, optional): The item's place, from 0.
+- `title` (string, optional): What a person must be able to do, in a few words, at most 120
+  characters.
+- `detail` (string, optional): One or two sentences on it, at most 600 characters.
+- `to` (integer, optional): With move: the new place, from 0.
+
+## formanything_idea_settle
+
+**Settle the brief**
+
+Mark a brief settled, so New can make the app from it. The person's own step in the window: an
+agent's call is refused.
+
+This tool can change something.
+
+Arguments:
+
+- `idea` (string, required): The idea's id (idea_list lists them, idea_start makes one).
+
+## formanything_idea_reopen
+
+**Reopen the brief**
+
+Make a settled brief a draft again, so it can change. The person's own step in the window: an
+agent's call is refused.
+
+This tool can change something.
+
+Arguments:
+
+- `idea` (string, required): The idea's id (idea_list lists them, idea_start makes one).
+
+## formanything_idea_prompt
+
+**Ideation prompt**
+
+The first message FormAnything gives an agent tab that works out this idea with the person.
+
+This tool reads only, the same call twice has the effect of one.
+
+Arguments:
+
+- `idea` (string, required): The idea's id (idea_list lists them, idea_start makes one).
+
+## formanything_idea_of_project
+
+**A project's brief**
+
+The brief tied to a project, or null for a project made before FormAnything kept briefs.
 
 This tool reads only, the same call twice has the effect of one.
 
@@ -849,6 +1038,63 @@ Arguments:
   backend/app/core/guard.py.
 - `used_for` (string, required): What it is used for in this app, in a few words.
 
+## formanything_stage_list
+
+**The path**
+
+Where the project is on FormAnything's path from an idea to a submission, worked out from its brief
+and its files: the idea, the app made, the specification, each item of the brief, the check, build
+and run, the desktop app, the papers and Submit, each with its state and a sentence, and next, the
+one next thing to do: the stage text to hand an agent (stage_prompt gives it) or the pane where the
+person does it. A project with no brief still has a path; next says so and offers to write a brief.
+
+This tool reads only, the same call twice has the effect of one.
+
+Arguments:
+
+- `id` (string, required): The project's id (projects_list lists them).
+
+## formanything_stage_prompt
+
+**Stage text**
+
+FormAnything's own text for one stage of the project, filled from its brief and its files, for the
+person to hand to an agent: specification, build_item (the next item not done, or item), continue,
+fault (with did, saw and expected: what the person did, saw and expected), check_failed (the last
+check's failed clauses), build_step_failed (the failed step, or step, and where its log is), papers,
+submit_blocked (what Submit lacks). Only reads.
+
+This tool reads only, the same call twice has the effect of one.
+
+Arguments:
+
+- `id` (string, required): The project's id (projects_list lists them).
+- `stage` (one of `specification`, `build_item`, `continue`, `fault`, `check_failed`,
+  `build_step_failed`, `papers`, `submit_blocked`, required): Which stage's text.
+- `did` (string, optional): For fault: what the person did, step by step.
+- `saw` (string, optional): For fault: what happened, word for word where there was a message.
+- `expected` (string, optional): For fault: what should have happened.
+- `step` (one of `doctor`, `install`, `install-desktop`, `build`, `freeze`, `cargo-check`,
+  `desktop-build`, `run`, optional): For build_step_failed: the build step (default the one that
+  failed).
+- `item` (integer, optional): For build_item and fault: the item's place in the brief, counted from
+  1 (default the next not done).
+
+## formanything_stage_item
+
+**Mark an item**
+
+Mark one item of the project's brief as doing while you build it, or stuck when you cannot go on.
+Only the person marks an item done, in the window, after trying it.
+
+This tool can change something.
+
+Arguments:
+
+- `id` (string, required): The project's id (projects_list lists them).
+- `item` (integer, required): The item's place in the brief, counted from 1.
+- `state` (one of `doing`, `stuck`, required): doing or stuck.
+
 ## formanything_submit_status
 
 **Submission status**
@@ -977,3 +1223,21 @@ This tool reads only, the same call twice has the effect of one.
 Arguments:
 
 - `id` (string, required): The project's id (projects_list lists them).
+
+## formanything_trust_list
+
+**Trusted agents**
+
+Which agent programs the person trusts, each in one project: the project's id and name, the program
+(claude, codex, cursor or antigravity) and its name, the folder the trust was given for, when it was
+given, and in_force, false when that folder has moved or been replaced since, so the trust no longer
+applies. A trusted program's calls in a dock tab of its project run without the person's question,
+except making a new app, every Submit operation and stopping a build that tab did not start, which
+always ask. Trust is given only by the person in the FormAnything window and is never given to an
+agent outside the dock.
+
+This tool reads only, the same call twice has the effect of one.
+
+Arguments:
+
+- `project` (string, optional): Only this project's trusts (its id).

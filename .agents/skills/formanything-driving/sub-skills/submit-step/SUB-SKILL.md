@@ -11,7 +11,7 @@ Take a project from "what is missing" to a prepared, checked submission folder a
 
 ## Preconditions
 
-A project that passes its contract check (`check-and-fix`), with its papers current (`spec-step`) and its work committed and pushed to a public GitHub repository. What the registry asks for, and why, is `submit`. `submit_choose`, `submit_prepare` and `submit_check` wait for the person in the window (`connect`); status, files and commands only read. Nothing in this step sends anything over the network.
+A project that passes its contract check (`check-and-fix`), with its papers current (`spec-step`) and its work committed and pushed to a public GitHub repository. What the registry asks for, and why, is `submit`. `submit_choose`, `submit_prepare` and `submit_check` wait for the person in the window every time, even if they answered Always allow in this project for you (`connect`); status, files and commands only read. When the guide handed you `papers` or `submit_blocked` (`stages`), fix only the items it lists as yours, in the app, and commit; the items it lists as the person's (the public repository, the push, their credit) are not yours to try, and you do not prepare the submission, push or open the pull request. Nothing in this step sends anything over the network.
 
 ## Procedure
 

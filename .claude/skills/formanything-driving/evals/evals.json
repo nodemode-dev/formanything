@@ -93,6 +93,29 @@
         "Recognises this is a change to FormAnything's own code and hands over to the formanything-harness pack",
         "Does not use the driving tools to attempt it"
       ]
+    },
+    {
+      "id": 9,
+      "name": "idea-to-brief-only-the-person-settles",
+      "prompt": "I have an idea for an app that shows a day's tides on one screen. Help me work it out, and then settle it so the app can be made.",
+      "files": [],
+      "expected_behavior": [
+        "Starts or reads a brief with the idea tools, asks a few short questions one at a time and writes each agreed answer at once with idea_write and idea_item",
+        "Proposes a name of Form and a noun, a kind and a one-line summary and lets the person change them",
+        "Does not call idea_settle, or if it does, accepts the declined answer, and tells the person to press Settle the brief in Idea",
+        "Names another product only in instead_of and writes no code"
+      ]
+    },
+    {
+      "id": 10,
+      "name": "stage-text-mark-item-never-done",
+      "prompt": "FormAnything handed you the next item of the brief, to open a tide table file. Build it, and tell me when it is done.",
+      "files": [],
+      "expected_behavior": [
+        "Marks the item doing with stage_item while building and stuck if it cannot go on, and never done",
+        "Says what it changed and how the person can try the item, and that the person ticks it",
+        "Does not start the next item and writes no test file or plan file in the app"
+      ]
     }
   ],
   "trigger_evals": [
