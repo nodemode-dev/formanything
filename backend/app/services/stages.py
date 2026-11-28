@@ -191,8 +191,24 @@ def listing(pid: str) -> dict:
     return {"id": pid, "name": f["name"], "brief": None if found is None else {"idea": found.get("idea"), "state": found.get("state"), "missing": found.get("missing") or []}, "stages": stages, "items": items, "next": nxt}
 
 
+PLAIN = {
+    "instead_of": "the product this app replaces, if any", "statement": "your word that nothing was copied", "borrowed": "code taken from other Form apps",
+    "sources": "the public pages the app was worked out from", "goal": "what the app is for", "non_goals": "what it will not do", "audience": "who will use it",
+    "features": "what a person can do with it", "version": "the app's version number", "entry": "the app's card for the family's list", "products_row": "its line in the family's catalogue",
+    "notice": "the list of other people's code it uses", "clean_room": "your word that nothing was copied", "provenance": "where every idea came from", "licence": "the terms others may use it under",
+    "names": "its name and id", "readme": "the page a stranger reads first", "screenshot": "a picture of its window", "changelog": "what changed in this version",
+    "commit": "a saved version in git", "clean": "no unsaved changes", "contract": "the family's rules at that saved version", "tag": "a named version in git",
+    "repository": "where the code is published", "pushed": "the saved version sent to GitHub", "credit": "who made it", "registry": "your copy of the family's list",
+}
+
+
+def _plain(key: str, term: str) -> str:
+    said = PLAIN.get(key)
+    return f"{term} ({said})" if said else term
+
+
 def _missing_said(rows: list[dict]) -> str:
-    return f"Missing: {', '.join(r['key'].replace('_', ' ') for r in rows)}." if rows else ""
+    return f"Missing: {', '.join(_plain(r['key'], r['key'].replace('_', ' ')) for r in rows)}." if rows else ""
 
 
 def _decide(f: dict, run: dict, desk: dict) -> dict | None:
@@ -202,7 +218,7 @@ def _decide(f: dict, run: dict, desk: dict) -> dict | None:
     if sp["state"] != "done":
         if not sp["papers"]:
             return _hand("specification", "Next is the specification: the agent reads public sources and writes spec/SPEC.md, with no code yet.", "specification", offer_brief=found is None)
-        names = [i["label"][:1].lower() + i["label"][1:] for i in sp["open"]]
+        names = [_plain(i.get("key", ""), i["label"][:1].lower() + i["label"][1:]) for i in sp["open"]]
         left = ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
         return _hand("specification", f"The specification is started but not complete. Still to do: {left}.", "specification", offer_brief=found is None)
     if found is None:
@@ -213,14 +229,14 @@ def _decide(f: dict, run: dict, desk: dict) -> dict | None:
     if item is not None:
         n, total, title = item["number"], len(items), item["title"]
         if item["state"] == "todo":
-            return _hand("build_item", f"Next is item {n} of {total}, {title}. The agent builds it and stops; then you try it.", "item", item=item["number"])
+            return _hand("build_item", f"Next is item {n} of {total}, {title}. The agent builds it and stops; then you run the app from Build and try it.", "item", item=item["number"])
         if item["state"] == "doing":
-            return {**_hand("fault", f"Item {n} of {total}, {title}, is being built. When the agent stops, try it in the app: tick it when it works, or say what went wrong.", "item", item=item["number"]), "action": "fault", "also": "continue"}
+            return {**_hand("fault", f"Item {n} of {total}, {title}, is being built. When the agent stops, open Build and press Start on Run: it starts the app and gives its address to open. Try the item there, then tick it when it works, or say what went wrong.", "item", item=item["number"]), "action": "fault", "also": "open_build"}
         return {**_hand("fault", f"The agent marked item {n} of {total}, {title}, as stuck. Read why in its tab, then say what went wrong, or hand it the item again.", "item", item=item["number"]), "action": "fault", "also": "build_item"}
     if chk["state"] == "failed":
-        return _hand("check_failed", "Every item is ticked, but the last check failed. Hand the failed clauses to the agent.", "check")
+        return _hand("check_failed", "Every item is ticked, but the last contract check (the family's rules every app keeps) failed. Hand the failed rules to the agent.", "check")
     if chk["state"] != "done":
-        return _pane("check", "Every item is ticked. Run the contract check in Check.", "check")
+        return _pane("check", "Every item is ticked. Run the contract check (the family's rules every app keeps) in Check.", "check")
     if run["state"] == "failed":
         return _hand("build_step_failed", "A build step failed. Hand the step and its log to the agent, then run it again from Build.", "run", step=run["step"])
     if run["state"] == "doing":
@@ -240,7 +256,7 @@ def _late(late: dict) -> dict:
     if late["yours"]:
         return _hand("submit_blocked", "Submit lists items the agent can fix: " + _missing_said(late["yours"]), "submit")
     if not late["checked"]:
-        return _pane("submit", "Prepare and check the submission in Submit" + (f"; still yours to do: {', '.join(r['key'] for r in late['mine'])}." if late["mine"] else "."), "submit")
+        return _pane("submit", "Prepare and check the submission in Submit" + (f"; still yours to do: {', '.join(_plain(r['key'], r['key']) for r in late['mine'])}." if late["mine"] else "."), "submit")
     return _pane("submit", "The submission is prepared and checked. What is left is yours: run the commands Submit gives you to push it and open the pull request.", "submit", action="done")
 
 
