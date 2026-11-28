@@ -209,11 +209,14 @@ and is refused when no window is open or the person declines: say so and do not 
   submissions/[id]/ of the chosen registry clone, or into the project's own dist/submission/[id]/
   when none is chosen. Every word comes from the project's own files (its registry entry,
   tauri.conf.json, README, spec/PROVENANCE.md, NOTICE.md and CHANGELOG.md); a part with no source is
-  left out and listed in missing with the file that would hold it, never made up. Nothing else in
-  the folder is touched; files already there that this did not write are listed in extra, since the
-  registry refuses them. It also writes the pull request's text, the registry's template filled in
-  from these files, into the data folder. Nothing leaves the computer. Needs the person's approval
-  in the FormAnything window.
+  left out and listed in missing with the file that would hold it, never made up. It is refused
+  while a file it reads is changed in the app's folder and not committed, since the files would then
+  say what the commit does not. A file the previous Prepare wrote there and this one does not (an
+  old screenshot's name) is removed and listed in removed; nothing else in the folder is touched,
+  and files already there that Prepare did not write are listed in extra, since the registry refuses
+  them. It also writes the pull request's text, the registry's template filled in from these files,
+  into the data folder. Nothing leaves the computer. Needs the person's approval in the FormAnything
+  window.
 - `formanything_submit_check` (can change something): Run the registry's eight checks (Shape,
   Repository, The Form App Contract, The proposed registry entry, Dependencies, Refusals, Names,
   Block list) on the prepared folder: with a registry clone chosen, its own tools/check.py from that
@@ -905,11 +908,14 @@ Write the submission folder: submission.json, README.md, PROVENANCE.md and CHANG
 app's screenshot, into submissions/[id]/ of the chosen registry clone, or into the project's own
 dist/submission/[id]/ when none is chosen. Every word comes from the project's own files (its
 registry entry, tauri.conf.json, README, spec/PROVENANCE.md, NOTICE.md and CHANGELOG.md); a part
-with no source is left out and listed in missing with the file that would hold it, never made up.
-Nothing else in the folder is touched; files already there that this did not write are listed in
-extra, since the registry refuses them. It also writes the pull request's text, the registry's
-template filled in from these files, into the data folder. Nothing leaves the computer. Needs the
-person's approval in the FormAnything window.
+with no source is left out and listed in missing with the file that would hold it, never made up. It
+is refused while a file it reads is changed in the app's folder and not committed, since the files
+would then say what the commit does not. A file the previous Prepare wrote there and this one does
+not (an old screenshot's name) is removed and listed in removed; nothing else in the folder is
+touched, and files already there that Prepare did not write are listed in extra, since the registry
+refuses them. It also writes the pull request's text, the registry's template filled in from these
+files, into the data folder. Nothing leaves the computer. Needs the person's approval in the
+FormAnything window.
 
 This tool can change something, may remove or replace something, waits for the person's approval in
 the window.
