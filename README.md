@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="#what-it-is">What it is</a> · <a href="#who-it-is-for">Who it is for</a> · <a href="#what-it-will-not-do">What it will not do</a> · <a href="#what-works-in-050">What works</a> · <a href="#agents">Agents</a> · <a href="#what-is-not-there-yet">Not there yet</a> · <a href="#under-the-hood">Under the hood</a> · <a href="#run-it-from-source">Run from source</a>
+  <a href="#what-it-is">What it is</a> · <a href="#who-it-is-for">Who it is for</a> · <a href="#what-it-will-not-do">What it will not do</a> · <a href="#what-works">What works</a> · <a href="#agents">Agents</a> · <a href="#what-is-not-there-yet">Not there yet</a> · <a href="#under-the-hood">Under the hood</a> · <a href="#run-it-from-source">Run from source</a>
 </p>
 
 <br>
@@ -47,6 +47,8 @@ The Form family is a set of desktop apps that run on your own machine, each for 
 - It does not sign in to an agent program, and never sees a sign-in. Sign in once in a terminal, as each program says.
 - It does not send your project anywhere. The engine listens on 127.0.0.1 only. What it fetches is the family's list (one public file) and, for reading, a family app's source at its released tag; the window asks before it fetches either.
 - It has no published installers yet, and no run on macOS or Windows (see below).
+
+<a id="what-works"></a>
 
 ## What works in 0.6.0
 
