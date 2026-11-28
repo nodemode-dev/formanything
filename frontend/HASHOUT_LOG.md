@@ -38,6 +38,10 @@ frontend/
 
 ---
 
+## Family's search count and pulled list do not move when answers arrive · 0.7.0 (src/styles/family.css, src/panes/family/index.ts)
+
+Under 4x CPU and a slow network the search chip grew from "Searching" to "66 matches in 3 files, more not shown" after the click's input window, its left edge moving 48 px (0.00012 without input): its minimum width is now 36ch. At 1024 by 700, Pull again moved that source to the end of the pulled list, sorted by fetch time, and the rows below it up (0.0024 without input): the window now keeps the order in which it first showed each source and adds new ones at the end. Checked in the built window at 1440 by 900 and 1024 by 700: 0 without input. Written here after the two fixes landed, since this log was held by another lane's open entry when they were committed.
+
 ## The contract's sections keep being asked for, a cut answer is said, and a second window says what to do · 0.7.0 (src/shell/contract.ts, src/shell/shell.ts, src/panes/check/findings.ts, src/panes/check/check.css, src/styles/tokens.css, src/engine.ts, src/strings.ts)
 
 Three findings of lane A2's walk, fixed here. The contract's sections were asked for once each time the engine came up, with the client's 3 s timeout, and a failure was forgotten until the engine went down and up again, so on a slow network Check's Sections card stayed empty for good. `loadContract` now waits up to 20 s for the answer and, when it fails, asks again after 2, 4, 8, 16 and then every 30 s until it has the sections. Check's Sections list keeps the height of twelve rows (`--check-sections-h`, the contract's twelve sections) from the first paint and, while it is empty, says it is reading them and that the window keeps asking, a line shown only after 300 ms like a list's loading line, so a fast answer never flashes it.
