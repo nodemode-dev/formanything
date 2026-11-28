@@ -44,18 +44,22 @@ The version sites are:
 | `src-tauri/tauri.conf.json` | the desktop app's version, and the one formcompiler reads |
 | `src-tauri/Cargo.toml` | the desktop shell's crate version |
 
-Beside them the release commit writes the section of `CHANGELOG.md` for the version, and brings every document that names the current version up to it: the README's "What works in" heading and status note, `docs/MANUAL.md`, `AGENTS.md`, `CLAUDE.md` and the three skill packs. Where the packs or the tool list changed, `./formanything agents sync` is run and what it writes is committed before the release commit, as its own commit.
+Beside them the release commit writes the section of `CHANGELOG.md` for the version, and brings every document that names the current version up to it: the README's "What works in" heading and status note, the first paragraph of `docs/MANUAL.md`, `AGENTS.md`, `CLAUDE.md`, `SECURITY.md`, `CONTRIBUTING.md` and the `pack-version` of the skill packs and the descriptions that name the version. Where the packs or the tool list changed, `./formanything agents sync` is run and what it writes is committed before the release commit, as its own commit.
 
 Before the release commit the whole tree is checked as `ci.yml` checks it, from a clean checkout:
 
 ```sh
 (cd frontend && npm ci && npm run typecheck && npm run build)
+python -m compileall -q backend/app backend/formanything_engine.py setup/agents.py
 python backend/formanything_engine.py --selfcheck
 python3 -I kit/tools/kit_hashes.py --check
 python3 -I kit/tools/formapp.py validate .
 ./formanything agents check
+(cd src-tauri && cargo check --locked)
 ./formanything doctor
 ```
+
+CI also runs `bash -n` on every shell script and requires each to be executable in git.
 
 `formapp.py validate .` must report no MUST clause failed, because FormAnything keeps its own contract. The working tree is clean.
 
