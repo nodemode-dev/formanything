@@ -38,6 +38,7 @@ export function guideHtml(): string {
           <pre class="guide-text" tabindex="0" aria-label="${esc(G.textTitle)}"></pre>
           <div class="guide-foot">
             <button class="btn primary guide-send" type="button" disabled>${icon('send')}<span class="guide-send-label"></span></button>
+            <button class="btn ghost guide-copy" type="button" disabled>${icon('copy')}<span>${esc(G.copy)}</span></button>
             <button class="btn ghost guide-close" type="button">${esc(G.close)}</button>
           </div>
         </div>
@@ -86,6 +87,7 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
   const panelBox = qs(box, '.guide-panel');
   const textEl = qs(box, '.guide-text');
   const sendBtn = qs<HTMLButtonElement>(box, '.guide-send');
+  const copyBtn = qs<HTMLButtonElement>(box, '.guide-copy');
   const fault = qs<HTMLFormElement>(box, '.guide-pane-fault');
   const faultSend = qs<HTMLButtonElement>(box, '.guide-fault-send');
   const faultRead = qs<HTMLButtonElement>(box, '.guide-fault-read');
@@ -217,6 +219,7 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
     setText(qs(box, '.guide-send-label'), G.send(name()));
     setText(qs(box, '.guide-fault-label'), G.send(name()));
     sendBtn.disabled = busy || !reading || reading.text === null;
+    copyBtn.disabled = !reading || reading.text === null;
     const ready = field('did').trim() !== '' && field('saw').trim() !== '';
     faultSend.disabled = busy || !ready || !guide.id;
     faultRead.disabled = !ready || !guide.id;
@@ -330,6 +333,22 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
 
   sendBtn.addEventListener('click', () => {
     if (reading?.text) void send(reading.text);
+  });
+
+  copyBtn.addEventListener('click', () => {
+    const text = reading?.text;
+    if (!text) return;
+    void navigator.clipboard.writeText(text).then(
+      () => say(G.copied),
+      () => {
+        const range = document.createRange();
+        range.selectNodeContents(textEl);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+        say(G.copySelected);
+      },
+    );
   });
 
   for (const b of box.querySelectorAll<HTMLButtonElement>('.guide-close')) b.addEventListener('click', () => {

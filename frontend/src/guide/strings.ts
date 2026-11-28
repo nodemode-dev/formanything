@@ -45,7 +45,10 @@ export const G = {
   textFailed: (why: string) => `FormAnything could not write the text: ${why}`,
   send: (a: string) => `Send to ${a}`,
   close: 'Close',
-  sent: (a: string) => `Handed to ${a}. Watch its tab in the dock.`,
+  sent: (a: string) => `Handed to ${a}. If it asks you to sign in first and then does not show the text, open Read the text and copy it into its tab.`,
+  copy: 'Copy the text',
+  copied: 'The text is copied: paste it into the agent tab.',
+  copySelected: 'The text is selected: copy it with the system copy keys.',
   notSent: (a: string) => `${a} did not take the text; the dock says why.`,
   fault: {
     title: 'Say what went wrong',
