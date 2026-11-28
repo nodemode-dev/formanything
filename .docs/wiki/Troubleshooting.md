@@ -25,6 +25,18 @@ The command line and the window agree only when they use the same data folder. `
 
 The form names each problem under its field before anything is written. Seen: under Name for "Tide Chart", "One word of letters and digits, starting with a letter, 2 to 40 characters: FormDemo, not Form Demo."; under Id for an id already made, "The id tidechart is already used by", the folder's path and "choose another id." Choose another id or folder, and never empty a folder to make room. The command line and the tools say the same as refusals (`tool_failed` with the kit's sentence, `id_taken`, `folder_exists`; `references/errors.md` in the driving pack lists them).
 
+## An agent is told "Settling a brief is the person's own step"
+
+`declined`, from `idea_settle` or `idea_reopen`: "Settling a brief is the person's own step, in the Idea pane of the FormAnything window: an agent cannot settle or reopen one. Read the brief back to the person and ask them to press Settle." Ticking an item done is also only the window's: `stage_item` accepts `doing` or `stuck` and answers "state is one of doing, stuck" for anything else. Press **Settle the brief** or tick the box in the window yourself.
+
+## Settle the brief says what is still needed
+
+The line beside **Settle the brief** reads, for an empty list, "Still needed: at least one thing a person must be able to do, a title for every item" and so on. A brief needs a name, an id, a kind, a one-line summary, who it is for and at least one item with a title. A settled brief cannot be written to until you press **Reopen to change**.
+
+## Always allow in this project is not offered, or stops applying
+
+The question shows no Always button, with a sentence saying why, for making a new app, any Submit step, stopping a build that tab did not start, an agent outside the dock, a tab not opened in one of your projects, and a call about another project. A trust listed in Preferences as "Not in force: the folder was moved or replaced, so FormAnything asks again" needs the answer given again. **Take back** there makes the next call ask.
+
 ## `not_found`
 
 It names the argument that matched nothing, such as `no project has the id nothere` from `./formanything cli projects forget nothere`, which exits 1. Forgetting a project only takes it off the list and deletes nothing.
