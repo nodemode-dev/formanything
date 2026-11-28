@@ -37,6 +37,12 @@ frontend/
 
 ---
 
+## Preferences' keys list wraps a long title instead of cutting it · 0.7.0 (src/styles/prefs.css)
+
+Each row of the Keys card was one line of the control height, the title cut with an ellipsis and no way to read the rest. With the dock at the right of a 1024 px window the card is about 410 px wide and six titles were cut ("Open a folder that holds a Form app", "Read about this pane in the manual"), at 1280 px one. A row is now at least the control height and grows: the title wraps and the "also in a terminal" or "kept by the agent dock" mark wraps under it when it does not fit beside it. The rows are painted once when the card mounts and only a title's words change later, by the person's own theme or dock change. Checked on the built window: no title cut at 1024 by 700, 1280 by 720 and 1440 by 900 in both themes with the dock at the bottom and the right (read from the page and from screenshots), and no layout shift without input on hard reloads of Preferences under 4x CPU and a slow network.
+
+---
+
 ## Submit's three buttons go under the title in a narrow main area · 0.6.0 (src/styles/submit.css)
 
 With the dock at the right of a 1000-pixel window the main area is about 400 pixels wide, and Submit's head kept Read again, Prepare and Check on the title's row without wrapping, so Check ran past the main area under the dock's edge. Below 640 pixels of main area (the container query the other panes use) the head is two columns and the buttons take a row of their own, at the right. The width is known before the first paint, so nothing moves on load. Checked on 9170 at 1000 by 700 with the dock at the right and at 1280 by 800 with it closed, under 4x CPU and a slow network: all three buttons inside the main area, layout shift 0.
