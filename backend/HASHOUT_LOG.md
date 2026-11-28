@@ -43,6 +43,10 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Family's offline sentence speaks plainly · 0.7.0 (app/services/family.py)
+
+With the network blocked and a kept list, Family's note read "family.json could not be reached ([Errno 111] Connection refused), so this is the copy fetched 2026-11-28T03:24:35Z": an errno and a UTC stamp, under a Fetched row that already gives the time in the person's own zone. The reason now drops the `[Errno n]` prefix and the sentence says the copy kept on this computer from its last fetch is shown; `fetched_at` still carries the time for an agent. Checked with `https_proxy` pointed at a closed port, with and without a kept list.
+
 ## Submission files shows a long changelog whole · 0.7.0 (app/services/submit_prepare.py)
 
 0.7.0's changelog section is long and written for a first-time reader. A rehearsal section of 220 entries (219,852 characters, lines up to 958) went through Prepare and all eight checks, but the Submission files tab read each file back cut at 200,000 characters, silently, so the end of the changelog was not there to read. The read-back limit is now `TEXT_MAX` (2 MiB), the same limit at which Prepare reads a source file at all, so whatever Prepare wrote is shown whole.

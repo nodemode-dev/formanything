@@ -171,9 +171,9 @@ def family(refresh: bool = False, cached: bool = False) -> dict:
         try:
             data = _fetch()
         except (OSError, ValueError, urllib.error.URLError) as exc:
-            reason = str(getattr(exc, "reason", "") or exc)
+            reason = re.sub(r"^\[Errno -?\d+\]\s*", "", str(getattr(exc, "reason", "") or exc))
             if kept:
-                return _view(kept, "cache", f"family.json could not be reached ({reason}), so this is the copy fetched {kept.get('fetched_at')}", False)
+                return _view(kept, "cache", f"family.json could not be reached ({reason}), so the copy kept on this computer from its last fetch is shown.", False)
             return _nothing(f"family.json could not be reached ({reason}) and FormAnything has no copy of it yet, so no app is listed. Try again when this computer is online.", False)
         at = _now()
         kept = {"fetched_at": at, "fetched_epoch": time.time(), "url": url(), "family": data}
