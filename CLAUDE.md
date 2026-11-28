@@ -12,6 +12,8 @@ At 0.1.0 it is the scaffold: the window boots and shows the engine's health. 0.2
 
 0.7.0 is the frozen version, with no new operation: the Mac keys (Command where Ctrl is, the other system's modifier running nothing), Submit refusing uncommitted words and reading a changelog's version heading as the registry does, Build's "cannot run here" sentences and a bounded log, the kit's port-clash sentence and token colours in the template, an Antigravity tab lending a token-free entry to the person's own file, and a Linux desktop app built from the release commit. Not run: macOS, Windows, any `.bat`, a signed-in agent.
 
+0.8.0 came out of the owner's first real run on a Mac and is for a person who starts with only an idea: the Idea pane and the brief (`idea_*`, kept in the data folder, settled only by the person, filling New); FormAnything's own text for every stage with a guide in each step pane (`stage_*`, texts in `backend/app/templates/stages/`); trust for a dock tab in one project ("Always allow in this project", `trust_*`, with making an app, every Submit action and stopping another's build still asking every time); and the window following the agent's calls from pane to pane. 58 operations, 55 tools, 14 waiting for the person. The freeze is a date, 8 December 2026, not a version. Not run: macOS, Windows, any `.bat`, a signed-in agent.
+
 ## Laws for every change
 
 1. SEDO: new files are written whole; an existing file changes only by a hand-made single-region edit with the editing tool, after reading it. Never `sed -i`, `awk`, `perl -pi`, `patch`, `git apply`, a codemod or any script that edits tracked files.

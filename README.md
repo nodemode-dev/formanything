@@ -52,10 +52,11 @@ The Form family is a set of desktop apps that run on your own machine, each for 
 
 <a id="what-works"></a>
 
-## What works in 0.7.0
+## What works in 0.8.0
 
-0.7.0 takes an app the whole way through the studio: every step is a pane, in the order a person works, and every pane is also a set of tools an agent can call. The sidebar has two groups, **Studio** (Idea, Home, New, Project) and **Steps** (Family, Spec, Check, Build, Submit), and under a rule at the foot **Docs** and **Preferences**.
-0.7.0 is the frozen version: on a Mac, Command stands where Ctrl does; Submit refuses to prepare from words that are not committed and reads a changelog the way the registry does; Build names the tool a step lacks and keeps a very long log light; a made app says which port clashes; and an Antigravity tab no longer writes into the project.
+0.8.0 takes an app the whole way through the studio: every step is a pane, in the order a person works, and every pane is also a set of tools an agent can call. The sidebar has two groups, **Studio** (Idea, Home, New, Project) and **Steps** (Family, Spec, Check, Build, Submit), and under a rule at the foot **Docs** and **Preferences**.
+0.8.0 is for a person who starts with only an idea: the Idea pane settles a brief with an agent's help and fills New from it; a guide in every step hands the next stage to the agent in FormAnything's own words; a dock tab can be allowed for one project, so it does not ask at every step; and the window goes to the page the agent is working on.
+0.7.0 added the Mac keys and fixes: on a Mac, Command stands where Ctrl does; Submit refuses to prepare from words that are not committed and reads a changelog the way the registry does; Build names the tool a step lacks and keeps a very long log light; a made app says which port clashes; and an Antigravity tab no longer writes into the project.
 0.5.0 adds a choice of licence for the app you make, the manual inside the window, Preferences, a command palette with keys, a Submit credit that names the submitted and the original repository, a first message for an agent started from the launcher, and a first Linux desktop build. 0.6.0 adds a Build step that runs the engine freeze, `cargo check` and the desktop build with a log that streams and a build that survives a reload, a contract check that explains each failed clause, a Submit step rehearsed end to end for a first submission with a read-only preview of the family entries it leads to, and a window that works from the keyboard and says so when the engine is lost. FormAnything keeps every MUST clause of its own contract. It is not released and has no published installers. [`docs/MANUAL.md`](docs/MANUAL.md) walks through each pane as the window shows it.
 
 1. **Idea** is where a person with only an idea starts. They write the idea, work it out with an agent in the dock or by hand, and settle a brief: name, kind, summary, who it is for, what it stands in for, rules every stage keeps, and an ordered list of what a person must be able to do. Only the person settles it, and settling fills in New. The brief lives in the data folder and stays with the app.
@@ -204,7 +205,7 @@ The app icon is the owner's art: the six originals in `assets/app-icon/`, the de
 An app you make starts with no icons: its Build step marks the desktop build not ready until its own art is in its `src-tauri/icons/`.
 
 > [!IMPORTANT]
-> **Status:** in active development, functional. FormAnything 0.7.0 runs from source, builds as a Linux desktop app, and takes an app from New through Family, Spec, Check, Build and Submit, from the window, the command line or an agent in the dock. There is no release yet.
+> **Status:** in active development, functional. FormAnything 0.8.0 runs from source, builds as a Linux desktop app, and takes an app from Idea and New through Family, Spec, Check, Build and Submit, from the window, the command line or an agent in the dock. There is no release yet.
 
 **Contributing:** changes to the studio and the kit come here as pull requests into `main`; apps you made go to [formanything-registry](https://github.com/nodemode-dev/formanything-registry). See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 

@@ -1,6 +1,6 @@
 ---
 name: family-step
-description: "The Family step of FormAnything 0.7.0, in the window's Family pane and through its tools: the kept family list, family_rights and its take, read and review verdicts for one project (with folders that carry their own licence), pulling a family app's source at its released tag, searching every pulled source at once with source_search_all, and recording a part that was taken as a borrowed part. Use when the person asks what their app may take from the Form family, which apps it may copy from, wants one symbol found across the family, or has just taken code from a Form app."
+description: "The Family step of FormAnything 0.8.0, in the window's Family pane and through its tools: the kept family list, family_rights and its take, read and review verdicts for one project (with folders that carry their own licence), pulling a family app's source at its released tag, searching every pulled source at once with source_search_all, and recording a part that was taken as a borrowed part. Use when the person asks what their app may take from the Form family, which apps it may copy from, wants one symbol found across the family, or has just taken code from a Form app."
 ---
 
 # family-step
