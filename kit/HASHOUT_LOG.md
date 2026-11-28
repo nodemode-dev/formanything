@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## Clause 4.18 says where the engine's port is not, and 1.5 says which case · 0.7.0 (CONTRACT.md, README.md)
+
+The template's port clash (an engine port moved onto the window's, which made the window proxy to itself and answer 502) was fixed in the template's scripts this version, and nothing in the contract or the README said that the engine's port is a third one. 4.18 now says so, says that `new` and the template refuse such a port, and says the checker reads only the Vite config's two ports, so no app's result changes and nothing a tool could fail is added. The README's template paragraph says what the boot scripts answer. 1.5's "in any case" is now "written in upper, lower or mixed case", the words the explain sentence uses. Checked: `--explain 4.18` and `--explain 1.5` print the new text; FormAnything, FormBlocks and a made app validate with 0 MUST failed.
+
 ## Seven explain sentences read plainly to a first-time author · 0.7.0 (tools/formapp.py)
 
 Reading every `explain` pair as someone who has never seen the contract found seven that leaned on words only the checker's author knew. 1.5 said "in any case", which reads as "anyway"; it now says upper, lower or mixed case. 4.4 said "a const set to one", with "one" standing for a number two words back; it now names the form with the template's `FRONTEND_PORT + 1`. 4.10 told every author with a range to draw icons as SVG; the icon sentence now applies only to a package whose name holds `icon`. 6.12 said "the pack for changing the app's own code" without saying for whom, and asked for a driving pack where the clause asks for any second pack. 6.17 listed files without what is read in each. 7.2 said "the version of tauri.conf.json" where the version is held by it. 8.5 said "a licence the law allows", the law being section 8's list, which it now names in short. Only the sentences change: what each clause checks, its level and every result are the same. Checked: `--explain` for the seven clauses on an app made by `new`; FormAnything and FormBlocks still validate with 0 MUST failed.
