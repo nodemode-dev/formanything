@@ -9,7 +9,7 @@ from app.services import submit_sources as sources
 from app.services.submit import AUTHOR_LOGIN, _shown, item
 
 SHOWN_LIMIT = 3
-PRIVATE = "While {repo} is private, the registry's verify workflow cannot fetch it with its own token, so on the pull request check 2 fails and the checks that read the app do not run. Check here reads the commit from this folder instead, and its report is the one that counts until the repository is public: give it in the pull request."
+PRIVATE = "While {repo} is private, the registry's verify workflow cannot fetch it with its own token, so on the pull request check 2 fails with repository.access and checks 3 to 6 do not run. Check here reads the commit from this folder instead. Until the repository is public the owners choose how the pull request is checked: on this local report, posted in the pull request with the reviewing owner's own run beside it, or by waiting and running verify again once it is public."
 
 
 def cap(text: str) -> str:
