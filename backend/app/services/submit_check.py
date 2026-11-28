@@ -102,6 +102,7 @@ def run_registry(found: dict, folder: Path) -> dict:
         "checks": checks,
         "notes": list(report.get("notes") or []) + [f"registry: {p}" for p in report.get("registry_problems") or []],
         "family": info["family"],
+        "changed": list(info.get("changed") or []),
         "report_md": sources.read(markdown.parent, markdown.name),
     }
 
@@ -354,6 +355,8 @@ def check(pid: str) -> dict:
             raise OpError("invalid_folder", f"the chosen registry clone cannot be used: {info['problem']}", "registry")
         if info:
             result = run_registry(found, folder)
+            if result["changed"]:
+                result["notes"].insert(0, f"The registry clone has local changes in {submit._shown(result['changed'])}, so this report is not the registry's judgement and the pull request's box for tools/check.py is left for you; set them aside and Check again.")
             loose = set(found["facts"].get("untracked") or [])
             changed = [d for d in found["facts"].get("dirty") or [] if d not in loose]
             if changed:

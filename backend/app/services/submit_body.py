@@ -105,7 +105,7 @@ def text(found: dict, check: dict | None) -> str:
     template = sources.read(Path(info["path"]), TEMPLATE) if info and info.get("ok") else None
     lines = template.splitlines() if template else own_template()
     said = answers(found)
-    passed = bool(check and check.get("passed") and check.get("by") == "registry" and check.get("commit") == found["submission"].get("commit") and all((check.get("family") or {}).values()))
+    passed = bool(check and check.get("passed") and check.get("by") == "registry" and check.get("commit") == found["submission"].get("commit") and all((check.get("family") or {}).values()) and not check.get("changed"))
     change = is_change(found)
     app_id = found["submission"].get("id") or found["row"]["id"]
     out: list[str] = [GUIDE, ""]

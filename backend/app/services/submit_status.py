@@ -380,6 +380,10 @@ def _registry(f: dict) -> dict:
         return item("registry", "warn", "", f"No registry clone chosen. Prepare writes into {own}, and Check runs FormAnything's own checks instead of the registry's. To use the registry's own checker, clone it (git clone {rules.REGISTRY_URL}.git) with formcompiler, formadaptor and formportal beside it, then give its folder and Use.")
     if not info["ok"]:
         return item("registry", "missing", info["path"], info["problem"])
+    changed = info.get("changed") or []
+    if changed:
+        clone = shlex.quote(info["path"])
+        return item("registry", "missing", info["path"], f"A clone of {rules.REGISTRY}, but {_shown(changed)} {'is' if len(changed) == 1 else 'are'} changed or added in its tools/, kit/, schema/ or registry/, which the registry's own report names as its judgement. A check run with them is not the registry's rules, and its report says so. See them with git -C {clone} status, set them aside, then Prepare and Check again.")
     have = [k for k, v in info["family"].items() if v]
     lack = [k for k, v in info["family"].items() if not v]
     parent = shlex.quote(str(Path(info["path"]).parent))

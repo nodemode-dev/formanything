@@ -43,6 +43,10 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## A registry clone with local changes to what the registry judges by is not ready · 0.7.0 (app/services/submit.py, app/services/submit_status.py, app/services/submit_check.py, app/services/submit_body.py)
+
+The rehearsal changed one line of the clone's `tools/check.py`: the Registry clone item stayed Ready, all eight checks passed, and the pull request's text ticked "`tools/check.py` passes", while the registry's own report said "with local changes to tools/check.py: these are not the registry's own rules". `docs/REVIEWING.md` says such a report is not the registry's judgement. `registry_info` now lists what `git status` shows changed or added under `tools/`, `kit/`, `schema/` and `registry/` (the four folders the registry's report names, `JUDGED`); the item is then Missing with the files and `git -C <clone> status`; Check still runs, its first note says the report is not the registry's judgement, the result carries `changed`, and the text leaves the box for the person. A change elsewhere in the clone (another submission's folder) is not counted: the commit adds only `submissions/<id>`. Checked in a scratch clone with and without the changed line.
+
 ## Commit pushed warns when an app in nodemode-dev submits a commit that is not on main · 0.7.0 (app/services/submit_status.py)
 
 The pushed item was Ready for a commit on any remote branch. For an app already in nodemode-dev nothing is forked: formcompiler builds the repository's `main` (its `compile_v*` branch is made from main), so a submitted commit that is only on a working branch is not what would be built, and the runbook's first condition is the release commit on `main`. The item is now a warn when the remote's `main` is known to this computer and does not hold the commit, saying to merge the release and pull. For an app from elsewhere the fork is made from the approved commit, so nothing changes there. Checked with a scratch commit on `origin/side` only (warn) and with HEAD on `origin/main` (Ready).
