@@ -38,6 +38,7 @@ function render(el: HTMLElement): void {
         <div class="project-split">
           <div class="list project-tree-box" data-state="empty">
             <div class="project-tree" role="tree" aria-label="${esc(P.treeLabel)}"></div>
+            <p class="muted project-tree-more" hidden></p>
             <div class="list-state"><span class="list-state-text">${esc(P.treeNone)}</span></div>
           </div>
           <div class="viewer"></div>
@@ -117,10 +118,13 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (keep && treeBox.dataset.state === 'ready') setAttr(treeBox, 'aria-busy', 'true');
     else listState(treeBox, 'loading', P.treeLoading);
     try {
-      const raw = await ctx.engine.get<{ entries?: Entry[] }>(`/api/projects/${encodeURIComponent(p.id)}/tree`, TREE_WAIT_MS);
+      const raw = await ctx.engine.get<{ entries?: Entry[]; truncated?: boolean }>(`/api/projects/${encodeURIComponent(p.id)}/tree`, TREE_WAIT_MS);
       if (token !== treeToken) return;
       const entries = Array.isArray(raw?.entries) ? raw.entries : [];
       tree.set(entries);
+      const more = qs(el, '.project-tree-more');
+      setText(more, raw?.truncated === true ? P.treeMore(entries.length) : '');
+      if (more.hidden !== (raw?.truncated !== true)) more.hidden = raw?.truncated !== true;
       treeReady = true;
       listState(treeBox, entries.length ? 'ready' : 'empty', entries.length ? '' : P.treeEmpty);
       if (pending) {
@@ -145,7 +149,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
         FILE_WAIT_MS,
       );
       if (token !== fileToken) return;
-      viewer.show(raw?.path ?? path, typeof raw?.text === 'string' ? raw.text : '', raw?.truncated === true, line);
+      if (typeof raw?.text === 'string') viewer.show(raw.path ?? path, raw.text, raw.truncated === true, line);
+      else viewer.error(path, P.fileLate);
     } catch (err) {
       if (token !== fileToken) return;
       viewer.error(path, errorText(err));
@@ -197,6 +202,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     treeToken++;
     fileToken++;
     tree.clear();
+    qs(el, '.project-tree-more').hidden = true;
     viewer.empty();
     treeReady = false;
     if (p && p.exists) void loadTree(p);
