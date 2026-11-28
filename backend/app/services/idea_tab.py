@@ -4,7 +4,7 @@ from app.services import agent_programs, brief, claude_code, idea_prompt, termin
 from app.services.errors import OpError
 
 KINDS = ("claude", "codex", "cursor", "antigravity")
-WRITES = ("idea_write", "idea_item")
+WRITES = ("idea_write", "idea_item", "projects_new")
 
 
 def _message(kind: str, args: list[str], message: str) -> list[str]:
