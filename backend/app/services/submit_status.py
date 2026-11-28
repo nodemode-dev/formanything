@@ -41,6 +41,10 @@ def _commit(f: dict) -> dict:
     if not head:
         return item("commit", "missing", "", "There is no commit yet. Commit the app first.")
     branch = f["facts"]["branch"] or "a detached HEAD"
+    listed = gitfacts.run(Path(f["root"]), "ls-tree", "-r", "-z", "--name-only", head)
+    packed = [n for n in listed.stdout.decode("utf-8", "replace").split("\0") if n.lower().endswith(rules.ARCHIVE_EXT)] if listed.returncode == 0 else []
+    if packed:
+        return item("commit", "missing", head, f"HEAD on {branch} holds {len(packed)} archive {'file' if len(packed) == 1 else 'files'}: {_shown(packed)}. The registry's check 6 refuses an archive in the tree, since neither the checks nor the review read what it holds: commit the files it holds instead, or remove it, then commit and push.", "project", packed[0])
     return item("commit", "ready", head, f"HEAD on {branch}. The checks, the review and the first build all read this commit and no other.")
 
 

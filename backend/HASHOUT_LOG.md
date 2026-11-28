@@ -43,6 +43,10 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Commit to review names an archive in the tree, and an address of . or .. is refused · 0.7.0 (app/services/submit_status.py, app/services/submit_rules.py)
+
+The registry's check 6 now refuses a file named as an archive or a package anywhere in the submitted tree (`refusals.archive`, by the name: `.zip`, `.tar`, `.gz`, `.7z`, `.whl` and the like), and Shape refuses a repository address whose name is `.` or `..` or that still ends in `.git`. With a zip committed in a scratch FormBlocks, Submit's twenty items were all as before and only a registry Check showed it. The Commit to review item now lists the commit's files (`git ls-tree`) and is Missing when one ends in a suffix of `ARCHIVE_EXT` (the registry's list, kept beside the other registry rules), with the registry's own advice. `parse_repository` no longer accepts `.`, `..` or a name still ending in `.git` after one `.git` is taken off, so the Submitted and Original repository fields refuse them. Checked on the scratch layout at the registry's head: the zip made the item Missing and check 6 FAIL with the same advice; `https://github.com/nodemode-dev/..` was refused on its field.
+
 ## Each missing Submit item ends with what to do · 0.7.0 (app/services/submit_status.py)
 
 The registry now ends every refusal with what to do, and Submit's checklist is the first place a first-time submitter reads the same problems. Eight sentences said only what was wrong: no version, a version outside the rule, a broken entry, a products row that disagrees, a LICENSE that reads as another licence, names taken or holding the instead-of product, no README, no plain section, no network section. Each now ends with the change to make and "commit and push", since the submission names a commit. No state or rule changed. Read against the registry's own sentences in its commit "fix(check): end each refusal with what to do".
