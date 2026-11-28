@@ -38,6 +38,14 @@ frontend/
 
 ---
 
+## The platform module's two patterns are named for the Mac, not a company · 0.7.0 (src/shell/platform.ts)
+
+The two patterns that decide "is this a Mac?" were named after the company that makes it, and the family names no other vendor in identifiers. They are `MAC_PLATFORM` and `MAC_AGENT` now; what they match is unchanged.
+
+## Spec saves on the system's own modifier only · 0.7.0 (src/panes/spec/index.ts)
+
+Spec's section fields saved on Ctrl+S or Meta+S on every system, against the Mac keys design, which says the other system's modifier runs nothing. A field now saves on Cmd+S on a Mac and Ctrl+S elsewhere, asked of `shell/platform.ts` like every other key, by the key's code and with no Alt or Shift held, so Ctrl+S on a Mac (and Super+S elsewhere) is left to the field.
+
 ## Family's search count and pulled list do not move when answers arrive · 0.7.0 (src/styles/family.css, src/panes/family/index.ts)
 
 Under 4x CPU and a slow network the search chip grew from "Searching" to "66 matches in 3 files, more not shown" after the click's input window, its left edge moving 48 px (0.00012 without input): its minimum width is now 36ch. At 1024 by 700, Pull again moved that source to the end of the pulled list, sorted by fetch time, and the rows below it up (0.0024 without input): the window now keeps the order in which it first showed each source and adds new ones at the end. Checked in the built window at 1440 by 900 and 1024 by 700: 0 without input. Written here after the two fixes landed, since this log was held by another lane's open entry when they were committed.
