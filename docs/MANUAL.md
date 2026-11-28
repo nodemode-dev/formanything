@@ -1,6 +1,6 @@
 # The FormAnything manual
 
-FormAnything is the Form family's app studio: you and your agent make a whole Form app in it, from a working template to a submission to formanything-registry. This manual walks through the window as it is at version 0.6.0, pane by pane, in the order the sidebar lists them, then the agent dock. Every pane is also a set of tools an agent can call; `skills/formanything-driving` tells an agent how, and `AGENTS.md` where to start.
+FormAnything is the Form family's app studio: you and your agent make a whole Form app in it, from a working template to a submission to formanything-registry. This manual walks through the window as it is at version 0.7.0, pane by pane, in the order the sidebar lists them, then the agent dock. Every pane is also a set of tools an agent can call; `skills/formanything-driving` tells an agent how, and `AGENTS.md` where to start.
 
 ## Contents
 

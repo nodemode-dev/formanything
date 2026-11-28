@@ -4,7 +4,7 @@ description: "Drives FormAnything, the Form family's app studio, through its for
 license: GPL-3.0-only
 metadata:
   product: FormAnything
-  pack-version: "0.6.0"
+  pack-version: "0.7.0"
   audience: operating agent
 ---
 
@@ -79,7 +79,7 @@ For a whole app from an idea, follow the loop above and load each sub-skill as i
 
 ## Versions
 
-This pack is written for FormAnything 0.6.0: 42 tools, fourteen of them waiting for the person, with the Family, Spec, Build and Submit steps in the window and the agent dock's four programs. 0.5.0 had 41 tools, without `build_options`. 0.4.0 had 40 tools, without `projects_licences`; 0.3.0 had 27 tools and no `family_rights`, `source_search_all`, `spec_write`, `spec_undo`, `spec_borrow`, `build_steps` or `submit_` tools, and ran a build as one job. If a tool this pack names is missing, the FormAnything in use is older or its engine started before an update (`connect`): use what exists and tell the person.
+This pack is written for FormAnything 0.7.0: 42 tools, fourteen of them waiting for the person, with the Family, Spec, Build and Submit steps in the window and the agent dock's four programs. 0.6.0 had the same 42 tools. 0.5.0 had 41 tools, without `build_options`. 0.4.0 had 40 tools, without `projects_licences`; 0.3.0 had 27 tools and no `family_rights`, `source_search_all`, `spec_write`, `spec_undo`, `spec_borrow`, `build_steps` or `submit_` tools, and ran a build as one job. If a tool this pack names is missing, the FormAnything in use is older or its engine started before an update (`connect`): use what exists and tell the person.
 
 ## References
 

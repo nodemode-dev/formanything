@@ -1,6 +1,6 @@
 ---
 name: submit-step
-description: "The Submit step of FormAnything 0.6.0, in the window's Submit pane and through its tools: submit_status with its twenty items and what fixes each, submit_choose for the registry clone and the credit, submit_prepare writing the four files and the screenshot, submit_check running the registry's eight checks, submit_files, and submit_commands, the git and gh commands the person runs; FormAnything never pushes, never signs and never opens the pull request. Use when the person wants their app submitted to formanything-registry, asks what is still missing, wants the submission folder written or checked, or asks for the commands that open the pull request."
+description: "The Submit step of FormAnything 0.7.0, in the window's Submit pane and through its tools: submit_status with its twenty items and what fixes each, submit_choose for the registry clone and the credit, submit_prepare writing the four files and the screenshot, submit_check running the registry's eight checks, submit_files, and submit_commands, the git and gh commands the person runs; FormAnything never pushes, never signs and never opens the pull request. Use when the person wants their app submitted to formanything-registry, asks what is still missing, wants the submission folder written or checked, or asks for the commands that open the pull request."
 ---
 
 # submit-step

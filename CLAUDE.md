@@ -10,6 +10,8 @@ At 0.1.0 it is the scaffold: the window boots and shows the engine's health. 0.2
 
 0.6.0 adds Build's eight steps in formcompiler's order (with `build_options`, bundles and a stop that leaves nothing running), Submit's twenty items, its filled-in pull request text (`submit_files` returns `body`) and the hand-off preview against a registry clone, the checker's `to change:` lines and `--explain`, a window that keeps the focus, announces results and says when the engine stops, and a Linux desktop app whose frozen engine carries the skill packs. 43 operations, 42 tools. Not run: macOS, Windows, any `.bat`, a signed-in agent.
 
+0.7.0 is the frozen version, with no new operation: the Mac keys (Command where Ctrl is, the other system's modifier running nothing), Submit refusing uncommitted words and reading a changelog's version heading as the registry does, Build's "cannot run here" sentences and a bounded log, the kit's port-clash sentence and token colours in the template, an Antigravity tab lending a token-free entry to the person's own file, and a Linux desktop app built from the release commit. Not run: macOS, Windows, any `.bat`, a signed-in agent.
+
 ## Laws for every change
 
 1. SEDO: new files are written whole; an existing file changes only by a hand-made single-region edit with the editing tool, after reading it. Never `sed -i`, `awk`, `perl -pi`, `patch`, `git apply`, a codemod or any script that edits tracked files.

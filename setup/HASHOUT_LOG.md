@@ -2,7 +2,7 @@
 
 Living record of decisions for the install, boot, build and check scripts, newest entry first. The scripts carry no comments; what they would have said is here. Read before editing.
 
-Current build version: v0.6.0
+Current build version: v0.7.0
 
 ---
 
