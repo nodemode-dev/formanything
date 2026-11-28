@@ -217,7 +217,7 @@ def checklist(root: Path, licence: str | None, data: dict) -> list[dict]:
     if not papers:
         items.append(_item("sources", "Every cited source is listed", "todo", "Start the spec first.", "sources", True))
     elif checks.get("missing"):
-        items.append(_item("sources", "Every cited source is listed", "fail", f"Cited in SPEC.md but not in Sources: {', '.join(checks['missing'])}.", "sources", True))
+        items.append(_item("sources", "Every cited source is listed", "fail", f"Cited in spec/ but not in Sources: {', '.join(checks['missing'])}.", "sources", True))
     elif not count:
         items.append(_item("sources", "Every cited source is listed", "todo", "No public source is listed yet. Add each page you read with Add a source.", "sources", True))
     elif checks.get("unused"):
@@ -274,7 +274,8 @@ def _ordered(ids: set[str]) -> list[str]:
 def cross(spec_text: str, sources: list[dict], others: list[str] | None = None, prose: set[int] | None = None) -> dict:
     cited: set[str] = set()
     for text in others or []:
-        for mark in TAG.findall(text):
+        outside = re.sub(r"^```.*?^```[^\n]*$", "", text, flags=re.M | re.S)
+        for mark in TAG.findall(CODE_SPAN.sub("", outside)):
             cited.update(SOURCE.findall(mark))
     unsourced = []
     fenced = False
