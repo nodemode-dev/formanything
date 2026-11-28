@@ -66,5 +66,5 @@
       "linux": "glibc 2.35"
     }
   },
-  "notes_for_owner": "First formcompiler build of FormAnything; the release stays a draft on the private repository until 13 December 2026. formcompiler's Linux sequence ran on 27 November 2026; macOS and Windows were never built: read the owner-runs list in src-tauri/HASHOUT_LOG.md first. If Windows fails in Git Bash, set windows_shell to cmd."
+  "notes_for_owner": "First formcompiler build of FormAnything; the release stays a draft on the private repository. formcompiler's Linux sequence ran on 27 November 2026; macOS and Windows were never built: read the owner-runs list in src-tauri/HASHOUT_LOG.md first. If Windows fails in Git Bash, set windows_shell to cmd."
 }
