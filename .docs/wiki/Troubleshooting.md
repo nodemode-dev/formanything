@@ -23,7 +23,7 @@ The command line and the window agree only when they use the same data folder. `
 
 ## New says "Some fields need a change"
 
-The form names each problem under its field before anything is written. Seen: under Name for "Tide Chart", "One word of letters and digits, starting with a letter, 2 to 40 characters: FormDemo, not Form Demo."; under Id for an id already made, "the id tidechart is already used by" and the folder's path. Choose another id or folder, and never empty a folder to make room. The command line and the tools say the same as refusals (`tool_failed` with the kit's sentence, `id_taken`, `folder_exists`; `references/errors.md` in the driving pack lists them).
+The form names each problem under its field before anything is written. Seen: under Name for "Tide Chart", "One word of letters and digits, starting with a letter, 2 to 40 characters: FormDemo, not Form Demo."; under Id for an id already made, "The id tidechart is already used by", the folder's path and "choose another id." Choose another id or folder, and never empty a folder to make room. The command line and the tools say the same as refusals (`tool_failed` with the kit's sentence, `id_taken`, `folder_exists`; `references/errors.md` in the driving pack lists them).
 
 ## `not_found`
 
