@@ -1,5 +1,6 @@
 import { ago, errorText, esc, icon, listState, patchList, qs, setAttr, setText, S } from '../../shell';
 import type { KeyedSpec, Project, ProjectsState, ShellContext } from '../../shell';
+import { HI } from './strings';
 
 const H = S.home;
 
@@ -95,7 +96,7 @@ export function mountRecent(box: HTMLElement, ctx: ShellContext): () => void {
     setAttr(count, 'data-empty', s.state === 'ready' ? null : '');
     if (s.state === 'loading') listState(list, 'loading', H.recentLoading);
     else if (s.state === 'error' && !s.list.length) listState(list, 'error', s.error);
-    else if (!s.list.length) listState(list, 'empty', H.recentEmpty);
+    else if (!s.list.length) listState(list, 'empty', HI.recentEmpty);
     else listState(list, 'ready');
   }
 

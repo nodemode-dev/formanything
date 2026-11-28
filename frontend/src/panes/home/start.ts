@@ -1,5 +1,6 @@
 import { chooseFolder, errorText, esc, icon, inDesktop, qs, setAttr, setText, S } from '../../shell';
 import type { ShellContext } from '../../shell';
+import { HI } from './strings';
 
 const H = S.home;
 const LATE_MS = 300;
@@ -8,9 +9,10 @@ export function mountStart(box: HTMLElement, ctx: ShellContext): void {
   const desktop = inDesktop();
   box.innerHTML = `
     <div class="card-head">${icon('new')}<h2 id="home-start">${esc(H.startTitle)}</h2></div>
-    <p>${esc(H.startText)}</p>
+    <p>${esc(HI.startText)}</p>
     <div class="btn-row">
-      <button class="btn primary lg" type="button" data-act="new">${icon('plus')}<span>${esc(H.newApp)}</span></button>
+      <button class="btn primary lg" type="button" data-act="idea">${icon('idea')}<span>${esc(HI.fromIdea)}</span></button>
+      <button class="btn lg" type="button" data-act="new">${icon('plus')}<span>${esc(H.newApp)}</span></button>
       <button class="btn lg" type="button" data-act="folder">${icon('folder-open')}<span>${esc(H.openFolder)}</span></button>
     </div>
     <form class="field home-path" novalidate>
@@ -60,6 +62,10 @@ export function mountStart(box: HTMLElement, ctx: ShellContext): void {
   }
 
   qs(box, '[data-act="new"]').addEventListener('click', () => ctx.openPane('new', { from: 'home' }));
+  qs(box, '[data-act="idea"]').addEventListener('click', () => {
+    ctx.openPane('idea', { from: 'home' });
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('#idea-words')?.focus());
+  });
 
   qs(box, '[data-act="folder"]').addEventListener('click', async () => {
     const typed = input.value.trim();
