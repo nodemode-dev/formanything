@@ -30,7 +30,13 @@ Antigravity 1.5.18 was seen reading only its user file, `~/.gemini/config/mcp_co
 
 ## What asks you first
 
-An agent may read anything at once. A call that runs a program, brings code from the network or writes outside FormAnything's data folder waits for you: making an app, opening a folder not yet on the list, writing the spec, pulling a source, starting or stopping a build step, changing where Rust builds, choosing the registry folder, preparing or checking a submission. The window shows who asked and what for, with **Deny** and **Allow once**; Escape denies, an unanswered question is refused after two minutes, and with no window open the call is refused as `no_window`.
+An agent may read anything at once. A call that runs a program, brings code from the network or writes outside FormAnything's data folder waits for you: making an app, opening a folder not yet on the list, writing the spec, pulling a source, starting or stopping a build step, changing where Rust builds, choosing the registry folder, preparing or checking a submission. The window shows who asked, in which project, what for and why, with **Deny**, **Allow once** and, for a dock tab in one of your projects, **Always allow in this project**; Escape denies, an unanswered question is refused after two minutes, and with no window open the call is refused as `no_window`. Writing a brief in Idea, reading the stage texts and every read never ask.
+
+**Always allow in this project** is for one program in one project. Its later steps there run without a question and stay in Agent calls, marked "done, allowed by trust". The status bar names the trust, and Preferences lists it under Trusted agents with **Take back**, which works at the next call. Three kinds of step ask every time and show no Always button: making a new app, every Submit step, and stopping a build that tab did not start. An agent outside the dock, such as the command line or an outside MCP client, is never trusted. An agent cannot grant trust, and it never carries to another project, so adding a folder to your projects or changing where every app builds asks every time.
+
+## Follow
+
+While an agent calls FormAnything's tools, the window goes to the page the call concerns, and the status bar says who is doing what. The page is chosen from the operation's name: `idea_*` Idea, `projects_*` Project or New, `family*` and `source_*` Family, `spec_*` Spec, `check*` and `contract` Check, `build_*` Build, `submit_*` Submit, `stage_*` nowhere. It holds still while you type, while a dialog is open and just after you chose a page. **Follow** in the status bar turns it off and on, and so does Alt+Shift+F.
 
 ## The skill packs
 
