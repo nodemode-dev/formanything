@@ -21,6 +21,13 @@ def person_mark(id: str, item: int, state: str) -> dict:
 
 P_ITEM = Param("item", "integer", "The item's place in the brief, counted from 1.", required=True, minimum=1, maximum=1000)
 
+tick_op = Op("stage_tick", "Tick an item", "The person's mark on one item of the brief: done after trying it, or back to todo, doing or stuck. The window's own; no agent and no command line may call it.", person_mark, [
+    P_ID,
+    P_ITEM,
+    Param("state", help="todo, doing, done or stuck.", required=True, enum=list(stages.ITEM_STATES)),
+], read_only=False, route=("POST", "/api/projects/{id}/stages/item"), cli=None, mcp=False)
+tick_op.person_only = "Only the person ticks an item done, in FormAnything's window, after trying it. Mark it doing or stuck with stage_item."
+
 register(
     "stages",
     Op("stage_list", "The path", "Where the project is on FormAnything's path from an idea to a submission, worked out from its brief and its files: the idea, the app made, the specification, each item of the brief, the check, build and run, the desktop app, the papers and Submit, "
@@ -41,9 +48,5 @@ register(
         P_ITEM,
         Param("state", help="doing or stuck.", required=True, enum=list(stages.AGENT_STATES)),
     ], read_only=False, cli=("stage", "item")),
-    Op("stage_tick", "Tick an item", "The person's mark on one item of the brief: done after trying it, or back to todo, doing or stuck. The window's own; no agent and no command line may call it.", person_mark, [
-        P_ID,
-        P_ITEM,
-        Param("state", help="todo, doing, done or stuck.", required=True, enum=list(stages.ITEM_STATES)),
-    ], read_only=False, route=("POST", "/api/projects/{id}/stages/item"), cli=None, mcp=False),
+    tick_op,
 )
