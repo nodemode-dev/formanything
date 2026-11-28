@@ -43,6 +43,10 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Saving the instead-of line changes only alt_of in apps/products-row.json · 0.7.0 (app/services/spec.py)
+
+Spec's Instead of wrote `apps/products-row.json` by loading it and dumping it again, with `alt_of` moved after `name`: on FormBlocks one save moved `alt_of` up four lines and spread `"project_extensions": [".fblk"]` over three, and Undo put the value back but not the file, so the app's repository showed a change after a write and its undo. The row is the app's own file, committed and read by the registry, so a write should be the one value. `_row_text` now replaces the value in place when `alt_of` is there once, inserts it on the line after `name` (with that line's indent) when it is absent, and removes its line when an undo takes it away; the result must parse to the same object the old code would have written, or the old dump is used. Checked on a scratch FormBlocks: write then undo is byte for byte the committed file, with `alt_of` present, saved empty, and absent at first. (This entry lands one commit after the code: the log changed under the first edit.)
+
 ## A step that cannot run here names the missing tool and where to get it · 0.7.0 (app/services/build_steps.py)
 
 Until now "Cannot run here" had never been seen on a computer that has every tool. Seen with the engine started from a PATH without cargo (and an empty HOME, since the probe adds ~/.cargo/bin), and again without node: the rows said "Rust is not installed", which is wrong when cargo is installed for another user or is a rustup proxy with no toolchain. Each reason is now one clause naming the program as the person types it and the address to get it from: Node 22.12 or newer from nodejs.org, Python 3.12 or newer from python.org, cargo from rustup.rs, pkg-config and libwebkit2gtk-4.1-dev from the system's package manager. A cargo that is found but does not answer `cargo --version` gets its own sentence with its path and `rustup default stable`. The same words reach the rows, Doctor's log and an agent's `cannot_run_here` refusal, which still comes before the person is asked.
