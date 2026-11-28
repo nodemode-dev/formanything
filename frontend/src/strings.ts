@@ -199,12 +199,6 @@ export const S = {
     badReport: 'The engine answered with something that is not a contract report.',
     fix: 'Ask Claude Code',
     fixTitle: "Open Claude Code in the dock, in this app's folder, with the findings as its first message",
-    fixPrompt: (app: string, lines: string[], total: number) =>
-      [
-        `FormAnything's check of ${app || 'this app'} against the Form App Contract found ${total} ${total === 1 ? 'problem' : 'problems'}${total > lines.length ? `; the first ${lines.length} are` : ':'}`,
-        ...lines.map((l) => `- ${l}`),
-        'Read each clause with the formanything contract tool, fix the app in this folder, then run the check again until no MUST clause fails.',
-      ].join('\n'),
   },
   build: {
     title: 'Build',
