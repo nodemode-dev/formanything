@@ -25,7 +25,7 @@ ASKS = {
     "projects_open": ("Add the folder {path} to your projects.", "Agents can then read every file in it."),
     "build_start": ("Build this app: {target}.", "This runs the app's own build script, which starts programs on your computer."),
     "build_options": ("Change where every app's desktop build keeps its files: {target}.", "This changes later builds of all your apps, not only this one."),
-    "build_cancel": ("Stop the build: {target}.", "This ends programs that are running."),
+    "build_cancel": ("{stop}.", "This ends programs that are running."),
     "source_get": ("Download the published code of {app} into FormAnything's own folder, to read how it does things.", "This fetches code from the internet. It never goes into your app's folder."),
     "spec_init": ("Start the spec: make SPEC.md and PROVENANCE.md in the app's spec folder.", WRITES_APP),
     "spec_cite": ("Add a source to the app's list of sources: {address}.", WRITES_APP),
@@ -70,6 +70,7 @@ def ask_words(op, args: dict, target: str, fixed: str | None) -> tuple[str, str]
     what, why = ASKS.get(op.name, (f"{op.title}.", "This changes something outside FormAnything's own folder."))
     values = {k: _plain(v) for k, v in args.items()}
     values["target"] = target or op.title.lower()
+    values["stop"] = "Stop" + values["target"].removeprefix("stopping")
     values["where"] = f"{values.get('folder') or 'your apps folder'}/{values.get('id') or values.get('name', '').lower()}"
     for key in ("name", "path", "address", "section", "app"):
         values.setdefault(key, "")
