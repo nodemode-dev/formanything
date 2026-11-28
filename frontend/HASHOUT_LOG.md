@@ -38,6 +38,10 @@ frontend/
 
 ---
 
+## Check's findings are new rows when a new result arrives · 0.7.0 (src/panes/check/findings.ts)
+
+Failures come first in the findings list. When a check that had passed (27 rows to review) was run again and failed, the new MUST row was inserted above the review rows, which moved down inside the list 30 s after the click: 0.0037 of layout shift without input at 1024 by 700, light theme, dock at the right, under 4x CPU and a slow network. A list whose order is decided by severity cannot keep its rows still when a row of a higher severity arrives, so a result with a different set of rows now gets rows with new keys (a round number before each row's key): the old rows leave and the new ones are made in place, which moves no node that was on screen. A result with the same rows (the same check run again, or the same report painted again) keeps its keys and is patched in place as before, open explanations included. Checked in the built window under the same conditions, passing then failing then passing: 0 without input.
+
 ## Preferences' licence list survives an answer that is not JSON · 0.7.0 (src/panes/prefs/licence.ts)
 
 The engine client gives `null` for a body that is not JSON, and the licence card read `c.licences` straight from it inside the promise's success handler, so such an answer threw outside any `catch` and the page reported an unhandled error (lane A4 saw "Cannot read properties of null (reading 'licences')" once at load). The card now reads `c?.licences` and fills an empty list instead. New's own read of the same route was already inside a `try`.

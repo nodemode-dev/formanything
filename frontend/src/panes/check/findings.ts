@@ -4,6 +4,8 @@ import type { ContractReport, Explained, KeyedSpec } from '../../shell';
 const C = S.check;
 const RANK = { MUST: 0, SHOULD: 1, REVIEW: 2 } as const;
 let made = 0;
+let round = 0;
+let lastKeys = '';
 
 export interface Row {
   key: string;
@@ -119,6 +121,12 @@ export function paintSections(box: HTMLElement, list: HTMLElement, report: Contr
     r.repeat = told.has(r.clause);
     told.add(r.clause);
   }
+  const keys = rows.map((r) => r.key).join('\n');
+  if (keys !== lastKeys) {
+    lastKeys = keys;
+    round++;
+  }
+  for (const r of rows) r.key = `${round}|${r.key}`;
   patchList(qs(list, '.check-rows'), rows, spec);
   const count = rows.filter((r) => r.level !== 'REVIEW').length;
   const chip = qs(list, '.check-findings-count');
