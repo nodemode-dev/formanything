@@ -26,6 +26,7 @@ import { mountDockItem } from './dockbar';
 import { qs } from './dom';
 import { CONTRACT_WAIT_MS, loadContract } from './contract';
 import { holdWindow } from './hold';
+import { mountFollow } from '../follow/follow';
 
 const REVEAL_WAIT_MS = 600;
 
@@ -111,6 +112,7 @@ export function boot(): void {
   mountThemeSwitch();
   mountStatusBar();
   onPaneChange(markCurrent);
+  commands.register(mountFollow(ctx).commands());
   const made = windowDock(ctx);
   theDock = made.dock;
   theProgram = made.program;
@@ -141,6 +143,7 @@ export function boot(): void {
   void loadWindowKey().then(holdWindow);
   startEngineWatch();
   projects.start();
+  checks.start();
   announceChecks(checks, projects);
   live.start();
   settings.start();

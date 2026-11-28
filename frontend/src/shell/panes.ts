@@ -101,6 +101,14 @@ export function initialPane(defs: PaneDef[]): string {
   return defs[0]?.id ?? '';
 }
 
+export function activePane(): string {
+  return activeId;
+}
+
+export function paneTitle(id: string): string {
+  return slots.get(id)?.def.title ?? '';
+}
+
 export function hasPane(id: string): boolean {
   return slots.has(id);
 }

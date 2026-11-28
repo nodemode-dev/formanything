@@ -7,6 +7,7 @@ export interface Settings {
   licence: string;
   home: string;
   licence_note: string | null;
+  follow: boolean;
 }
 
 export interface SettingsState {
@@ -30,11 +31,11 @@ function read(raw: unknown): Settings | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.theme !== 'string' || typeof r.licence !== 'string') return null;
-  return { theme: r.theme, licence: r.licence, home: typeof r.home === 'string' ? r.home : '', licence_note: typeof r.licence_note === 'string' ? r.licence_note : null };
+  return { theme: r.theme, licence: r.licence, home: typeof r.home === 'string' ? r.home : '', licence_note: typeof r.licence_note === 'string' ? r.licence_note : null, follow: r.follow !== false };
 }
 
 function same(a: Settings | null, b: Settings | null): boolean {
-  return !!a && !!b && a.theme === b.theme && a.licence === b.licence && a.home === b.home && a.licence_note === b.licence_note;
+  return !!a && !!b && a.theme === b.theme && a.licence === b.licence && a.home === b.home && a.licence_note === b.licence_note && a.follow === b.follow;
 }
 
 function take(raw: unknown): void {
@@ -55,7 +56,7 @@ function load(): Promise<void> {
   return asking;
 }
 
-async function set(patch: Partial<Pick<Settings, 'theme' | 'licence'>>): Promise<Settings> {
+async function set(patch: Partial<Pick<Settings, 'theme' | 'licence' | 'follow'>>): Promise<Settings> {
   const raw = await engine.put<unknown>('/api/settings', patch);
   take(raw);
   const values = read(raw);
