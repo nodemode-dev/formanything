@@ -40,7 +40,7 @@
 
 .sub-focus {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: start;
   column-gap: var(--sp-3);
   height: var(--sub-focus-h);
@@ -55,6 +55,8 @@
 }
 .sub-fix { min-width: var(--sub-fix-w); max-width: var(--sub-fix-w); justify-content: flex-start; }
 .sub-fix-label { overflow: hidden; text-overflow: ellipsis; }
+.sub-hand { width: var(--guide-also-w); justify-content: flex-start; }
+.sub-hand-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .sub-where-text { margin: 0; }
 .sub-use, .sub-clear { min-width: 9ch; }

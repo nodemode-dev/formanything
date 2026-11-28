@@ -7,6 +7,12 @@ import type { Sentence } from './checks';
 import { commandsHtml, copyText, paintCommand } from './commands';
 import { AFTER_TABS, CHECK_NUMBERS, FILE_NAMES, FILE_TABS, ITEM_KEYS } from './types';
 import type { CheckResult, StatusItem, SubmitCommands, SubmitFiles, SubmitStatus } from './types';
+import { guide, guideHtml, handStage, mountGuide } from '../../guide';
+import { watchGuide } from '../../guide/store';
+import { G } from '../../guide/strings';
+
+const PAPERS = new Set(['version', 'entry', 'products_row', 'notice', 'instead_of', 'clean_room', 'provenance', 'licence', 'names', 'readme', 'screenshot', 'changelog']);
+const PERSONS = new Set(['repository', 'pushed', 'credit', 'registry']);
 
 const T = () => S.submit;
 const READ_WAIT_MS = 120000;
@@ -28,6 +34,7 @@ function render(el: HTMLElement): void {
           <button class="btn primary sub-check-run" type="button" disabled>${icon('shield')}<span class="sub-check-label">${esc(t.check)}</span></button>
         </div>
       </header>
+      ${guideHtml()}
       <p class="note sub-note" data-tone="wait"><span class="note-glyph">${icon('wait')}</span><span class="note-text">${esc(t.idleNote)}</span></p>
       <section class="card sub-needs" aria-labelledby="sub-needs">
         <div class="card-head">${icon('contract')}<h2 id="sub-needs">${esc(t.needs)}</h2><span class="chip sub-ready">${esc(t.states.wait)}</span></div>
@@ -35,6 +42,7 @@ function render(el: HTMLElement): void {
         <div class="sub-focus">
           <p class="sub-focus-text">${esc(t.focusIdle)}</p>
           <button class="btn sub-fix" type="button" disabled>${icon('arrow')}<span class="sub-fix-label">${esc(t.fixNone)}</span></button>
+          <button class="btn ghost sub-hand" type="button" disabled>${icon('send')}<span class="sub-hand-label">${esc(G.hand.submit_blocked(G.programs[guide.agent]))}</span></button>
         </div>
       </section>
       <section class="card sub-where" aria-labelledby="sub-where">
@@ -99,6 +107,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const clearBtn = $<HTMLButtonElement>('.sub-clear');
   const saveBtn = $<HTMLButtonElement>('.sub-save');
   const fixBtn = $<HTMLButtonElement>('.sub-fix');
+  const handBtn = $<HTMLButtonElement>('.sub-hand');
+  let handing = false;
   const registryInput = $<HTMLInputElement>('.sub-registry');
   const creditInputs = new Map(CREDIT.map((k) => [k, $<HTMLInputElement>(`[data-credit="${k}"]`)]));
   const placeInputs = new Map(PLACES.map((k) => [k, $<HTMLInputElement>(`[data-place="${k}"]`)]));
@@ -165,6 +175,23 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setAttr($('.sub-focus-text'), 'title', it ? said : null);
     setText($('.sub-fix-label'), fixLabel(it));
     fixBtn.disabled = !it || (!it.fix.pane && !it.fix.file);
+    paintHand();
+  }
+
+  function handWhich(): 'papers' | 'submit_blocked' | null {
+    const missing = (status?.items ?? []).filter((i) => i.state === 'missing').map((i) => i.key);
+    if (missing.some((k) => PAPERS.has(k))) return 'papers';
+    if (missing.some((k) => !PERSONS.has(k))) return 'submit_blocked';
+    return null;
+  }
+
+  function paintHand(): void {
+    const which = handWhich();
+    const a = G.programs[guide.agent];
+    const label = which === 'papers' ? G.hand.papers(a) : G.hand.submit_blocked(a);
+    setText($('.sub-hand-label'), label);
+    setAttr(handBtn, 'title', label);
+    handBtn.disabled = !shown || !which || handing || busy !== '';
   }
 
   function paintStatus(): void {
@@ -508,11 +535,27 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (shown && !busy) void readAll();
   });
 
+  handBtn.addEventListener('click', () => {
+    const which = handWhich();
+    if (!shown || !which) return;
+    handing = true;
+    paintHand();
+    void handStage(ctx, shown.id, { stage: which })
+      .catch((err) => note('down', 'error', errorText(err)))
+      .finally(() => {
+        handing = false;
+        paintHand();
+      });
+  });
+  const offGuide = mountGuide(el, ctx);
+  const offAgent = watchGuide(ctx, paintHand);
   return () => {
     offProjects();
     offLive();
     offChecked();
     offOpen();
+    offGuide();
+    offAgent();
   };
 }
 
