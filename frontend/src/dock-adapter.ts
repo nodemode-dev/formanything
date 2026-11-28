@@ -84,6 +84,7 @@ export interface WindowDock {
 export function windowDock(ctx: ShellContext): WindowDock {
   const open = new Map<string, Kind | 'agent'>();
   const living = new Set<string>();
+  const folders = new Map<string, string>();
   const senders = new Map<string, (chunk: string) => void>();
   let pty = true;
   let held = false;
@@ -93,6 +94,7 @@ export function windowDock(ctx: ShellContext): WindowDock {
   const record = (row: Row): DockTerminal<Extra> => {
     const kind = kindOf(row.kind);
     open.set(row.id, kind);
+    folders.set(row.id, row.tip ?? '');
     if (row.alive === false) living.delete(row.id);
     else living.add(row.id);
     const status = row.alive === false ? S.dock.ended(row.code ?? null, row.signal ?? null) : '';
@@ -330,17 +332,17 @@ export function windowDock(ctx: ShellContext): WindowDock {
     void engine.read<Status>('/api/agents/status', 30000).then(() => refresh(), () => { primed = false; });
   };
   const startProgram = async (kind: AgentProgram, text = ''): Promise<boolean> => {
-    const tab = nextOpener ? undefined : [...open].find(([id, k]) => k === kind && living.has(id) && senders.has(id))?.[0];
-    if (tab && text) {
-      await dock.show(kind);
+    const here = ctx.projects.current()?.path ?? '';
+    const tab = nextOpener || !here ? undefined : [...open].find(([id, k]) => k === kind && living.has(id) && senders.has(id) && folders.get(id) === here)?.[0];
+    if (tab) {
+      const row: Row = { id: tab, title: '', kind, tip: here };
+      nextOpener = async () => row;
+      if (!(await (kind === 'claude' ? dock.claude() : dock.program(kind)))) return false;
+      if (!text) return true;
       const typeIn = senders.get(tab);
       if (!typeIn) return false;
       typeIn(`\x1b[200~${text}\x1b[201~`);
       window.setTimeout(() => senders.get(tab)?.('\r'), PASTE_ENTER_MS);
-      return true;
-    }
-    if (tab) {
-      await dock.show(kind);
       return true;
     }
     if (kind === 'claude') return dock.claude(text || undefined);
