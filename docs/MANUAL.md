@@ -156,9 +156,9 @@ Submit sends your app to formanything-registry, the place the Form family takes 
 | Item | What it asks |
 | --- | --- |
 | Public repository | the app's folder is a git repository with a remote on GitHub |
-| Commit to review | there is a commit (HEAD): the one the registry will review |
+| Commit to review | there is a commit (HEAD): the one the registry will review; it holds no archive file (a zip or the like), which the registry's check 6 refuses |
 | Clean tree | nothing is uncommitted |
-| Commit pushed | that commit is on the remote, as far as this computer knows |
+| Commit pushed | that commit is on the remote, as far as this computer knows; for an app already in nodemode-dev, a Note when the remote's main does not hold it, since the release is built from main |
 | Version tag | a tag points at the commit; not needed, but it makes the commit easy to find; an app already in nodemode-dev is asked for none, since the release build makes the tag |
 | Version | the version in `src-tauri/tauri.conf.json`, which must be one the family's rule accepts |
 | Form App Contract at the commit | the contract passes on the commit itself, not on the folder |
@@ -171,10 +171,10 @@ Submit sends your app to formanything-registry, the place the Form family takes 
 | Licence | `LICENSE` reads as one of the registry's eight |
 | Names | the id, name and identifier follow the rules, are not taken and name no other product |
 | README with network section | `README.md` has What it is and a section saying what the app sends over the network |
-| Screenshot | one image of the app at this commit, named with "screenshot", in `docs/` or `assets/`, as PNG, JPEG or WebP |
-| Changelog entry | `CHANGELOG.md` has an entry for the version |
+| Screenshot | one image of the app at this commit, named with "screenshot", in `docs/` or `assets/`, as PNG, JPEG or WebP of at most 5 MiB, whose first bytes are the type its name says; a file that is not taken is named with the reason |
+| Changelog entry | `CHANGELOG.md` has an entry for the version, found as a markdown heading (indented, any level to six, underlined); a Note when a newer version heads the file than the one submitted |
 | Credit | author, contact and the person's GitHub login are known; see below |
-| Registry clone | a local clone of formanything-registry is chosen; a Note when none is |
+| Registry clone | a local clone of formanything-registry is chosen; a Note when none is; Missing, naming the files, when its `tools/`, `kit/`, `schema/` or `registry/` have local changes, and a Note with the commands to start from main when they differ from its main |
 
 - **Registry folder** is where Prepare writes. With a local clone of formanything-registry chosen (**Use**), it writes `submissions/[id]/` in that clone, and Check runs the clone's own checker. With none (**Clear**), it writes into the app's own `dist/submission/[id]/`, and Check runs what FormAnything can check itself. A clone that sits beside the app's folder is put in the field for you to confirm with **Use**. When a clone cannot be used as it is, the pane says why and gives the commands: a checkout of formcompiler, formadaptor or FormPortal that the registry's checker needs is missing, or the clone's HEAD lacks the registry's main.
 - **The credit** the submission gives, under it: **Author**, **Contact** (an email address or a web address), **GitHub login of a person**, **Submitted repository**, **Original repository to credit** and **Fork in nodemode-dev**, each showing under it where FormAnything found the value ("From NOTICE.md line 4", "Not known: type it here and save", "Given here and saved") until you set it, and **Save credit**. Only the values you typed are saved; a value FormAnything found is never written back as yours. The login is offered from the repository's owner, or, for an app already in nodemode-dev, from the author of the newest commit that is not a merge; it is a suggestion for you to confirm with **Save credit**.
