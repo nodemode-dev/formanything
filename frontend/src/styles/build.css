@@ -108,6 +108,10 @@
 }
 .log-line { min-height: var(--log-line-h); }
 .build-said, .build-machine { height: var(--build-note-h); overflow-x: hidden; overflow-y: auto; overflow-anchor: none; }
+.build-hand-row { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+.build-hand { flex: none; max-width: 100%; }
+.build-hand-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.build-hand-note { min-width: 0; overflow: hidden; font-size: var(--fs-12); text-overflow: ellipsis; white-space: nowrap; }
 .build-capped { flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--ink-faint); font-size: var(--fs-11); text-overflow: ellipsis; }
 .build .gate { align-items: start; min-height: calc(2 * var(--fs-13) * var(--line) + (var(--ctl) - var(--fs-13) * var(--line)) / 2); }
 .build .gate-text { display: -webkit-box; padding-top: calc((var(--ctl) - var(--fs-13) * var(--line)) / 2); white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }

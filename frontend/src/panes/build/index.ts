@@ -55,7 +55,6 @@ function render(el: HTMLElement): void {
         </section>
         <section class="card build-log-card" aria-labelledby="build-log-title">
           <div class="card-head">${icon('terminal')}<h2 id="build-log-title" class="build-log-title">${esc(B.log)}</h2>
-            <button class="btn ghost icon build-hand" type="button" aria-label="${esc(G.hand.build_step_failed(G.programs[guide.agent]))}" disabled>${icon('send')}</button>
             <button class="btn ghost build-copy" type="button" disabled>${icon('copy')}<span class="build-copy-label">${esc(B.copy)}</span></button>
             <button class="btn ghost icon build-jump" type="button" title="${esc(B.jump)}" aria-label="${esc(B.jump)}" disabled>${icon('to-end')}</button>
           </div>
@@ -65,6 +64,7 @@ function render(el: HTMLElement): void {
           </div>
           <p class="build-log-foot"><span class="build-log-count">${esc(B.lines(0))}</span><span class="build-took"></span><span class="build-capped"></span></p>
           <p class="note build-said" data-tone="wait"><span class="note-glyph">${icon('review')}</span><span class="note-text"></span></p>
+          <div class="build-hand-row"><button class="btn build-hand" type="button" disabled>${icon('send')}<span class="build-hand-label">${esc(G.hand.build_step_failed(G.programs[guide.agent]))}</span></button><span class="muted build-hand-note">${esc(G.handStepNote)}</span></div>
         </section>
       </div>
       ${desktopHtml()}
@@ -196,7 +196,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   function paintHand(): void {
     const r = rows.get(log.step);
     const label = G.hand.build_step_failed(G.programs[guide.agent]);
-    setAttr(handBtn, 'aria-label', r ? `${label}: ${r.title}` : label);
+    setText(qs(handBtn, '.build-hand-label'), label);
     setAttr(handBtn, 'title', r ? `${label}: ${r.title}` : label);
     const can = !!shown && r?.state === 'failed' && !handing;
     if (handBtn.disabled === can) handBtn.disabled = !can;
