@@ -319,8 +319,12 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
   }
 
-  const offProjects = ctx.projects.watch(() => void propose());
   const kindList = qs<HTMLDataListElement>(el, '#new-kinds');
+  const offerKinds = (): void => void kinds(ctx).then((found) => fillKinds(kindList, found));
+  const offProjects = ctx.projects.watch(() => {
+    void propose();
+    offerKinds();
+  });
   const offOpen = ctx.onOpen('new', (args) => {
     const brief = args.brief as Partial<Record<'idea' | 'name' | 'id' | 'kind' | 'summary', string>> | undefined;
     if (args.from === 'idea' && brief && typeof brief.idea === 'string') {
@@ -337,7 +341,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
     void propose();
     void loadLicences();
-    void kinds(ctx).then((found) => fillKinds(kindList, found));
+    offerKinds();
   });
   const offEngine = ctx.engine.watch((s) => {
     if (s.state === 'up') void loadLicences();

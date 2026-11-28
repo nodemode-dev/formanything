@@ -291,7 +291,10 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     void m.reload();
     void kinds(ctx).then((found) => fillKinds(kindList, found));
   });
-  const offProjects = ctx.projects.watch(() => paint(m.current()));
+  const offProjects = ctx.projects.watch(() => {
+    paint(m.current());
+    void kinds(ctx).then((found) => fillKinds(kindList, found));
+  });
   return () => {
     for (const t of timers.values()) window.clearTimeout(t);
     offProjects();
