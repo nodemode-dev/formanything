@@ -396,8 +396,16 @@ def _registry(f: dict) -> dict:
         loop = f"for r in {' '.join(lack)}; do git clone --depth 1 https://github.com/{rules.FORK_OWNER}/$r.git {parent}/$r; done" if len(lack) > 1 else f"git clone --depth 1 https://github.com/{rules.FORK_OWNER}/{lack[0]}.git {parent}/{lack[0]}"
         what = "the registry's checks 4 and 7 do not run without formcompiler, and a check that does not run does not pass" if "formcompiler" in lack else "the checks read less than verify reads (the agent manifest's schema, the products row's schema and the names taken)"
         beside += f" Not beside it: {', '.join(lack)}, so {what}. Clone them beside the clone, as verify does, then Check again: {loop}"
-    if info.get("behind"):
+    if info.get("behind") or info.get("differs"):
         up = info["upstream"]
+        if not info.get("behind"):
+            on = f" on {info['branch']}" if info.get("branch") else ""
+            sub = f["submission"]
+            branch = shlex.quote(f"submit/{sub.get('id') or f['row']['id']}-{sub.get('version') or '0.0.0'}")
+            clone = shlex.quote(info["path"])
+            return item("registry", "warn", info["path"],
+                        f"A clone of {rules.REGISTRY}, but its HEAD{on} differs from {up}/main in {_shown(info['differs'])}, so Check and the preview of what approval writes would run other tools than verify and the reviewer's hand-off, which run main's. "
+                        f"Start from main first: git -C {clone} fetch {up} && git -C {clone} switch -c {branch} --no-track {up}/main (the branch the pull request commands name), then Prepare and Check again.{beside}")
         clone = shlex.quote(info["path"])
         sub = f["submission"]
         branch = shlex.quote(f"submit/{sub.get('id') or f['row']['id']}-{sub.get('version') or '0.0.0'}")

@@ -112,6 +112,8 @@ def registry_info(raw: str | None) -> dict | None:
         if upstream and gitfacts.text(path, "rev-parse", "--verify", "--quiet", f"{upstream}/main") is not None:
             info["upstream"] = upstream
             info["behind"] = gitfacts.run(path, "merge-base", "--is-ancestor", f"{upstream}/main", "HEAD").returncode != 0
+            apart = gitfacts.run(path, "diff", "--name-only", "-z", f"{upstream}/main", "HEAD", "--", *JUDGED)
+            info["differs"] = [n for n in apart.stdout.decode("utf-8", "replace").split("\0") if n] if apart.returncode == 0 else []
         done = gitfacts.run(path, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--", *JUDGED)
         info["changed"] = [e[3:] for e in done.stdout.decode("utf-8", "replace").split("\0") if len(e) > 3] if done.returncode == 0 else []
     marks = {"formcompiler": "scripts/registry.py", "formadaptor": "spec/agent-manifest.schema.json", "formportal": "catalog/products.json"}
