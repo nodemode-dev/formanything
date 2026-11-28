@@ -758,9 +758,6 @@ export const S = {
     ended: (code: number | null, signal: number | null) =>
       signal !== null ? `Stopped by signal ${signal}` : code !== null && code !== 0 ? `Ended with code ${code}` : 'Ended',
     names: { shell: 'The shell', claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity' } as Record<string, string>,
-    asked: 'use one of its tools',
-    askedTool: (tool: string, project: string, target: string) => `run ${tool}${target ? ` (${target})` : ''}${project ? ` in the project ${project}` : ''}`,
-    onceNote: 'Allow once lets this one call run. FormAnything asks again next time.',
     oldEngine: 'This engine is older than the dock: update FormAnything and start it again.',
   },
 };
