@@ -37,6 +37,12 @@ frontend/
 
 ---
 
+## The palette's keys sit at the right edge of their rows · 0.7.0 (src/styles/palette.css)
+
+The palette's key column is `--keys-w` wide, room for the longest key in words, and each key sat at the column's left, so short keys (Alt+1, Cmd+J) floated in the middle of a row with empty space after them, at a different place from row to row. The key now sits at the right edge of the column, the way a menu shows its keys. Seen in screenshots of the built window at 1024 and 1280 px, dark and light, as written for Linux and for a Mac.
+
+---
+
 ## A pane's lead line has two lines, and the head's actions go under the title in a narrow main area · 0.7.0 (src/styles/components.css, src/styles/tokens.css)
 
 Every pane head's lead (the sentence under the title) was one line cut by an ellipsis. Beside a dock at the right, or in a 1024 px window, most were cut a third of the way in ("The engine keeps the theme and the li..."), and New and Preferences carried the whole sentence only in a hover title, which the keyboard never reaches. Spec, Check and Family hold buttons in the head's third column, which left their lead a column of one word per line, cut after "No project...". The lead now has two lines, held at that height (`--lead-h`) whether its text needs one or two, so a lead that changes when a project opens (Project, Check, Build, Submit, Spec) never moves the cards under it; beyond two lines it ends in an ellipsis. In a main area 640 px wide or less the head's third child goes to a row of its own under the title, aligned to the end, as Submit's buttons already did. Checked on the built window at 1024 by 700 with the dock at the right and at 1440 by 900 with it at the bottom: every lead of New, Project, Family, Spec, Check, Build, Submit and Preferences reads whole (its scroll height equals its box), and hard reloads under 4x CPU and a slow network of Home, New, Docs and Preferences at 1280 by 720, both themes, the dock at both sides, gave layout shift 0 without input.
