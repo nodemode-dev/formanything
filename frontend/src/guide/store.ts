@@ -1,5 +1,6 @@
 import type { AgentProgram, ShellContext } from '../shell';
 import { PROGRAMS } from './strings';
+import { engine } from '../engine';
 
 export interface Stage { key: string; title: string; state: string; said: string; number?: number; step?: string | null }
 export interface Item { number: number; title: string; detail: string; state: string }
@@ -117,6 +118,16 @@ export async function stageText(ctx: ShellContext, id: string, body: PromptBody)
   }
   const got = await ctx.engine.post<{ text: string }>(`/api/projects/${encodeURIComponent(id)}/stages/prompt`, clean, READ_WAIT_MS);
   return got.text;
+}
+
+export async function signedIn(agent: AgentProgram): Promise<boolean | null> {
+  try {
+    const got = await engine.read<{ programs?: Partial<Record<AgentProgram, { signedIn?: boolean | null; installed?: boolean }>> }>('/api/agents/status', READ_WAIT_MS);
+    const row = got.programs?.[agent];
+    return row && row.installed !== false ? (row.signedIn ?? null) : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function handText(ctx: ShellContext, text: string, agent: AgentProgram = guide.agent): Promise<boolean> {

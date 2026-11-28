@@ -3,7 +3,7 @@ import { errorText, esc, icon, patchList, qs, setAttr, setHtml, setText } from '
 import type { AgentProgram, ShellContext } from '../shell';
 import { CELLS, G, PROGRAMS } from './strings';
 import type { CellKey } from './strings';
-import { guide, handText, setAgent, stageText, tick, watchGuide } from './store';
+import { guide, handText, setAgent, signedIn, stageText, tick, watchGuide } from './store';
 import type { Item, Next, Path, PromptBody, Stage } from './store';
 
 export { handStage, handText, stageText, guide } from './store';
@@ -35,6 +35,7 @@ export function guideHtml(): string {
           <p class="muted guide-items-none" hidden>${esc(G.noItems)}</p>
         </div>
         <div class="guide-pane guide-pane-read" hidden>
+          <p class="guide-warn" role="status"></p>
           <pre class="guide-text" tabindex="0" aria-label="${esc(G.textTitle)}"></pre>
           <div class="guide-foot">
             <button class="btn primary guide-send" type="button" disabled>${icon('send')}<span class="guide-send-label"></span></button>
@@ -96,6 +97,8 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
   let reading: { body: PromptBody; text: string | null; token: number } | null = null;
   let readToken = 0;
   let busy = false;
+  let signed: boolean | null = null;
+  let asking = false;
 
   const name = (): string => G.programs[guide.agent];
   const next = (): Next | null => guide.data?.next ?? null;
@@ -220,15 +223,28 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
     setText(qs(box, '.guide-fault-label'), G.send(name()));
     sendBtn.disabled = busy || !reading || reading.text === null;
     copyBtn.disabled = !reading || reading.text === null;
+    setText(qs(box, '.guide-warn'), signed === false ? G.notSigned(name()) : '');
     const ready = field('did').trim() !== '' && field('saw').trim() !== '';
     faultSend.disabled = busy || !ready || !guide.id;
     faultRead.disabled = !ready || !guide.id;
     paintItems(data);
   }
 
+  async function readSigned(): Promise<void> {
+    const asked = guide.agent;
+    asking = true;
+    const got = await signedIn(asked).finally(() => {
+      asking = false;
+    });
+    if (asked !== guide.agent) return;
+    signed = got;
+    paint();
+  }
+
   async function read(body: PromptBody): Promise<void> {
     const id = guide.id;
     if (!id) return;
+    void readSigned();
     const mine = ++readToken;
     reading = { body, text: null, token: mine };
     open('read');
@@ -296,7 +312,8 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
       return;
     }
     const body = primaryBody(n);
-    if (body) void hand(body);
+    if (body && signed === false) void read(body);
+    else if (body) void hand(body);
   });
 
   alsoBtn.addEventListener('click', () => {
@@ -304,6 +321,8 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
     const also = alsoKey(n);
     if (!n || !also) return;
     if (also === 'brief') ctx.openPane('idea');
+    else if (also === 'open_build') ctx.openPane('build');
+    else if (signed === false) void read({ stage: also, item: also === 'build_item' ? n.item : null });
     else void hand({ stage: also, item: also === 'build_item' ? n.item : null });
   });
 
@@ -329,7 +348,10 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
     paint();
   });
 
-  agentSel.addEventListener('change', () => setAgent(agentSel.value as AgentProgram));
+  agentSel.addEventListener('change', () => {
+    setAgent(agentSel.value as AgentProgram);
+    void readSigned();
+  });
 
   sendBtn.addEventListener('click', () => {
     if (reading?.text) void send(reading.text);
@@ -359,7 +381,8 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
   fault.addEventListener('input', () => paint());
   fault.addEventListener('submit', (e) => {
     e.preventDefault();
-    void hand(faultBody());
+    if (signed === false) void read(faultBody());
+    else void hand(faultBody());
   });
   faultRead.addEventListener('click', () => void read(faultBody()));
 
@@ -391,9 +414,11 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
       say('');
       open('none');
     }
+    if (signed === null && !asking) void readSigned();
     paint();
   });
   paint();
+  void readSigned();
   return () => {
     off();
   };

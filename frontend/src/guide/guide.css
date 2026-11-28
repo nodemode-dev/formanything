@@ -83,6 +83,7 @@
   overflow-wrap: anywhere;
   user-select: text;
 }
+.guide-warn { height: var(--guide-next-h); margin: 0; overflow: hidden; color: var(--warning); font-size: var(--fs-13); line-height: var(--line); }
 .guide-foot { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
 .guide-need { min-width: 0; overflow: hidden; font-size: var(--fs-12); text-overflow: ellipsis; white-space: nowrap; }
 
