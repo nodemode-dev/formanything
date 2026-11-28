@@ -44,6 +44,8 @@ The version sites are:
 | `src-tauri/tauri.conf.json` | the desktop app's version, and the one formcompiler reads |
 | `src-tauri/Cargo.toml` | the desktop shell's crate version |
 
+Two lock files repeat it and move with it: `frontend/package-lock.json` (its top `version` and the root package's) and `src-tauri/Cargo.lock` (the `formanything` package), since `cargo check --locked` refuses a lock that disagrees with `Cargo.toml`. So do the "Current build version" lines at the top of `backend/`, `frontend/`, `setup/` and `src-tauri/HASHOUT_LOG.md`.
+
 Beside them the release commit writes the section of `CHANGELOG.md` for the version, and brings every document that names the current version up to it: the README's "What works in" heading and status note, the first paragraph of `docs/MANUAL.md`, `AGENTS.md`, `CLAUDE.md`, `SECURITY.md`, `CONTRIBUTING.md` and the `pack-version` of the skill packs and the descriptions that name the version. Where the packs or the tool list changed, `./formanything agents sync` is run and what it writes is committed before the release commit, as its own commit.
 
 Before the release commit the whole tree is checked as `ci.yml` checks it, from a clean checkout:
