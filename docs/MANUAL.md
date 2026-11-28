@@ -5,6 +5,7 @@ FormAnything is the Form family's app studio: you and your agent make a whole Fo
 ## Contents
 
 - [The window](#the-window)
+- [Idea](#idea)
 - [Home](#home)
 - [New](#new)
 - [Project](#project)
@@ -24,7 +25,7 @@ FormAnything is the Form family's app studio: you and your agent make a whole Fo
 Start FormAnything from its folder with `./formanything` (on Windows `formanything.bat`); the window opens on http://localhost:6269 and the engine answers on 127.0.0.1:8269. The desktop app opens the same window. Started a second time on the same data folder, it hands over to the copy already running and exits; started with another `FORMANYTHING_HOME`, it opens its own window and engine. When it cannot start (a data folder that cannot be written, one another copy holds, or the engine missing), a dialog says what to do. It keeps its window's stored state between starts because its engine answers on the port it had last time. Run on Linux only so far; not run on macOS or Windows.
 
 - **The top bar** shows the owner's mark and the name on the left and the theme switch on the right. The window is dark by default; the switch turns it light and back. A sentence appears in the middle of the bar when something needs saying, such as that the window can only read (below).
-- **The sidebar** has two groups. **Studio** holds Home, New and Project, the places you come back to. **Steps** holds Family, Spec, Check, Build and Submit, in the order an app goes through them. Under a rule at the foot, **Docs** shows this manual and **Preferences** holds the settings. The pane you are on is marked. **Ctrl+K** opens the command palette, and Alt with a number goes to a pane (see below).
+- **The sidebar** has two groups. **Studio** holds Idea, Home, New and Project, the places you come back to. **Steps** holds Family, Spec, Check, Build and Submit, in the order an app goes through them. Under a rule at the foot, **Docs** shows this manual and **Preferences** holds the settings. The pane you are on is marked. **Ctrl+K** opens the command palette, and Alt with a number goes to a pane (see below).
 - **The status bar** at the foot shows whether the engine answers and its version, its address, FormAnything's own version, and **Agents**, which opens the agent dock; once tabs are open in the dock it shows how many, as "Agents · 1".
 
 **From the keyboard.** The first press of Tab on a fresh page lands on **Skip to the pane**, which shows at the top left; Enter takes the focus into the pane you are on, past the top bar and the sidebar. A text box shows a ring where the focus is, as a button does, and the focus stays on **Run the check** while a check runs. Changes the window makes by itself are announced to a screen reader without taking the focus: a finished check ("The check of TideTwo finished: the contract passes."), and a lost or returning engine. The announcements were read from the page's live regions, not heard with a screen reader.
@@ -32,6 +33,21 @@ Start FormAnything from its folder with `./formanything` (on Windows `formanythi
 **When the engine stops answering.** If the engine is stopped or crashes while the window is open, the top bar says "The engine stopped answering. What you see stays as it was, and the window picks up again by itself when the engine is back." and the status bar reads "Engine not reachable" (seen a few seconds after the engine was stopped). When the engine is started again on the same address the window reconnects without a reload, and says "The engine answers again."
 
 **One window at a time.** The engine works with one window. If FormAnything is already open in another browser tab or window, a second one opens with the sentence "FormAnything is already open in another window. Use that one: this window can look but not change anything." It shows everything but cannot change anything. A few seconds after the first window has closed, the second one takes over on its own: the sentence goes and it works fully. Reloading the window you are using never loses its hold.
+
+## Idea
+
+Idea is for a person who has only an idea. You say what you want to make in your own words, work out with an agent what the app must do, or write it down yourself, and settle it. Settling takes you to New with every field filled in, and New makes the app. What you settle is called the brief: it stays with the app, and every later stage works from it.
+
+- **What do you want to make?** is a box for the idea in your own words, as long or short as you like. An app like one you know ("a program like the one I use to sort my photos, but free and open") and something new ("a way to plan a garden bed by bed") both work. The brief starts with your first word, and nothing is lost if you stop.
+- **Work it out with an agent** opens the agent you choose beside it (Claude Code, Codex, Cursor or Antigravity) as a tab in the dock, with FormAnything's own first message for it. The agent asks you a few questions, one at a time, and writes your answers into the brief through FormAnything's tools while you read the brief here. It works in a folder of FormAnything's data folder, not in any app, and the tools it uses for the brief write only inside that data folder. Sign in to the program once in a terminal first; FormAnything never signs in for you.
+- **The brief** has a state beside its title: Not started, Draft, Settled, or Tied to an app, and whether the last change is Saved. Each field saves itself as you type, whether you or the agent wrote it, and an agent's change appears in place without moving what you are typing.
+- **What kind of idea is it?** is a choice between An app like one I know and An original app. Only the first has an **Instead of** field: the program a person uses today that your app stands in for, which is the one place another product's name may go. An original app stands in for nothing.
+- The other fields are **Name** (one word, Form and a noun, such as FormDemo), **Id** (made from the name, lower case), **Kind** (a word or two, such as viewer, with the family's kinds offered), **One-line summary**, **Who it is for** and **Rules every stage keeps**, for anything the agent must always respect, such as a licence rule or something the app must never do.
+- **What a person must be able to do** is the ordered list at the heart of the brief. **Add one** adds an item with a title and, if it helps, one or two sentences; the arrows move it and the cross removes it. The first item is built first, and each is a step the build works through. At most 40 items.
+- **Settle the brief** needs a name, an id, a kind, a one-line summary, who it is for and at least one thing a person must be able to do; the line beside it says what is still missing. Only you can settle: an agent's request to settle or reopen is refused. Settling goes to New. **Reopen to change** makes a settled brief a draft again.
+- **Your ideas** lists every brief FormAnything keeps, newest changed first, each with its state; **Open** shows one in the brief, and **New idea** starts another. A project made before briefs existed is listed too, as "Made before briefs: no brief yet", with **Write this project's brief**, which starts a brief for that app; nothing in the app's folder changes.
+
+You can skip the agent: fill in the brief by hand and settle it. You can also leave Idea out and use New directly; an app made that way has no brief until you write one.
 
 ## Home
 
