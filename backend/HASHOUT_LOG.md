@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Prepare takes no uncommitted words, and a second Prepare clears the screenshot the first one wrote · 0.7.0 (app/services/submit_prepare.py, app/features/submit.py)
+
+Found in the 0.7.0 rehearsal of the first submission. Prepare reads README.md, CHANGELOG.md, spec/PROVENANCE.md, NOTICE.md, the entry and the screenshot from the app's folder, but `submission.json` names HEAD: with an uncommitted line in README.md the prepared README carried it, Shape passed, and only check 2 caught the folder. Prepare is now refused (`invalid_folder`, a sentence naming the files) while a file it reads is changed and not committed; an untracked file, or a change to a file it does not read, still lets it run, since the clean-tree item and check 2 speak for those. Reading every word from the commit instead would mean a second reader for every source; refusing says the same thing with one list (`READS`).
+
+When the app's screenshot moved from `assets/screenshot.png` to `docs/screenshot.jpg`, a second Prepare into the same folder left the first one's `screenshot.png` beside the new `screenshot.jpg`, listed as extra, and the registry's Shape failed on two screenshots. A file the previous Prepare recorded as written into the same folder, and this one does not write, is now removed and listed in `removed`; nothing it did not write itself is touched. Checked in a scratch layout: refused on a changed README.md, runs with only an untracked file; png then jpg gave `removed: ["screenshot.png"]` and Shape PASS.
+
 ## A failed window build's sentence names the file and line · 0.6.0 (app/services/build.py)
 
 The type checker prints `src/main.ts(11,23): error TS1109: Expression expected.`, and the step's one sentence kept only `TS1109: Expression expected.`, so the person had to read the log to learn where. The pattern now keeps the file and position when the line has them, and `said` joins a pattern's groups. Checked by calling `said` on that line (now "Window build failed: src/main.ts(11,23): TS1109: Expression expected. It ended with exit code 1."), on a type error with no position, an npm 404 and a Rust error, which read as before; the window showed the old sentence on an app with a broken main.ts before the change.
