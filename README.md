@@ -142,6 +142,17 @@ Not planned, by design: FormAnything pushing, signing or opening the registry pu
 - **The kit:** `kit/` is the Form App Contract, version 1, its schemas and its checker, under the Apache License 2.0 so that what an author copies out is theirs to license. formanything-registry vendors the same kit and checks every submission with it.
 - **The desktop app:** a Tauri 2 shell with the engine frozen into a sidecar by PyInstaller.
 
+## What FormAnything sends over the network
+
+FormAnything collects nothing about you and has no account, no telemetry and no update check. It makes a request outside your computer in these cases only, each one started by you or by your agent:
+
+- **Fetch the list** in Family reads one public file, `family.json`, from the formadaptor repository on `raw.githubusercontent.com`, and keeps a copy in the data folder. The window asks first.
+- **Pull the source** of a family app clones that app's public repository at its newest released tag from `github.com` (or downloads the tag's archive from `codeload.github.com` when git is not installed) into the data folder, read only. The window asks first.
+- **A build step** runs the app's own launcher, whose install reaches the package registries that app's own files name, as it would if you ran it yourself.
+- **The agent dock** starts the agent programs you installed. What they send is theirs, under their own terms; FormAnything never signs in to one.
+
+Submit sends nothing: it reads the app and git on this computer and writes only its own state and the prepared folder. Nothing else is sent. The engine listens on 127.0.0.1 only. [`SECURITY.md`](SECURITY.md) lists the same requests.
+
 ## Run it from source
 
 **Requires:** Node 20.19, or 22.12 or newer, and Python 3.12 or newer. Rust stable and the Tauri system libraries only for the desktop app.
