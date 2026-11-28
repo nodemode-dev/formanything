@@ -18,8 +18,8 @@ PROJECT_RE = re.compile(r"^[a-z][a-z0-9-]{1,31}\Z")
 NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{1,39}\Z")
 ID_RE = re.compile(r"^[a-z][a-z0-9]{1,31}\Z")
 KIND_RE = re.compile(r"^[a-z][a-z-]{1,23}\Z")
-LINE_BAD = re.compile(r"[\x00-\x1f\x7f  ]")
-BLOCK_BAD = re.compile(r"[\x00-\x09\x0b-\x1f\x7f  ]")
+LINE_BAD = re.compile(r"[\x00-\x1f\x7f  ‪-‮⁦-⁩]")
+BLOCK_BAD = re.compile(r"[\x00-\x09\x0b-\x1f\x7f  ‪-‮⁦-⁩]")
 STATES = ("todo", "doing", "done", "stuck")
 ITEMS_MAX = 40
 IDEAS_MAX = 200
@@ -127,7 +127,7 @@ def _check_text(key: str, value) -> str:
         raise OpError("bad_request", f"The {key.replace('_', ' ')} is at most {limit} characters: shorten it.", key)
     bad = LINE_BAD if key in LINES else BLOCK_BAD
     if bad.search(value):
-        raise OpError("bad_request", f"The {key.replace('_', ' ')} is plain text" + (" on one line." if key in LINES else ", with no control characters."), key)
+        raise OpError("bad_request", f"The {key.replace('_', ' ')} is plain text" + (" on one line, with no control or direction characters." if key in LINES else ", with no control or direction characters."), key)
     return value
 
 
