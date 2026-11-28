@@ -38,6 +38,12 @@ frontend/
 
 ---
 
+## A list's loading line can change to a longer sentence without moving · 0.7.0 (src/styles/lists.css)
+
+A list's state line (loading, empty, error) sits centred over the list in an absolute box, and its text span was only as tall as its text. Home's recent list in a narrow main area (1024 px with the dock at the right) went from "Reading the projects." on one line to the empty sentence on two, so the span's top moved up by half a line: a layout shift of 0.00016 without input on every hard reload there, measured under 4x CPU and a slow network. The span now fills the state box and centres its text inside itself, so a longer or shorter sentence never moves the box. Checked: two hard reloads of Home at 1024 by 700 with the dock at the right under that throttling gave 0 with and without input, and the empty sentence still reads centred in the list.
+
+---
+
 ## Project says when its tree is cut, and a file that does not arrive whole is said · 0.7.0 (src/panes/project/index.ts, src/panes/project/project.css)
 
 The engine's tree stops at 5000 entries and answers `truncated`, which the pane never read, so a large app's tree simply ended. Under the tree, inside its scroll box, a line now says the folder holds more than that many files and folders and the deepest are left out (it is hidden for a whole tree and when another project is chosen); with the engine now cutting level by level, what is left out is the deepest. And when a file's answer came back without its text (seen with a 2 MB file under the slow network: the engine client's timeout ended the body after the headers had come, and the client answered nothing), the viewer showed an empty "ready" page with no word; it now shows "The file did not arrive whole. Choose it again to read it." Checked on a scratch app with 6000 notes under `data/` and a 2 MB file, on 9120 under 4x CPU and a slow network: the line under the tree, the sentence for the large file under throttling and its first 1 MB with the size note without, layout shift 0 without input.
