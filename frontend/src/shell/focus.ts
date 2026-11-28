@@ -44,7 +44,7 @@ export function keepFocus(hooks: FocusHooks): FocusKeeper {
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Tab') tabbing = true;
-    if (e.target instanceof Element && e.target.closest(PALETTE)) return;
+    if (e.target instanceof Element && e.target.closest(`${PALETTE}, .ft-consent`)) return;
     if (hooks.isDockChord(e)) want(hooks.dockOpen() ? 'window' : 'dock');
     else want(inDock(e.target) ? 'dock' : 'window');
   }, true);
