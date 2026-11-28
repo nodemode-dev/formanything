@@ -61,14 +61,16 @@ Run the same checks CI runs:
 
 ```sh
 (cd frontend && npm ci && npm run typecheck && npm run build)
+python -m compileall -q backend/app backend/formanything_engine.py setup/agents.py
 python backend/formanything_engine.py --selfcheck
 python3 -I kit/tools/kit_hashes.py --check
 python3 -I kit/tools/formapp.py validate .
 ./formanything agents check
+(cd src-tauri && cargo check --locked)   # when you changed the desktop shell
 ./formanything doctor
 ```
 
-`formapp.py validate .` checks FormAnything against its own contract and fails on any MUST clause. `agents check`
+CI also runs `bash -n` on every shell script and fails on one that is not executable in git (mode 100755). `formapp.py validate .` checks FormAnything against its own contract and fails on any MUST clause. `agents check`
 starts the MCP server and fails when `agents/manifest.json`, the driving pack's tool reference or the skill mirrors
 no longer match it; `./formanything agents sync` rewrites them, and the result is committed with your change.
 
