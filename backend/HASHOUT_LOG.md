@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Opening a second folder with an id already listed says why and how · 0.7.0 (app/services/projects.py)
+
+Opening a second clone of an app whose id is in the projects list (a second FormBlocks clone during the rehearsal) was refused with "The id formblocks is already used by <path>: forget that project first if this folder replaces it.", which did not say that the list keeps one folder per id, where to forget it, or that forgetting deletes nothing. The sentence now says all three. The rule itself is unchanged: ids stay unique in the list, since every route and tool names a project by its id.
+
+---
+
 ## Submit's longest sentences are written in two pieces · 0.7.0 (app/services/submit_status.py, app/services/submit_body.py, app/services/submit_commands.py)
 
 Five source lines written for 0.7.0 held a whole sentence of Submit's in one literal and ran to 410 to 506 characters, over the family's 400 for a source line. Each is now two adjacent literals split at a sentence's end, so every sentence Submit gives is the same text as before, character for character.

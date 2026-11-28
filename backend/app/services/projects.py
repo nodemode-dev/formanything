@@ -228,7 +228,7 @@ def _record(entry: dict) -> dict:
         rows = _load()
         for row in rows:
             if row["id"] == entry["id"] and row["path"] != entry["path"]:
-                raise OpError("id_taken", f"The id {entry['id']} is already used by {row['path']}: forget that project first if this folder replaces it.", "id")
+                raise OpError("id_taken", f"The id {entry['id']} is already open from {row['path']}, and the projects list keeps one folder for each id. To work in this folder instead, forget {entry['id']} in Home (its files stay where they are), then open this folder again.", "id")
         rows = [r for r in rows if r["path"] != entry["path"]]
         rows.append(entry)
         _save(rows)
