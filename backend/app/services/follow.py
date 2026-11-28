@@ -12,7 +12,7 @@ PANES = (
 )
 ANY_PROJECT = ("projects_new", "projects_open", "projects_list", "projects_ports", "projects_licences")
 VERBS = {
-    "add": "adding", "build": "building", "cancel": "cancelling", "check": "checking", "choose": "choosing", "draft": "drafting",
+    "add": "adding", "build": "building", "cancel": "cancelling", "change": "changing", "check": "checking", "choose": "choosing", "draft": "drafting",
     "edit": "editing", "fill": "filling", "find": "finding", "forget": "forgetting", "get": "getting", "give": "giving",
     "hand": "handing", "list": "listing", "make": "making", "mark": "marking", "open": "opening", "prepare": "preparing",
     "pull": "pulling", "read": "reading", "record": "recording", "remove": "removing", "save": "saving", "search": "searching",
