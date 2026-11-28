@@ -29,6 +29,16 @@ Icons: the owner's, in `icons/` since 0.4.0. The first desktop build, its times 
 
 ---
 
+## formcompiler's Linux sequence on a cold Rust folder, for 0.7.0 · 0.7.0 (all of src-tauri)
+
+Run on 27 November 2026 (US Eastern) on the same machine (2 processors shared with about fifteen other jobs, Rust 1.97.0, Node 22.23.5, Python 3.13.18), from a `git archive` of the branch's head into a scratch folder, by formcompiler's own `scripts/run_build.py --os linux --cli formanything --install-args=--lite` with this app's `tauri_config`, `FORMCOMPILER_UPDATER_TAURI=false` and `APPIMAGE_EXTRACT_AND_RUN=1`, unsigned, with `FORMANYTHING_CARGO_TARGET` on a Rust folder that had never been built in, under the machine's cargo lock. It passed in 2636 s for the three commands, of which the shell's release compile was 40 min 54 s from nothing. `Cargo.lock` came out byte for byte the same.
+
+Measured: `FormAnything_0.6.0_amd64.deb` 32,164,662 bytes (39,532,317 unpacked), `FormAnything-0.6.0-1.x86_64.rpm` 39,540,793, `FormAnything_0.6.0_amd64.AppImage` 110,799,352, the shell 11,350,008, the frozen engine 28,081,976. The `.deb` depends on `libwebkit2gtk-4.1-0` and `libgtk-3-0`; the `.rpm` holds the licence in `/usr/share/licenses/form-anything/` and the notices in `/usr/share/doc/form-anything/`.
+
+Seen in the `.deb` unpacked with `dpkg -x` and started under Xvfb (screenshots read): the splash with the owner's mark, then Home with the engine's address in the status bar; `GET /api/health` with `frozen: true`; Docs with the manual built into the engine; the dock with all four head buttons, a shell tab whose environment had no tab token, and Codex, Cursor and Antigravity tabs each starting the real program; closing the window (the window manager's close message) ended the engine and every tab's program, emptied `AgentTokens/` and gave back the lent entries. The AppImage reached Home and closed the same way. Each start that fails ended in a dialog with a sentence and exit code 1: no engine beside the shell, a data folder that cannot be made, and a data folder held by another engine. The engine started on its own, which opens the app beside it, gave an app that failed with code 255; fixed in `../backend/HASHOUT_LOG.md` and seen working with the engine frozen again.
+
+---
+
 ## formcompiler's Linux sequence, run from a fresh clone for 0.6.0 · 0.6.0 (all of src-tauri)
 
 Run on 27 November 2026 on Ubuntu 24.04 (2 processors shared with about a dozen other jobs, Rust 1.97.0, WebKitGTK 2.52.6, Node 22, Python 3.13.18 from the path), each time from a fresh `git clone` of the working branch into a scratch folder, by formcompiler's own `scripts/run_build.py --os=linux --cli=formanything --install-args=--lite --extra-config=<this app's tauri_config>` with `FORMCOMPILER_UPDATER_TAURI=false` and `APPIMAGE_EXTRACT_AND_RUN=1`, as `desktop-release.yml` calls it: it merged the config into `src-tauri/tauri.linux.conf.json` (and the kit template's, `../setup/HASHOUT_LOG.md`), then ran `./formanything install --lite`, `./formanything install-desktop` and `./formanything desktop build --config <file>`, unsigned, with the shared Rust folder (`FORMANYTHING_CARGO_TARGET`) under the machine's cargo lock. Nothing was installed on the system: the `.deb` was unpacked with `dpkg -x` and started under Xvfb.
@@ -49,9 +59,11 @@ Cannot tell from here, the short list for the owner's first Mac and Windows runs
 2. macOS: the one-file engine inside the hardened, ad hoc signed app. `codesign -d --entitlements - FormAnything.app/Contents/MacOS/formanything-engine` should show the two exceptions, and the app should get past the splash; form.ext ships the same arrangement, FormVis signs each Mach-O of its engine itself.
 3. macOS: which Python froze the engine. `fa_python` now takes setup-python's `pythonLocation` before any newer `python3.x` on the path (a Homebrew build for a newer macOS than 14 would otherwise be taken); the freeze's self-check line in the build log should say Python 3.12.
 4. Windows: the windowed (`--noconsole`) engine's two lines reach the shell through its pipe; if not, the start ends in the 90 s wait dialog. The artifact `start-check-formanything-windows-x64` shows it.
-5. Windows: a shell tab opens in the dock, which proves pywinpty and its ConPTY helpers were collected.
-6. Windows: `formanything.exe cli --version` in a terminal prints its line; the shell is a Windows-subsystem program that hands the command to the engine.
-7. Windows: the Git Bash steps (the venv's `activate`, npm's `tauri` shim); if `install` or `desktop build` fails there, `windows_shell` cmd runs `formanything.bat` instead (the entry's notes say so).
+5. Both: `formanything-engine` started on its own (formcompiler's Windows start check starts it so, and a person may double-click it) opens the app, and the app reaches Home rather than "its engine stopped with code 255". Before 0.7.0 the one-file bootloader's `_PYI_` variables went with it and the app's engine looked for Python in a removed folder; seen and fixed on Linux only.
+6. Windows: a shell tab opens in the dock, which proves pywinpty and its ConPTY helpers were collected.
+7. Windows: `formanything.exe cli --version` in a terminal prints its line; the shell is a Windows-subsystem program that hands the command to the engine.
+8. Windows: the Git Bash steps (the venv's `activate`, npm's `tauri` shim); if `install` or `desktop build` fails there, `windows_shell` cmd runs `formanything.bat` instead (the entry's notes say so). `build_app.bat` runs with delayed expansion on, so a folder or `--config` path holding `!` loses that part; build from a path without one.
+9. Both, from a dock tab once signed in: whether Antigravity reads the project's `.agents/mcp_config.json` (the dock's clause 11) or only `~/.gemini/config/mcp_config.json`, as agy 1.5.18 did before sign-in (`../docs/AGENT_DOCK.md`).
 
 ---
 
