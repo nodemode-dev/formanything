@@ -13,7 +13,7 @@ git remote add origin https://github.com/<you>/tidechart.git
 git add -A && git commit -m "feat: first version"
 ```
 
-The checklist then reads the repository, the commit and a clean tree as ready. Two things the template does not give you are a screenshot (one image named with "screenshot" in `docs/` or `assets/`, which the pane wants as PNG, JPEG or WebP) and the clean-room papers from the Spec step.
+The checklist then reads the repository, the commit and a clean tree as ready. Two things the template does not give you are a screenshot (one image named with "screenshot" in `docs/` or `assets/`, which the pane wants as PNG, JPEG or WebP of at most 5 MiB, whose first bytes are the type its name says: a GIF saved as `screenshot.png` is named as such and not taken) and the clean-room papers from the Spec step. The commit may hold no archive file such as a `.zip`: the pane names it and the registry's check 6 refuses it. Prepare is refused while the README or another file it reads has uncommitted changes, and the pane names the file; commit and push, or set the change aside.
 
 ## What a run showed
 
@@ -31,7 +31,7 @@ Choose a local clone of formanything-registry with **Use** to have Prepare write
 
 ## A private repository
 
-The registry's check 2 fetches the app from GitHub with its own token, which cannot read a private repository, so on the pull request check 2 fails for an app in a private repository. Submit's own check reads your local checkout and passes; the repository item and the check's notes say so.
+The registry's check 2 fetches the app from GitHub with its own token, which cannot read a private repository, so on the pull request check 2 fails with `repository.access` and checks 3 to 6 are not run. Submit's own check reads your local checkout and passes. Whether the owners then approve on the local report, with the reviewer's own run beside it, or wait until the repository is public and run the registry's check again is theirs to choose and is not decided: the repository item and the check's notes give both paths. They were read from the engine; no private repository was available to run them against.
 
 ## Credit
 
