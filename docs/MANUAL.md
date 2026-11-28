@@ -4,6 +4,7 @@ FormAnything is the Form family's app studio: you and your agent make a whole Fo
 
 ## Contents
 
+- [From an idea to an app](#from-an-idea-to-an-app)
 - [The window](#the-window)
 - [Idea](#idea)
 - [Home](#home)
@@ -20,6 +21,99 @@ FormAnything is the Form family's app studio: you and your agent make a whole Fo
 - [The agent dock](#the-agent-dock)
 - [Follow](#follow)
 - [What is not proven](#what-is-not-proven)
+
+## From an idea to an app
+
+This is a walk for a person who has never built software and has only an idea. You do not write code. You say what you want, an agent does the work in front of you, and you decide, try and tick. Every pane named here has its own section further down.
+
+### Before you start
+
+- Start FormAnything with `./formanything` from its folder, or open the desktop app. With no project yet, the window opens on Idea.
+- Install at least one agent program: Claude Code, Codex, Cursor or Antigravity. Open it once in an ordinary terminal and sign in, as its own instructions say. FormAnything never signs in for you.
+- Press **Agents** at the foot of the window (or Ctrl+J, Cmd+J on a Mac) to see the dock. A button for each installed program shows in its head.
+- A folder for your apps: any folder that already exists, such as `Documents/apps`.
+
+### 1. Say the idea
+
+Open **Idea**. Under "What do you want to make?" write the idea in your own words, as long or short as you like. "A viewer for tide tables that shows one day on one screen, free and open" is enough to start.
+
+Choose a program beside **Work it out with an agent** and press the button. A tab opens in the dock with FormAnything's own first message, and the agent asks you a few questions, one at a time. Answer them in the tab, in plain words. You can say "I don't know" and ask what it would suggest.
+
+While you answer, the window shows the brief fill in on the Idea page: the name, the kind, a one-line summary, who it is for, what it stands in for, your rules, and a list of what a person must be able to do. You do not have to use an agent: every field can be typed by hand.
+
+### 2. Read the brief and settle it
+
+Read every field. Change anything that is not what you meant: each field saves itself as you type. The list is the most important part. Put the item to build first at the top, and word each one as something a person can do and you can see, such as "Open a tide table file".
+
+When the line beside **Settle the brief** has nothing left that is needed, press it. Only you can settle; an agent cannot. FormAnything takes you to New. If you change your mind later, **Reopen to change** makes the brief a draft again.
+
+### 3. Make the app
+
+**New** is already filled in from your brief. Choose the **Folder**, press **Create app**, and FormAnything writes a working app from its template and opens it in Project. The brief is tied to the app and stays with it. The new folder is not a git repository yet; the Submit step needs one, and it is yours to make.
+
+### 4. Hand each stage to the agent
+
+At the top of Project, and of every step page, the **guide** shows nine marks, Idea, Made, Spec, Items, Check, Run, Desktop, Papers and Submit, and one sentence about what to do next. After a new app, the next thing is the specification.
+
+Press **Hand the specification to Claude Code** (or the program you chose in the menu at its right). Press **Read the text** first if you want to see what the agent will be told. A tab opens in the dock in the app's folder and the agent starts. You never copy a prompt: FormAnything writes it from your brief.
+
+The specification is the app's clean-room papers: what it does and where every behaviour came from. The agent reads public sources and writes them.
+
+### 5. Watch the window follow
+
+While the agent works, the window goes to the page its work concerns: Spec while it writes the specification, Family when it reads the family's apps, Check, Build, Submit. The status bar says who is doing what, for example "Claude Code · checking", and the page the agent is on has a dot in the sidebar.
+
+The window never moves while you type, while a question is open, or just after you chose a page yourself. To stop it moving at all, press **Follow** in the status bar (Alt+Shift+F). The Follow section below says all of it.
+
+### 6. Answer the agent's questions
+
+When the agent wants to change your files, FormAnything asks in a box in the middle of the window: who is asking, in which project, what it will do, and why it asks. There are three answers.
+
+- **Deny** says no.
+- **Allow once** runs that one step. The specification alone can ask dozens of times.
+- **Always allow in this project** runs this program's steps in this project without asking, until you take it back in Preferences, under Trusted agents. Each step is still listed in Agent calls in the dock.
+
+Choose Always allow when you are happy with what the agent is doing. Three kinds of step still ask every time, and the box shows no Always button for them: making a new app, anything in Submit, and stopping a build that agent did not start. It is only for an agent in the dock, only for this project, and only you can give it.
+
+### 7. Read the specification
+
+When the agent is done, open **Spec**. The checklist "What the registry will ask for" says what is done. Read the Goal, the Non-goals and the Features. If something is wrong, write the section yourself and press **Save**, or say so to the agent in its tab. The specification is yours.
+
+### 8. Try each item and tick it
+
+The guide now says "Next is item 1 of N" and offers **Build the next item** with its title. Press it. The agent builds that one thing and marks it "being built" in the guide's list. It cannot mark it done.
+
+When it stops, try the item for real. In **Build**, press **Start** on Install if you have not, then **Start** on Run: the card shows the address where your app answers. Open it in a browser or a window and do the thing the item says. Press **Stop** when you have done.
+
+If it works, open **Items** in the guide and tick the box. The guide moves to the next item. Then press the button again. Go on until every item is ticked.
+
+### 9. Say what went wrong
+
+If it does not work, do not guess the cause. Press **Say what went wrong** and fill the three boxes in your own words: **What I did** (the steps, in order), **What I saw** (what happened, word for word where there was a message) and **What I expected**. Fill at least the first two and press **Send to** the program. The agent finds the cause and fixes it. **Continue** just tells it to carry on if it stopped early. Try the item again and tick it when it works.
+
+### 10. Check
+
+Open **Check** and press **Run the check**. It reads your app against the Form App Contract, clause by clause. "The contract passes: build it." means you can go on. When it fails, press **Hand the failed check to** your agent: the text lists the clauses that failed and the agent fixes them. Run the check again until it passes.
+
+### 11. Build
+
+Open **Build**. Press **Start** on **Doctor** first: it reads this computer and says what it lacks, such as a tool, and where to get it. Then press **Build all**, which runs each step this computer can run, one after the other, and stops at the first failure. Each step keeps a log.
+
+If a step fails, press **Hand the failed step to** your agent. If a step says **Cannot run here**, that is the computer, not the app: install the tool it names. The desktop app is made for the system you are on only.
+
+### 12. The papers, and submitting
+
+Open **Submit**. It lists twenty things the registry needs and says what is missing. The papers are the clean-room statement, the sources and the instead-of line: if they are what is missing, press **Hand the papers to** your agent. For the other missing items press **Hand what Submit lacks to** it. The items that are only yours are not given to the agent: the public repository on GitHub, pushing the app to it, and your name and contact under **Save credit**.
+
+When nothing is missing, press **Prepare** and then **Check**. FormAnything writes the submission folder from your own files, runs the registry's checks on this computer, and gives you the git commands to run yourself. FormAnything never pushes, never signs, and never opens the pull request: you do those, in your own terminal.
+
+An agent's calls to Prepare, Check and Choose always ask you first, even if you chose Always allow. That is the last of the three kinds that always ask.
+
+### If something looks wrong
+
+- Nothing moves when the agent works: Follow may be off. Press **Follow** in the status bar.
+- Agent calls in the dock show what each agent asked for and how each ended, trusted or not.
+- The Docs pane is this manual. Alt+Shift+H opens it at the page you are on.
 
 ## The window
 
@@ -52,7 +146,7 @@ You can skip the agent: fill in the brief by hand and settle it. You can also le
 
 ## Home
 
-Home is where FormAnything opens. Under the large mark and the version are three cards.
+Home is the page for coming back. FormAnything opens on the page you were last on; the very first time, with no project yet, that is Idea, and a person who has used it before lands where they left off. Under the large mark and the version are three cards.
 
 - **Start** begins with a line for a person who has only an idea, and **Start from an idea**, which takes you to Idea. **New app** takes you to New with the cursor in the Name field, and **Open folder** shows a **Folder path** field: type the full path of a folder on this computer that already holds a Form app, then **Open**. FormAnything adds it to your projects; nothing in the folder is changed.
 - **Recent projects** lists the projects FormAnything remembers, newest opened first, with each one's version, kind and when it was opened. **Open** makes it the open project and goes to Project. The cross forgets it: the project leaves the list and no file is deleted or moved. With no projects the card says how to make one.
