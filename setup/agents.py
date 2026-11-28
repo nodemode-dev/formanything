@@ -981,6 +981,9 @@ def launch(rest: list[str]) -> int:
     if message is not None and "--" in args:
         print(f"agents: give the first message either after -- or in {MESSAGE_VAR} or {MESSAGE_FILE_VAR}, not both", file=sys.stderr)
         return 2
+    if message is None and kind in ("cursor", "antigravity") and "--" in args:
+        cut = args.index("--")
+        args, message = args[:cut], " ".join(args[cut + 1:]) or None
     folder = arm_folder(given)
     programs = engine_module("agent_programs")
     found = programs.usable(kind)
