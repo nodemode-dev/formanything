@@ -31,13 +31,13 @@
 .idea-program { height: var(--ctl); }
 .idea-agent-note {
   display: -webkit-box;
-  height: calc(2 * var(--fs-12) * var(--line));
+  height: calc(3 * var(--fs-12) * var(--line));
   overflow: hidden;
   color: var(--ink-soft);
   font-size: var(--fs-12);
   line-height: var(--line);
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
 }
 
 .idea-ideas .idea-list { --list-min-rows: 2; margin: 0 calc(-1 * var(--sp-2)); }
