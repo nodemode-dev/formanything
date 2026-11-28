@@ -148,9 +148,9 @@ def _tag(f: dict) -> dict:
 def _version(f: dict) -> dict:
     version = f["conf"].get("version")
     if not isinstance(version, str) or not version:
-        return item("version", "missing", "", f"{sources.CONF} has no version.", "project", sources.CONF)
+        return item("version", "missing", "", f"{sources.CONF} has no version. Give it the version to submit, x.yy.z, at every version site, then commit and push.", "project", sources.CONF)
     if not rules.VERSION_RE.match(version):
-        return item("version", "missing", version, f"Version {version}: {rules.version_advice(version)}.", "project", sources.CONF)
+        return item("version", "missing", version, f"Version {version}: {rules.version_advice(version)}. Change it at every version site, then commit and push.", "project", sources.CONF)
     return item("version", "ready", version, f"From {sources.CONF}, a released version by the family rule.", "project", sources.CONF)
 
 
@@ -193,7 +193,7 @@ def _entry(f: dict) -> dict:
     if not isinstance(catalog.get("project_extensions", []), list):
         problems.append("catalog.project_extensions must be a list")
     if problems:
-        return item("entry", "missing", rel, f"{rel}: {'; '.join(problems)}.", "project", rel)
+        return item("entry", "missing", rel, f"{rel}: {'; '.join(problems)}. Correct the entry, then commit and push.", "project", rel)
     repo = f["facts"].get("repository")
     built = f"Its repository in formcompiler stays {repo}, already in {rules.FORK_OWNER}." if rules.in_organisation(repo) else "The registry sets its repository to the fork."
     return item("entry", "ready", rel, f"{rel}: {catalog.get('id')}, {catalog.get('kind')}, {catalog.get('identifier')}, {', '.join(bare)}. {built}", "project", rel)
@@ -207,7 +207,7 @@ def _products_row(f: dict) -> dict:
     catalog = (f["entry"] or {}).get("catalog") if isinstance((f["entry"] or {}).get("catalog"), dict) else {}
     differ = [k for k in ("id", "kind", "identifier", "licence") if catalog and row.get(k) != catalog.get(k)]
     if differ:
-        return item("products_row", "missing", rel, f"{rel} and {f['entry_rel']} disagree on {', '.join(differ)}; they must agree with the submission.", "project", rel)
+        return item("products_row", "missing", rel, f"{rel} and {f['entry_rel']} disagree on {', '.join(differ)}; they must agree with the submission. Make the row say what the entry says, then commit and push.", "project", rel)
     return item("products_row", "ready", rel, f"{rel} agrees with {f['entry_rel']} on the id, kind, identifier and licence.", "project", rel)
 
 
@@ -278,7 +278,7 @@ def _licence(f: dict) -> dict:
     matches = rules.identify(text, accepted)
     if declared not in matches:
         reads = " or ".join(matches) if matches else "no licence on the list"
-        return item("licence", "missing", declared, f"{lf['file']} reads as {reads}, but {f['entry_rel']} declares {declared}.", "project", lf["file"])
+        return item("licence", "missing", declared, f"{lf['file']} reads as {reads}, but {f['entry_rel']} declares {declared}. Put the full text of {declared} in {lf['file']}, or declare the licence the file holds, then commit and push.", "project", lf["file"])
     copyleft = " It is copyleft: if approved, the app cannot share code with the Apache-2.0 apps." if row.get("copyleft") else ""
     return item("licence", "ready", declared, f"{lf['file']} reads as {declared}, which is on {where}.{copyleft}", "project", lf["file"])
 
@@ -308,7 +308,7 @@ def _names(f: dict) -> dict:
         if identifier and t.get("identifier") == identifier:
             problems.append(f"the identifier {identifier} is taken by {t['where']}")
     if problems:
-        return item("names", "missing", str(app_id or ""), f"{cap('; '.join(problems[:4]))}.", "project", f["entry_rel"])
+        return item("names", "missing", str(app_id or ""), f"{cap('; '.join(problems[:4]))}. Give the app names of its own in {f['entry_rel']} and {sources.CONF}, then commit and push.", "project", f["entry_rel"])
     if not read_from:
         return item("names", "unknown", str(app_id or ""), "The id, name and identifier follow the rules. Whether they are taken is not known here: there is no formcompiler checkout beside the registry clone and no kept family list. The registry's check 7 answers it.", "project", f["entry_rel"])
     return item("names", "ready", str(app_id or ""), f"The id, name and identifier follow the rules, hold no product named in alt_of and are not taken in {' or '.join(read_from)}.", "project", f["entry_rel"])
@@ -317,11 +317,11 @@ def _names(f: dict) -> dict:
 def _readme(f: dict) -> dict:
     r = f["readme"]
     if not r["exists"]:
-        return item("readme", "missing", "", "README.md is missing.", "project", "README.md")
+        return item("readme", "missing", "", "README.md is missing. Write one with a ## section that says what the app does and one whose heading names the network, then commit and push.", "project", "README.md")
     if not r["about"]:
-        return item("readme", "missing", "", "README.md has no ## section of plain text to say what the app does.", "project", "README.md")
+        return item("readme", "missing", "", "README.md has no ## section of plain text to say what the app does. Add one, then commit and push.", "project", "README.md")
     if not any(rules_network(d["title"]) for d in r["drawn"]):
-        return item("readme", "missing", r["about"]["title"], f"README.md has no ## section whose heading names the network. The submission's README must say what the app sends over the network, or that it sends nothing.", "project", "README.md")
+        return item("readme", "missing", r["about"]["title"], f"README.md has no ## section whose heading names the network. The submission's README must say what the app sends over the network, or that it sends nothing: add that section, then commit and push.", "project", "README.md")
     titles = [r["about"]["title"]] + [d["title"] for d in r["drawn"]]
     return item("readme", "ready", f"{len(titles)} sections", f"The submission's README takes {_shown(titles)} from README.md.", "project", "README.md", r["about"]["line"])
 

@@ -43,6 +43,10 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Each missing Submit item ends with what to do · 0.7.0 (app/services/submit_status.py)
+
+The registry now ends every refusal with what to do, and Submit's checklist is the first place a first-time submitter reads the same problems. Eight sentences said only what was wrong: no version, a version outside the rule, a broken entry, a products row that disagrees, a LICENSE that reads as another licence, names taken or holding the instead-of product, no README, no plain section, no network section. Each now ends with the change to make and "commit and push", since the submission names a commit. No state or rule changed. Read against the registry's own sentences in its commit "fix(check): end each refusal with what to do".
+
 ## A source id written as code in another spec page is not a citation · 0.7.0 (app/services/spec.py)
 
 On FormBlocks with its two papers made fresh, Spec's "Every cited source is listed" failed with "Cited in SPEC.md but not in Sources: S13". The id came from `spec/README.md`, which explains the ids with an example in backticks ("such as `[S13]`"). `cross` already left code spans and fenced blocks out of SPEC.md's own lines, but read the other pages of `spec/` whole. It now leaves code spans and fenced blocks out of those too, and the sentence says "Cited in spec/", since the citation may be in any page of the folder. Checked: the item is To do ("No public source is listed yet") on that fresh spec, and the real FormBlocks spec still counts its sources.
