@@ -49,7 +49,7 @@ When the line beside **Settle the brief** has nothing left that is needed, press
 
 ### 3. Make the app
 
-**New** is already filled in from your brief. Choose the **Folder**, press **Create app**, and FormAnything writes a working app from its template and opens it in Project. The brief is tied to the app and stays with it. The new folder is not a git repository yet; the Submit step needs one, and it is yours to make.
+**New** is already filled in from your brief. Choose the **Folder**, press **Create app**, and FormAnything writes a working app from its template and opens it in Project. The brief is tied to the app and stays with it. If the agent in the idea's tab offers to make the app and you agree, you answer one question, which always asks, and the app is made the same way. The new folder is not a git repository yet; the Submit step needs one, and it is yours to make.
 
 ### 4. Hand each stage to the agent
 
@@ -140,6 +140,7 @@ Idea is for a person who has only an idea. You say what you want to make in your
 - The other fields are **Name** (one word, Form and a noun, such as FormDemo), **Id** (made from the name, lower case), **Kind** (a word or two, such as viewer, with the family's kinds offered), **One-line summary**, **Who it is for** and **Rules every stage keeps**, for anything the agent must always respect, such as a licence rule or something the app must never do.
 - **What a person must be able to do** is the ordered list at the heart of the brief. **Add one** adds an item with a title and, if it helps, one or two sentences; the arrows move it and the cross removes it. The first item is built first, and each is a step the build works through. At most 40 items.
 - **Settle the brief** needs a name, an id, a kind, a one-line summary, who it is for and at least one thing a person must be able to do; the line beside it says what is still missing. Only you can settle: an agent's request to settle or reopen is refused. Settling goes to New. **Reopen to change** makes a settled brief a draft again.
+- **The agent may make the app.** After you settle, the agent in the idea's tab may offer to make the app from the brief. If you say yes, one question appears, naming the app and where it goes, and it asks every time: allow it once and the app is made with the brief tied to it. New then says "FormMoon was made from this brief by the agent, after you allowed it. It is in Home and Project; the fields are clear for another app." (with your app's name), and Idea shows the brief as tied to the app. You can also make the app yourself in New.
 - **Your ideas** lists every brief FormAnything keeps, newest changed first, each with its state; **Open** shows one in the brief, and **New idea** starts another. A project made before briefs existed is listed too, as "Made before briefs: no brief yet", with **Write this project's brief**, which starts a brief for that app; nothing in the app's folder changes.
 
 You can skip the agent: fill in the brief by hand and settle it. You can also leave Idea out and use New directly; an app made that way has no brief until you write one.
@@ -194,7 +195,7 @@ Project is the open app. The step panes all work on the project open here; with 
 The guide is a quiet strip at the top of Project and of every step pane. With no project open it says to open one from Home or to start with an idea in Idea. With a project open it shows the path as nine marks in a row: **Idea**, **Made**, **Spec**, **Items** (with how many are done, such as Items 1/2), **Check**, **Run**, **Desktop**, **Papers** and **Submit**. Each mark says whether that part is done, to do, under way, failed, stuck or cannot run here, the one you are at is marked, and a sentence under the row says the one next thing to do. FormAnything works the path out from the brief and the app's files each time you look, so it is never out of date and never asks you to keep a list.
 
 - **The main button** hands that stage to an agent, and its name says which: **Hand the specification to Claude Code**, **Build the next item** with the item's title, **Hand the next part to** the program, **Hand the failed check to**, **Hand the failed step to**, **Hand the papers to** or **Hand what Submit lacks to**. The menu at its right chooses the program: Claude Code, Codex, Cursor or Antigravity. Pressing the button opens that program as a tab in the dock, in the app's folder, with FormAnything's own text for the stage as its first message; if a tab of that program is already open, it shows that tab and puts the text into it. The guide then says "Handed to" the program and to watch its tab in the dock. Sign in to the program once, in a terminal, first.
-- **Read the text** shows the whole text first. Nothing goes to the agent until you press **Send to** the program, so you can read it, or close it.
+- **Read the text** shows the whole text first. Nothing goes to the agent until you press **Send to** the program, so you can read it, or close it. **Copy the text** copies it. A program that asks you to sign in first may not show the text afterwards: open Read the text and paste it into its tab yourself. What a program does with the text after sign-in was not seen here.
 - **The text** is FormAnything's own, written from your brief and your app's files: what the app is and who it is for, what it stands in for, your items in order, your rules, how the work runs, and which of FormAnything's tools to use for the stage. It names no plan file and asks the agent for no tests. Stages: the specification, an item (the next one not done), continue, a fault, a failed check, a failed build step, the papers and what Submit lacks.
 - **Items** opens the brief's list with a box for each. While an agent builds an item the list says "being built". When the agent stops, try the item in the app and tick its box when it works. Only you tick an item done: an agent can say it is building one or that it is stuck, but not that it is done. Ticking moves the guide to the next item.
 - **Say what went wrong** opens three boxes, **What I did**, **What I saw** and **What I expected**, in your own words. Fill at least the first two and press **Send to** the program: the agent is told what you did, what you saw and what you expected, and finds the cause. **Continue** tells the agent to carry on.
@@ -344,6 +345,7 @@ Preferences is the last item of the sidebar. It has no Save button: each change 
 
 | Key | What it does |
 | --- | --- |
+| Alt+0 | go to Idea |
 | Alt+1 to Alt+9 | go to Home, New, Project, Family, Spec, Check, Build, Submit and Docs |
 | Ctrl+, | go to Preferences |
 | Alt+Shift+N | make a new app |
