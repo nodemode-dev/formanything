@@ -21,7 +21,7 @@
   --edge-strong: #34333a;
   --ink: #f7f7f7;
   --ink-soft: #a4a4a4;
-  --ink-faint: #717072;
+  --ink-faint: #8e8d90;
   --focus: var(--accent);
 
   --success: #4ade80;
@@ -107,13 +107,21 @@
   --sub-focus-h: calc(3 * var(--fs-13) * var(--line));
   --sub-sentences-h: calc(var(--clause-h) * 6);
   --sub-preview-h: 420px;
-  --step-h: 60px;
-  --step-count: 7;
+  --step-h: 68px;
+  --step-count: 8;
   --steps-w: 580px;
+  --steps-min-w: 440px;
   --log-line-h: 18px;
   --build-log-h: calc(var(--step-h) * var(--step-count));
   --step-action-w: 11ch;
   --step-state-w: 14ch;
+  --build-note-h: calc(3 * var(--fs-13) * var(--line));
+  --bundle-row-h: 46px;
+  --bundle-rows: 3;
+  --bundle-kind-w: 10ch;
+  --bundle-size-w: 10ch;
+  --build-rust-jobs-w: 17ch;
+  --build-limit-h: calc(2 * var(--fs-13) * var(--line));
   --radius-xs: 3px;
   --ctl-sm: 24px;
   --ctl-lg: 34px;
@@ -163,6 +171,7 @@
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --dur-fast: 140ms;
+  --dur-late: 300ms;
 
   --z-base: 0;
   --z-pane: var(--z-base);
@@ -180,7 +189,7 @@
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --hue-app: #4d9310;
+  --hue-app: #38700a;
   --on-accent: #ffffff;
 
   --ground: #ecebe6;
@@ -196,12 +205,12 @@
   --edge-strong: #beb9aa;
   --ink: #26241d;
   --ink-soft: #4c4a40;
-  --ink-faint: #8b887a;
+  --ink-faint: #666357;
 
-  --success: #15803d;
-  --warning: #a16207;
+  --success: #116b32;
+  --warning: #8a5306;
   --info: #1d4ed8;
-  --error: #c9283a;
+  --error: #b3202f;
 
   --shadow-md: 0 4px 14px rgba(96, 90, 70, 0.16);
   --shadow-window: 0 18px 44px rgba(96, 90, 70, 0.22);

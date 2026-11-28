@@ -61,12 +61,17 @@ def on_release(fn) -> None:
         _hooks.append(fn)
 
 
-def release(data: Path) -> None:
-    for fn in list(_hooks):
+def stop_work() -> None:
+    while _hooks:
+        fn = _hooks.pop(0)
         try:
             fn()
         except Exception:
             logging.getLogger("formanything").exception("a stop hook failed")
+
+
+def release(data: Path) -> None:
+    stop_work()
     for name in (startup.LOCK_NAME, PORT_NAME):
         path = data / name
         try:

@@ -5,7 +5,7 @@ app from a working template, checks it against the Form App Contract, builds it 
 Contributing here is different from submitting an app, and different again from changing the contract, so first
 find which of these you want to do.
 
-FormAnything is at 0.5.0: it makes a new app from the template in `kit/template/`, keeps a list of projects, checks
+FormAnything is at 0.6.0: it makes a new app from the template in `kit/template/`, keeps a list of projects, checks
 them against the contract, keeps their clean-room papers, builds them with their own launcher, reads the family's
 public apps and prepares and checks a submission, from the window, `./formanything cli` or an agent through
 `./formanything mcp`. The window has a pane for each step (Family, Spec, Check, Build, Submit), the agent dock for four
@@ -100,7 +100,9 @@ Reach them through issues and pull requests. They own every file (`.github/CODEO
 Only a maintainer pushes to `main`, and only through a pull request. Everyone else forks the repository and opens a
 pull request into `main`. A pull request merges when the `ci` checks pass on an up-to-date branch and a maintainer
 has approved it after its last push. Pull requests are merged with a merge commit, so signed commits keep their
-signatures.
+signatures. [`.docs/BRANCHING.md`](.docs/BRANCHING.md) sets out the branch names, the commit form and the release
+path in one page, and the wiki's pages are the files in [`.docs/wiki/`](.docs/wiki/Home.md): change them in a pull
+request like any other file.
 
 ## Releases
 

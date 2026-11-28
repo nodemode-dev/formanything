@@ -63,7 +63,7 @@ Run from a FormAnything checkout (or from the registry's `kit/` copy, which is t
 | Command | What it does |
 | --- | --- |
 | `python3 -I kit/tools/formapp.py new DEST --id ID --name NAME [options]` | Makes a new app from the template. DEST must not exist or must be empty, and its parent folder must exist. |
-| `python3 -I kit/tools/formapp.py validate FOLDER [--json]` | The contract report; exit 1 when a MUST clause failed. |
+| `python3 -I kit/tools/formapp.py validate FOLDER [--json] [--explain CLAUSE]` | The contract report, with a "to change" sentence under each finding; exit 1 when a MUST clause failed. `--explain` prints a clause's text, what the checker reads, what it found and what to change. |
 | `python3 -I kit/tools/formapp.py entry FOLDER` | Prints the proposed `apps/[id].json` as the checker reads it. |
 | `python3 -I kit/tools/formapp.py --version` | The contract version the checker checks by (`Form App Contract 1`). |
 | `./formanything cli projects new NAME --id ID [--folder DIR] [options]` | The same `new`, through FormAnything's engine; the app is made at `DIR/ID` and added to the projects list. |

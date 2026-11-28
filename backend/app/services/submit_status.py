@@ -1,12 +1,14 @@
 import json
+import shlex
 from pathlib import Path
 
 from app.services import licences
 from app.services import submit_rules as rules
 from app.services import submit_sources as sources
-from app.services.submit import _shown, item
+from app.services.submit import AUTHOR_LOGIN, _shown, item
 
 SHOWN_LIMIT = 3
+PRIVATE = "While {repo} is private, the registry's verify workflow cannot fetch it with its own token, so on the pull request check 2 fails and the checks that read the app do not run. Check here reads the commit from this folder instead, and its report is the one that counts until the repository is public: give it in the pull request."
 
 
 def cap(text: str) -> str:
@@ -21,7 +23,7 @@ def _repository(f: dict) -> dict:
         return item("repository", "missing", "", "The app's folder is not a git repository. Make it one, push it to a public GitHub repository, and come back.")
     if not facts["root"]:
         return item("repository", "missing", "", "The app's folder is inside a larger git repository. The registry reads an app from the root of its own repository.")
-    home = f" It is already in {rules.FORK_OWNER}, so no fork is made: this repository is what the family builds, and it may stay private until its release." if rules.in_organisation(facts["repository"]) else " The registry fetches the commit from here, so it must be public by the time the pull request is checked."
+    home = f" It is already in {rules.FORK_OWNER}, so no fork is made: this repository is what the family builds, and it may stay private until its release. {PRIVATE.format(repo=rules.fork_of(facts['repository']))}" if rules.in_organisation(facts["repository"]) else " The registry fetches the commit from here, so it must be public by the time the pull request is checked."
     if facts.get("repository_given"):
         if facts.get("given_remote"):
             return item("repository", "ready", facts["repository"], f"Given in the Submit step; the remote {facts['given_remote']} points at it.{home}")
@@ -50,7 +52,9 @@ def dock_entries(f: dict) -> list[dict]:
 def _clean(f: dict) -> dict:
     lent = f.get("dock_entries") or []
     own = {e["file"] for e in lent} | {d for e in lent for d in e["folders"]}
-    dirty = [d for d in f["facts"]["dirty"] if d not in own]
+    loose = set(f["facts"].get("untracked") or [])
+    dirty = [d for d in f["facts"]["dirty"] if d not in own and d not in loose]
+    untracked = [d for d in f["facts"]["dirty"] if d not in own and d in loose]
     if not f["facts"]["head"]:
         return item("clean", "missing", "", "There is no commit to compare with.")
     committed = committed_entries(f)
@@ -60,6 +64,13 @@ def _clean(f: dict) -> dict:
     dock = f" {tabs}: the dock put it there for that tab, it is not counted as your change, and closing the tab puts the file back as it was. Do not commit it: close the tab first, or commit only your own files." if lent else ""
     if dirty:
         return item("clean", "missing", f"{len(dirty)} changed", f"Not committed: {_shown(dirty)}. The submission names a commit, so what is not in it is not submitted. Commit or set aside these changes.{dock}")
+    from app.services import submit_git as gitfacts
+
+    tracked = [e["file"] for e in lent if gitfacts.run(Path(f["root"]), "ls-files", "--error-unmatch", "--", e["file"]).returncode == 0]
+    if tracked and (f.get("registry") or {}).get("ok"):
+        return item("clean", "missing", f"{len(tracked)} lent", f"{_shown(tracked)} is a file of the commit that an open dock tab has changed. The registry's checker reads this folder with --source and refuses a checkout whose tracked files differ from the commit, so close the tab before Check.{dock}")
+    if untracked:
+        return item("clean", "warn", f"{len(untracked)} untracked", f"No file of the commit is changed, but these are not in git: {_shown(untracked)}. They are not submitted, and the registry's check only notes them; if one belongs to the app, commit it and push, otherwise add it to .gitignore or leave it.{dock}")
     if lent:
         return item("clean", "ready", "clean", f"Nothing of yours is changed.{dock}")
     return item("clean", "ready", "clean", "Nothing is changed or left out of the commit (dist/submission/ aside).")
@@ -123,6 +134,8 @@ def _tag(f: dict) -> dict:
     wanted = {f"v{version}", str(version)} if version else set()
     if wanted & set(tags):
         return item("tag", "ready", next(t for t in tags if t in wanted), "The version's tag points at this commit.")
+    if rules.in_organisation(f["facts"].get("repository")):
+        return item("tag", "ready", "none needed", f"No tag is needed or wanted: the repository is already in {rules.FORK_OWNER}, and formcompiler's release makes the tag v{version} at the commit it builds. A tag pushed by hand could name another commit than the one released.")
     if tags:
         return item("tag", "warn", _shown(tags), f"Tags at this commit: {_shown(tags)}, none of them v{version}. The registry does not need a tag; a tag makes the reviewed commit easy to find.")
     return item("tag", "warn", "none", f"No tag points at this commit. The registry does not need one; git tag v{version} makes the reviewed commit easy to find.")
@@ -343,6 +356,8 @@ def _credit(f: dict) -> dict:
         return item("credit", "missing", str(c["origin"]["value"]), f"{cap(problems[0])}. Change the original repository in the Submit step.", None, None)
     said = "; ".join(f"{k} {c[k]['value']} ({c[k]['source']})" for k in ("author", "login", "contact"))
     where = f"{repo} is already in {rules.FORK_OWNER}: no fork is made, the repository is its own origin, and {c['login']['value']} is credited as its maintainer." if in_org else f"The fork will be {c['fork']['value']}, crediting {c['origin']['value']}, with {c['login']['value']} made its maintainer."
+    if c["login"]["source"] == AUTHOR_LOGIN:
+        return item("credit", "warn", str(c["login"]["value"]), f"The login {c['login']['value']} is the author's name on the newest commit that is not a merge, which this computer cannot tell is a GitHub login. If it is the login of the person who will maintain the app, Save credit to keep it; if not, type the right login and save. {cap(said)}. {where}")
     return item("credit", "ready", str(c["author"]["value"]), f"{cap(said)}. {where}")
 
 
@@ -350,12 +365,30 @@ def _registry(f: dict) -> dict:
     info = f["registry"]
     if not info:
         own = Path(f["root"]) / "dist" / "submission"
-        return item("registry", "warn", "", f"No registry clone chosen. Prepare writes into {own}, and Check runs FormAnything's own checks instead of the registry's.")
+        if f.get("registry_found"):
+            return item("registry", "warn", "", f"No registry clone chosen, and there is one beside the app at {f['registry_found']}: it is in the Registry clone field, and Use chooses it. Until a clone is chosen, Prepare writes into {own}, and Check runs FormAnything's own checks instead of the registry's.")
+        return item("registry", "warn", "", f"No registry clone chosen. Prepare writes into {own}, and Check runs FormAnything's own checks instead of the registry's. To use the registry's own checker, clone it (git clone {rules.REGISTRY_URL}.git) with formcompiler, formadaptor and formportal beside it, then give its folder and Use.")
     if not info["ok"]:
         return item("registry", "missing", info["path"], info["problem"])
     have = [k for k, v in info["family"].items() if v]
-    beside = f" Beside it: {', '.join(have)}." if have else " No formcompiler, formadaptor or formportal checkout beside it, so the registry's checks 4 and 7 report not run."
-    return item("registry", "ready", info["path"], f"A clone of {rules.REGISTRY}.{beside}")
+    lack = [k for k, v in info["family"].items() if not v]
+    parent = shlex.quote(str(Path(info["path"]).parent))
+    beside = f" Beside it: {', '.join(have)}." if have else ""
+    if lack:
+        loop = f"for r in {' '.join(lack)}; do git clone --depth 1 https://github.com/{rules.FORK_OWNER}/$r.git {parent}/$r; done" if len(lack) > 1 else f"git clone --depth 1 https://github.com/{rules.FORK_OWNER}/{lack[0]}.git {parent}/{lack[0]}"
+        what = "the registry's checks 4 and 7 do not run without formcompiler, and a check that does not run does not pass" if "formcompiler" in lack else "the checks read less than verify reads (the agent manifest's schema, the products row's schema and the names taken)"
+        beside += f" Not beside it: {', '.join(lack)}, so {what}. Clone them beside the clone, as verify does, then Check again: {loop}"
+    if info.get("behind"):
+        up = info["upstream"]
+        clone = shlex.quote(info["path"])
+        sub = f["submission"]
+        branch = shlex.quote(f"submit/{sub.get('id') or f['row']['id']}-{sub.get('version') or '0.0.0'}")
+        on = f" on {info['branch']}" if info.get("branch") else ""
+        return item("registry", "warn", info["path"],
+                    f"A clone of {rules.REGISTRY}, but its HEAD{on} does not hold {up}/main as this computer last fetched it, so its checker may be older than the one verify runs. "
+                    f"Bring it up to date: git -C {clone} fetch {up} && git -C {clone} switch -c {branch} --no-track {up}/main (the branch the pull request commands name), then Prepare and Check again.{beside}")
+    fetch = f" The last fetch may be old: git -C {shlex.quote(info['path'])} fetch {info['upstream']} and Read again tells for sure, before Prepare and Check." if info.get("upstream") else ""
+    return item("registry", "warn" if lack else "ready", info["path"], f"A clone of {rules.REGISTRY}{', up to date with ' + info['upstream'] + '/main as this computer last fetched it' if info.get('upstream') else ''}.{fetch}{beside}")
 
 
 BUILDERS = {

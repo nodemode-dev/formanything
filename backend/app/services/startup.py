@@ -1,6 +1,7 @@
 import json
 import os
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -12,6 +13,7 @@ NAMES = ("formanything", "FormAnything")
 SHELL_ENV = "FORMANYTHING_SHELL_PID"
 ALONE_ENV = "FORMANYTHING_NO_SHELL"
 LOCK_NAME = "engine.lock"
+PORT_MEMORY = "window.port"
 ERRORS_NAME = "formanything-engine-errors.log"
 ERRORS_BYTES = 1_048_576
 STAND_INS = []
@@ -327,6 +329,30 @@ def claim(data: Path, shell: int) -> tuple[Path, int]:
             replaced = held
         clear(path, seen)
     raise Busy(f"{APP} could not take its engine lock on {data}.")
+
+
+def last_port(data: Path) -> int:
+    try:
+        port = int((data / PORT_MEMORY).read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return 0
+    if not 1024 <= port <= 65535:
+        return 0
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        if os.name == "posix":
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind(("127.0.0.1", port))
+        except OSError:
+            return 0
+    return port
+
+
+def keep_port(data: Path, port: int) -> None:
+    try:
+        (data / PORT_MEMORY).write_text(str(port), encoding="utf-8")
+    except OSError:
+        pass
 
 
 def shell_pid() -> int:

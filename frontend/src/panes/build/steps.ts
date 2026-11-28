@@ -1,4 +1,5 @@
 import { ago, esc, icon, qs, S, setAttr, setHtml, setText } from '../../shell';
+import type { Bundle, Rust } from './desktop';
 
 const B = S.build;
 
@@ -30,6 +31,7 @@ export interface StepRow {
   address: string | null;
   blocked: string | null;
   unready: string | null;
+  bundles: Bundle[] | null;
 }
 
 export interface Ports {
@@ -45,9 +47,11 @@ export interface Overview {
   running: string | null;
   machine: { probed_at: string; needs: Record<string, Need> } | null;
   ports: Ports;
+  rust?: Rust;
+  limits?: string[];
 }
 
-export const ORDER = ['doctor', 'install', 'build', 'install-desktop', 'freeze', 'desktop-build', 'run'] as const;
+export const ORDER = ['doctor', 'install', 'install-desktop', 'build', 'freeze', 'cargo-check', 'desktop-build', 'run'] as const;
 
 export type Shown = 'none' | 'waiting' | 'running' | 'passed' | 'failed' | 'cancelled' | 'blocked' | 'unready' | 'absent';
 
@@ -149,7 +153,8 @@ export function paintStep(li: HTMLElement, r: StepRow, busy: boolean, now: numbe
 export function machineLine(m: Overview['machine']): string {
   if (!m) return B.machineNone;
   const parts = Object.entries(m.needs).map(([name, n]) => {
-    const version = n.found?.match(/\d+\.\d+(?:\.\d+)?/)?.[0] ?? n.found ?? '';
+    const words = (n.found ?? '').split(/\s+/).map((w) => w.replace(/^v(?=\d)/, ''));
+    const version = words.find((w) => /^\d+\.\d+/.test(w)) ?? n.found ?? '';
     return `${B.needs[name] ?? name} ${n.ok ? version : B.missing}`.trim();
   });
   return B.machine(ago(m.probed_at), parts.join(', '));

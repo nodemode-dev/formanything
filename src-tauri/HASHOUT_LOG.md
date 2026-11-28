@@ -2,7 +2,7 @@
 
 Living log for the desktop shell (Tauri 2). Source files stay comment-free; what they would have said lives here, newest entry first.
 
-Current build version: v0.5.0
+Current build version: v0.6.0
 
 ## Map
 
@@ -26,6 +26,44 @@ src-tauri/
 ```
 
 Icons: the owner's, in `icons/` since 0.4.0. The first desktop build, its times and its bundles: `#first-build`.
+
+---
+
+## formcompiler's Linux sequence, run from a fresh clone for 0.6.0 · 0.6.0 (all of src-tauri)
+
+Run on 27 November 2026 on Ubuntu 24.04 (2 processors shared with about a dozen other jobs, Rust 1.97.0, WebKitGTK 2.52.6, Node 22, Python 3.13.18 from the path), each time from a fresh `git clone` of the working branch into a scratch folder, by formcompiler's own `scripts/run_build.py --os=linux --cli=formanything --install-args=--lite --extra-config=<this app's tauri_config>` with `FORMCOMPILER_UPDATER_TAURI=false` and `APPIMAGE_EXTRACT_AND_RUN=1`, as `desktop-release.yml` calls it: it merged the config into `src-tauri/tauri.linux.conf.json` (and the kit template's, `../setup/HASHOUT_LOG.md`), then ran `./formanything install --lite`, `./formanything install-desktop` and `./formanything desktop build --config <file>`, unsigned, with the shared Rust folder (`FORMANYTHING_CARGO_TARGET`) under the machine's cargo lock. Nothing was installed on the system: the `.deb` was unpacked with `dpkg -x` and started under Xvfb.
+
+The first run, on the branch as 0.5.0 left it with the Tauri pins of that release, passed: 572 s for the three commands (the shell's release compile 4 min 49 s), `FormAnything_0.5.0_amd64.deb` 31,879,376 bytes, `FormAnything-0.5.0-1.x86_64.rpm` 39,246,481, `FormAnything_0.5.0_amd64.AppImage` 110,488,056; linuxdeploy was fetched again into `~/.cache/tauri`. The window, the dock's shell tab, the Docs pane with the manual from the frozen engine, `GET /api/health` (`frozen: true`) and closing the window with no process left all worked; what the run and the reading around it found is fixed in this version's other entries here and in `../setup/HASHOUT_LOG.md` and `../backend/HASHOUT_LOG.md`. The last run, with those fixes and the engine's port memory (`../backend/HASHOUT_LOG.md`; its probe's one line for TIME_WAIT came after the run and was checked by freezing that engine into the unpacked package), passed in 247 s (the shell's compile 1 min 42 s): `.deb` 32,144,248 bytes, `.rpm` 39,521,585, AppImage 110,766,584, the shell binary 11.3 MB; the freeze's self-check reported the kit, the window, the manual, the terminal and the skill packs, and the frozen kit holds no `tauri.linux.conf.json`. Not done: a link clicked in the window, because no outward link is reachable in the window without a made app running from the Build pane; the shell's link handling is unchanged since the 0.5.0 check (`#links`), and the stand-in `xdg-open` recorded nothing.
+
+---
+
+## macOS and Windows, read against formcompiler and the family before the first formai-build · 0.6.0 (tauri.conf.json, capabilities/, entitlements.plist, icons/, ../apps/formanything.json, ../setup/) {#owner-runs}
+
+Read only: nothing here was built or run on macOS or Windows. Compared with formcompiler's `release.yml`, `desktop-release.yml`, `run_build.py`, `tauri_config.py`, `plan.py`, `stage.py`, `windows_signing.py` and `windows_start_check.py`, and with form.ext, FormVis and FormCAD.
+
+Same as the family, or different for a reason: the bundle identifier `ai.nodemode.formanything` is the catalogue's; the two hardened runtime exceptions in `entitlements.plist` are the family's pair and there are no `Info.plist` additions, as in all three; the five icon files are the family's set, `icon.icns` holds the same eight entries as FormVis's and FormCAD's and `icon.ico` seven sizes from 16 to 256 px; `minimumSystemVersion` is 14.0 (the owner's answer, FormVis and FormCAD; form.ext keeps 13.0) and Windows has none; there are no NSIS, WiX or DMG settings, as in FormCAD; `digestAlgorithm` and `timestampUrl` are form.ext's and FormVis's, and formcompiler adds the thumbprint or `signCommand` itself; there is no updater plugin and no public key, `createUpdaterArtifacts` is false and the registry's `updater.tauri` is false, so formcompiler adds no updater settings; the content security policy and the narrowed `shell` open scope are stricter than the family's by the 0.5.0 decision (`#links`). There is no `beforeBuildCommand` and no `resources`: in `contract` mode formcompiler runs `./formanything install --lite`, `install-desktop` and `desktop build --config <file>`, the launcher builds the window and freezes the engine, and the window, manual, kit and skill packs travel inside the one-file engine. The sidecar is `binaries/formanything-engine` and the freeze names it with `rustc`'s host triple; formcompiler builds each of the four platforms natively (`macos-latest`, `macos-15-intel`, `ubuntu-22.04`, `windows-latest`) with no `--target`, so the host triple is the target triple; only `macos-universal` and `windows-x86`, which this entry does not list, would need another name. On Windows the build runs in Git Bash (`windows_shell` bash, as FormCAD): `fa_python` finds setup-python's `python`, the freeze turns paths into Windows form with `cygpath -w` and uses `;` in `--add-data`, and the `.bat` twins are only for `windows_shell` cmd. `apps/formanything.json` passes formcompiler's own `registry.validate` with no problem and has FormCAD's shape. formcompiler's start check on Windows treats `formanything-engine.exe` as a helper by its `-engine` name; started alone it opens the app beside it, which the check counts as passing. Two faults this reading found are fixed in their own entries: the kit carried formcompiler's per-system Tauri file (`../setup/HASHOUT_LOG.md`), the engine lacked the skill packs, and the freeze did not name the terminal's module, which on Windows has binaries import analysis does not follow.
+
+Cannot tell from here, the short list for the owner's first Mac and Windows runs, most likely first:
+
+1. The shell's first compile on macOS and Windows. `traffic_lights.rs` (objc2 0.6, objc2-app-kit 0.3) and `win_job.rs` (windows-sys 0.61) have never been compiled; `ci.yml` checks the shell on Linux only.
+2. macOS: the one-file engine inside the hardened, ad hoc signed app. `codesign -d --entitlements - FormAnything.app/Contents/MacOS/formanything-engine` should show the two exceptions, and the app should get past the splash; form.ext ships the same arrangement, FormVis signs each Mach-O of its engine itself.
+3. macOS: which Python froze the engine. `fa_python` now takes setup-python's `pythonLocation` before any newer `python3.x` on the path (a Homebrew build for a newer macOS than 14 would otherwise be taken); the freeze's self-check line in the build log should say Python 3.12.
+4. Windows: the windowed (`--noconsole`) engine's two lines reach the shell through its pipe; if not, the start ends in the 90 s wait dialog. The artifact `start-check-formanything-windows-x64` shows it.
+5. Windows: a shell tab opens in the dock, which proves pywinpty and its ConPTY helpers were collected.
+6. Windows: `formanything.exe cli --version` in a terminal prints its line; the shell is a Windows-subsystem program that hands the command to the engine.
+7. Windows: the Git Bash steps (the venv's `activate`, npm's `tauri` shim); if `install` or `desktop build` fails there, `windows_shell` cmd runs `formanything.bat` instead (the entry's notes say so).
+
+---
+
+## A failed start says what to do · 0.6.0 (src/engine_start.rs)
+
+Each way the engine can fail before the window opens was tried in the unpacked `.deb` under Xvfb on 27 November 2026. A missing engine and a second copy on a locked folder ended in a dialog and exit 1 already, but two sentences gave the person nothing to do: a data folder that cannot be written said "its engine stopped with code 5 before the window could open" and then named an engine log inside that same folder, which cannot exist; and the busy case said "another copy of its engine holds its data folder". The engine's own codes are now worded: 2, it is already running on its data folder, in another window or as an engine started from the command line, so switch to that window or quit it and open it again; 3 (the server never listened), a firewall or security program may be blocking local connections to 127.0.0.1; 5, it cannot write to its data folder, named in the engine's line below, so make it writable or set `FORMANYTHING_HOME`. The log's path is left out for 5 and for a missing engine, where no log was written. A port taken is not a failure of the desktop app: the shell asks the engine for any free port, and with `FORMANYTHING_PORT=9150` set and 9150 held by another process the app opened on another port. Checked in the rebuilt `.deb`: the dialogs for 2, 5 and a missing engine read as above, OK ended the app with exit 1, and nothing was left running; 3 was not brought about.
+
+---
+
+## One window per data folder on Linux, as FormCAD and FormVis have it · 0.6.0 (src/lib.rs)
+
+The second copy of 0.5.0 was asked about: a second launch is handed to the running window by tauri-plugin-single-instance, and when it cannot be (no session bus, so no D-Bus on Linux) the second copy's engine finds the data folder locked, exits 2 and the shell shows the dialog and exits 1. That is the family's behaviour, and raising the first window is what the plugin already does whenever it can; the dialog is the fallback. One fault was found beside it. The plugin keys the hand-over on the bundle identifier, so on Linux a copy started on another data folder (`FORMANYTHING_HOME`) was handed to the running window and exited 0 without ever opening its own; run on 27 November 2026 with a shared bus, `FORMANYTHING_HOME=.../home2 formanything` left after 4.9 s and `home2` was never made. FormCAD and FormVis (1.92.8) key the D-Bus name on a hash of the data folder; FormAnything now does the same, with the folder resolved exactly as the engine resolves it (`engine_start::data_folder`) and made absolute. macOS and Windows keep the plugin's identifier key, as in the family. Checked in the rebuilt `.deb` under Xvfb with one session bus: a copy on `home2` opened its own window and engine beside the first; a copy on the same folder handed over and left in 0.97 s with exit 0 and no new process; a copy on the same folder without the bus showed the busy dialog and left with exit 1; closing each window left no process.
 
 ---
 

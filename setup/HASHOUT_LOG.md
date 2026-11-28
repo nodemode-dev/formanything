@@ -2,7 +2,55 @@
 
 Living record of decisions for the install, boot, build and check scripts, newest entry first. The scripts carry no comments; what they would have said is here. Read before editing.
 
-Current build version: v0.5.0
+Current build version: v0.6.0
+
+---
+
+## The engine is installed and frozen with the Python formcompiler set up · 0.6.0 (setup/lib.sh)
+
+`fa_python` took the newest `python3.x` on the path, from 3.14 down, before `python3` and `python`. formcompiler installs the registry's Python (3.12) with setup-python, which puts it first on the path as `python`, `python3` and `python3.12` and names its folder in `pythonLocation`; a runner image that also carries a newer Python (macOS images have Homebrew's) would have that one build the venv and so the frozen engine. On macOS that matters beyond the version: a Homebrew Python is built for the runner's own macOS, so the engine's Python library could ask for a newer macOS than the 14 the bundle declares. `fa_python` now tries `FORMANYTHING_PYTHON` first (a person's override), then setup-python's `pythonLocation` (`bin/python3` on macOS and Linux, `python.exe` on Windows), then the old order; each candidate must still be 3.12 or newer, and one that is not there is skipped. Checked on Linux: with neither set the choice is unchanged (python3.13 here), `pythonLocation=/usr` picks `/usr/bin/python3`, and a `pythonLocation` that does not exist falls through. The freeze of 27 November 2026 here used 3.13.18 from the path, as no `pythonLocation` was set; the runners were not run.
+
+---
+
+## install-desktop does not call a Mac or Windows ready without its native build tools · 0.6.0 (setup/install_desktop, setup/install_desktop.bat)
+
+`install-desktop` checked Rust, the Tauri command line and, on Linux, WebKitGTK, then said "desktop toolchain ready" on a Mac without the Xcode command line tools and on Windows without the C++ build tools, where the build then fails at the first link. On macOS it now stops with `xcode-select --install`, the sentence `build_app` uses (every macOS runner formcompiler uses has the tools). On Windows it prints a warning with the link and goes on: the check asks `vswhere`, as the doctor does, and a check that has never run on the build machine must not be able to stop formcompiler's Windows build before cargo has had its say. Checked: `./formanything install-desktop` on Linux still says the toolchain is ready. The macOS and Windows branches and the `.bat` were not run.
+
+---
+
+## The doctor's missing Node, npm and Python lines say where to get them · 0.6.0 (setup/doctor, setup/doctor.bat)
+
+Every other line of the doctor that reports a missing tool says how to get it (rustup, `xcode-select --install`, the apt package), and the first three did not: "Python 3.12 or newer is required" and the like. They now give the download page, and on macOS the Homebrew line `build_app` already prints; on Windows the Python line names the installer's "Add python.exe to PATH" box, because the launcher in Git Bash finds Python by `python` on the path and not by the `py` launcher. Checked: the doctor run with a path holding neither Node nor Python printed the three new lines. `doctor.bat` was not run.
+
+---
+
+## The frozen engine carries the skill packs a dock tab is given · 0.6.0 (setup/freeze_backend, ../backend/formanything_engine.py)
+
+A Claude Code tab and Chat get FormAnything's packs through `--plugin-dir` on the data folder's `agent-skills/`, which `claude_code.skills_plugin()` copies from `skills/` beside the engine's resources; when that folder is missing it returns nothing and the tab starts without the packs. The freeze packed the window, the manual and the kit but not `skills/`: `pyi-archive_viewer -l` on the 0.5.0 build's engine lists `docs/MANUAL.md` and the kit's template packs and no top-level `skills/`. So in the desktop app no dock tab ever had the packs, while the same tab from source did. The freeze now adds `skills/` as `skills`, and the self-check reports `skills` (the driving pack's `SKILL.md` is there) and fails a frozen engine without it. Checked: the freeze's self-check said `"skills": true`, and in the rebuilt `.deb` under Xvfb a Claude Code tab opened from the dock (the real Claude Code 2.1.332, not signed in) was started with `--plugin-dir <data folder>/agent-skills`, which held `form-app-author` and `formanything-driving`.
+
+---
+
+## build_app.bat stops early without the C++ build tools and says where the installers are · 0.6.0 (../build_app.bat)
+
+Read against `build_app` and `setup/desktop_build.bat`, the Windows twin had two faults. It checked for cargo but not for the C++ build tools, so a computer without them installed the engine and the window, froze the engine and only then failed inside cargo with a linker error in the log; it now asks `vswhere` first, as `doctor.bat` does, and stops with the sentence and the link. And it left any `CARGO_TARGET_DIR` in the person's environment in force while telling them the installer was in `src-tauri\target`, and ignored `FORMANYTHING_CARGO_TARGET`, which `build_app` and both `desktop_build` twins honour; it now clears the first, takes the second when set, and names that folder in its last lines and for `--open`. Not run: no `.bat` can run here.
+
+---
+
+## The doctor names the native build tools of macOS and Windows · 0.6.0 (setup/doctor, setup/doctor.bat)
+
+The doctor said what a Linux desktop build links and nothing of the other two systems, where Rust needs the platform's own compiler and linker before the first crate builds. On macOS that is the Xcode command line tools, which `build_app` already asks for in the family's words (`xcode-select --install`); on Windows it is the C++ build tools with the "Desktop development with C++" workload, without which cargo stops at the first link with `link.exe` not found. The doctor (also under Git Bash, which is how formcompiler builds this app on Windows) and `doctor.bat` now check them: `xcode-select -p`, and on Windows `vswhere.exe` from its fixed folder under `ProgramFiles(x86)` asked for an installation with the x64 C++ tools, in the form the tool's own documentation gives for a batch file. `doctor.bat` also checks for bash, which the freeze and the desktop build need on Windows (`freeze_backend.bat` hands over to it). Checked: the doctor on Linux prints what it printed before. The macOS and Windows lines were not run; no `.bat` was run.
+
+---
+
+## The freeze names the terminal's module for each system · 0.6.0 (setup/freeze_backend)
+
+The dock's terminal tabs import `winpty` on Windows and `ptyprocess` elsewhere inside a `try` (`app/services/terminal.py`), and a failed import quietly leaves the engine without terminals, so a freeze that loses the module ships a dock with Chat only and no error. pywinpty is a compiled module that starts helper programs and libraries kept in its own folder, which PyInstaller's import analysis does not follow and for which PyInstaller's contributed hooks (2026.10 here) have no hook. The freeze now names the module on each system and on Windows collects every binary in the `winpty` package, as FormCAD's freeze does for the same dependency. Checked on Linux: `./formanything freeze` passed (175 s on the shared machine) and the frozen engine's self-check reported `"terminal": true`, which the self-check now requires of a frozen engine (`../backend/HASHOUT_LOG.md`). The Windows freeze was not run here; whether the collected binaries are all that ConPTY needs is for the first Windows build (`../src-tauri/HASHOUT_LOG.md`, the list for the owner's runs).
+
+---
+
+## The frozen engine carries the kit as kit.sha256 lists it · 0.6.0 (setup/freeze_backend)
+
+formcompiler's build (`scripts/run_build.py`) writes its Tauri settings into a `tauri.<system>.conf.json` beside every `tauri.conf.json` it finds in the checkout, and on Windows with Artifact Signing `windows_signing.py prepare` writes a `signCommand` naming the runner's signing tools the same way. The kit's template has a `tauri.conf.json`, so both land in `kit/template/src-tauri/`, and the freeze copied the whole `kit/` folder into the engine: the 27 November 2026 run of formcompiler's Linux sequence printed `formcompiler: tauri config merged into .../kit/template/src-tauri/tauri.linux.conf.json` and that file went into the frozen engine, so every app made from the installed FormAnything would carry formcompiler's settings, on Windows a signing command for a machine that no longer exists. The freeze now copies exactly the files `kit/kit.sha256` names, and the list itself, and stops with a sentence when a listed file is missing. Checked: the staged kit from a checkout holding formcompiler's file is the kit's tracked files and nothing else, and `kit_hashes.py --check --kit` on it says 268 files match.
 
 ---
 

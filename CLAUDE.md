@@ -8,6 +8,8 @@ At 0.1.0 it is the scaffold: the window boots and shows the engine's health. 0.2
 
 0.5.0 adds the choice of licence in New (the registry's eight or any SPDX id, in the window, the command line, the tool `projects_licences` and `formapp.py new --licence`), the manual inside the window (Docs, `GET /api/manual`), Preferences, a command palette and keys from one command list, Submit's repository, original repository and login credit, a first message for an agent started by an arm, `agents status` that says what is true, the engine's content security policy, `doctor` for a Linux desktop build, and the first Linux desktop build.
 
+0.6.0 adds Build's eight steps in formcompiler's order (with `build_options`, bundles and a stop that leaves nothing running), Submit's twenty items, its filled-in pull request text (`submit_files` returns `body`) and the hand-off preview against a registry clone, the checker's `to change:` lines and `--explain`, a window that keeps the focus, announces results and says when the engine stops, and a Linux desktop app whose frozen engine carries the skill packs. 43 operations, 42 tools. Not run: macOS, Windows, any `.bat`, a signed-in agent.
+
 ## Laws for every change
 
 1. SEDO: new files are written whole; an existing file changes only by a hand-made single-region edit with the editing tool, after reading it. Never `sed -i`, `awk`, `perl -pi`, `patch`, `git apply`, a codemod or any script that edits tracked files.

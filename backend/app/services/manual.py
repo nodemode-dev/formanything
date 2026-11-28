@@ -2,6 +2,7 @@ import hashlib
 from datetime import datetime, timezone
 from pathlib import Path
 
+from app import __version__
 from app.services import paths
 
 REL = "docs/MANUAL.md"
@@ -17,7 +18,7 @@ def location() -> Path:
 
 def read() -> dict:
     target = location()
-    out: dict = {"found": False, "path": REL, "text": "", "bytes": 0, "modified": None, "digest": None, "problem": None}
+    out: dict = {"found": False, "path": REL, "text": "", "bytes": 0, "modified": None, "digest": None, "packed": None, "problem": None}
     try:
         if target.is_symlink() or not target.is_file():
             out["problem"] = f"{REL} is not in this build of FormAnything"
@@ -34,11 +35,13 @@ def read() -> dict:
     except OSError as exc:
         out["problem"] = f"{REL} could not be read: {exc.strerror or exc}"
         return out
+    packed = paths.frozen()
     out.update(
         found=True,
         text=text.replace("\r\n", "\n"),
         bytes=len(raw),
-        modified=datetime.fromtimestamp(target.stat().st_mtime, tz=timezone.utc).isoformat(timespec="seconds"),
+        modified=None if packed else datetime.fromtimestamp(target.stat().st_mtime, tz=timezone.utc).isoformat(timespec="seconds"),
         digest=hashlib.sha256(raw).hexdigest()[:16],
+        packed=__version__ if packed else None,
     )
     return out

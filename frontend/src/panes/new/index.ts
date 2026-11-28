@@ -31,6 +31,7 @@ interface LicenceAnswer {
 }
 
 const JUDGE_MS = 250;
+const LATE_MS = 300;
 
 function views(desktop: boolean): Record<FieldName, FieldView> {
   return {
@@ -84,7 +85,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     <div class="pane-page new">
       <header class="pane-head">
         <span class="pane-head-icon">${icon('new')}</span>
-        <div class="pane-head-text"><h1>${esc(N.title)}</h1><p class="muted">${esc(N.lead)}</p></div>
+        <div class="pane-head-text"><h1>${esc(N.title)}</h1><p class="muted" title="${esc(N.lead)}">${esc(N.lead)}</p></div>
       </header>
       <form class="card new-form" novalidate>
         <div class="new-grid">${FIELDS.map((f) => fieldHtml(f, v[f])).join('')}</div>
@@ -99,6 +100,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const input = (f: FieldName) => qs<HTMLInputElement>(el, `#new-${f}`);
   const create = qs<HTMLButtonElement>(el, '.new-create');
   const status = qs(el, '.new-status');
+  new MutationObserver(() => setAttr(status, 'title', status.textContent || null)).observe(status, { childList: true, characterData: true, subtree: true });
   const touched = { id: false, identifier: false };
   let busy = false;
   let tried = false;
@@ -112,7 +114,9 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   function showErrors(errs: Partial<Record<FieldName, string>>): void {
     for (const f of FIELDS) {
       const text = errs[f] ?? '';
-      setText(qs(el, `#new-${f}-error`), text);
+      const line = qs(el, `#new-${f}-error`);
+      setText(line, text);
+      setAttr(line, 'title', text || null);
       setAttr(input(f), 'aria-invalid', text ? 'true' : null);
     }
   }
@@ -132,10 +136,13 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     return out;
   }
 
+  let late = 0;
   function setBusy(on: boolean): void {
     busy = on;
-    create.disabled = on;
-    setText(qs(el, '.new-create-label'), on ? N.creating : N.create);
+    setAttr(create, 'aria-disabled', on ? 'true' : null);
+    window.clearTimeout(late);
+    if (on) late = window.setTimeout(() => setText(qs(el, '.new-create-label'), N.creating), LATE_MS);
+    else setText(qs(el, '.new-create-label'), N.create);
   }
 
   const pick = qs<HTMLSelectElement>(el, '.new-licence-pick');

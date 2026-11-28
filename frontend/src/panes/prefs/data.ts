@@ -5,6 +5,7 @@ import { whenSeen } from './seen';
 
 const P = S.prefs;
 const ROWS = 6;
+const LATE_MS = 300;
 
 interface Usage {
   path: string;
@@ -66,6 +67,7 @@ export const data: PrefsSection = {
       rows.forEach((li, i) => {
         const part = shown[i];
         setText(qs(li, '.name'), part?.name ?? '');
+        setAttr(qs(li, '.name'), 'title', part?.name || null);
         setText(qs(li, '.bytes'), part ? bytes(part.bytes) : '');
         setAttr(li, 'data-empty', part ? null : '');
       });
@@ -74,20 +76,23 @@ export const data: PrefsSection = {
     const run = async () => {
       if (busy) return;
       busy = true;
-      measure.disabled = true;
-      setText(total, P.measuring);
+      setAttr(measure, 'aria-disabled', 'true');
+      const late = window.setTimeout(() => setText(total, P.measuring), LATE_MS);
       try {
         const u = await ctx.engine.get<Usage>('/api/prefs/data', 15000);
+        window.clearTimeout(late);
         if (path.value !== u.path) path.value = u.path;
+        setAttr(path, 'title', u.path || null);
         setText(total, u.problem ? S.common.none : P.total(bytes(u.bytes), u.files));
         setText(note, u.problem ?? (u.partial ? P.partial : ''));
         paintParts(u);
       } catch (err) {
+        window.clearTimeout(late);
         setText(total, S.common.notKnown);
         setText(note, errorText(err));
       } finally {
         busy = false;
-        measure.disabled = false;
+        setAttr(measure, 'aria-disabled', null);
       }
     };
 

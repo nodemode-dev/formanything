@@ -6,6 +6,7 @@ import type { Entry } from './tree';
 import { Viewer } from './viewer';
 import { clausesHtml, paintClauses } from './clauses';
 import { gateHtml, gateOf, paintGate } from '../build/gate';
+import { Late } from '../../shell/late';
 
 const P = S.project;
 const TREE_WAIT_MS = 10000;
@@ -71,13 +72,15 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   let pending: { path: string; line: number } | null = null;
 
   function gateFor(p: Project | null, run: CheckRun | null): void {
-    paintGate(qs(el, '.gate'), p && !p.exists ? { tone: 'down', glyph: 'warn', text: P.missing, passes: false } : gateOf(run));
+    paintGate(qs(el, '.gate'), p && !p.exists ? { tone: 'down', glyph: 'warn', text: P.missing, passes: false } : p ? gateOf(run) : { tone: 'wait', glyph: 'review', text: P.noneLead, passes: false });
     qs<HTMLButtonElement>(el, '.gate-act').disabled = !p || !p.exists;
   }
 
   function identity(p: Facts | null): void {
     setText(qs(el, '.project-title'), p ? p.name : P.noneTitle);
-    setText(qs(el, '.project-lead'), p ? p.path : P.noneLead);
+    const lead = qs(el, '.project-lead');
+    setText(lead, p ? p.path : P.noneLead);
+    setAttr(lead, 'title', p ? p.path : P.noneLead);
     const chip = qs(el, '.project-version');
     setText(chip, p?.version || ' ');
     setAttr(chip, 'data-empty', p?.version ? null : '');
@@ -102,15 +105,17 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       setAttr(dd, 'title', v || null);
     }
     gateFor(p, p ? ctx.checks.last(p.id) : null);
-    checkBtn.disabled = !p || !p.exists || ctx.checks.last(p.id).state === 'running';
+    checkBtn.disabled = !p || !p.exists;
+    setAttr(checkBtn, 'aria-disabled', p && ctx.checks.last(p.id).state === 'running' ? 'true' : null);
     refreshBtn.disabled = !p || !p.exists;
     agentBtn.disabled = !p || !p.exists;
   }
 
-  async function loadTree(p: Project): Promise<void> {
+  async function loadTree(p: Project, keep = false): Promise<void> {
     const token = ++treeToken;
     treeReady = false;
-    listState(treeBox, 'loading', P.treeLoading);
+    if (keep && treeBox.dataset.state === 'ready') setAttr(treeBox, 'aria-busy', 'true');
+    else listState(treeBox, 'loading', P.treeLoading);
     try {
       const raw = await ctx.engine.get<{ entries?: Entry[] }>(`/api/projects/${encodeURIComponent(p.id)}/tree`, TREE_WAIT_MS);
       if (token !== treeToken) return;
@@ -157,12 +162,19 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     void openFile(path, line, true);
   }
 
-  function paintCheck(run: CheckRun | null): void {
+  const late = new Late(() => {
+    if (shown) paintCheck(ctx.checks.last(shown.id));
+  });
+  function paintCheck(given: CheckRun | null): void {
+    const busy = given?.state === 'running';
+    const says = late.show(busy);
+    const run: CheckRun | null = !given || busy === says ? given : { ...given, state: says ? 'running' : given.report ? 'done' : 'idle' };
     const report = run?.report ?? null;
     paintClauses(clauses, report);
     gateFor(shown, run);
     const running = run?.state === 'running';
-    checkBtn.disabled = running || !shown || !shown.exists;
+    checkBtn.disabled = !shown || !shown.exists;
+    setAttr(checkBtn, 'aria-disabled', busy ? 'true' : null);
     if (running) setText(summary, P.states.running);
     else if (run?.state === 'error') setText(summary, run.error);
     else if (report) setText(summary, P.summary(report.counts.must_failed, report.counts.should_failed, report.counts.review));
@@ -194,7 +206,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   }
 
   refreshBtn.addEventListener('click', () => {
-    if (shown) void loadTree(shown);
+    if (shown) void loadTree(shown, true);
   });
   agentBtn.addEventListener('click', () => {
     if (shown) void ctx.dock.claude();

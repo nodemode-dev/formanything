@@ -13,7 +13,6 @@
   <link rel="preload" href="/fonts/inter-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/jetbrains-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <style>
     html, body { background: #111111; margin: 0; padding: 0; height: 100%; overflow: hidden; }
     html[data-theme="light"], html[data-theme="light"] body { background: #ecebe6; }
@@ -51,6 +50,7 @@
   </script>
 </head>
 <body>
+  <a class="fa-skip" href="#/"></a>
   <div id="app">
     <header class="fa-top" data-tauri-drag-region>
       <button class="fa-brand" type="button" data-action="home" title="Home"><img class="fa-brand-mark" src="/mark.png" width="24" height="24" alt="" decoding="sync"><span>FormAnything</span></button>
@@ -81,6 +81,8 @@
       <button class="item" type="button" data-status="dock" aria-pressed="false"><span class="glyph"></span><span class="label">Agents</span></button>
     </footer>
   </div>
+  <div class="sr-only" id="fa-say" role="status" aria-live="polite"></div>
+  <div class="sr-only" id="fa-alert" role="alert"></div>
   <div class="fa-palette-root" hidden>
     <div class="fa-palette-veil"></div>
     <div class="fa-palette" role="dialog" aria-modal="true">

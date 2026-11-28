@@ -2,6 +2,7 @@ import { chooseFolder, errorText, esc, icon, inDesktop, qs, setAttr, setText, S 
 import type { ShellContext } from '../../shell';
 
 const H = S.home;
+const LATE_MS = 300;
 
 export function mountStart(box: HTMLElement, ctx: ShellContext): void {
   const desktop = inDesktop();
@@ -40,8 +41,8 @@ export function mountStart(box: HTMLElement, ctx: ShellContext): void {
       return;
     }
     busy = true;
-    submit.disabled = true;
-    setText(submit, H.opening);
+    setAttr(submit, 'aria-disabled', 'true');
+    const late = window.setTimeout(() => setText(submit, H.opening), LATE_MS);
     fail('');
     try {
       await ctx.projects.open(path);
@@ -51,8 +52,9 @@ export function mountStart(box: HTMLElement, ctx: ShellContext): void {
       fail(errorText(err));
       input.focus();
     } finally {
+      window.clearTimeout(late);
       busy = false;
-      submit.disabled = false;
+      setAttr(submit, 'aria-disabled', null);
       setText(submit, H.open);
     }
   }

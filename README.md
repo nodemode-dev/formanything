@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="#what-it-is">What it is</a> · <a href="#what-works-in-050">What works</a> · <a href="#agents">Agents</a> · <a href="#what-is-not-there-yet">Not there yet</a> · <a href="#under-the-hood">Under the hood</a> · <a href="#run-it-from-source">Run from source</a>
+  <a href="#what-it-is">What it is</a> · <a href="#who-it-is-for">Who it is for</a> · <a href="#what-it-will-not-do">What it will not do</a> · <a href="#what-works-in-050">What works</a> · <a href="#agents">Agents</a> · <a href="#what-is-not-there-yet">Not there yet</a> · <a href="#under-the-hood">Under the hood</a> · <a href="#run-it-from-source">Run from source</a>
 </p>
 
 <br>
@@ -30,18 +30,36 @@ FormAnything is to whole apps what form.ext is to extensions. A person and their
 
 It is not a code generator and not a code editor. It gives a working app shell and the knowledge to extend it; the person and their agent write the app.
 
-## What works in 0.5.0
+## Who it is for
 
-0.5.0 takes an app the whole way through the studio: every step is a pane, in the order a person works, and every pane is also a set of tools an agent can call. The sidebar has two groups, **Studio** (Home, New, Project) and **Steps** (Family, Spec, Check, Build, Submit), and under a rule at the foot **Docs** and **Preferences**. 0.5.0 adds a choice of licence for the app you make, the manual inside the window, Preferences, a command palette with keys, a Submit credit that names the submitted and the original repository, a first message for an agent started from the launcher, and a first Linux desktop build. FormAnything keeps every MUST clause of its own contract. It is not released and has no published installers. [`docs/MANUAL.md`](docs/MANUAL.md) walks through each pane as the window shows it.
+- **A person who wants to make a Form app** and is happy to work with an agent program (Claude Code, Codex, Cursor or Antigravity) beside them, or alone. The window takes you from an empty folder to a submission, one pane per step, and the manual is inside it.
+- **An agent program** that is asked to make an app. It gets the same steps as tools, three skill packs that say how to use them, and a dock in the window where you can watch it work. Anything that changes your disk or runs a program waits for you to allow it.
+- **Someone adding a Form app to the family.** The contract, its checker and the template are in `kit/` and work on their own with Python, without the window.
+
+## The family it belongs to
+
+The Form family is a set of desktop apps that run on your own machine, each for one kind of work: images, video, audio, documents, CAD, notes and more. Each is meant to have the same shape (a window, a local engine, an MCP server and an agent dock) and to keep the same contract. [FormPortal](https://github.com/nodemode-dev/formportal) installs and updates them, formcompiler builds them, and [formanything-registry](https://github.com/nodemode-dev/formanything-registry) takes in new ones. FormAnything is where a new one is made. Its Family pane lists the public apps with their licences and says which of them your app may take code from.
+
+## What it will not do
+
+- It does not push, sign or open a pull request for you. Submit prepares the folder, checks it and prints the commands; you run them.
+- It does not write the app's code, choose its licence for you or decide whether the registry accepts it. The owners review every submission.
+- It does not sign in to an agent program, and never sees a sign-in. Sign in once in a terminal, as each program says.
+- It does not send your project anywhere. The engine listens on 127.0.0.1 only. What it fetches is the family's list (one public file) and, for reading, a family app's source at its released tag; the window asks before it fetches either.
+- It has no published installers yet, and no run on macOS or Windows (see below).
+
+## What works in 0.6.0
+
+0.6.0 takes an app the whole way through the studio: every step is a pane, in the order a person works, and every pane is also a set of tools an agent can call. The sidebar has two groups, **Studio** (Home, New, Project) and **Steps** (Family, Spec, Check, Build, Submit), and under a rule at the foot **Docs** and **Preferences**. 0.5.0 adds a choice of licence for the app you make, the manual inside the window, Preferences, a command palette with keys, a Submit credit that names the submitted and the original repository, a first message for an agent started from the launcher, and a first Linux desktop build. 0.6.0 adds a Build step that runs the engine freeze, `cargo check` and the desktop build with a log that streams and a build that survives a reload, a contract check that explains each failed clause, a Submit step rehearsed end to end for a first submission with a read-only preview of the family entries it leads to, and a window that works from the keyboard and says so when the engine is lost. FormAnything keeps every MUST clause of its own contract. It is not released and has no published installers. [`docs/MANUAL.md`](docs/MANUAL.md) walks through each pane as the window shows it.
 
 1. **Home** lists the recent projects, starts a new app or opens a folder that holds one, and shows the engine's state.
 2. **New** makes a working app from the template, FormStarter: name, id, folder, identifier, kind, summary, licence and ports. The app boots and keeps the contract from its first minute.
 3. **Project** shows the app's row (version, identifier, its window, preview and engine ports, licence, kind), its files as a tree with a read-only viewer, and the contract clause by clause with its state from the last check. It leads to Build once the app has been checked.
 4. **Family** shows the Form family's public apps and says, for the open project, which ones its code may come from (take), which may only be read (read only) and which the owners decide (review). It pulls an app's source at its released tag into FormAnything's data folder, read only, searches every pulled source at once, and offers a hit to the Spec step to record as a borrowed part.
 5. **Spec** edits the app's clean-room papers section by section, with a preview: goal, non-goals, who it is for, features, open questions, the clean-room statement, sources and borrowed parts, and the instead-of line, which goes into the registry entry's `alt_of`. A checklist says what the registry will ask for and how much is done. Every save can be undone.
-6. **Check** runs the Form App Contract checker and keeps the report; a finding opens its file at its line, and the result leads to Build or names the MUST clauses that block it.
-7. **Build** reads the steps the app's own launcher offers (Doctor, Install, Window build, Desktop toolchain, Engine freeze, Desktop build, Run), says which ones this computer cannot run and why, and runs them one at a time, Doctor first, with each step's log kept. Run boots the app on its own ports and says where it answers.
-8. **Submit** lists everything a submission to [formanything-registry](https://github.com/nodemode-dev/formanything-registry) needs, each with what fixes it; writes the submission folder from the app's own files; runs the registry's eight checks on this computer; and gives the git commands that open the pull request. You run them: FormAnything never pushes, signs or opens a pull request.
+6. **Check** runs the Form App Contract checker and keeps the report; a finding opens its file at its line, and the result leads to Build or names the MUST clauses that block it. In a terminal the checker also says what to change for each finding, and `--explain` says what a clause wants (`python3 -I kit/tools/formapp.py validate path/to/app --explain 7.2`).
+7. **Build** reads the steps the app's own launcher offers, in the order formcompiler takes them (Doctor, Install, Desktop toolchain, Window build, Engine freeze, Cargo check, Desktop build, Run), says which ones this computer cannot run and why, and runs them one at a time, Doctor first, with each step's log streamed as it comes and kept. A step can be stopped, with every process it started, and a reloaded window shows a running step again. A passed freeze means the frozen engine answered its own self-check; the desktop build's bundles are listed, unsigned, and where Rust builds is a setting. Run boots the app on its own ports and says where it answers.
+8. **Submit** lists everything a submission to [formanything-registry](https://github.com/nodemode-dev/formanything-registry) needs, each with what fixes it; writes the submission folder from the app's own files; runs the registry's eight checks on this computer (all eight when you choose a clone of the registry); fills in the pull request's text from the prepared files; and gives the git commands that open the pull request. You run them: FormAnything never pushes, signs or opens a pull request.
 
 Beside the steps:
 
@@ -56,7 +74,7 @@ Beside the steps:
 
 ### The engine's operations
 
-One engine answers the window, the command line and agents alike, from one table of 42 operations, 41 of them also MCP tools (the table itself, `operations`, is read from the command line and the engine's routes). The projects list lives in the data folder and only remembers folders you chose; forgetting a project never deletes a file.
+One engine answers the window, the command line and agents alike, from one table of 43 operations, 42 of them also MCP tools (the table itself, `operations`, is read from the command line and the engine's routes). The projects list lives in the data folder and only remembers folders you chose; forgetting a project never deletes a file.
 
 | Step | Command line (`./formanything cli ...`) | What the operations do |
 |---|---|---|
@@ -64,7 +82,7 @@ One engine answers the window, the command line and agents alike, from one table
 | Family | `family`, `family-app`, `family-rights`, `source get`, `list`, `files`, `read`, `search`, `search-all`, `remove`, `skills list`, `read` | the family's public apps, the take, read and review verdicts for a project, pulled source and its skills |
 | Spec | `spec init`, `read`, `write`, `undo`, `cite`, `borrow` | the clean-room papers, one section at a time, sources and borrowed parts |
 | Check | `check`, `last-check`, `contract` | the contract report, kept per project, and the contract as data |
-| Build | `build steps`, `start`, `status`, `cancel` | the launcher's steps, one at a time, each with its log |
+| Build | `build steps`, `start`, `options`, `status`, `cancel` | the launcher's steps, one at a time, each with its log |
 | Submit | `submit status`, `choose`, `prepare`, `check`, `files`, `commands` | what the submission needs, the folder, the registry's checks, the commands you run |
 
 Reads need no key. Every write route is refused with 403 unless it carries the window key. A refusal is `{"error": {"code", "message", "field"}}`. New apps are Apache-2.0 unless you choose another licence; one outside the registry's eight is not refused but marked for the owners, who weigh it at review.
@@ -83,9 +101,9 @@ The command line prints JSON. With an engine running on the same data folder it 
 
 An agent reaches FormAnything three ways: its MCP server, its skill packs and the agent dock in its window. All three use the same engine as the window and the command line, so a project made by an agent is on the Home pane at once.
 
-**What an agent can do.** `./formanything mcp` is the MCP server on stdio; the running engine also answers MCP at `POST /mcp`. Its 41 tools, named `formanything_<operation>`, are made from the engine's one operations table and do what the panes do: make or open an app; read the family's apps, the verdicts for a project, and pulled source and skills; write the spec section by section; check against the contract; run the build steps; prepare and check a submission and give its commands.
+**What an agent can do.** `./formanything mcp` is the MCP server on stdio; the running engine also answers MCP at `POST /mcp`. Its 42 tools, named `formanything_<operation>`, are made from the engine's one operations table and do what the panes do: make or open an app; read the family's apps, the verdicts for a project, and pulled source and skills; write the spec section by section; check against the contract; run the build steps; prepare and check a submission and give its commands.
 
-Tools that only read say so (`readOnlyHint`) and run at once. The twelve that run a program, bring code from the network or write outside FormAnything's data folder wait for the person to choose Deny or Allow once in the window. An agent in one of the dock's tabs reaches the tools with that tab's own token, which ends when the tab closes; every agent's call shows in the dock's Agent calls tab. [`skills/formanything-driving/references/tools.md`](skills/formanything-driving/references/tools.md) lists every tool with its arguments.
+Tools that only read say so (`readOnlyHint`) and run at once. The fourteen that run a program, bring code from the network, write outside FormAnything's data folder, decide where a build writes or stop a running build wait for the person to choose Deny or Allow once in the window. An agent in one of the dock's tabs reaches the tools with that tab's own token, which ends when the tab closes; every agent's call shows in the dock's Agent calls tab. [`skills/formanything-driving/references/tools.md`](skills/formanything-driving/references/tools.md) lists every tool with its arguments.
 
 **How to connect one.**
 
@@ -112,6 +130,8 @@ Tools that only read say so (`readOnlyHint`) and run at once. The twelve that ru
 These are planned, and none of them is done:
 
 - a desktop build of FormAnything for macOS and Windows, and a published release with installers. A first Linux desktop build was made on 27 November 2026 (a `.deb`, an `.rpm` and an AppImage, each started once under a virtual display, nothing signed; `src-tauri/HASHOUT_LOG.md` records the run); it was not run on macOS or Windows, and no release has been published.
+- a run of every `.bat` file, and a signed-in agent turn in Claude Code, Codex, Cursor or Antigravity. None was run here: the programs were started and given the skill packs, but not signed in.
+- a submission taken through to a merged registry pull request. The checks and the hand-off preview ran against a clone of the registry on one computer; no pull request was opened.
 
 Not planned, by design: FormAnything pushing, signing or opening the registry pull request for you. The Submit step gives the commands and you run them.
 
@@ -150,7 +170,7 @@ The app icon is the owner's art: the six originals in `assets/app-icon/`, the de
 An app you make starts with no icons: its Build step marks the desktop build not ready until its own art is in its `src-tauri/icons/`.
 
 > [!IMPORTANT]
-> **Status:** in active development, functional. FormAnything 0.5.0 runs from source, has had a first Linux desktop build, and takes an app from New through Family, Spec, Check, Build and Submit, from the window, the command line or an agent in the dock. There is no release yet.
+> **Status:** in active development, functional. FormAnything 0.6.0 runs from source, builds as a Linux desktop app, and takes an app from New through Family, Spec, Check, Build and Submit, from the window, the command line or an agent in the dock. There is no release yet.
 
 **Contributing:** changes to the studio and the kit come here as pull requests into `main`; apps you made go to [formanything-registry](https://github.com/nodemode-dev/formanything-registry). See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 
@@ -163,7 +183,8 @@ An app you make starts with no icons: its Build step marks the desktop build not
 | `src-tauri/` | the Tauri 2 desktop shell |
 | `kit/` | the Form App Contract kit (Apache-2.0) |
 | `setup/` | the install, boot, build, serve, freeze, doctor, clean, `mcp`, `agents` scripts and the `claude`, `codex`, `cursor` and `antigravity` arms behind `./formanything` |
-| `docs/` | [`MANUAL.md`](docs/MANUAL.md), the studio pane by pane, [`AGENT_DOCK.md`](docs/AGENT_DOCK.md), the dock and its four programs, and [`RELEASE.md`](docs/RELEASE.md), how a release is made |
+| `docs/` | [`MANUAL.md`](docs/MANUAL.md), the studio pane by pane, [`AGENT_DOCK.md`](docs/AGENT_DOCK.md), the dock and its four programs, [`RELEASE.md`](docs/RELEASE.md), how a release is made, and [`FIRST_SUBMISSION.md`](docs/FIRST_SUBMISSION.md), a runbook for the first submission to the registry |
+| `.docs/` | [`wiki/`](.docs/wiki/Home.md), short pages on getting started, the steps, agents, building, submitting and what to do when something fails, and [`BRANCHING.md`](.docs/BRANCHING.md), how branches and releases work here |
 | `skills/` | the three skill packs, mirrored into `.claude/skills` and `.agents/skills` |
 | `agents/` | `manifest.json`, what FormAnything offers agents, written by `./formanything agents sync` |
 | `apps/` | `formanything.json` and `products-row.json`, the proposed formcompiler entry and FormPortal row |
@@ -183,4 +204,12 @@ Code owners are set in [`.github/CODEOWNERS`](.github/CODEOWNERS).
 
 ## License
 
-FormAnything is licensed under the GNU General Public License v3.0 ([`LICENSE`](LICENSE), SPDX `GPL-3.0-only`). Copyright 2026 NodeAgentc, Inc. The Form App Contract kit (`kit/`) stays under the Apache License 2.0 ([`kit/LICENSE`](kit/LICENSE)), so the apps you make with FormAnything are yours to license as you choose. Third-party notices: [`NOTICE.md`](NOTICE.md).
+Three licences meet in this repository, each with its own folder:
+
+| What | Licence | Where |
+|---|---|---|
+| FormAnything itself: the window, the engine, the desktop shell, the launcher, and the skill packs `formanything-driving` and `formanything-harness` | GNU General Public License v3.0 (SPDX `GPL-3.0-only`), [`LICENSE`](LICENSE) | everything outside the two rows below |
+| The Form App Contract kit: the contract, schemas, checker and the app template, and the skill pack `form-app-author` | Apache License 2.0, [`kit/LICENSE`](kit/LICENSE) and [`skills/form-app-author/LICENSE`](skills/form-app-author/LICENSE) | `kit/`, `skills/form-app-author/` |
+| An app you make | the licence you choose in New (Apache-2.0 unless you change it); the files it takes from the template, above all the agent dock, stay Apache-2.0 | your own folder, outside this repository |
+
+Nothing from the GPL part is ever copied into `kit/`, so what an author copies out of it is theirs to license as they choose. Copyright 2026 NodeAgentc, Inc. Third-party notices: [`NOTICE.md`](NOTICE.md).

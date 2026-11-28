@@ -1,7 +1,8 @@
-import { CONTRACT, esc, patchList, qs, S, sectionOf, setAttr, setText } from '../../shell';
-import type { ContractReport, KeyedSpec } from '../../shell';
+import { CONTRACT, esc, icon, patchList, qs, S, sectionOf, setAttr, setText } from '../../shell';
+import type { ContractReport, Explained, KeyedSpec } from '../../shell';
 
 const C = S.check;
+let made = 0;
 
 export interface Row {
   key: string;
@@ -12,10 +13,13 @@ export interface Row {
   message: string;
   file: string | null;
   line: number | null;
+  explain?: Explained | null;
 }
 
 export function rowsOf(report: ContractReport): Row[] {
+  const told = report.explain ?? {};
   const out: Row[] = report.problems.map((p) => ({
+    explain: told[p.clause] ?? null,
     key: `p|${p.clause}|${p.file ?? ''}|${p.line ?? ''}|${p.message}`,
     section: sectionOf(p.clause),
     clause: p.clause,
@@ -58,7 +62,18 @@ const spec: KeyedSpec<Row> = {
       <span class="check-clause mono"></span>
       <span class="check-text"><b class="check-rule"></b><span class="check-message"></span></span>
       <span class="check-where mono"></span>
-    </${tag}>`;
+    </${tag}><button class="btn ghost icon check-why" type="button" aria-expanded="false" aria-controls="check-why-${++made}" disabled>${icon('chevron')}</button>
+    <dl class="check-explain" id="check-why-${made}" hidden>
+      <dt>${esc(C.whyRows.text)}</dt><dd class="check-explain-text"></dd>
+      <dt>${esc(C.whyRows.looked)}</dt><dd class="check-explain-looked"></dd>
+      <dt>${esc(C.whyRows.change)}</dt><dd class="check-explain-change"></dd>
+    </dl>`;
+    const why = qs<HTMLButtonElement>(li, '.check-why');
+    why.addEventListener('click', () => {
+      const open = why.getAttribute('aria-expanded') !== 'true';
+      why.setAttribute('aria-expanded', open ? 'true' : 'false');
+      qs(li, '.check-explain').hidden = !open;
+    });
     return li;
   },
   update: (li, r) => {
@@ -67,6 +82,7 @@ const spec: KeyedSpec<Row> = {
     setAttr(level, 'data-level', r.level);
     setText(qs(li, '.check-clause'), r.clause);
     setText(qs(li, '.check-rule'), r.rule);
+    setAttr(qs(li, '.check-rule'), 'title', r.rule);
     const msg = qs(li, '.check-message');
     setText(msg, r.message);
     setAttr(msg, 'title', r.message);
@@ -76,6 +92,18 @@ const spec: KeyedSpec<Row> = {
     if (r.file) {
       setAttr(li, 'data-file', r.file);
       setAttr(li, 'data-line', r.line ? String(r.line) : null);
+    }
+    const why = qs<HTMLButtonElement>(li, '.check-why');
+    const told = r.level === 'REVIEW' ? null : (r.explain ?? null);
+    if (why.disabled !== !told) why.disabled = !told;
+    setAttr(why, 'aria-label', told ? C.why(r.clause) : null);
+    setAttr(why, 'title', told ? C.why(r.clause) : null);
+    setText(qs(li, '.check-explain-text'), told?.text ?? '');
+    setText(qs(li, '.check-explain-looked'), told?.looked_at ?? '');
+    setText(qs(li, '.check-explain-change'), told?.change ?? '');
+    if (!told && why.getAttribute('aria-expanded') === 'true') {
+      why.setAttribute('aria-expanded', 'false');
+      qs(li, '.check-explain').hidden = true;
     }
   },
 };

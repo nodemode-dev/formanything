@@ -1,10 +1,11 @@
 import json
 import os
+import posixpath
 import re
 import threading
 from pathlib import Path
 
-from app.services import submit
+from app.services import submit, submit_body
 from app.services import submit_rules as rules
 from app.services import submit_sources as sources
 from app.services.bus import bus
@@ -21,7 +22,7 @@ def submission_json(doc: dict) -> str:
 LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(\s*<?([^)\s>]+)>?\s*\)")
 
 
-def absolute_links(text: str, repository: str | None, commit: str | None) -> str:
+def absolute_links(text: str, repository: str | None, commit: str | None, base: str = "") -> str:
     if not repository or not commit:
         return text
 
@@ -29,8 +30,10 @@ def absolute_links(text: str, repository: str | None, commit: str | None) -> str
         target = m.group(2)
         if re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I) or target.startswith(("#", "/", "//")):
             return m.group(0)
-        clean = target[2:] if target.startswith("./") else target
-        return f"[{m.group(1)}]({repository}/blob/{commit}/{clean})"
+        clean = posixpath.normpath(posixpath.join(base, target))
+        if clean.startswith(".."):
+            return m.group(0)
+        return f"[{m.group(1)}]({repository}/blob/{commit}/{'' if clean == '.' else clean})"
 
     return LINK.sub(fix, text)
 
@@ -69,9 +72,11 @@ def provenance(found: dict) -> tuple[str | None, list[dict]]:
         return None, missing
     if not p["statement"]:
         missing.append({"file": "PROVENANCE.md", "what": "the sentence in spec/PROVENANCE.md that no other product's code, binary, help text, artwork or data was opened, copied or used", "fix": "spec/PROVENANCE.md"})
-    text = p["text"].rstrip() + "\n"
+    sub = found["submission"]
+    here = lambda text, base: absolute_links(text, sub.get("repository"), sub.get("commit"), base)
+    text = here(p["text"].rstrip(), "spec") + "\n"
     if found["notice_works"]:
-        text += "\n## Third-party code\n\nAs listed in the app's `NOTICE.md`:\n\n" + found["notice_works"].rstrip() + "\n"
+        text += "\n## Third-party code\n\nAs listed in the app's `NOTICE.md`:\n\n" + here(found["notice_works"].rstrip(), "") + "\n"
     else:
         missing.append({"file": "PROVENANCE.md", "what": "a third-party section in NOTICE.md listing the code the app uses", "fix": "NOTICE.md"})
     return text, missing
@@ -142,6 +147,7 @@ def prepare(pid: str) -> dict:
         extra = sorted(p.name for p in dest.iterdir() if p.name not in written and not p.name.startswith("."))
         prepared = {"folder": str(dest), "commit": sub.get("commit"), "at": submit.now(), "written": written, "missing": missing, "extra": extra, "in_registry": bool(info)}
         submit.update_state(pid, prepared=prepared, check=None)
+        submit_body.write(pid, found, None)
     bus.emit("submit.changed", {"id": pid, "what": "prepared"})
     return {**prepared, "files": {name: texts.get(name) for name in rules.FILES}}
 
@@ -149,7 +155,7 @@ def prepare(pid: str) -> dict:
 def preview(pid: str) -> dict:
     kept = submit.state(pid).get("prepared")
     if not isinstance(kept, dict) or not kept.get("folder"):
-        return {"id": pid, "prepared": None, "files": {name: None for name in rules.FILES}}
+        return {"id": pid, "prepared": None, "files": {name: None for name in rules.FILES}, "body": None, "body_file": None}
     folder = Path(kept["folder"])
     files: dict = {}
     for name in rules.FILES:
@@ -158,4 +164,5 @@ def preview(pid: str) -> dict:
             files[name] = path.read_text(encoding="utf-8")[:200_000] if path.is_file() and not path.is_symlink() else None
         except OSError:
             files[name] = None
-    return {"id": pid, "prepared": kept, "files": files}
+    body = submit_body.read(pid)
+    return {"id": pid, "prepared": kept, "files": files, "body": body, "body_file": str(submit_body.path(pid)) if body is not None else None}

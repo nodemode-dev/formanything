@@ -5,9 +5,9 @@ ok() { printf '  ok     %s\n' "$1"; }
 bad() { printf '  FAIL   %s · %s\n' "$1" "$2"; fail=1; }
 warn() { printf '  warn   %s · %s\n' "$1" "$2"; }
 fa_say "doctor · FormAnything $(fa_version) · $(fa_os)"
-if fa_node_ok; then ok "node $(node -v)"; else bad "node" "Node 20.19, or 22.12 or newer, is required"; fi
-if command -v npm >/dev/null 2>&1; then ok "npm $(npm -v)"; else bad "npm" "install npm with Node"; fi
-if py="$(fa_python)"; then ok "python $("$py" -V 2>&1 | awk '{print $2}')"; else bad "python" "Python 3.12 or newer is required"; fi
+if fa_node_ok; then ok "node $(node -v)"; else bad "node" "Node 20.19, or 22.12 or newer, is required: https://nodejs.org (on macOS: brew install node)"; fi
+if command -v npm >/dev/null 2>&1; then ok "npm $(npm -v)"; else bad "npm" "npm comes with Node: https://nodejs.org"; fi
+if py="$(fa_python)"; then ok "python $("$py" -V 2>&1 | awk '{print $2}')"; else bad "python" "Python 3.12 or newer is required: https://www.python.org/downloads/ (on macOS: brew install python; on Windows tick Add python.exe to PATH)"; fi
 for f in backend/boot_backend backend/requirements.txt backend/formanything_engine.py frontend/package.json frontend/src/version.ts src-tauri/tauri.conf.json kit/tools/formapp.py; do
   if [ -f "$FORMANYTHING_ROOT/$f" ]; then ok "$f"; else bad "$f" "missing from this checkout"; fi
 done
@@ -21,6 +21,17 @@ fi
 if [ -d "$FORMANYTHING_ROOT/frontend/node_modules" ]; then ok "window packages"; else warn "window packages" "run ./formanything install"; fi
 fa_rust_env
 if command -v cargo >/dev/null 2>&1; then ok "rust $(rustc --version | awk '{print $2}') for desktop builds"; else warn "rust" "desktop builds need https://rustup.rs"; fi
+if [ "$(fa_os)" = macos ]; then
+  if xcode-select -p >/dev/null 2>&1; then ok "Xcode command line tools for desktop builds"; else warn "Xcode command line tools" "desktop builds need them: xcode-select --install"; fi
+fi
+if [ "$(fa_os)" = windows ]; then
+  vswhere="$(cygpath -u "$(printenv 'ProgramFiles(x86)' || echo 'C:\Program Files (x86)')")/Microsoft Visual Studio/Installer/vswhere.exe"
+  if [ -f "$vswhere" ] && [ -n "$("$vswhere" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>/dev/null | tr -d '\r')" ]; then
+    ok "C++ build tools for desktop builds"
+  else
+    warn "C++ build tools" "desktop builds need the C++ build tools with Desktop development with C++: https://visualstudio.microsoft.com/visual-cpp-build-tools/"
+  fi
+fi
 if [ "$(fa_os)" = linux ]; then
   if command -v cc >/dev/null 2>&1; then ok "cc (C compiler and linker) for desktop builds"; else warn "cc" "desktop builds need a C compiler and linker: sudo apt install build-essential"; fi
   if command -v pkg-config >/dev/null 2>&1; then

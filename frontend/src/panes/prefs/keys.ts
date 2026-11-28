@@ -1,6 +1,7 @@
 import { esc, icon, qs, setText, S } from '../../shell';
 import type { Command } from '../../shell';
 import type { PrefsSection } from './section';
+import { inTerminal } from '../../shell/keys';
 
 const P = S.prefs;
 const K = S.keys;
@@ -22,7 +23,7 @@ export const keys: PrefsSection = {
         <h3 class="fa-keys-group">${esc(S.commands.groups[group] ?? group)}</h3>
         <dl class="fa-keys-list">${cmds
           .map(
-            (c) => `<div class="fa-keys-row" data-id="${esc(c.id)}"><dt><kbd>${esc(ctx.commands.keyText(c.keys!))}</kbd></dt><dd><span class="title"></span>${c.owner === 'dock' ? `<span class="owner">${esc(K.dockOwned)}</span>` : ''}</dd></div>`,
+            (c) => `<div class="fa-keys-row" data-id="${esc(c.id)}"><dt><kbd>${esc(ctx.commands.keyText(c.keys!))}</kbd></dt><dd><span class="title"></span>${c.owner === 'dock' ? `<span class="owner">${esc(K.dockOwned)}</span>` : inTerminal(c.keys!) ? `<span class="owner">${esc(K.inTerminal)}</span>` : ''}</dd></div>`,
           )
           .join('')}</dl>`,
       )

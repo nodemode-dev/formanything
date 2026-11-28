@@ -2,7 +2,7 @@
 
 Living log for the window: the shell, the shared styles, the engine client, the build files and the panes. Source files stay comment-free; what they would have said lives here. Newest entry first.
 
-Current build version: v0.5.0
+Current build version: v0.6.0
 
 ## Org-navi-map
 
@@ -28,10 +28,240 @@ frontend/
     ├── shell/            boot, pane discovery and host, top bar, sidebar, status bar, theme, DOM helpers,
     │                     keyed lists, pane arguments, projects, checks, contract clauses (bundled, then the engine's),
     │                     folder choice, formats, live channel, the dock's status item, settings (the engine's),
-    │                     commands (the one catalogue) and command-sets, keys (the one key listener), outside links
+    │                     commands (the one catalogue) and command-sets, keys (the one key listener), outside links,
+    │                     focus (where the person works, window or dock), announce (the two hidden live regions),
+    │                     late (a busy state shown after 300 ms and held 250 ms)
     └── panes/<name>/     one folder per pane, found by the shell (home, new, project, check, build: its style sheet is styles/build.css, its gate line is shared with project and check;
                           docs and prefs at the sidebar's foot)
 ```
+
+---
+
+## Submit's three buttons go under the title in a narrow main area · 0.6.0 (src/styles/submit.css)
+
+With the dock at the right of a 1000-pixel window the main area is about 400 pixels wide, and Submit's head kept Read again, Prepare and Check on the title's row without wrapping, so Check ran past the main area under the dock's edge. Below 640 pixels of main area (the container query the other panes use) the head is two columns and the buttons take a row of their own, at the right. The width is known before the first paint, so nothing moves on load. Checked on 9170 at 1000 by 700 with the dock at the right and at 1280 by 800 with it closed, under 4x CPU and a slow network: all three buttons inside the main area, layout shift 0.
+
+## Build's "Not on this computer" list reserves its height as a whole, and Jobs shows its placeholder · 0.6.0 (src/styles/build.css, src/styles/tokens.css)
+
+Each of the three lines of the list reserved two lines, so a one-line item left a line's gap before the next. The list now reserves the three items' two lines each as one height, and an item has only its own height once its text arrives (an empty one keeps a line), so the space left over falls after the last item. The Jobs field was 12ch wide, which cut its placeholder "Cargo decides" to "Cargo dec"; `--build-rust-jobs-w` is now 17ch. Checked on 9170 at 1280 by 800 and 1000 by 700 under 4x CPU and a slow network on a hard reload of Build: layout shift 0, the three items evenly spaced and the placeholder whole.
+
+## New refuses an engine port on the preview's port before asking the engine · 0.6.0 (src/panes/new/rules.ts, src/strings.ts)
+
+The window refused only an engine port equal to the window port, so an engine port one above it (the preview's) went to the kit, which refused it with status 502 and its own sentence under the button. The window now refuses both on the Engine port field: "Not the window port or the next, which the preview takes." Checked on 9170 at 1280 by 800 and 1000 by 700 with 9174 and 9175: the field showed the sentence and nothing was sent.
+
+## Family's list note keeps three lines for what the engine says · 0.6.0 (src/styles/family.css)
+
+The family list card's note starts as one line ("Reading") and becomes the engine's sentence, which in a narrow main area (1000 by 700 with the dock at the right) takes three lines; the card grew a line and the cards below moved, 0.0024 on load without input. The note now has a minimum height of three lines, the most the sentences take at the narrowest main area. Checked on 9170 at 1000 by 700 with the dock at the right and closed, under 4x CPU and a slow network: 0.
+
+## Build's gate line keeps its first line where it is when the check's answer is shorter · 0.6.0 (src/styles/build.css)
+
+Build's gate reserves two lines, and its text was centred in them, so at 1000 by 700 the two-line "not checked yet" text gave way to a one-line verdict half a line lower: a layout shift of 0.0002 on every load without input. The gate's text, glyph and button now start at the top: the text has padding that centres its first line on the button, and the box keeps that padding and two lines. Checked on 9170 at 1000 by 700 under 4x CPU and a slow network on a hard reload of Build: 0.
+
+## Chat no longer says the engine is not reachable while its first answer is on the way · 0.6.0 (src/dock-adapter.ts)
+
+At the dock's first open, Chat said "The FormAnything engine is not reachable" and then, a moment later (0.1 s here, about 2 s in the desktop app), its real status. The cause was an order, not the engine: the module opens the chat stream and asks for the status together, the stream's first message (the current state) arrived before the status answer, and the module paints on every state event, with no status yet, which it shows as offline. The module is the family's and is not edited, so the adapter now hands stream events to the module only after the status read in flight has answered, in their order (a queue that waits on the latest status promise). A status that really fails still shows offline at once, so the engine-lost wording is unchanged and nothing waits on a timer. Checked on 9170 in a fresh profile, with and without 4x CPU and a slow network, the status line polled every 100 ms from Ctrl+J: before, the offline sentence for one poll; after, empty, then Claude Code's status.
+
+## A failed clause opens to say why and what to change · 0.6.0 (src/panes/check/findings.ts, src/panes/check/check.css, src/shell/checks.ts, src/shell/index.ts, src/strings.ts)
+
+The kit's report now carries `explain`: for each clause that failed or did not hold, its text from CONTRACT.md, what the checker read and one sentence on what to change; the engine already passed it on and the window dropped it. Each MUST or SHOULD finding row now ends in a small button (a chevron, `aria-expanded`, `aria-controls`) that opens a three-row list under the row: The clause, What the checker read, To change, written with `textContent` only. The list exists in every row from its creation and is hidden until opened, so opening adds space inside the findings box, which scrolls, and nothing outside it moves. Rows without an explanation (review rows, an older kit) keep the button's column but not the button (`visibility: hidden`), so the columns stay aligned. The row's border moved from its button to the row, since the row is now a grid of the button that opens the file and the one that explains. Checked on 9170 with an app made in New with its LICENSE removed, at 1280 by 800 and 1000 by 700 under 4x CPU and a slow network: Enter on the chevron opened clause 3.1's three lines; layout shift 0 without input.
+
+## Submit says before Check that uncommitted files will fail Repository · 0.6.0 (src/panes/submit/index.ts, src/strings.ts)
+
+The Clean tree item already listed changed files, but nothing near Check said that the registry's checker now refuses such a folder, so the person learned it from a failed check 2. The first line under the checks now reads "Before Check:" with the Clean tree item's own sentence and why Repository will fail, whenever that item is missing and the last check did not already fail Repository (its own notes then say it). It is one more line in the list that already holds the check's sentences, patched in place. Checked on 9170 with a scratch FormBlocks clone: with README.md changed the line named it above an earlier passing result, under 4x CPU and a slow network, layout shift 0.
+
+## The build log trims its top without moving the lines left on screen · 0.6.0 (src/panes/build/log.ts, src/styles/build.css)
+
+The log keeps at most 4000 lines on screen and drops 500 from the top when it passes 4500. Dropping them moved every line below up by their height, and Chrome counts that as a layout shift even while the box follows the end: 0.49 for each trim, three times in a 6000-line step, long after any click. Neither scroll anchoring nor taking the height back from scrollTop in the same task removed it (both measured on a page of the same structure). The trimmed height now stays as padding at the top of the lines (`--log-trimmed`, added to `--sp-2`), so a line that stays never changes its place; a new step's log starts from 0 again. The padding grows by one line's height per line dropped, so a step would need well over a million lines before it reaches the layout's size limit. Checked on engine 9170 with a doctor that printed 6000 lines over 10 seconds without throttling and again under 4x CPU and a slow network: no layout shift from the log with or without input (before, 0.49 three times), the log still at its end, 4000 to 4500 lines on screen.
+
+## A running check shows only after 300 ms and then for at least 250 ms · 0.6.0 (src/shell/late.ts, src/panes/check/index.ts, src/panes/project/index.ts)
+
+A check of a small app answers in about 200 ms here, so Check's chip, its run label, note and gate, and Project's summary line went to Checking and back within a few frames: a flash. And a check that answered at 387 ms showed Checking for 28 ms, which reads as a glitch too. `shell/late.ts` is a small `Late` that each pane asks whether to show its busy state: it answers no for the first 300 ms of a run (a timer repaints the pane when that passes), and once it has answered yes it keeps answering yes for at least 250 ms, even after the run has ended (a timer repaints when the hold is over). The panes paint from a view of the run: while a run is not yet slow they keep painting the last report (or the idle state), and during a hold they paint the running state over the new report. Run the check stays `aria-disabled` for the whole real run, and the announcer says the result as soon as it comes. Checked headless on the built window with a `MutationObserver` on the chip and the summary: unthrottled, a run showed no Checking at all; under 4x CPU and the slow network Checking showed from 491 to 740 ms in Check and from 435 to 913 ms in Project; layout shift 0.
+
+---
+
+## Spec's section chip says Saving only for a slow save · 0.6.0 (src/panes/spec/index.ts)
+
+A section's state chip went Not saved, Saving, Saved on every save, the middle word usually for a frame or two. A slot now has `slow`, set by a 300 ms timer that the save's answer clears; the chip says Saving only while a save is both running and slow, and keeps Not saved until then. Checked headless on the built window, Ctrl+S in Goal: unthrottled the chip went Not saved (108 ms) to Saved (188 ms) with no Saving; under 4x CPU and the slow network Not saved (239 ms), Saving (642 ms), Saved (794 ms); the focus stayed in the field and layout shift was 0 both times.
+
+---
+
+## Preferences says Saving only for a slow save · 0.6.0 (src/panes/prefs/saved.ts, src/panes/prefs/look.ts, src/panes/prefs/licence.ts)
+
+A change of theme or default licence wrote "Saving" in the card's status line at once and "Saved" when the engine answered, usually a few milliseconds later: a word flashed for a frame and a screen reader heard both. `soon(el, text)` writes the line after 300 ms on the same timer `flash` uses, so the answer's `flash` cancels it: a fast save shows and says only "Saved.", a slow one shows "Saving" from 300 ms. Checked headless on the built window: Light then Dark chosen by click, the status line's `MutationObserver` saw only "Saved.", the theme left dark; layout shift 0.
+
+---
+
+## Open and Create wait 300 ms before saying they are busy, and keep the focus · 0.6.0 (src/panes/home/start.ts, src/panes/new/index.ts)
+
+Home's Open and New's Create both swapped their label ("Opening", "Writing the app") the moment they were pressed and set themselves `disabled`: a fast answer (a refusal, or opening a listed folder) flashed the word for a frame, and a keyboard press threw the focus to the page's body until the answer moved it. Both are now `aria-disabled` while busy (the busy flag already refused a second press, so the attribute only says so), keep the focus, and write their busy label only if the answer has not come after 300 ms. Checked headless on the built window: Home's Open of a missing folder and of a listed one never showed "Opening" (a `MutationObserver` on the label saw only "Open"), the refusal landed under the field with the focus there; New's Create refused within 300 ms under 4x CPU and the slow network with no label change and the focus in Folder; a real Create of a scratch app under the same throttling showed "Writing the app" from 328 ms to 1221 ms and then opened Project; layout shift 0.
+
+---
+
+## Docs marks its current section by weight as well as by colour · 0.6.0 (src/styles/docs.css)
+
+The contents marked the section shown only by a border and a lighter ground, a difference of colour alone that is faint in the light theme. Its entry is now also set in the medium weight. This is also the last unused preload: Docs was the one pane whose first paint used no Inter 500 (see the preload entry below), and now it does, so every preloaded face is used by every pane's first paint. The entry's box is fixed in height and width and clips its text, so the heavier text moves nothing. Checked headless on the built window under 4x CPU and the slow network: Inter 500 loaded on a hard reload of Docs, three entries chosen, layout shift 0.
+
+---
+
+## Spec's checklist gives up its tag column beside a narrow main area · 0.6.0 (src/styles/spec.css, src/panes/spec/index.ts)
+
+At 1280 wide with the dock at the right the checklist's rows held the glyph, label, detail, the Registry tag (9ch) and Open in 464 px of card, which cut the label and detail to two or three words each. Where the main area is 640 px or narrower the Registry tag is left out (which items the registry asks for is said in the card's lead and by the detail) and the label and detail share the row three to two. Each label carries its full text as a title. Checked headless at 1280 by 800 with the dock open at the right (screenshot read: every label whole but one, ellipsised with its title), and Ctrl+J with the side at the right still 0 without input.
+
+---
+
+## Check's findings keep their text beside a narrow main area · 0.6.0 (src/panes/check/check.css, src/panes/check/findings.ts)
+
+Seen in the walk at 1280 by 800 with the dock open at the right (a main area of 560 px): each finding row gave its place column a fixed 32ch before the text column got any room, so the rule and message were cut to one letter ("o..", "A.."), and the sections list did the same to its titles. Both last columns are now `minmax(0, min(32ch, 30%))` (40% for the sections' state), the same 32ch where there is room and a share where there is not, so the text keeps most of the row. A finding's rule carries its whole text as its title, as its message already did. Checked headless on the built window: the findings and sections readable beside the right dock at 1280 wide (screenshot read), and Ctrl+J at 1280 with the side at the right still shifts nothing without input.
+
+---
+
+## With no project open, the gate line says so · 0.6.0 (src/panes/project/index.ts, src/panes/check/index.ts)
+
+Seen in the empty-state pass with a fresh data folder (an engine on its own port with no projects): Project and Check, with no project open, ended their first card with "This app has not been checked against the contract yet. Check it first: the build is for an app that keeps the contract.", about an app that is not there. Both panes now give the shared gate (Build's `gate.ts`, untouched) a gate of their own when there is no project: the pane's own no-project sentence, in the waiting tone, with Open Build disabled as before. The line is the same box, so nothing moves. Checked headless on the built window under 4x CPU and the slow network with an empty data folder: hard loads of Project and Check showed "Open a project from Home, or make one with New." and "No project open. Open one from Home to check it."; layout shift 0. The other empty states (Home's "No projects yet", Spec's checklist reading "Not read yet", Check's "Not run", Preferences' registry card) already said what was true.
+
+---
+
+## A skip link to the pane · 0.6.0 (index.html, src/shell/topbar.ts, src/styles/topbar.css)
+
+From the top of the page Tab passed the brand, the theme switch and the ten sidebar buttons before it reached anything in the pane, on every pane and after every load. The page's first element is now a link, "Skip to the pane" (`S.shell.skip`), outside `#app` and fixed at the top left on `--z-toast`, clipped to a pixel until it has the focus, when it shows as a small bordered label over the brand; Enter puts the focus on the pane in front (its section, `tabindex="-1"`), so the next Tab is the pane's first control. It never takes room, so showing it moves nothing, and its `href` is the router's own `#/` with the default prevented, so it never changes the pane. Checked headless on the built window under 4x CPU and the slow network on Check: the first Tab showed the link (screenshot read), Enter put the focus on the pane, the next Tab on Run the check; layout shift 0.
+
+---
+
+## Preferences: radios take Up and Down, Measure again keeps the focus and waits before saying Measuring · 0.6.0 (src/panes/prefs/section.ts, src/panes/prefs/look.ts, src/panes/prefs/data.ts)
+
+Found in the keyboard and reading pass of Preferences: headings in order (Preferences, the five cards as `h2`, the key groups as `h3`), the theme and the dock's side as `radiogroup`s with one tab stop each, the licence select labelled and described, each card's saved line `role="status"`, the keys list a definition list. Faults: the radio groups answered only Left and Right, where a radio group is expected to take Up and Down too; the two hints under them were not tied to them; Measure again disabled itself while measuring, so pressing it from the keyboard threw the focus to the page's body; it wrote "Measuring" the moment it was pressed, which a fast answer replaced within a frame or two (a flash); and the largest parts' names and the folder field, cut to their width, had no full text. Now Up and Down move like Right and Left; each group is described by its hint; Measure again is `aria-disabled` while it runs and keeps the focus, and "Measuring" is written only if the answer has not come after 300 ms; each part's name and the folder carry their text as a title. Checked headless on the built window under 4x CPU and the slow network: Tab to the theme, Down chose Light, Up chose Dark again (the engine's setting followed and was left dark), Enter on Measure again kept the focus and the total changed with no Measuring in between; layout shift 0.
+
+---
+
+## Docs: the contents are one tab stop, and the reading column is the next · 0.6.0 (src/panes/docs/index.ts, src/styles/docs.css)
+
+Found in the keyboard and reading pass of Docs: the contents column is a `nav` labelled by the pane's `h1`, each entry a button with `aria-current` on the section shown, the state line `role="status"`, the sections `section`s named by their titles with the manual's headings inside, the arrow keys, Home and End moving through the contents. Faults: every one of the contents' entries, the subsections included (about 40), was its own tab stop, so the text was 40 presses of Tab away; and the reading column was `tabindex="-1"` with `outline: none`, so the keyboard could never reach it to scroll, and nothing showed where the focus was if a click put it there. Now the contents keep one tab stop, the entry of the section shown (a roving `tabindex` set where `aria-current` is), the arrows still move through all of them, and the reading column is a tab stop with an inset 2 px focus ring, so Page Down and the arrows scroll it. Checked headless on the built window under 4x CPU and the slow network: Tab from the pane went to Read the manual again, the current entry, the reading column, then the status bar; twelve arrow presses reached The agent dock; Tab then Page Down scrolled the text 644 px; the keys section read back as written; layout shift 0.
+
+---
+
+## Check and Project: Run the check keeps the focus while it runs · 0.6.0 (src/panes/check/index.ts, src/panes/project/index.ts)
+
+Found in the keyboard and reading pass of Check: headings in order (Check, then Result, Findings and Sections as `h2`), each finding with a file a real button named by its clause, rule, message and place, the sections list with each title in its title; no live region, which the shell's announcer now covers. The fault, in Check and in Project's contract card alike: Run the check set itself `disabled` for the whole run, so pressing it with the keyboard threw the focus to the page's body for the seconds a check takes, and a second Tab started again from the top. While a check runs the button is now `aria-disabled="true"` (drawn as disabled by the same rule as `disabled`) and keeps the focus; a second press does nothing, because the checks module already ignores a run for a project that is running. It is `disabled` only when there is no project or its folder is gone. Check's lead line carries its sentence as a title. Checked headless on the built window under 4x CPU and the slow network: Enter on Run the check in Check and in Project, the focus on the button during and after the run, the result said by the polite region; layout shift 0.
+
+---
+
+## Spec: the focus survives a save, an undo and an add, and every Open says what it opens · 0.6.0 (src/panes/spec/index.ts)
+
+Found in the keyboard and reading pass of Spec: headings in order (Spec, the checklist and the nine sections as `h2`, the two add forms as `h3`), Ctrl+S in a section and Enter in the instead-of line save, every error line `role="status"`. Faults: (1) the section's field was `disabled` while it saved, so Ctrl+S threw the focus to the page's body in the middle of writing, and Save, Undo, Start the spec and the two Add buttons each disabled themselves while busy with the same result; (2) the checklist's eight buttons were all named "Open"; (3) a preview was a focusable `div` with `aria-label="Preview"` and no role, nine times over, so a screen reader said nothing useful or the same word nine times; (4) a field's hint and its error line were not tied to it; (5) the lead, the hints and the error lines are cut to one line with no full text. Now the field is `readOnly` while it saves (it keeps the focus, and still takes no typing), and after a save, an undo, Start the spec or an add the focus goes back to the field, the undo button, the Goal field or the form's first field when the click left it on the body; each Open is named by itself and its row (`aria-labelledby`, "Open The goal"); a preview is a `group` named "Preview: Goal"; a field is described by its hint, its counter (the instead-of line) and its error; the lead and hints carry their text as a title, and the error lines get theirs whenever they change. Checked headless on the built window under 4x CPU and the slow network on a scratch app: Start the spec, typing in Goal, Ctrl+S (the focus stayed in the field through Saving to Saved), Undo by Enter (the focus stayed on Undo), Save by click (the focus went to the field), a source added by Enter (the focus came back to the first field, "Added as S1." said); layout shift 0 throughout.
+
+---
+
+## Project: the viewer's focus ring is whole, and the path line has its full text · 0.6.0 (src/panes/project/index.ts, src/panes/project/project.css)
+
+Found in the keyboard and reading pass of Project: headings in order (the app's name as `h1`, Files and The Form App Contract as `h2`, the contract's sections as `h3`), the file tree a `tree` of `treeitem`s with one tab stop and the arrow, Home, End and Enter keys, the viewer a named, focusable `region` with its foot as a status line, every button named. Two faults. The viewer's focus ring was the global 2 px outline outside the box, cut on the right by the card's split and broken at its top left by the line numbers' sticky column, which paints above an outline; the box now draws no outline, and the viewer, set `position: relative`, draws a 2 px `--focus` border in an `::after` on `--z-raised` over its own children while its body has `:focus-visible`, so the ring is whole and inside the box. The tree rows' ring is inset the same way as the other lists' rows. And the path under the title is cut to one line with nothing to read it whole: it carries the path as its title. Checked headless on the built window: Tab into the tree, Home, End, the arrows, Enter, Tab to the viewer, the ring whole in a screenshot, layout shift 0 under 4x CPU and the slow network.
+
+---
+
+## New's clipped lines carry their whole sentence · 0.6.0 (src/panes/new/index.ts)
+
+Found in the keyboard and reading pass of New: the fields are in reading order (Name, Id, Folder, Identifier, Kind, Summary, the licence choice and its id, the ports, Create), each labelled and described by its hint and its error line, Enter in any field submits, a refusal puts the focus in the field it names and the status line (`role="status"`) says to fix the fields; the focus ring is the fields' new one. What was missing was the full text of three lines that are cut to one: the lead under the title, a field's error line (an engine refusal quotes the path it refused, which can be long) and the status line beside Create. Each now carries its text as its title; the error lines and the status get it whenever their text changes (a `MutationObserver` on the status, which several paths write). Checked headless on the built window under 4x CPU and the slow network: a Create into a 230-character folder that does not exist put the engine's sentence under Folder with the whole of it in the title and the focus in the field; layout shift 0.
+
+---
+
+## Home's recent rows keep a long name readable · 0.6.0 (src/panes/home/recent.ts, src/panes/home/home.css)
+
+Found in the keyboard and reading pass of Home: headings in order (the page's `h1`, then Start, Recent projects and Engine as `h2`), every control a real button or field with a name, the path field labelled with its hint and error as its description, the error lines `role="status"`; but a recent row's name had no full text anywhere (only its path had a title), its Open and Forget buttons said "Open FormProbe" with nothing about which folder, and beside a right-hand dock at 1000 wide the row's fixed 18ch column of version, kind and time left the name two letters wide ("Fo..."). Now the name and the line of facts carry their whole text as their title, Open and Forget are described by the row's path (`aria-describedby`, so a screen reader says which folder) and Open's title gives the path and the facts, and where the main area is 640 px or narrower the facts column is left out and the name takes its room. Checked headless on the built window at 1000 by 700 with the dock open at the right, with a project named FormLongNameProbeWithAVeryLongName1234 in a folder 170 characters deep: both rows end in an ellipsis inside the card, nothing passes the pane's edge; the dock toggled at 1280 wide still shifts nothing without input.
+
+---
+
+## A command run from the palette leaves the focus somewhere · 0.6.0 (src/palette/palette.ts)
+
+Escape gave the focus back to where the palette was opened, but Enter closed the palette without giving it back, so the focus fell to the page's body when the command did not place it itself (Open Docs, the theme, the dock's side): the next Tab started from the top of the page and a screen reader lost its place. After the command runs, if it left the focus on the body or in the closed palette, the focus goes back to where the palette was opened when that is still shown, or else to the pane now in front. A command that places the focus itself (Open a folder into Home's path field, Claude Code into the dock) keeps its choice. Checked headless on the built window: from Home's path field, Open Docs left the focus on the Docs pane, the theme left it on the pane it was on; Enter with nothing matching did nothing and Escape went back to the field; layout shift 0.
+
+---
+
+## A loading line shows only for an answer slower than 300 ms, and Refresh keeps the tree · 0.6.0 (src/styles/lists.css, src/styles/docs.css, src/styles/tokens.css, src/panes/project/index.ts)
+
+A list in its `loading` state showed its line ("Reading the projects", "Reading the folder") the moment the state was set, and an answer a moment later replaced it, so a fast engine flashed a sentence for a frame or two; Docs' waiting line did the same. The line is now held hidden for `--dur-late` (300 ms) by an animation that starts with `visibility: hidden` and fills backwards, so it costs no script and no timer: a state that changes sooner never shows it, a slow one shows it in its reserved box, and nothing moves either way because the box was already there. Every pane's `.list` gets it, the other lanes' included. Project's Refresh no longer puts the tree into `loading` at all while it already shows rows: the rows stay and the list is marked `aria-busy` until the new ones are patched in; choosing another project still clears the tree first. Checked headless on the built window: Refresh with and without 4x CPU and the slow network kept the 33 rows and never showed the line; a throttled hard reload of Home kept the line hidden for its first 300 ms and showed it for the rest of the wait; layout shift 0.
+
+---
+
+## The top bar says when the engine is not answering, and says when it is back · 0.6.0 (src/shell/topbar.ts)
+
+When the engine stopped, the only sign was the status bar's small "Engine not reachable"; the panes kept what they showed (they only patch on answers) and picked up again by themselves once the health watch found the engine (every 3 s while down), which is right, but nothing said so where a person reads, and nothing was said to a screen reader. The top bar's note, a `role="status"` line in the middle of the bar that already held the second-window sentence, now holds the engine's state too: "not answering yet" when the first answer has not come, "stopped answering, what you see stays, the window picks up again by itself" once it had answered, and nothing when it answers (the second-window sentence when that is the case). The line is in the bar from the first paint and its text is clipped to one line, so it moves nothing. When the engine comes back the polite region says "The engine answers again." Checked headless on the built window under 4x CPU and the slow network: the engine stopped with Project open (the sentence shown, the pane kept, Run the check refused and said as an alert), started again (the note cleared, the sentence said, the pane live again), and a load with every `/api` request refused (the not-yet sentence, Home's list saying so) then let through (Home filled in, the note cleared); layout shift 0 with and without input across all of it.
+
+---
+
+## Said aloud: a finished check and a failure, without taking the focus · 0.6.0 (index.html, src/shell/announce.ts, src/shell/shell.ts)
+
+A check could take seconds and nothing told a screen reader it had finished: Check's chip and rows changed in place, and Project's summary line is not a live region. Two visually hidden regions sit after `#app` in the page from the start (`#fa-say`, polite, and `#fa-alert`, `role="alert"`, so their first message is not lost to a region created at the same moment), and `announce(text, urgent)` writes into one, emptying it first and writing on the next frame so the same sentence twice is still said. The shell watches the checks module once, not per pane, so a check run from Project, Check, the palette or Alt+Shift+C is said once wherever the person is: "The check of FormProbe finished: the contract passes" (or how many MUST clauses fail, or how many SHOULD clauses are not held), or as an alert that it could not run and why. Only a run that was running is said, never a kept report read at load. Nothing takes the focus. Checked headless on the built window under 4x CPU and the slow network: Alt+Shift+C from Project put the sentence in the polite region when the report came, the focus followed the pane opened by the command as before, layout shift 0.
+
+---
+
+## A text field shows a ring when it has the focus · 0.6.0 (src/styles/controls.css, src/styles/spec.css)
+
+Fields, selects and Spec's text areas drew their focus only as a 1 px border turning to `--focus`, which is easy to miss beside the other borders and is not the ring every button gets from `:focus-visible`. They keep `outline: none` (a 2 px outline outside a field's own border would sit 1 px off the button rings and clip inside the narrow field rows) and add `box-shadow: 0 0 0 1px var(--focus)` to the border, a 2 px ring that takes no room, so focusing moves nothing. Seen on New in the built window (Tab from Name to Id), layout shift 0.
+
+---
+
+## Text and focus colours pass their contrast in both themes · 0.6.0 (src/styles/tokens.css)
+
+Worked out from the tokens with the WCAG relative luminance, every text colour against every surface it sits on (`--ground`, `--main`, `--bar`, `--pane`, `--raise`, `--control`), 4.5 to 1 for text and 3 to 1 for the focus ring (`--focus`, the accent). Dark: only `--ink-faint` failed (#717072, 3.24 on a control to 4.14 on the main area), and it is the colour of every hint, label and empty value; it is now #8e8d90 (4.84 on a control, 4.7 on a row's hover, still a step below `--ink-soft`). Light: `--ink-faint` (#8b887a, 2.69 to 3.35), the accent (#4d9310, 2.89 on the main area as link text and ring, and white on it 3.82 for a primary button's label), `--success` (3.79), `--warning` (3.72) and `--error` (4.13) failed on the main area and controls. They are now #666357 (4.56 at worst), #38700a (4.55 at worst, white on it 6.02, on its hover mix 4.92), #116b32 (5.01), #8a5306 (4.78) and #b3202f (5.02). The dark accent `#8fe147` is the owner's and passes everywhere (9.91 at worst); the light one was already a darker green derived from it, now darker still. `--info` passed in both. Seen in the built window in both themes on Home, New, Check and Preferences.
+
+---
+
+## Only the faces the first paint uses are preloaded · 0.6.0 (index.html)
+
+The page preloaded five faces and Chrome called some unused on a repeat load. Every preload matches the style sheet's request exactly (same path under `/fonts/`, `crossorigin`, one fetch per face, none fetched twice), so the fault was which faces were preloaded. Read in the built window, pane by pane, from `document.fonts` after a load: Inter 400, 600 and JetBrains Mono 400 (the status bar's address) are used by the first paint of every pane, Inter 500 by every pane but Docs, and JetBrains Mono 500 by none but Spec (its file chips in bold headings) and later by the palette and a terminal's bold text. That preload is gone (in the commit "stop preloading the mono face no first paint uses"; this entry follows it); its `@font-face` stays, so the face still loads when text asks for it. Inter 500 stays preloaded, because without it the buttons of six panes would wait for the style sheet to discover it, and on Docs alone it is unused. Checked: hard reloads of Home, Spec, Docs and Project under 4x CPU, 400 ms and 50 kB/s with a project open, layout shift 0 with and without input.
+
+---
+
+## Family says "Fetched now" after a fetch, not "Kept copy" · 0.6.0 (src/panes/family/index.ts)
+
+In the rehearsal Fetch the list read 32 apps from the network on a fresh data folder, and the card at once said Kept copy, "This is the copy kept on this computer". The fetch makes the engine announce `family.changed`; the pane's live handler reloads the cached list, which took a new request token and threw away the fetch's own answer when it arrived, then painted the cached one. A cached reload now waits while a fetch is in flight, and a cached answer with the same `fetched_at` as a network answer of the last two minutes keeps the word Fetched now; later it is a kept copy, which is true. Checked in headless Chrome at 1280 by 800 on the built window with a fresh data folder: after Fetch the list the chip said Fetched now and the note "Fetched just now.", no layout shift.
+
+---
+
+## Submit shows what approval writes, and its tabs keep to their own card · 0.6.0 (src/panes/submit/, src/styles/submit.css)
+
+A sixth card, What approval writes, comes last in Submit and is in its final layout from the first paint: a chip, a lead of three lines held at that height, three tabs (formcompiler entry, FormPortal row, formadaptor row) and a preview box of the files card's fixed height. It is painted from the check's `handoff` (the registry clone's own hand-off preview, kept by the engine), so the window never builds an entry itself; before a check, with FormAnything's own checks, or with a clone whose hand-off cannot preview, it says so in the lead and shows no file. The lead takes the card's full width (`.card p` would hold it to the prose width and cut formcompiler's verdict off). Two faults found while adding it: the files card's tab painter selected every `.sub-tab` in the pane, so choosing Pull request text cleared the new card's selected tab; it now paints only tabs with `data-file`. And the files card's folder label sat at its text's width beside a growing heading, so switching to Pull request text, whose path is longer, moved it (a shift of 0.00036, with recent input): it now has a fixed share of the head, right-aligned. Checked in headless Chrome at 1280 by 800 on the built window: the walk from Use to the formportal tab with no layout shift recorded, with or without recent input. (The strings for this card landed in another lane's commit of `src/strings.ts`, "say which keys reach the window from the agent dock", which took the whole file while this hunk was in it.)
+
+---
+
+## The dock no longer takes the window's keys at load, and two keys reach the window from a terminal · 0.6.0 (src/shell/focus.ts, src/shell/keys.ts, src/shell/shell.ts, src/dock-adapter.ts, src/panes/prefs/keys.ts)
+
+The dock module focuses the tab in front whenever it boots a restored dock and again when the terminal emulator's chunk arrives (seconds later on a slow network), so a window loaded with the dock open had its keys typed into the shell: Ctrl+K sent `^K`, Alt+3 sent `ESC 3`, and nothing in the window answered until a click outside. The module is not ours (contract 2.1.0, "Focus at load"), so the window decides where the focus belongs. `shell/focus.ts` keeps one fact, where the person is working, `dock` or `window`, from their own gestures only: a pointer down in the dock, its consent box, its guide or the status bar's Agents item says dock, anywhere else says window; a key says where its target is; the dock's own chord says dock when it opens it and window when it closes it; Tab moves the fact with the focus; keys inside the palette change nothing, so Escape gives the focus back to where the palette was opened. The commands that open the dock (the palette's, Project's and Check's Claude Code, the dock item) say dock through `ctx.dock`. A focus that lands in `.ft-dock` while the fact is window is given back at once to the last focused element outside the dock, or to the active pane. The fact is kept in `formanything.focus`, so a reload puts the focus back in the dock only if the person last worked there. When the dock closes with the focus inside it (or lost to the body), the focus goes back the same way, so a key typed after Ctrl+J never lands in a hidden terminal.
+
+Keys while the focus is in the dock go through the adapter's `passKey` (the module's own way to let a key leave its roots): in a terminal (`.ft-term`) only the chords xterm.js 6.0.0 sends nothing for, which are Ctrl with a comma (its keyboard map has no entry for that code) and on a Mac Cmd with K, J or a comma (it sends only Cmd+A, as select-all); everything else, Ctrl+K (readline's kill-line), Ctrl+C, Ctrl+D, Ctrl+R, the arrows, Alt with a letter (word motions, `ESC b`, `ESC f`, `ESC d`), Alt with a digit (`ESC 3`, readline's numeric argument) and Alt+Shift with a letter (`ESC T`, which readline reads as the lowercase motion) stays the program's. Outside a terminal (Chat's line, the dock's buttons and tabs) every window key passes. Never in the consent box or the guide. On a Mac, Option with a key types a character in a text box (Option+5 is `[` on a German keyboard), so in any text field, a pane's or the dock's, an Option chord is left to the field. Preferences marks the keys that work from a terminal "also in a terminal", from the same rule (`inTerminal`).
+
+Checked headless on the built window at 1280 by 800, with and without 4x CPU and the slow network: a hard reload with the dock open put the focus on the pane, Ctrl+K opened the palette, Escape gave it back, Alt+3 opened Project; a click in the terminal and `echo` answered; a reload then kept the focus in the terminal; Ctrl+J closed the dock with the focus on the pane and Alt+2 worked; Ctrl+J opened it with the focus in the terminal. In `cat -v` the terminal received `^[b ^[f ^[d ^[3 ^[T ^[N ^K ^R`, Ctrl+D ended `cat` and Ctrl+C ended `sleep`, with the pane and the palette untouched; Ctrl+comma from the terminal opened Preferences with the focus left in the terminal; from Chat's line Ctrl+K opened the palette and Escape put the focus back in the line, and Alt+1 opened Home. Layout shift on those hard reloads, dock open at the bottom and the right, 1280 by 800 and 1000 by 700: 0 with and without input. Mac keys were not run.
+
+---
+
+## A dock on the right no longer moves the panes' column · 0.6.0 (src/styles/layout.css, src/styles/components.css, src/styles/docs.css)
+
+The family apps that hold a dock at the right (FormVis, FormCAD) give its width to a grid column and the main area shrinks; their main area is a canvas, so that is all they need. FormAnything's panes are a centred column (`.pane-page`, 880 px or 1180 px; Docs' page 76ch), so opening the dock at the right re-centred the column in the narrower area and every line moved sideways, and back on closing: 0.23 of shift on Home and 0.17 on Docs at 1280 by 800, with recent input. The dock module is not ours, and its contract leaves placement to the app.
+
+The column now knows where the dock would stand. `--fa-dock-right` is the right-hand dock's width whenever the side is right, open or closed (the same clamp as the grid column, which now reads it), and the column's left edge is `max(0, min(centred in the area without the dock, the area beside the open dock less the column))`, the same number in both states. Each pane is a size container (`pane`, and Docs' reading column `read`), so `100cqi` is the width inside its scroll gutter, and the area without the dock is that plus the open column. Where the window is wide enough for the column beside the open dock (1920 wide: Home and Docs), toggling moves nothing at all. Where it is not, the left edge still stays put and only the right edge comes in, in the one frame the module's attributes change: one layout-shift entry per toggle, the text rewrapped once, nothing sliding sideways. With the dock at the bottom the column is centred as before.
+
+Checked headless on the built window, 4x CPU, 400 ms and 50 kB/s, Ctrl+J open and closed with the side at the right on every pane of lane A3: 1920 by 1000 Home and Docs 0 with and without input, Project 0.0003 with input (the 1180 px column loses 46 px); 1280 by 800 and 1000 by 700 0 without input, one entry each with input (largest Spec closing at 1280, 0.18, the rewrap of its cards). Docs' contents column still narrows below a 760 px main area, which moves its reading column in the same frame.
+
+---
+
+## The Build pane through a whole build · 0.6.0 (src/panes/build/, src/styles/build.css)
+
+Every step was started from the pane on a made app, the desktop build included (18 min 23 s, three bundles), with the page reloaded 200 s in: it came back on the running row with the log at its end and the running time counting, and patched the Bundles card in place when the step ended. Two faults came out of it. The line under the log kept "Running for 4 s" after a step ended between two clock ticks, because only a log change or the tick repainted it; every repaint of the rows now does. A bundle in the shared Rust folder is removed by the next app's bundling, so the engine says whether each listed file is still there and the row is greyed with a sentence in its folder's place; the row keeps its height. Layout shift 0 on every load and through every run, at 1280 by 800, with 4x CPU and a slow network; the Bundles card read at 1280 and 1000 wide.
+
+Build all on a second made app with no icons ran doctor to the freeze, each row turning Passed in place while the log followed the running step, and stopped at cargo check with "Cargo check could not start: src-tauri/icons/32x32.png and 4 more of the app's icons are missing" as its log and sentence; the desktop build was not started. The doctor's line under the steps read "web view 4.1", the first number in `webkit2gtk-4.1 2.52.6`; it now takes the first word that is a version, so it reads 2.52.6.
+
+---
+
+## The Build pane: eight steps, bundles, the Rust folder, what cannot be done here, and nothing cut short · 0.6.0 (src/panes/build/, src/styles/build.css)
+
+The pane follows the engine's new order (doctor, install, desktop toolchain, window build, engine freeze, cargo check, desktop build, Run), all eight rows in the first paint. Three regions are new and also in the first paint, each at its final size: Bundles (a fixed list of three two-line rows, file, kind and size above the folder, patched by path, scrolling past three), the Rust build folder and jobs form under it, and "Not on this computer", three list items of reserved height that the engine's `limits` fill.
+
+What was cut short, and how each is fixed:
+- The log's title ("Log · Desktop toolchain") was cut at 1280 wide because the head held the title, the line count, Copy log and Jump. The line count moved to a line under the box with the step's duration (running for, or took), so the head is the title and two buttons that do not shrink. The steps and the log now stack below a main area of 1200 px, which is 1280 and 1440 windows; side by side, a 580 px steps column left the log 360 px, too narrow for its own lines. When the person starts a step, the log card is scrolled into view (nearest), which moves no layout.
+- A step's line was one line with an ellipsis, so every Not ready and Cannot run here reason was cut. It is now two lines of fixed height in a 68 px row; the step's whole sentence is still under the log when it is chosen. The two lines are reserved even when the text needs one, because centring a one-line text and then a two-line one moved the title up (measured as one shift of 0.0003 on load before the fix).
+- The notes under the log and under the steps were clamped at two lines and cut a failure's sentence; they are three lines high and scroll inside themselves.
+- The contract line at the top was one line with an ellipsis at 1000 wide; in this pane it takes two lines of reserved height.
+
+The bundle rows show the folder, not the whole path, with the path in the row's title. Saving the Rust folder sends both fields; a refusal marks its field and says why in the line under the form, which is reserved. Measured in the built window served by the engine on 9120 with Playwright and Chrome, CPU 4x slower and the network at 400 ms and 50 kB/s: a hard reload, choosing four steps, saving jobs twice and a refused relative folder recorded no layout shift at 1280 by 800 and 1000 by 700 (counted with and without recent input). Screenshots of the whole pane at both sizes were read.
 
 ---
 

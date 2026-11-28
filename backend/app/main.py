@@ -24,8 +24,9 @@ async def lifespan(app: FastAPI):
     bus.attach(asyncio.get_running_loop())
     bus.emit("engine.started", {"version": __version__})
     yield
-    from app.services import terminal
+    from app.services import runtime, terminal
 
+    await asyncio.to_thread(runtime.stop_work)
     terminal.close_all()
 
 

@@ -1,0 +1,46 @@
+# Troubleshooting
+
+Each entry below is a message or a state seen while running FormAnything for these pages, and what it means. A refusal is always `{"error": {"code", "message", "field"}}`; act on the `code`.
+
+## `no_window`
+
+"FormAnything asks the person before an agent runs New app, and no FormAnything window is open to ask." The command line and every agent count as agents, so a call that runs a program, brings code from the network or writes outside FormAnything's data folder needs the window open to ask you. `--local` does not help: it runs the call in its own process, where no window can be open. Open the window and call again, or do the step in the window itself, where nothing asks. Related codes are `declined` (you chose Deny; the agent should stop) and `unanswered` (nobody answered in two minutes).
+
+## "FormAnything is already open in another window"
+
+The top bar says: "FormAnything is already open in another window. Use that one: this window can look but not change anything." The engine works with one window. The second window shows everything and changes nothing. A few seconds after the first has closed, the second takes over by itself. Reloading the window you are using never loses its hold.
+
+## The engine is not reachable
+
+- If the engine stops while the window is open, the top bar says "The engine stopped answering. What you see stays as it was, and the window picks up again by itself when the engine is back." and the status bar reads "Engine not reachable". Start the engine again on the same address and the window reconnects without a reload and says "The engine answers again." (stopping and starting a scratch engine with the window open showed both).
+- A status that says so in the dock's chat line for the first seconds after the dock opens clears when the dock has read the engine; wait a few seconds.
+- If it stays, the engine is not running, or the window was opened for another port. `./formanything` starts both; `curl http://127.0.0.1:8269/api/health` answers `{"ok":true,...}` when the engine is up (use your own port if you set `FORMANYTHING_PORT`).
+- `[Errno 98] Address already in use` when starting means another process holds the port. Another FormAnything is the likely one: use it, or start this one with `FORMANYTHING_PORT=<free port>`.
+
+## The command line shows a different list of projects
+
+The command line and the window agree only when they use the same data folder. `FORMANYTHING_HOME` moves it; set it the same for both. With no engine on the port the command line runs in its own process on that data folder, which is why a list still comes back.
+
+## New says "Some fields need a change"
+
+The form names each problem under its field before anything is written. Seen: under Name for "Tide Chart", "One word of letters and digits, starting with a letter, 2 to 40 characters: FormDemo, not Form Demo."; under Id for an id already made, "the id tidechart is already used by" and the folder's path. Choose another id or folder, and never empty a folder to make room. The command line and the tools say the same as refusals (`tool_failed` with the kit's sentence, `id_taken`, `folder_exists`; `references/errors.md` in the driving pack lists them).
+
+## `not_found`
+
+It names the argument that matched nothing, such as `no project has the id nothere` from `./formanything cli projects forget nothere`, which exits 1. Forgetting a project only takes it off the list and deletes nothing.
+
+## Doctor warns
+
+`./formanything doctor` prints ok or warn per line. A `warn` for `pyinstaller` goes when `./formanything install-desktop` has run. A missing `webkit2gtk-4.1`, `javascriptcoregtk-4.1`, `libsoup-3.0`, `gtk+-3.0` or `dbus-1` on Linux means the desktop build cannot run on that computer; the Build pane marks those steps "Cannot run here" with the reason.
+
+## The desktop app says it could not start
+
+The dialog says what to do. A data folder that cannot be written: make it writable or set `FORMANYTHING_HOME` to another. A data folder another copy holds: switch to the running copy or quit it. A copy cannot reach its own engine: allow local connections. Click OK and the app exits with code 1. A second copy started on the same data folder hands over to the first and exits; on another `FORMANYTHING_HOME` it opens its own window. This was seen in the Linux `.deb` under a virtual display; the code 3 case was not brought about, and macOS and Windows were not run.
+
+## Submit says the project is not ready
+
+Each missing item says what fixes it. A new app has no git repository, so the first items read "The app's folder is not a git repository. Make it one, push it to a public GitHub repository, and come back.", and the screenshot and the credit are missing until you add them. See [[Submitting]].
+
+## Windows and macOS
+
+Nothing here was run on Windows or macOS, and no `.bat` file was run. Treat anything written for them as unproven until a run says otherwise.

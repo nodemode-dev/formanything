@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from app.services import kit_tool, licences, paths, submit
+from app.services import kit_tool, licences, paths, submit, submit_body, submit_handoff
 from app.services import submit_deps as deps
 from app.services import submit_git as gitfacts
 from app.services import submit_rules as rules
@@ -70,6 +70,10 @@ def run_registry(found: dict, folder: Path) -> dict:
     for name, path in info["family"].items():
         if path:
             command += [f"--{name}", path]
+    markdown = paths.sub("submit") / f"{found['row']['id']}.report.md"
+    markdown.unlink(missing_ok=True)
+    if '"--markdown"' in (sources.read(clone, "tools/check.py") or ""):
+        command += ["--markdown", str(markdown)]
     command.append(str(folder))
     env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON") and k != "GH_TOKEN"}
     env["PYTHONIOENCODING"] = "utf-8"
@@ -98,6 +102,7 @@ def run_registry(found: dict, folder: Path) -> dict:
         "checks": checks,
         "notes": list(report.get("notes") or []) + [f"registry: {p}" for p in report.get("registry_problems") or []],
         "family": info["family"],
+        "report_md": sources.read(markdown.parent, markdown.name),
     }
 
 
@@ -349,6 +354,21 @@ def check(pid: str) -> dict:
             raise OpError("invalid_folder", f"the chosen registry clone cannot be used: {info['problem']}", "registry")
         if info:
             result = run_registry(found, folder)
+            loose = set(found["facts"].get("untracked") or [])
+            changed = [d for d in found["facts"].get("dirty") or [] if d not in loose]
+            if changed:
+                said = (f"Your app's folder has changes that are not in the commit {(found['submission'].get('commit') or '')[:7]}: {submit._shown(changed)}. "
+                        "The registry's checker reads the folder with --source and refuses a checkout that differs from its commit, so Repository fails until these are committed and pushed, or set aside.")
+                result["notes"].insert(0, said)
+                for row in result["checks"]:
+                    if row.get("number") == 2:
+                        row["notes"] = [said, *row.get("notes", [])]
+            shaped = bool(result["checks"]) and result["checks"][0].get("status") == PASS
+            result["handoff"] = submit_handoff.preview(found, folder, result["python"]) if shaped else {"ran": False, "ok": False, "problem": "what approval writes is shown once Shape passes", "said": [], "files": {}, "entry": None}
+            if rules.in_organisation(found["submission"].get("repository")):
+                from app.services.submit_status import PRIVATE
+
+                result["notes"].append(f"Read from {found['root']} with --source, so nothing was fetched. {PRIVATE.format(repo=rules.fork_of(found['submission']['repository']))}")
         else:
             try:
                 found["contract"] = submit.contract_at(pid, found["root"], found["facts"].get("head"))
@@ -358,5 +378,6 @@ def check(pid: str) -> dict:
             result = run_own(found, folder)
         result.update({"id": pid, "folder": str(folder), "commit": found["submission"].get("commit"), "checked_at": submit.now(), "counts": {s: sum(1 for c in result["checks"] if c["status"] == s) for s in (PASS, FAIL, NOT_RUN)}})
         submit.update_state(pid, check=result)
+        submit_body.write(pid, found, result)
     bus.emit("submit.changed", {"id": pid, "what": "checked", "passed": result["passed"]})
     return result

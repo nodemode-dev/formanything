@@ -12,6 +12,7 @@ export interface CreditValue {
   value: string | null;
   source: string | null;
   given?: boolean;
+  confirm?: boolean;
 }
 
 export interface RegistryInfo {
@@ -59,6 +60,16 @@ export interface CheckResult {
   commit: string | null;
   checked_at: string;
   counts: Record<CheckStatus, number>;
+  handoff?: HandoffPreview;
+}
+
+export interface HandoffPreview {
+  ran: boolean;
+  ok: boolean;
+  problem: string;
+  said: string[];
+  files: Record<string, string | null>;
+  entry: string | null;
 }
 
 export interface SubmitStatus {
@@ -69,6 +80,7 @@ export interface SubmitStatus {
   blocking: string[];
   items: StatusItem[];
   registry: RegistryInfo | null;
+  registry_found?: string | null;
   target: string;
   prepared: Prepared | null;
   check: CheckResult | null;
@@ -79,6 +91,8 @@ export interface SubmitStatus {
 export interface SubmitFiles {
   prepared: Prepared | null;
   files: Record<string, string | null>;
+  body?: string | null;
+  body_file?: string | null;
 }
 
 export interface CommandStep {
@@ -101,5 +115,7 @@ export const ITEM_KEYS = [
 ] as const;
 
 export const FILE_NAMES = ['submission.json', 'README.md', 'PROVENANCE.md', 'CHANGELOG.md'] as const;
+export const FILE_TABS = [...FILE_NAMES, 'body'] as const;
+export const AFTER_TABS = ['formcompiler', 'formportal', 'formadaptor'] as const;
 export const CHECK_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 export const COMMAND_SLOTS = 10;

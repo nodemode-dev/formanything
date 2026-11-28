@@ -48,7 +48,7 @@
   resize: none;
   outline: none;
 }
-.spec-edit textarea:focus { border-color: var(--focus); }
+.spec-edit textarea:focus { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
 .spec-edit textarea:disabled, .spec-line .input:disabled { opacity: 0.55; }
 .spec-section[data-dirty] .spec-field { border-color: color-mix(in srgb, var(--warning) 55%, var(--edge-strong)); }
 
@@ -81,4 +81,8 @@
 @container main (max-width: 900px) {
   .spec-item { grid-template-columns: var(--icon-s) minmax(0, 1fr) minmax(0, 1fr) auto auto; }
   .spec-add-grid, .spec-borrow .spec-add-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@container main (max-width: 640px) {
+  .spec-item { grid-template-columns: var(--icon-s) minmax(0, 3fr) minmax(0, 2fr) auto; }
+  .spec-item-tag { display: none; }
 }

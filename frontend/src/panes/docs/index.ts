@@ -17,6 +17,7 @@ interface Manual {
   bytes: number;
   modified: string | null;
   digest: string | null;
+  packed?: string | null;
   problem: string | null;
 }
 
@@ -41,7 +42,7 @@ function layout(el: HTMLElement): void {
         <div class="docs-toc-label">${esc(D.contents)}</div>
         <ol class="docs-toc-list"></ol>
       </nav>
-      <article class="docs-read" tabindex="-1">
+      <article class="docs-read" tabindex="0">
         <div class="docs-page">
           <p class="docs-wait">${esc(D.waiting)}</p>
         </div>
@@ -107,7 +108,11 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   function show(key: string): void {
     if (!keys.includes(key)) return;
     for (const sec of page.querySelectorAll<HTMLElement>('.docs-section')) setAttr(sec, 'hidden', sec.dataset.key === key ? null : '');
-    for (const btn of toc.querySelectorAll<HTMLElement>('.docs-toc-item')) setAttr(btn, 'aria-current', btn.dataset.target === key ? 'true' : null);
+    for (const btn of toc.querySelectorAll<HTMLElement>('.docs-toc-item')) {
+      setAttr(btn, 'aria-current', btn.dataset.target === key ? 'true' : null);
+      const stop = btn.dataset.target === key ? 0 : -1;
+      if (btn.tabIndex !== stop) btn.tabIndex = stop;
+    }
     if (current !== key) read.scrollTop = 0;
     current = key;
     storage.set(LAST, key);
@@ -189,7 +194,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       const had = digest !== '';
       digest = m.digest ?? '';
       if (asked && had) say(same ? D.same : D.changed(changed), 'up');
-      else say(D.from(D.size(m.bytes), ago(m.modified)), 'up');
+      else say(m.modified ? D.from(D.size(m.bytes), ago(m.modified)) : D.packed(D.size(m.bytes), m.packed ?? ''), 'up');
     } catch (err) {
       say(digest ? D.failed(errorText(err)) : D.down, 'down');
     } finally {

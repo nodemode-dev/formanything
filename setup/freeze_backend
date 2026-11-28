@@ -12,14 +12,21 @@ py="$(fa_venv_python)" || fa_die "engine venv missing, run ./formanything instal
 triple="$(fa_target_triple)" || fa_die "rustc not found; install Rust (./formanything install-desktop) or set FORMANYTHING_TARGET"
 [ -f "$FORMANYTHING_ROOT/frontend/dist/index.html" ] || "$FORMANYTHING_ROOT/setup/build_frontend"
 src="$(fa_native_path "$FORMANYTHING_ROOT")"
-data=(--add-data "$src/frontend/dist${sep}frontend_dist" --add-data "$src/docs/MANUAL.md${sep}docs")
+data=(--add-data "$src/frontend/dist${sep}frontend_dist" --add-data "$src/docs/MANUAL.md${sep}docs" --add-data "$src/skills${sep}skills")
 kit_stage="$FORMANYTHING_ROOT/backend/build/kit"
 rm -rf "$kit_stage"
 if [ -d "$FORMANYTHING_ROOT/kit" ]; then
-  "$py" -I -c 'import shutil, sys; shutil.copytree(sys.argv[1], sys.argv[2], symlinks=True, ignore=shutil.ignore_patterns("node_modules", "venv", ".venv", "dist", "target", "__pycache__", ".git", ".vite", "*.pyc", "*.log", ".DS_Store"))' "$FORMANYTHING_ROOT/kit" "$kit_stage"
+  stage='import pathlib, shutil, sys
+src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+names = [line.split("  ", 1)[1] for line in (src / "kit.sha256").read_text(encoding="utf-8").splitlines() if "  " in line] + ["kit.sha256"]
+for n in names:
+    (out / n).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src / n, out / n)'
+  "$py" -I -c "$stage" "$FORMANYTHING_ROOT/kit" "$kit_stage" || fa_die "the kit could not be staged from kit/kit.sha256; run python3 -I kit/tools/kit_hashes.py --check"
   data+=(--add-data "$(fa_native_path "$kit_stage")${sep}kit")
 fi
 extra=()
+if [ "$os" = windows ]; then extra+=(--hidden-import winpty --collect-binaries winpty); else extra+=(--hidden-import ptyprocess); fi
 if [ "$os" = windows ] && [ "${FORMANYTHING_ENGINE_WINDOWED:-1}" != 0 ]; then extra+=(--noconsole); fi
 cd "$FORMANYTHING_ROOT/backend"
 rm -rf build/pyinstaller dist-engine

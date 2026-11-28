@@ -112,7 +112,7 @@
 .sub-sentence[data-kind="head"] { color: var(--ink-faint); }
 .sub-sentence[data-kind="error"] { color: var(--error); }
 
-.sub-files-where { max-width: 60%; overflow: hidden; color: var(--ink-faint); font-family: var(--font-code); font-size: var(--fs-11); text-overflow: ellipsis; white-space: nowrap; }
+.sub-files-where { flex: 0 0 60%; overflow: hidden; text-align: right; color: var(--ink-faint); font-family: var(--font-code); font-size: var(--fs-11); text-overflow: ellipsis; white-space: nowrap; }
 .sub-tabs { display: flex; gap: var(--sp-1); height: var(--ctl-md); }
 .sub-tab {
   height: var(--ctl-md);
@@ -140,6 +140,8 @@
 .sub-preview-code { color: var(--ink); font-family: var(--font-code); font-size: var(--fs-12); line-height: var(--code-line-h); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .sub-never { margin: 0; }
+.sub-after-chip { min-width: 18ch; }
+.sub-after .sub-after-said { max-width: none; height: calc(3 * var(--fs-13) * var(--line)); margin: 0; overflow: hidden; color: var(--ink-soft); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
 .sub-cmd {
   display: grid;
   grid-template-columns: 3ch minmax(0, 1fr) auto;
@@ -159,6 +161,10 @@
 .sub-copy { width: var(--sub-copy-w); justify-content: flex-start; }
 .sub-copy[data-off] { visibility: hidden; }
 .sub-copy-scratch { position: fixed; top: 0; left: 0; width: var(--sp-hair); height: var(--sp-hair); opacity: 0; pointer-events: none; }
+@container main (max-width: 640px) {
+  .submit .pane-head { grid-template-columns: auto minmax(0, 1fr); row-gap: var(--sp-3); }
+  .sub-actions { grid-column: 1 / -1; justify-self: end; }
+}
 @container main (max-width: 900px) {
   .sub-item-main { grid-template-columns: var(--icon-s) minmax(0, 1fr) minmax(0, var(--sub-value-narrow-w)) var(--sub-state-w); }
   .sub-credit { grid-template-columns: minmax(0, 1fr); }

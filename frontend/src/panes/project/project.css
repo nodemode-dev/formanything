@@ -61,6 +61,10 @@
 .viewer-path { flex: 1; min-width: 0; overflow: hidden; color: var(--ink-soft); text-overflow: ellipsis; white-space: nowrap; }
 .viewer-where { flex: none; min-width: 10ch; text-align: right; }
 .viewer-body { min-height: 0; height: 100%; overflow: auto; }
+.tree-row:focus-visible { outline-offset: calc(-1 * var(--sp-hair)); }
+.viewer-body:focus-visible { outline: none; }
+.viewer { position: relative; }
+.viewer:has(> .viewer-body:focus-visible)::after { content: ""; position: absolute; inset: 0; z-index: var(--z-raised); border: var(--sp-hair) solid var(--focus); pointer-events: none; }
 .viewer-scroll { display: grid; grid-template-columns: var(--gutter-w) max-content; min-width: 100%; }
 .viewer-gutter, .viewer-code {
   margin: 0;

@@ -1,9 +1,12 @@
 import shlex
 import shutil
 from pathlib import Path
+from urllib.parse import urlencode
 
-from app.services import submit
+from app.services import submit, submit_body
 from app.services import submit_rules as rules
+
+URL_MAX = 7000
 
 NOTE = "FormAnything never pushes, never signs and never opens the pull request for you. These are the commands for you to run yourself, in a terminal, in this order; read each before you run it."
 UPSTREAM_REPO = "formanything-registry"
@@ -53,9 +56,10 @@ def commands(pid: str) -> dict:
             fork = "fork"
             add("fork", f"git remote add fork https://github.com/{fork_owner}/{UPSTREAM_REPO}.git", f"Your fork of {rules.REGISTRY}, made on GitHub first if you have none.", f"gh repo fork {rules.REGISTRY} --remote=false")
         base = f"{upstream}/main" if upstream else ""
-        if upstream:
-            add("fetch", f"git fetch {_q(upstream)} main", f"The registry's main branch as it is now.")
-        add("branch", f"git switch -c {_q(branch)}{' ' + _q(base) if base else ''}", "A branch for this one submission.")
+        if info.get("branch") != branch:
+            if upstream:
+                add("fetch", f"git fetch {_q(upstream)} main", f"The registry's main branch as it is now.")
+            add("branch", f"git switch -c {_q(branch)}{' --no-track ' + _q(base) if base else ''}", f"A branch for this one submission, started from {base or 'the clone as it is'}; --no-track keeps git from setting it to follow {base or 'another branch'}, so its upstream is set by the push below.")
     else:
         folder = str(submit.target(found))
         if own:
@@ -72,5 +76,21 @@ def commands(pid: str) -> dict:
     head = branch if own else f"{fork_owner}:{branch}"
     compare = f"{rules.REGISTRY_URL}/compare/main...{head if own else f'{fork_owner}:{UPSTREAM_REPO}:{branch}'}?expand=1"
     title = f"Submit {name} {version}"
-    add("pull", compare, "Open this address to start the pull request; fill in the template: what the app does, what it sends over the network, and its licence.", f"gh pr create --repo {rules.REGISTRY} --base main --head {_q(head)} --title {_q(title)} --web")
+    body = submit_body.read(pid)
+    filled = f"{compare}&{urlencode({'title': title, 'body': body})}" if body else ""
+    if body and len(filled) <= URL_MAX:
+        add("pull", filled,
+            "Open this address to start the pull request with its title and the text Submit filled in from the prepared files and the last check (the Pull request text tab above shows it). "
+            "Read it, add why you chose the licence, tick the two boxes that are yours to tick, then create it.",
+            f"gh pr create --repo {rules.REGISTRY} --base main --head {_q(head)} --title {_q(title)} --body-file {_q(str(submit_body.path(pid)))} --web")
+    elif body:
+        add("pull", compare,
+            "Open this address to start the pull request, and replace the template with the text in the Pull request text tab above, which is too long to carry in the address. "
+            "Add why you chose the licence and tick the two boxes that are yours to tick.",
+            f"gh pr create --repo {rules.REGISTRY} --base main --head {_q(head)} --title {_q(title)} --body-file {_q(str(submit_body.path(pid)))} --web")
+    else:
+        add("pull", compare, "Open this address to start the pull request; fill in the template: what the app does, what it sends over the network, and its licence. Prepare fills it in for you.", f"gh pr create --repo {rules.REGISTRY} --base main --head {_q(head)} --title {_q(title)} --web")
+    report = submit_body.report_path(pid)
+    if body and report.is_file():
+        add("report", f"cat {_q(str(report))}", "The registry's whole report from the last check, with this computer's folders left out: once the pull request is open, post it as a comment, the record the owners read while the app's repository is private.", f"gh pr comment {_q(head)} --repo {rules.REGISTRY} --body-file {_q(str(report))}")
     return {"id": pid, "branch": branch, "gh": gh, "login": login, "registry": info["path"] if info else None, "commands": steps, "note": NOTE, "title": title}

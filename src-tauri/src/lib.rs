@@ -276,6 +276,19 @@ async fn read_port(
     }
 }
 
+fn single_instance() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    let plugin = tauri_plugin_single_instance::Builder::<tauri::Wry>::new().callback(|app, _args, _cwd| focus_main(app));
+    #[cfg(target_os = "linux")]
+    let plugin = {
+        let folder = engine_start::data_folder(std::env::consts::OS, &|name| std::env::var(name).ok(), std::env::home_dir().as_deref()).unwrap_or_default();
+        let absolute = if folder.is_absolute() { folder } else { std::env::current_dir().unwrap_or_default().join(folder) };
+        let folder = std::fs::canonicalize(&absolute).unwrap_or(absolute);
+        let hash = folder.to_string_lossy().bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x100000001b3));
+        plugin.dbus_id(format!("ai.nodemode.formanything.d{hash:016x}"))
+    };
+    plugin.build()
+}
+
 fn dev_mode() -> bool {
     cfg!(debug_assertions) && std::env::var(SIDECAR_ENV).map(|v| v != "1").unwrap_or(true)
 }
@@ -286,7 +299,7 @@ pub fn run() {
         std::process::exit(code);
     }
     let app = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| focus_main(app)))
+        .plugin(single_instance())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(Backend(Mutex::new(None)))

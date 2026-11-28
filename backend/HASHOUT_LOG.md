@@ -2,7 +2,7 @@
 
 Living log for the engine (Python, FastAPI). Source files stay comment-free; what they would have said lives here, newest entry first.
 
-Current build version: v0.5.0
+Current build version: v0.6.0
 
 ## Map
 
@@ -40,6 +40,160 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
     services/claude_code.py   the 0600 MCP config file with formanything_tab and formmcp, the Claude Code tab
     services/chat.py          the stream-JSON conversation, permission answers, replay
 ```
+
+---
+
+## A failed window build's sentence names the file and line · 0.6.0 (app/services/build.py)
+
+The type checker prints `src/main.ts(11,23): error TS1109: Expression expected.`, and the step's one sentence kept only `TS1109: Expression expected.`, so the person had to read the log to learn where. The pattern now keeps the file and position when the line has them, and `said` joins a pattern's groups. Checked by calling `said` on that line (now "Window build failed: src/main.ts(11,23): TS1109: Expression expected. It ended with exit code 1."), on a type error with no position, an npm 404 and a Rust error, which read as before; the window showed the old sentence on an app with a broken main.ts before the change.
+
+## An engine started from source stops its builds when it stops, and says so · 0.6.0 (app/main.py, app/services/runtime.py, app/services/build.py)
+
+`runtime.release`, which runs the stop hooks (the build service's `stop_all`), is called by the frozen entry and `formanything_engine.py serve`, but `./formanything serve`, `backend` and `dev` start uvicorn on `app.main:app` directly, and the app's shutdown closed only the terminals. So an engine from source that stopped left a running step behind with nobody to read or end it: a Run kept serving the app on its ports, and a desktop build kept the shared cargo lock (lane A2's 50 minutes came from this). The hooks now run in `runtime.stop_work`, which `release` calls and the app's lifespan calls on shutdown too (in a worker thread, since `stop_all` waits up to five seconds); each hook runs once. A step stopped this way writes "the engine is stopping, so this step and every process it started are stopped with it" into its log, and its summary says it was stopped because the engine stopped; when the engine is gone before the row is written, the next engine's reading of the kept record already says "The engine stopped while this step ran". Checked on 9170 started by `./formanything serve`: Run serving an app made in New on 9174 and 9176, then SIGTERM to the engine: before, the app's boot script, engine and Vite kept running; after, none was left, and the restarted engine showed Run as cancelled with that sentence and the line at the end of its log.
+
+## The frozen engine's manual gives its version, not a change time · 0.6.0 (app/services/manual.py, ../frontend/src/panes/docs/index.ts, ../frontend/src/strings.ts)
+
+In the desktop app the manual is a file PyInstaller unpacks at every start, so its modification time is the start, and Docs said "changed just now" every time. When the engine is frozen, `GET /api/manual` now gives `modified: null` and `packed` with the engine's version, and Docs says "docs/MANUAL.md · 39 kB · as built into FormAnything 0.6.0" instead of a time. From source it still gives the file's time, since there the manual is edited. Checked by calling the service with `sys.frozen` set and unset (`modified` null and `packed` 0.5.0, then the file's time); the frozen desktop app itself was not built or run by this lane.
+
+## Check names the app's uncommitted files when the registry will refuse them · 0.6.0 (app/services/submit_check.py)
+
+The registry's `--source` now refuses a checkout with uncommitted changes, and Submit passes the person's own working folder, so an app with one changed file failed check 2 with only the registry's long sentence about checkouts. When a clone is chosen and git lists changed tracked files (untracked ones aside, which the registry only notes), the result now starts its notes, and check 2's, with one sentence that names the files (up to the usual count, then "and N more") and the commit, and says Repository fails until they are committed and pushed, or set aside. The window says the same before Check (frontend log). Checked on 9170 with a scratch clone of FormBlocks at main and a scratch copy of the registry with the three family checkouts beside it: with README.md changed, check 2 failed with the sentence naming README.md first; with it put back, all eight passed.
+
+## An agent's change to where Rust builds, or its stop of a build, waits for the person · 0.6.0 (app/features/build.py, app/services/build.py)
+
+`build_options` was a write without `approval`, so an agent's token could point the Rust target folder at any folder whose parent exists; the next desktop build or cargo check then wrote there, and a person who starts a step in the window is not asked, so nothing ever showed them the change. `build_cancel` also took an agent's stop of a build the person had started. Both now carry `approval`, and both use `asks` so that only a real effect waits: `build_options` with neither argument is a read and answers at once, and `build_cancel` asks only while a step is running. The question names what would happen (`target=options_asked`: "Rust to build in <folder> for every project", or the jobs; `cancel_asked`: "stopping the <step> step and every process it started"). The window's own routes still never ask. Checked on 9170: `cli build options --target-dir /tmp/a7x` with no window was refused as `no_window`, with the window open it showed the question with the folder and Deny answered `declined`; `cli build options` alone read at once; `cli build cancel` with nothing running answered `cancelled: false` without asking. 42 tools, now fourteen of them waiting for the person.
+
+## A ready registry clone says how to make "up to date" true · 0.6.0 (app/services/submit_status.py)
+
+The item reads the clone without the network, so "up to date with origin/main" is as of the clone's last fetch, which on the day may be days old while the registry's checker changed since. A ready clone's sentence now gives the one fetch that makes it true (`git -C <clone> fetch <remote>`) and says to Read again before Prepare and Check, since the pull request commands fetch only after the check has run. Run in-process on the rehearsal's layout.
+
+---
+
+## The pushed item names the branch that matters first · 0.6.0 (app/services/submit_git.py)
+
+On FormBlocks' `main` the item said the commit is on `origin/feat/pins-and-stud-seating-0.6.0, origin/main`: every later working branch holds the release commit, and git lists branches by name, so the value column, cut to its width, showed a feature branch and the reader had to open the row to learn the commit is on `main`. The branches are now ordered with the one HEAD tracks first, then the remote's `main` (or `master`), then the rest by name. Run in-process on the rehearsal's clone: `origin/main, origin/feat/pins-and-stud-seating-0.6.0`.
+
+---
+
+## The submission's branch does not follow the registry's main · 0.6.0 (app/services/submit_commands.py, submit_status.py)
+
+`git switch -c submit/<id>-<version> origin/main` made the new branch track `origin/main`, and git said so ("set up to track 'origin/main'"), which in the rehearsal read as if the next push might go to the registry's `main`. The push that follows sets the branch's real upstream with `-u`, so the tracking was never wanted. The command, and the same one in the registry item's advice, now carries `--no-track`, and its sentence says why. Checked in a scratch repository (`git switch -c ... --no-track origin/main` left no upstream) and in-process on the rehearsal's layout; the runbook's commands follow.
+
+---
+
+## The pull request's report is headed by who ran it · 0.6.0 (app/services/submit_body.py)
+
+Without a registry clone Submit runs FormAnything's own checks, four of which cannot run, and the pull request's text still headed them "The registry's checks". A reviewer must not read FormAnything's partial checks as the registry's judgement, so that section is now "The checks run before this pull request" unless the registry's own checker ran; the sentence under it already named which. Run in-process with no clone on a scratch FormBlocks clone: Shape, Repository, the contract and Dependencies passed, four not run, under the new heading.
+
+---
+
+## The registry's own report goes to the pull request, not a copy made here · 0.6.0 (app/services/submit_check.py, submit_body.py, submit_commands.py)
+
+The registry's checker now writes its report as markdown (`--markdown FILE`), the form `docs/REVIEWING.md` asks an owner to post while an app's repository is private: the registry's commit and whether its tools were changed, the kit copy, the three family commits, where the app was read from and the eight results with every note. Check passes `--markdown` into the data folder (`submit/<id>.report.md`) whenever the clone's `check.py` knows the option, and keeps the text with the result, so the pull request carries the registry's own words rather than FormAnything's reformatting of them. The report with every note was about 9000 characters, too long for the compare address once encoded, so it does not go into the pull request's text: that keeps the eight results and says the report follows as a comment, and a new last command shows it (`cat`) for pasting, with its `gh pr comment <branch> --body-file` form. The copy for posting (`submit/<id>.pull-request-report.md`) has this computer's folders taken out, since the checker names the local checkout and the family checkouts by path; Prepare removes it, so a report from an older check is never offered. The text also starts with an HTML comment, which GitHub keeps out of the rendered pull request, saying what is the person's to add and tick. Run in-process on the day's scratch layout with a fresh copy of the registry: the check passed, the address was 4006 characters, eight commands, and neither file held a path of this computer.
+
+---
+
+## Untracked files are a note, as the registry's check makes them · 0.6.0 (app/services/submit_git.py, submit_status.py)
+
+The clean item counted an untracked file like a change to a tracked one and blocked the submission. The registry's checker, reading the folder with `--source`, refuses a checkout whose tracked files differ from the commit but only notes untracked ones, since they are not in the commit and change nothing that is reviewed. A person with a log, a scratch file or a build folder their `.gitignore` misses would have been stopped by Submit for something the registry lets through. `submit_git.facts` now also answers `untracked` (the `??` entries of the same `git status`), and the item is missing only for changed tracked files; with untracked files alone it is a note that names them and says to commit any that belongs to the app. Run in-process on a scratch clone of FormBlocks: an untracked `notes.txt` gave the note, an edited `README.md` beside it gave missing.
+
+---
+
+## Check shows what approval writes, from the registry's own hand-off · 0.6.0 (app/services/submit_handoff.py, submit_check.py)
+
+After approval the registry's `tools/handoff.py` writes one file for each family repository: formcompiler's `apps/<app>.json` with `repository` set to the fork (or, for an app already in nodemode-dev, the repository itself) and `release` draft, FormPortal's row for `catalog/products.json` with the credit's `note` when a fork is made, and formadaptor's row for `spec/ids.json`. The person should see those before opening the pull request, and Submit must not compute them itself: FormAnything is GPL-3.0-only and the registry Apache-2.0, and a second implementation would drift from the one the owners run. Submit already runs the clone's checker, so Check now also runs the clone's hand-off with `--preview <dir>`, the registry's read-only mode that writes only the three family files into a new folder and nothing else (no approved row, no record, no pull request text, nothing under `dist/`), with `--folder` set to the prepared folder, `--source` to the app and `--formcompiler` to the checkout beside the clone when there is one, so formcompiler's own registry check runs on the entry. The folder is a temporary one inside the data folder's `submit/`, removed once the three files are read back; the files go into the check's result as `handoff`, with the tool's own lines and whether it succeeded. It runs only when Shape passed, since the hand-off refuses a submission that does not follow the schema, with the same Python as the checker, the same environment without `GH_TOKEN`, and from the clone. A clone whose hand-off has no `--preview` (asked with `--help`) shows nothing and says to bring the clone up to date, rather than a guess. Run in-process on the day's scratch layout: the preview took about 30 seconds with the check on this loaded machine, formcompiler's check accepted `apps/formblocks.json` ("38 entries, 38 valid"), and the three files matched the ones the full hand-off wrote into a scratch folder; the data folder held no leftover.
+
+---
+
+## The pull request's text is filled in from what Submit already knows · 0.6.0 (app/services/submit_body.py, submit_prepare.py, submit_check.py, submit_commands.py, ../frontend/src/panes/submit/)
+
+The last command opened the registry's compare page with its template, and the owner then had to type what the app does, its repository and commit, what it sends over the network and its licence, every one of which Submit had just written into the prepared folder, and had nowhere to put the report of the local check that counts while the repository is private. `submit_body` now fills the template in: it reads `.github/pull_request_template.md` from the registry clone (so a changed template is followed; with no clone, a short form of the same four questions), ticks "A new app" (or "A change" when `registry/approved.json` already holds the id), answers "What it does" with the first paragraph of the README section the submission's README starts with, "Repository and commit" with both and the version, the network question with the first paragraph of the network section, and the licence with its id, leaving the reason for the person. It ticks only the boxes that are facts: the registry's checker passed at this commit with all three family checkouts, and the commands commit only the app's folder; the provenance and policy boxes are the person's. Then a section with the eight checks at the commit, the registry's own notes, and for an app in nodemode-dev the sentence that `verify` cannot fetch a private repository and that this report was made from a local checkout. Local paths are taken out of everything it copies (the notes name the app's folder and the family checkouts), so no folder of the person's computer is published. The text is written into the data folder (`submit/<id>.pull-request.md`) by Prepare and again by Check, both operations that already write state; `submit_files` answers it as `body` and the pane shows it as a fifth tab, Pull request text. The compare address now carries `title` and `body` when it stays under 7000 characters (GitHub's page fills both in), else the note says to paste the text; the `gh` form passes `--body-file`. Run in-process on the day's scratch layout: the text answered all four questions, ticked two boxes, listed eight PASS lines and held no `/home` path; the address was 3905 characters.
+
+---
+
+## PROVENANCE.md's links point at the repository too · 0.6.0 (app/services/submit_prepare.py)
+
+Relative links in the README sections already became links to the repository at the submitted commit, since inside `submissions/<id>/` they would point into the registry. `PROVENANCE.md` is copied from `spec/PROVENANCE.md` with `NOTICE.md`'s third-party section under it, and kept its relative links, which in the registry lead nowhere; a link in `spec/PROVENANCE.md` is also relative to `spec/`, not the root. `absolute_links` now takes the folder the text came from and joins the target to it (`spec` for the provenance, the root for the notice), leaves a link that climbs above the root as it was, and links a bare folder at the root. Checked on sample text (`SPEC.md`, `../NOTICE.md`, `./LDRAW.md#units`, a web address, `.`), and in-process on the day's layout, where FormBlocks' provenance has no relative link and came out unchanged.
+
+---
+
+## The submission's README carries the app's licensing section · 0.6.0 (app/services/submit_sources.py)
+
+SUBMITTING.md asks the submission's README for anything the app downloads on first run, from where and under which licence, and the pull request template asks for the licence. FormBlocks' README says where the parts library comes from in its network section and whose work it is and under which licence only in its Licensing section, which Prepare did not take, so a reviewer reading the submission saw the download but not its CC BY licence. A `##` section whose heading names the licence or licensing is now taken with the network, first-run and download sections, in the README's own order, its relative links pointed at the repository at the commit like the others. Run in-process on the day's scratch layout: the prepared README ended with FormBlocks' Licensing section and the registry's eight checks passed on it.
+
+---
+
+## The desktop window keeps its address from one start to the next · 0.6.0 (formanything_engine.py, app/services/startup.py)
+
+The desktop shell asks the engine for any free port (`FORMANYTHING_PORT=0`), so the window's origin, `http://127.0.0.1:<port>`, changed at every start, and the web view keeps the window's own storage per origin. Everything the window remembers there was lost each time the app was opened: the dock's side, size, open state and last tab (`formanything.dock`), the theme the page paints before the engine answers, and that the dock's guide was closed. Seen in the unpacked `.deb` under Xvfb on 27 November 2026: the dock left open and the guide closed in one run came back closed, and the guide showed again, in the next. FormCAD, FormVis and form.ext start their engines the same way. Now, when the port asked for is 0, the engine first tries the port it served on last time, kept in `window.port` in the data folder, and takes any free port only when that one cannot be bound; a port the person or the launcher names is used as before and never remembered. The probe binds with `SO_REUSEADDR` on macOS and Linux, as the server itself does, because the last run's connections keep the port in TIME_WAIT for a minute and a plain bind is refused then (the first try without it got a new port on the very next start). Checked: from source, two starts on port 0 got the same port and a start with that port held by another listener got a free one; in the `.deb` with the engine frozen from this change, three starts kept port 41571, the dock opened at start as it was left and the guide stayed closed. Not run on macOS or Windows; on Windows the probe binds without `SO_REUSEADDR`, which there would let a bind share a port in use.
+
+---
+
+## A frozen engine's self-check fails without its window, its kit or its terminal · 0.6.0 (formanything_engine.py)
+
+`--selfcheck` is what the freeze runs before it hands the engine to the desktop build, so a frozen engine that passes it is what a person gets. It failed only on a library, a router, an operation or the manual: an engine frozen without the built window, the kit or the dock's terminal module (`app/services/terminal.py` imports `winpty` or `ptyprocess` inside a `try` and goes without terminals when that fails) passed and reached a person as a blank window, a New pane that cannot make an app, or a dock with Chat only. It now reports `terminal` (the module was found) and, when frozen, fails on any of `kit`, `frontend` and `terminal`. From source it stays as it was, since `ci.yml`'s backend job runs it without a built window. Checked: the source self-check (exit 0, `"terminal": true`) and a freeze whose self-check reported `"kit": true`, `"frontend"` and `"terminal": true` and passed.
+
+---
+
+## An open tab's entry in a file of the commit blocks the registry's check · 0.6.0 (app/services/submit_status.py)
+
+The clean item counted an open Antigravity tab's lent entry as the dock's, not the person's, and stayed ready. The registry's checker now refuses `--source` on a checkout whose tracked files differ from the commit, and FormBlocks tracks `.agents/mcp_config.json`, so with such a tab open Submit's Check would fail check 2 with the item green beside it. When a registry clone is chosen and a lent file is tracked (`git ls-files --error-unmatch`), the item is now missing and says to close the tab before Check. An untracked lent file (one the lend made) is only a note to the registry, and FormAnything's own checks read the commit out of git, so both stay as they were. Run in-process on a scratch clone of FormBlocks with the lend simulated in the engine's own table: the item was missing with the sentence, and the registry's check 2 failed naming `.agents/mcp_config.json`; the file was put back and `git status` was clean.
+
+---
+
+## Submit says what a private repository does to the pull request's checks · 0.6.0 (app/services/submit_status.py, submit_check.py)
+
+FormBlocks stays private until 13 December and is submitted on 8 December. Submit's check passes because it runs the registry's checker with `--source` on the app's own folder, while the registry's `verify` workflow fetches the commit from GitHub with the registry's own token, which cannot read another private repository: run here without `--source`, check 2 failed with "could not read Username" and checks 3 to 6 did not run. Nothing in the pane said so, so the owner would have seen a green check in the window and a red one on the pull request. For a repository in nodemode-dev the repository item and the check's notes now say it in one sentence (`PRIVATE`): while the repository is private, check 2 fails on the pull request and the checks that read the app do not run, the check here read the commit from the folder, and its report is the one to give in the pull request until the repository is public. Submit cannot tell whether a repository is private without the network, so the sentence says "while" rather than claiming it. Run in-process on the day's scratch layout: the item and the last note of a passing check carried the sentence with `nodemode-dev/formblocks`.
+
+---
+
+## The registry item says how to make the clone usable · 0.6.0 (app/services/submit.py, submit_status.py, submit_commands.py, ../frontend/src/panes/submit/)
+
+Three places on the day where the owner would have stopped. A clone of the registry beside the app (`<parent>/formanything-registry`, the layout the registry's README gives) is now found and put in the Registry clone field, and the item says Use chooses it; nothing is chosen without that press. When formcompiler, formadaptor or formportal is not beside the clone, the item names which and gives the one `git clone --depth 1` line (a loop for several) that puts them there, as `verify` clones them; without formcompiler the item is a note, since checks 4 and 7 then do not run and a check that does not run does not pass. When the clone's `HEAD` does not hold `<remote>/main` as last fetched (the remote whose address is the registry's), its checker may be older than the one `verify` runs, so the item is a note with the fetch and the `switch -c submit/<id>-<version> <remote>/main` that the pull request commands would make anyway; when the clone is already on that branch, the commands leave out their own fetch and branch steps, which would otherwise fail on a branch that exists. Run in-process on scratch layouts: a clone with nothing beside it (the loop of three), one with all three (ready), one on an older commit (the note with the two commands), and the day's layout with the registry beside FormBlocks and none chosen (found, in the field).
+
+---
+
+## No version tag is asked of an app already in nodemode-dev · 0.6.0 (app/services/submit_status.py)
+
+The tag item was a note on FormBlocks with the advice `git tag v0.5.0`. For a repository formcompiler releases from directly, that advice is wrong: formcompiler's draft release makes the tag `v<version>` itself at the commit its gate built, and a tag of that name pushed by hand beforehand could point at another commit, which the release would then name. For an app already in nodemode-dev the item is now ready with the value "none needed" and says why; for an app the family forks, the tag on the author's own repository stays the harmless note it was. Run in-process on the scratch FormBlocks clone: the item read ready, "none needed".
+
+---
+
+## The credit's login is offered from the newest commit's author, to be confirmed · 0.6.0 (app/services/submit.py, submit_status.py, ../frontend/src/panes/submit/)
+
+For an app already in nodemode-dev the login cannot come from the repository's owner (an organisation cannot be a maintainer), so the owner had to type `nodemode-ai` on the day although every commit of FormBlocks carries it. The login is now offered from the author of the newest commit that is not a merge: the login in a GitHub no-reply address when there is one, else the author's name when it is shaped like a login and is not `nodemode-dev`. Merges are skipped because a merge commit made on GitHub carries whoever pressed the button, which on FormBlocks' `main` is not the credited login. It is a guess, so it is never ready on its own: the credit item is a note that says where it came from and asks the person to Save credit to keep it, and the field's source line says to make sure it is the GitHub login. Save credit now sends a login in that state even when it was not typed, which is the confirmation; nothing found is written back without that press. The contact follows the login's GitHub page as before. Run in-process on a scratch clone of FormBlocks at `main` with a fresh data folder: the login came out `nodemode-ai` (the merge at `HEAD` carries a person's account), the item was a note, and `submission.json`'s `origin.login` was `nodemode-ai`.
+
+---
+
+## What running every step from the window showed · 0.6.0 (app/services/build.py, build_steps.py)
+
+Run on 27 November 2026 from the Build pane of the built window served by an engine on 9120 (data folder `/home/claude/v6/scratch/A2/home`), on an app made by `python3 -I kit/tools/formapp.py new --id fabuild --name FaBuild` in scratch, with FormAnything's own icon files copied in as a stand-in (a made app brings its own; nothing of it is committed), the Rust folder set with `build options --target-dir /home/claude/w/scratch/cargo-target --jobs 2`, and the engine started under the shared cargo lock for the two Rust steps. Headless Chrome with the processor four times slower and the network at 400 ms and 50 kB/s throughout.
+
+- Doctor passed in 3 s, Install in 1 min 39 s, the desktop toolchain in 34 s, the window build in 8 s, the freeze in 3 min 3 s (then 2 min 24 s) with the frozen engine's self-check printing `"modules": "ok"`, cargo check in 1 min 25 s in the shared folder, and the desktop build in 18 min 23 s: a release compile of 8 min 27 s and a deb (29.5 MB), an rpm (29.5 MB) and an AppImage (102.3 MB), listed with their paths and copied out of the shared folder at once.
+- The page was reloaded 200 s into the desktop build: it came back on the running step with its log, line count and running time, and followed the build to its end.
+- Stop: a freeze stopped after 47 s, and a desktop build stopped after 4 min 21 s while `rustc` compiled the shell under `cargo`, `tauri build` and the app's `desktop_build`; `ps` listed none of the four afterwards, nor any process of the freeze. Run answered at http://localhost:9121/ and Stop ended it the same way.
+- A second start while the desktop build ran (`./formanything cli build start fabuild --steps doctor`) was refused before anyone was asked: "One build at a time: Desktop build is already running for fabuild. Stop it, or wait for it to end, then start again."
+- An agent's start (the command line counts as one) raised the question in the window naming the step; Allow once ran Doctor, Deny refused the window build.
+- With the made app's window broken on purpose (a string given to a number), the window build failed and its sentence named the second TypeScript error of the line, which led to taking a compiler's first error (the entry before this one). The log showed the failing lines at its end.
+- What was changed from this: the passed freeze says the frozen engine answered its self-check; a bundle whose file has gone is marked, since the next app's bundling empties the shared `release/bundle` tree.
+
+Layout shift was 0 on every load and through each run, the streaming logs included.
+
+---
+
+## The Build step is what formcompiler does with the app, in its order · 0.6.0 (app/services/build.py, build_steps.py, app/features/build.py)
+
+The steps are now doctor, install, install-desktop, the window's build, the freeze, `cargo check`, the desktop build, then Run: formcompiler's contract build runs `install`, `install-desktop` and `desktop build --config <file>`, and the family's workflow type-checks the shell with `cargo check --locked`, so the step walks the same road a release will and fails where a release would. The desktop toolchain moved before the window's build because the freeze needs the PyInstaller it installs.
+
+- Cargo check is the one step that is not the launcher's: there is no launcher arm for it, so it is `cargo check --locked` run in `src-tauri` with a fixed argument list, offered when `src-tauri/Cargo.toml` is there (clause 3.3). It is not ready until what the shell's build script reads exists: the icons `bundle.icon` names, the built window (`build.frontendDist`) and every `bundle.resources` path, which is the frozen engine in a made app. The desktop build checks only the icons, since it builds the window and freezes the engine itself.
+- The freeze ends with the frozen engine's own `--selfcheck`, run by FormAnything as the desktop app will start it (`src-tauri/engine/*-engine` or `src-tauri/binaries/*-engine-*`, the newest), stopped after two minutes without an answer. The launcher's freeze already runs it; running it again from outside the app's script proves the file the bundle will carry, not the script's view of it.
+- The desktop build is for this computer's own system, unsigned, with the updater's files off: FormAnything writes `builds/<id>/desktop.tauri.json` (`createUpdaterArtifacts` false; on macOS no signing identity, on Windows no thumbprint and no sign command) and passes it as `--config` when the launcher or `setup/desktop_build` takes one. Every variable a signed or notarised build reads (names with `_SIGNING_`, `_CERTIFICATE`, `CERT_THUMBPRINT`, notary words, a team id, an API issuer or key path, a client secret, a tenant id, or ending `_PASSWORD`) is removed from every step's environment; the proxy's `SSL_CERT_FILE` and `NODE_EXTRA_CA_CERTS` are kept. After it passes, the bundles newer than the step's start are listed from `<target>/release/bundle/<kind>/` by name, kind, size and path, in the log and in the step's record, because a shared target folder holds other apps' bundles too.
+- Where Rust builds: `build_options` keeps a target folder and a job count in `builds/rust.json` for every project, or takes `CARGO_TARGET_DIR` and `CARGO_BUILD_JOBS` from the engine's environment. A made app's `app_rust_env` unsets `CARGO_TARGET_DIR` and reads `<APP>_CARGO_TARGET_DIR`, so the engine finds that prefix in the app's `setup/lib.sh` (or `desktop_build`, or their `.bat`) and sets both; without it the log says the app's scripts may build in `src-tauri/target`. Before this the step had no way to be told, and every made app compiled the whole shell into its own 6 GB folder.
+- `all` no longer drops a step that is not ready when the run starts, because an earlier step in the same run makes what it lacks (the freeze needs install-desktop's PyInstaller, cargo check the frozen engine); a step still not ready when its turn comes ends the run as failed with the reason as its sentence.
+- One build at a time per project is unchanged; the refusal is now a sentence that names the running step and says to stop it or wait.
+- `build_steps` also answers `rust` (the folder, jobs, where bundles are looked for, the app's prefix) and `limits`, three sentences on what the step cannot do on this computer: other systems' bundles, signing and notarising, and that a release for every system is made by formai-build, which FormAnything never pushes, signs or starts.
+
+Checked against an engine on 9120 with `/home/claude/v6/scratch/A2/home` and an app made by `formapp.py new` in scratch: the catalogue in order with cargo check offered, its readiness naming the missing icons, the prefix `FABUILD` found, `build options` set, read and a relative folder refused. The runs are in the entries after this one.
 
 ---
 

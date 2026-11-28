@@ -5,6 +5,7 @@ import './styles/dock-tokens.css';
 import { engine, EngineError, socketUrl, watchHeld, windowHello } from './engine';
 import type { ShellContext } from './shell';
 import { S } from './strings';
+import { passes } from './shell/keys';
 
 type Extra = 'antigravity';
 type Kind = Exclude<PtyKind, 'agent'> | Extra;
@@ -71,7 +72,7 @@ function errorKind(err: unknown): DockErrorKind | null {
   return null;
 }
 
-function isChord(event: KeyboardEvent): boolean {
+export function isChord(event: KeyboardEvent): boolean {
   const mod = mac() ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
   return mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'j';
 }
@@ -162,6 +163,26 @@ export function windowDock(ctx: ShellContext): WindowDock {
   };
 
   const chatLead = (s: ChatStatus): string => S.dock.chatLead(s.folder ?? null, s.formmcp === true);
+  let chatRead: Promise<unknown> = Promise.resolve();
+  const readChat = async (): Promise<DockChatStatus | null> => {
+    const id = project();
+    try {
+      const s = await engine.read<ChatStatus>(`/api/chat/status${id ? `?project=${encodeURIComponent(id)}` : ''}`, 30000);
+      return {
+        installed: s.installed === true,
+        version: s.version ?? null,
+        signedIn: s.signedIn ?? null,
+        install: s.install ?? '',
+        running: s.running,
+        state: s.state,
+        session: s.session ?? null,
+        ...(s.mode ? { mode: s.mode } : {}),
+        lead: chatLead(s),
+      };
+    } catch {
+      return null;
+    }
+  };
 
   const adapter: DockAdapter<Extra> = {
     words: { app: S.dock.app, noun: S.dock.noun, example: S.dock.example, start: S.dock.start, lead: S.dock.lead },
@@ -173,6 +194,7 @@ export function windowDock(ctx: ShellContext): WindowDock {
     },
     placement: { mode: 'own', storage: { key: DOCK_KEY }, sizes: DOCK_SIZES, canDockRight: () => window.innerWidth >= DOCK_RIGHT_MIN },
     isDockChord: isChord,
+    passKey: passes,
     chordLabel: () => S.dock.chord(mac()),
     tabs: () => ({ builtin: pty ? ALL_TABS : ['chat'] }),
     classes: { iconButton: 'fa-dock-ibtn', button: 'btn', primaryButton: 'primary', input: 'input', select: 'fa-dock-select', note: 'fa-dock-note' },
@@ -227,24 +249,10 @@ export function windowDock(ctx: ShellContext): WindowDock {
     },
     chat: {
       modes: ['ask', 'auto-edits', 'plan'],
-      status: async (): Promise<DockChatStatus | null> => {
-        const id = project();
-        try {
-          const s = await engine.read<ChatStatus>(`/api/chat/status${id ? `?project=${encodeURIComponent(id)}` : ''}`, 30000);
-          return {
-            installed: s.installed === true,
-            version: s.version ?? null,
-            signedIn: s.signedIn ?? null,
-            install: s.install ?? '',
-            running: s.running,
-            state: s.state,
-            session: s.session ?? null,
-            ...(s.mode ? { mode: s.mode } : {}),
-            lead: chatLead(s),
-          };
-        } catch {
-          return null;
-        }
+      status: (): Promise<DockChatStatus | null> => {
+        const asked = readChat();
+        chatRead = asked;
+        return asked;
       },
       send: async (text) => {
         await engine.post('/api/chat/send', { text });
@@ -261,6 +269,7 @@ export function windowDock(ctx: ShellContext): WindowDock {
       subscribe: (handlers) => {
         let socket: WebSocket | null = null;
         let off = false;
+        let queue: Promise<unknown> = Promise.resolve();
         void windowHello().then((hello) => {
           if (off) return;
           const made = new WebSocket(socketUrl('/api/chat/stream'));
@@ -276,7 +285,9 @@ export function windowDock(ctx: ShellContext): WindowDock {
             } catch {
               return;
             }
-            handlers.event(event);
+            queue = queue.then(() => chatRead).then(() => {
+              if (!off) handlers.event(event);
+            });
           });
           made.addEventListener('close', () => {
             if (!off) handlers.close();

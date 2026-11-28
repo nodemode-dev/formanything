@@ -49,6 +49,6 @@ export function problems(v: Record<FieldName, string>): Partial<Record<FieldName
   const e = port(v.engine_port);
   if (w) out.window_port = w;
   if (e) out.engine_port = e;
-  if (!w && !e && v.window_port && v.window_port === v.engine_port) out.engine_port = N.samePort;
+  if (!w && !e && v.window_port && v.engine_port && [Number(v.window_port), Number(v.window_port) + 1].includes(Number(v.engine_port))) out.engine_port = N.samePort;
   return out;
 }

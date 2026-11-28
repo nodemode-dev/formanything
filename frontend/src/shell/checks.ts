@@ -27,6 +27,13 @@ export interface ContractReport {
   problems: Finding[];
   review: ReviewItem[];
   marked?: Marked[];
+  explain?: Record<string, Explained>;
+}
+
+export interface Explained {
+  text: string;
+  looked_at: string;
+  change: string;
 }
 
 export interface Marked {

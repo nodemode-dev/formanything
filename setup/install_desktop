@@ -10,6 +10,16 @@ if ! command -v cargo >/dev/null 2>&1; then
   fa_say "Rust is not installed. Install it from https://rustup.rs then run ./formanything install-desktop again"
   exit 1
 fi
+if [ "$(fa_os)" = macos ] && ! xcode-select -p >/dev/null 2>&1; then
+  fa_say "the Xcode command line tools are missing: run xcode-select --install, then ./formanything install-desktop again"
+  exit 1
+fi
+if [ "$(fa_os)" = windows ]; then
+  vswhere="$(cygpath -u "$(printenv 'ProgramFiles(x86)' || echo 'C:\Program Files (x86)')")/Microsoft Visual Studio/Installer/vswhere.exe"
+  if [ ! -f "$vswhere" ] || [ -z "$("$vswhere" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>/dev/null | tr -d '\r')" ]; then
+    fa_say "warning: the C++ build tools were not found; a desktop build needs them with Desktop development with C++: https://visualstudio.microsoft.com/visual-cpp-build-tools/"
+  fi
+fi
 if [ "$(fa_os)" = linux ] && ! pkg-config --exists webkit2gtk-4.1 2>/dev/null; then
   fa_say "Tauri needs system libraries. On Debian or Ubuntu run:"
   fa_say "sudo apt install build-essential pkg-config libwebkit2gtk-4.1-dev"
