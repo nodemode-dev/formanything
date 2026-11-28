@@ -38,6 +38,12 @@ frontend/
 
 ---
 
+## A hand-off reaches the project's own tab · 0.8.0 (src/dock-adapter.ts)
+
+`program()` reused the first live tab of the chosen program wherever it ran, so in one window session the Idea's Claude Code tab (in `ideas/<idea>/`, no project, so no trust and no Always allow) took the specification meant for the new app. A tab is reused only when the engine's row for it (`tip`, its folder) is the current project's folder; otherwise Claude Code goes through `/api/claude/tab`, which finds or opens the tab by folder, and the others open a new tab. The dock has no public way to select a tab by id, so the reused tab is brought forward by handing the dock's own `claude()` or `program()` a one-shot opener that answers that tab's row: the dock selects a tab it already has, and the text is pasted into the same tab the person then sees.
+
+---
+
 ## The window follows an agent, and never takes the window from the person · 0.8.0 (src/follow/, src/shell/shell.ts, src/shell/panes.ts, src/shell/sidebar.ts, src/shell/settings.ts, src/shell/checks.ts, src/shell/projects.ts, src/icons.ts, src/dock-adapter.ts, src/shell/types.ts, src/shell/index.ts)
 
 The engine names each call's pane (`backend/app/services/follow.py`), so the window has no table of operations and no lane registers anything. `follow/follow.ts` keeps the calls it heard on the live channel; the newest running call, or the newest one ended less than 8 s ago, is what the sign says. A move is due 350 ms after the latest call and at least 2.5 s after the last move, so a burst lands on one page and a page stays long enough to be seen; calls a second or more apart still show each page in turn, which is the point. It holds back, and says why in the sign's tip with an arrow that goes there on one press: following off; a call in a project other than the open one (it never switches project by itself; the press opens that project first); a dialog, the tour or the palette open (the approval question is not counted: it is about the very call being followed, and the page behind it is the context the person wants); a field inside a page focused at all, because showing another page would hide the field and drop its focus; a field or the dock's terminal typed in within 4 s; a page chosen by the person within 5 s (any pane change follow did not make counts, the first page at boot included).
