@@ -43,6 +43,10 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Submission files shows a long changelog whole · 0.7.0 (app/services/submit_prepare.py)
+
+0.7.0's changelog section is long and written for a first-time reader. A rehearsal section of 220 entries (219,852 characters, lines up to 958) went through Prepare and all eight checks, but the Submission files tab read each file back cut at 200,000 characters, silently, so the end of the changelog was not there to read. The read-back limit is now `TEXT_MAX` (2 MiB), the same limit at which Prepare reads a source file at all, so whatever Prepare wrote is shown whole.
+
 ## The private-repository sentence gives both of the owners' paths · 0.7.0 (app/services/submit_status.py, app/services/submit_body.py, app/services/submit_commands.py)
 
 Decision 35 is open: while FormBlocks is private the owners either approve on the local `--source` report, posted in the pull request with the reviewing owner's own run beside it, or wait until the repository is public and run `verify` again. Both stay built and neither is the default. The repository item and Check's note said the local report "is the one that counts until the repository is public: give it in the pull request", and the report command called the comment "the record the owners read", which chose the first path for them. The three sentences now name both paths as the owners' choice, and say what `verify` shows meanwhile (check 2 `repository.access`, checks 3 to 6 not run), as a `--source`-less run of the registry's checker on the scratch clone showed. Nothing a button does changed.

@@ -182,7 +182,7 @@ def preview(pid: str) -> dict:
     for name in rules.FILES:
         path = folder / name
         try:
-            files[name] = path.read_text(encoding="utf-8")[:200_000] if path.is_file() and not path.is_symlink() else None
+            files[name] = path.read_text(encoding="utf-8")[:sources.TEXT_MAX] if path.is_file() and not path.is_symlink() else None
         except OSError:
             files[name] = None
     body = submit_body.read(pid)
