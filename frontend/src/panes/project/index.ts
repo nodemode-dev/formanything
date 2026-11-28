@@ -7,6 +7,7 @@ import { Viewer } from './viewer';
 import { clausesHtml, paintClauses } from './clauses';
 import { gateHtml, gateOf, paintGate } from '../build/gate';
 import { Late } from '../../shell/late';
+import { guideHtml, mountGuide, pathLead } from '../../guide';
 
 const P = S.project;
 const TREE_WAIT_MS = 10000;
@@ -25,6 +26,7 @@ function render(el: HTMLElement): void {
         <div class="pane-head-text"><h1 class="project-title">${esc(P.noneTitle)}</h1><p class="muted project-lead">${esc(P.noneLead)}</p></div>
         <span class="chip project-version" data-tone="accent" data-empty>&nbsp;</span>
       </header>
+      ${guideHtml()}
       <section class="card project-identity" aria-label="${esc(P.title)}">
         <dl class="kv project-kv">${ROWS.map((key) => `<dt>${esc(LABELS[key])}</dt><dd data-row="${key}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
         <div class="note project-made" data-tone="wait" hidden><span class="note-glyph">${icon('review')}</span><ul class="note-text"></ul></div>
@@ -237,11 +239,15 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (path) reveal(path, line);
   });
 
+  const offGuide = mountGuide(el, ctx);
+  const offPath = pathLead(qs(el, '.project-lead'));
   return () => {
     offProjects();
     offChecks();
     offContract();
     offOpen();
+    offGuide();
+    offPath();
   };
 }
 
