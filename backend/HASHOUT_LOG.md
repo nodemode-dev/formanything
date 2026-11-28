@@ -43,6 +43,10 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## The stage texts are FormAnything's own and the path is worked out, never stored · 0.8.0 (app/services/stages.py, app/features/stages.py, app/templates/stages/)
+
+The first real run worked only because each stage had a prompt written by hand. The words now live in `app/templates/stages/`, one file per stage and one per shared block (opening, about, items, rules, session); `stages.py` only gathers facts and fills `{{field}}` in one pass, so a value (a fault report full of quotes, backticks, dollar signs and blank lines) is never read again as a field. Nothing about the path is kept: `stage_list` reads the brief, the spec's checklist, the last check, the build records and, once the earlier stages are done, Submit's items, every time. Submit's survey runs git and is the slowest read, so it is reached only when the path gets there. With no brief (a 0.7.0 project) the texts take what the app is from the README and the specification, and the path cannot tell when the build is finished, so it keeps offering the next part and a brief. Plans stay out of the app's folder because the made app's own CLAUDE.md says planning documents live outside it; the texts say so and name no path. Items are counted from 1 in every operation. `stage_item` lets an agent say doing or stuck; done is only `stage_tick`, which has no tool and no command, so only the window's key reaches it.
+
 ## Opening a second folder with an id already listed says why and how · 0.7.0 (app/services/projects.py)
 
 Opening a second clone of an app whose id is in the projects list (a second FormBlocks clone during the rehearsal) was refused with "The id formblocks is already used by <path>: forget that project first if this folder replaces it.", which did not say that the list keeps one folder per id, where to forget it, or that forgetting deletes nothing. The sentence now says all three. The rule itself is unchanged: ids stay unique in the list, since every route and tool names a project by its id.
