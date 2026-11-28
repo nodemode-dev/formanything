@@ -33,8 +33,8 @@ def write(idea: str, **fields) -> dict:
     return {"brief": brief.write(idea, fields)}
 
 
-def item(idea: str, action: str, index: int | None = None, title: str | None = None, detail: str | None = None, state: str | None = None, to: int | None = None) -> dict:
-    return {"brief": brief.item(idea, action, index, title, detail, state, to)}
+def item(idea: str, action: str, index: int | None = None, title: str | None = None, detail: str | None = None, to: int | None = None) -> dict:
+    return {"brief": brief.item(idea, action, index, title, detail, None, to)}
 
 
 def settle(idea: str) -> dict:
@@ -48,10 +48,6 @@ def reopen(idea: str) -> dict:
 def of_project(id: str) -> dict:
     projects.find(id)
     return {"id": id, "brief": brief.read_brief(id)}
-
-
-def item_state(id: str, index: int, state: str) -> dict:
-    return {"brief": brief.set_item_state(id, index, state)}
 
 
 def prompt(idea: str) -> dict:
@@ -74,13 +70,12 @@ register(
     Op("idea_write", "Write brief fields", "Write one or more fields of a draft brief; fields not given are left as they are, and an empty text clears a field. Text is plain text. Writes only inside FormAnything's data folder.", write, [
         P_IDEA, *[Param(key, help=TEXT[key]) for key in brief.FIELDS],
     ], read_only=False, route=("POST", "/api/ideas/{idea}")),
-    Op("idea_item", "Change the brief's list", "Change the ordered list of what a person must be able to do: add (title, detail, at index or at the end), edit (index, title and or detail), move (index to to), remove (index), or state (index, state todo, doing, done or stuck). At most 40 items.", item, [
+    Op("idea_item", "Change the brief's list", "Change the ordered list of what a person must be able to do: add (title, detail, at index or at the end), edit (index, title and or detail), move (index to to) or remove (index). At most 40 items; a new item starts todo. An item's state is the stages' business: an agent marks it doing or stuck with stage_item, and only the person ticks it done in the window.", item, [
         P_IDEA,
-        Param("action", help="add, edit, move, remove or state.", required=True, enum=["add", "edit", "move", "remove", "state"]),
+        Param("action", help="add, edit, move or remove.", required=True, enum=["add", "edit", "move", "remove"]),
         Param("index", "integer", "The item's place, from 0.", minimum=0, maximum=39),
         Param("title", help="What a person must be able to do, in a few words, at most 120 characters."),
         Param("detail", help="One or two sentences on it, at most 600 characters."),
-        Param("state", help="todo, doing, done or stuck.", enum=list(brief.STATES)),
         Param("to", "integer", "With move: the new place, from 0.", minimum=0, maximum=39),
     ], read_only=False, route=("POST", "/api/ideas/{idea}/items")),
     settle_op,
@@ -89,9 +84,4 @@ register(
     Op("idea_of_project", "A project's brief", "The brief tied to a project, or null for a project made before FormAnything kept briefs.", of_project, [
         Param("id", help="The project's id (projects_list lists them).", required=True, positional=True),
     ], route=("GET", "/api/projects/{id}/brief"), cli=("idea", "project")),
-    Op("idea_item_state", "Mark a brief's item", "Set one item of a project's brief to todo, doing, done or stuck, as the stages go.", item_state, [
-        Param("id", help="The project's id.", required=True, positional=True),
-        Param("index", "integer", "The item's place, from 0.", required=True, minimum=0, maximum=39),
-        Param("state", help="todo, doing, done or stuck.", required=True, enum=list(brief.STATES)),
-    ], read_only=False, route=("POST", "/api/projects/{id}/brief/item"), cli=("idea", "mark")),
 )
