@@ -9,7 +9,8 @@ from app.services import submit_sources as sources
 from app.services.submit import AUTHOR_LOGIN, _shown, item
 
 SHOWN_LIMIT = 3
-PRIVATE = "While {repo} is private, the registry's verify workflow cannot fetch it with its own token, so on the pull request check 2 fails with repository.access and checks 3 to 6 do not run. Check here reads the commit from this folder instead. Until the repository is public the owners choose how the pull request is checked: on this local report, posted in the pull request with the reviewing owner's own run beside it, or by waiting and running verify again once it is public."
+PRIVATE = ("While {repo} is private, the registry's verify workflow cannot fetch it with its own token, so on the pull request check 2 fails with repository.access and checks 3 to 6 do not run. Check here reads the commit from this folder instead. "
+           "Until the repository is public the owners choose how the pull request is checked: on this local report, posted in the pull request with the reviewing owner's own run beside it, or by waiting and running verify again once it is public.")
 
 
 def cap(text: str) -> str:
@@ -353,7 +354,8 @@ def _changelog(f: dict) -> dict:
         return item("changelog", "missing", "", f"CHANGELOG.md has no heading for {version} as markdown reads headings (a {version}-rc or a heading inside a code block does not count). Write a line such as ## {version} or ## v{version} and its date above that version's entry, commit and push.", "project", "CHANGELOG.md")
     newest = sources.changelog_newest(Path(f["root"]))
     if newest and newest["version"] != version and newest["line"] < found["line"]:
-        return item("changelog", "warn", str(version), f"The newest version in CHANGELOG.md is {newest['version']} (line {newest['line']}), but {sources.CONF} says {version}, so the submission takes the older entry under line {found['line']}. If {newest['version']} is the release, bump every version site to it and commit; if not, the entry above is not submitted.", "project", "CHANGELOG.md", newest["line"])
+        return item("changelog", "warn", str(version), f"The newest version in CHANGELOG.md is {newest['version']} (line {newest['line']}), but {sources.CONF} says {version}, so the submission takes the older entry under line {found['line']}. "
+                    f"If {newest['version']} is the release, bump every version site to it and commit; if not, the entry above is not submitted.", "project", "CHANGELOG.md", newest["line"])
     return item("changelog", "ready", str(version), f"The entry under CHANGELOG.md line {found['line']} is the submission's changelog.", "project", "CHANGELOG.md", found["line"])
 
 
@@ -387,7 +389,8 @@ def _registry(f: dict) -> dict:
     changed = info.get("changed") or []
     if changed:
         clone = shlex.quote(info["path"])
-        return item("registry", "missing", info["path"], f"A clone of {rules.REGISTRY}, but {_shown(changed)} {'is' if len(changed) == 1 else 'are'} changed or added in its tools/, kit/, schema/ or registry/, which the registry's own report names as its judgement. A check run with them is not the registry's rules, and its report says so. See them with git -C {clone} status, set them aside, then Prepare and Check again.")
+        return item("registry", "missing", info["path"], f"A clone of {rules.REGISTRY}, but {_shown(changed)} {'is' if len(changed) == 1 else 'are'} changed or added in its tools/, kit/, schema/ or registry/, which the registry's own report names as its judgement. "
+                    f"A check run with them is not the registry's rules, and its report says so. See them with git -C {clone} status, set them aside, then Prepare and Check again.")
     have = [k for k, v in info["family"].items() if v]
     lack = [k for k, v in info["family"].items() if not v]
     parent = shlex.quote(str(Path(info["path"]).parent))

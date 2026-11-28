@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Submit's longest sentences are written in two pieces · 0.7.0 (app/services/submit_status.py, app/services/submit_body.py, app/services/submit_commands.py)
+
+Five source lines written for 0.7.0 held a whole sentence of Submit's in one literal and ran to 410 to 506 characters, over the family's 400 for a source line. Each is now two adjacent literals split at a sentence's end, so every sentence Submit gives is the same text as before, character for character.
+
+---
+
 ## An argument out of its list or its range is told what to give · 0.7.0 (app/operations.py)
 
 The argument checks every operation shares said what a value is ("steps is one of all, doctor, ...", "lines is a whole number from 1 to 5000") and stopped, where every other refusal of this version ends with what to do. The list refusal now adds "give one of these, written as here" and the range refusals "give one in that range", "give one that large or larger" or "give it in digits". The code stays `bad_request` with the argument's name as its field, so nothing that reads the code changes. Read back for every operation with a list or a range (eight arguments of `projects_list`, `projects_new`, `build_start`, `build_options` and `build_status`); nothing quotes the old words.
