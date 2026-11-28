@@ -141,6 +141,17 @@ def changelog_entry(root: Path, version: str | None) -> dict | None:
     return None
 
 
+def changelog_newest(root: Path) -> dict | None:
+    text = read(root, "CHANGELOG.md")
+    if text is None:
+        return None
+    for n, line in enumerate(text.splitlines(), 1):
+        m = re.match(r"^#{1,4}\s.*?(?<![\d.])(\d+\.\d+\.\d+)(?![\d.])", line)
+        if m:
+            return {"version": m.group(1), "line": n}
+    return None
+
+
 def provenance(root: Path) -> dict:
     text = read(root, "spec/PROVENANCE.md")
     if text is None:

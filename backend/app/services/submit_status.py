@@ -343,6 +343,9 @@ def _changelog(f: dict) -> dict:
         return item("changelog", "missing", "", "CHANGELOG.md is missing.", "project", "CHANGELOG.md")
     if not found:
         return item("changelog", "missing", "", f"CHANGELOG.md has no heading for {version}. Add the entry for the submitted version.", "project", "CHANGELOG.md")
+    newest = sources.changelog_newest(Path(f["root"]))
+    if newest and newest["version"] != version and newest["line"] < found["line"]:
+        return item("changelog", "warn", str(version), f"The newest version in CHANGELOG.md is {newest['version']} (line {newest['line']}), but {sources.CONF} says {version}, so the submission takes the older entry under line {found['line']}. If {newest['version']} is the release, bump every version site to it and commit; if not, the entry above is not submitted.", "project", "CHANGELOG.md", newest["line"])
     return item("changelog", "ready", str(version), f"The entry under CHANGELOG.md line {found['line']} is the submission's changelog.", "project", "CHANGELOG.md", found["line"])
 
 

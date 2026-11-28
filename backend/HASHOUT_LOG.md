@@ -43,6 +43,10 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## The changelog item warns when a newer version heads CHANGELOG.md · 0.7.0 (app/services/submit_sources.py, app/services/submit_status.py)
+
+The rehearsal put "## Unreleased" and "## 0.7.0" above "## v0.6.0" while `tauri.conf.json` still said 0.6.0. The item said Ready and Prepare took the 0.6.0 entry, which is right for 0.6.0 but hides the likely mistake on the day: the changelog's release section written and a version site not bumped. `changelog_newest()` finds the first heading (levels 1 to 4) holding an x.y.z; when that is above the submitted version's heading and names another version, the item is a warn naming both lines, and Prepare still takes the submitted version's entry. A heading with no version ("Unreleased") is passed over, as the registry's own Shape check passes over it. Checked in a scratch clone with both orders.
+
 ## The screenshot item says why a screenshot in the app is not taken · 0.7.0 (app/services/submit_sources.py, app/services/submit_status.py)
 
 In the rehearsal, `assets/screenshot.png` made 6.6 MiB, then given a JPEG's bytes, then a GIF's, each time made the item say "No screenshot: put one image...", while the file was plainly there. `screenshot()` skips a file the registry would refuse, which is right (Prepare must not copy it), but the item gave no reason. `screenshot_refused()` now finds the first such file in the same places and the item names it with the registry's own reason: over 5 MiB (with its size), a PNG, JPEG or WebP whose name ends otherwise (with the name to rename it to), or not one of the three by its first bytes. A file named "screenshot" that is not an image at all (a `.txt`) is still passed over. Checked on the three cases in a scratch clone.
