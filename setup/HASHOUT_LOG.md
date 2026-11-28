@@ -6,6 +6,12 @@ Current build version: v0.6.0
 
 ---
 
+## agents status no longer says Antigravity reads this folder's file · 0.7.0 (setup/agents.py)
+
+The last lines said `.agents/mcp_config.json` names the server for a program started in this repository, Antigravity included. On 27 November 2026 the real agy 1.5.18 (not signed in) was started in a folder holding a recording server in `.agents/mcp_config.json` and another in `~/.gemini/config/mcp_config.json`: interactive, with `-p` and with `--add-dir` on that folder, it started only the user file's server, and `agy mcp list` lists only that file. Whether a signed-in, trusted session reads the folder's file is still unknown, so the line now names the user file as the one that counts for Antigravity and says what was seen; `docs/AGENT_DOCK.md` has the run.
+
+---
+
 ## A first message after -- reaches Cursor and Antigravity in their own form · 0.7.0 (setup/agents.py)
 
 `./formanything cursor|antigravity --in <folder> -- <text>` passed `-- <text>` to the program as it came. Only a message from `FORMANYTHING_MESSAGE` or `FORMANYTHING_MESSAGE_FILE` went through `with_message`, which gives Cursor `agent -- <text>` (a bare `cursor-agent -- status` runs its status command) and Antigravity `--prompt-interactive=<text>` (agy reads a prompt only from a flag; given `-- <text>` the real agy 1.5.18 ended at once with code 2). `launch` now takes the words after the first `--` as the message for these two, joined by spaces, and gives them the same way as the other two sources. Claude Code and Codex read `-- <text>` themselves and are unchanged. Run on 27 November 2026 with the real programs from a pty, the message ``--yolo say "hi" & echo pwned | %PATH% ^c !b $(touch ...) ; touch ... `touch ...` 'q'`` and a space-heavy quoted part: each program's argv ended in its own form with the message as one argument byte for byte, no marker file was made, agy stayed at its sign-in screen, and the project's `.agents/mcp_config.json` was byte for byte the same after the arm stopped. `formanything.bat` runs the same `launcher`, so Windows takes this path too; not run there.

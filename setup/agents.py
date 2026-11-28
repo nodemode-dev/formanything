@@ -821,7 +821,8 @@ def status() -> int:
     for name in want:
         line(name, name in held, gem, "antigravity")
     packs_line(home / ".gemini" / "config" / "skills")
-    print("In this repository, .mcp.json, .codex/config.toml, .cursor/mcp.json with .cursor/rules, and .agents/mcp_config.json name the server for a program started here, whatever is set above.")
+    print("In this repository, .mcp.json, .codex/config.toml and .cursor/mcp.json with .cursor/rules name the server for a program started here, whatever is set above.")
+    print(f"Antigravity 1.5.18 was seen reading only {gem} before sign-in, not the folder's .agents/mcp_config.json, so for it the line above under Antigravity is the one that counts.")
     print(f"On Windows give a first message in {MESSAGE_VAR}, or in a file named by {MESSAGE_FILE_VAR}, rather than on the command line.")
     return 0
 
