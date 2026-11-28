@@ -41,6 +41,13 @@ machine, or a page that is not FormAnything's window, could get further than it 
   list of open paths in `backend/app/services/window_key.py`. A write that succeeds without it, a key that outlives
   its engine, or a second page receiving it in the desktop app is a vulnerability. Started from source, the engine
   gives the key to the first page that asks; that is a known limit of a source run, not a vulnerability.
+  **Known limit at 0.7.0:** with no FormAnything window open, another program running under the same account on the
+  same computer can ask the engine for the window key and is given it, whether or not it sends an Origin header; with
+  the key it can answer the engine's own questions to the person and make every write the window can. This holds for
+  an engine served to a browser (`./formanything serve`, or a boot from source). While a window is present a second
+  claim is refused, an agent's token is never accepted for the key, and the desktop app is not affected, because
+  its shell hands the key to its own window and the route answers 404 there. The design for closing it is recorded in
+  `backend/HASHOUT_LOG.md`; it is not built in 0.7.0.
 - **The desktop shell and its sidecar**: the shell starting an engine binary other than the one it ships, or passing
   the window key anywhere but the engine's own window. The main window refuses to navigate off the engine's own
   address and never opens a second web view: an `http`, `https` or `mailto` address is handed to the system's opener
