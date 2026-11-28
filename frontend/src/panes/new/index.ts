@@ -307,17 +307,35 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
   });
 
+  let proposed = '';
+  const portsNow = (): string => `${input('window_port').value.trim()} ${input('engine_port').value.trim()}`;
+
   async function propose(): Promise<void> {
-    if (input('window_port').value.trim() || input('engine_port').value.trim()) return;
+    const mine = proposed !== '' && portsNow() === proposed;
+    if (!mine && (input('window_port').value.trim() || input('engine_port').value.trim())) return;
     try {
       const block = await ctx.engine.get<{ window: number; engine: number }>('/api/new/ports');
-      if (input('window_port').value.trim() || input('engine_port').value.trim()) return;
-      input('window_port').value = String(block.window);
-      input('engine_port').value = String(block.engine);
+      if (portsNow() !== (mine ? proposed : ' ')) return;
+      if (input('window_port').value !== String(block.window)) input('window_port').value = String(block.window);
+      if (input('engine_port').value !== String(block.engine)) input('engine_port').value = String(block.engine);
+      proposed = portsNow();
     } catch {
       return;
     }
   }
+
+  const offTied = ctx.live.on('idea', (event) => {
+    const d = event.data as { idea?: unknown; project?: unknown; what?: unknown } | null;
+    if (busy || !fromIdea || d?.idea !== fromIdea || d.what !== 'tied' || typeof d.project !== 'string') return;
+    const made = input('name').value.trim() || d.project;
+    fromIdea = '';
+    for (const f of FIELDS) if (f !== 'licence' && f !== 'folder' && f !== 'window_port' && f !== 'engine_port') input(f).value = '';
+    touched.id = false;
+    touched.identifier = false;
+    tried = false;
+    showErrors({});
+    setText(status, NB.madeElsewhere(made));
+  });
 
   const kindList = qs<HTMLDataListElement>(el, '#new-kinds');
   const offerKinds = (): void => void kinds(ctx).then((found) => fillKinds(kindList, found));
@@ -356,6 +374,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     offEngine();
     offOpen();
     offProjects();
+    offTied();
   };
 }
 
