@@ -70,7 +70,8 @@ register(
     Op("idea_write", "Write brief fields", "Write one or more fields of a draft brief; fields not given are left as they are, and an empty text clears a field. Text is plain text. Writes only inside FormAnything's data folder.", write, [
         P_IDEA, *[Param(key, help=TEXT[key]) for key in brief.FIELDS],
     ], read_only=False, route=("POST", "/api/ideas/{idea}")),
-    Op("idea_item", "Change the brief's list", "Change the ordered list of what a person must be able to do: add (title, detail, at index or at the end), edit (index, title and or detail), move (index to to) or remove (index). At most 40 items; a new item starts todo. An item's state is the stages' business: an agent marks it doing or stuck with stage_item, and only the person ticks it done in the window.", item, [
+    Op("idea_item", "Change the brief's list", "Change the ordered list of what a person must be able to do: add (title, detail, at index or at the end), edit (index, title and or detail), move (index to to) or remove (index). "
+       "At most 40 items; a new item starts todo. An item's state is the stages' business: an agent marks it doing or stuck with stage_item, and only the person ticks it done in the window.", item, [
         P_IDEA,
         Param("action", help="add, edit, move or remove.", required=True, enum=["add", "edit", "move", "remove"]),
         Param("index", "integer", "The item's place, from 0.", minimum=0, maximum=39),

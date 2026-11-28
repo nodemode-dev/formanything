@@ -7,4 +7,5 @@ Its log is kept at {{log_file}}. Its last lines:
 
 {{tail}}
 
-Read what happened with formanything_build_status for the step {{step}}. Find the cause, fix it in the app by the laws of CLAUDE.md, commit, and tell me what was wrong and what you changed. Do not start the step yourself: I will run it again from the Build pane. If the cause is this computer and not the app (a missing tool, a port in use), say so in one sentence and tell me what to install or close.
+Read what happened with formanything_build_status for the step {{step}}. Find the cause, fix it in the app by the laws of CLAUDE.md, commit, and tell me what was wrong and what you changed.
+Do not start the step yourself: I will run it again from the Build pane. If the cause is this computer and not the app (a missing tool, a port in use), say so in one sentence and tell me what to install or close.
