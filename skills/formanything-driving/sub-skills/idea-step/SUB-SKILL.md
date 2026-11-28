@@ -24,6 +24,8 @@ Settle the person's idea with them into a brief that FormAnything keeps and ever
 6. For an app made before briefs, read `README.md` and `spec/SPEC.md` with `formanything_projects_file` first, fill in what they say, and ask only about the rest.
 7. When the brief has a name, a kind, a summary, who it is for and its first items, read it back in a few lines and ask whether it is right. Stop when they say it is. Tell them to press **Settle the brief** in Idea.
 
+8. Only if the person has settled it and then asks you to make the app: ask which folder it goes in (a full path), then call `formanything_projects_new` with `idea` (the idea id), that `folder` and the brief's `name`, `id`, `kind` and `summary` as they stand. It asks the person once, naming the app, whatever they allowed before: making a new app always asks. `projects_new` refuses with `bad_request` while the brief is not settled. The app carries the brief; the person's window says it was made by you and clears New.
+
 ## Rules
 
 - **Only the person settles.** `formanything_idea_settle` and `formanything_idea_reopen` are declined for an agent with `declined` and a sentence saying so. Do not retry them and do not look for another way. A settled brief cannot be written to until the person reopens it, and a write to one says so.
@@ -39,6 +41,7 @@ Settle the person's idea with them into a brief that FormAnything keeps and ever
 | `declined` | an agent tried to settle or reopen | read the brief back and ask the person to press Settle |
 | `bad_request` | the brief is settled, an unknown field, a text too long, a state or index out of range, or the 40 item limit | read the message; it names the field |
 | `invalid_name`, `invalid_id`, `invalid_kind` | the value breaks the family's rule | the message gives the rule and an example |
+| `bad_request` on `projects_new` with `idea` | the brief is not settled yet | ask the person to press Settle the brief first |
 | `not_found` | no idea or project has that id | `formanything_idea_list`, or start one |
 | `id_taken` | the project already has a brief | `formanything_idea_of_project` returns it |
 
