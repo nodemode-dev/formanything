@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## One rule for a tab's first message, one opener for the three other programs · 0.8.0 (app/services/agent_programs.py, app/services/idea_tab.py, app/services/claude_code.py)
+
+The Idea tab kept its own `_message` and its own copy of `agent_programs.open_tab`, so a change to how a program reads its first message would have had to be made twice. `open_tab` now takes the folder and the tab's title, the Idea tab calls it for Codex, Cursor and Antigravity, and both Claude Code argv builders (`claude_code.argv` and the Idea tab's, which adds the idea operations to the allowed list) go through `with_message`. Seen with a real, unsigned tab of each program: the ideation prompt and a fault text with quotes, backticks, `$( )` and newlines arrived byte for byte as one argument, and no process held either after the tab closed.
+
+---
+
 ## An item's state belongs to the stages, and an ideation agent may make the app · 0.8.0 (app/features/idea.py, app/services/projects.py, app/services/idea_prompt.py, app/services/idea_tab.py)
 
 `idea_item_state` let an agent tick an item done, and `idea_item` could set any state. Done is the person's word, and the stages already hold that line in one place (`stage_item` for an agent, doing or stuck; `stage_tick`, person only), so the idea operations no longer touch an item's state: `idea_item` adds (always todo), edits, moves and removes. `brief.set_item_state` stays as the function the stages call.
