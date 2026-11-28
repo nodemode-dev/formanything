@@ -55,7 +55,7 @@ function render(el: HTMLElement): void {
         </section>
         <section class="card build-log-card" aria-labelledby="build-log-title">
           <div class="card-head">${icon('terminal')}<h2 id="build-log-title" class="build-log-title">${esc(B.log)}</h2>
-            <button class="btn ghost build-hand" type="button" disabled>${icon('send')}<span class="build-hand-label">${esc(G.hand.build_step_failed(G.programs[guide.agent]))}</span></button>
+            <button class="btn ghost icon build-hand" type="button" aria-label="${esc(G.hand.build_step_failed(G.programs[guide.agent]))}" disabled>${icon('send')}</button>
             <button class="btn ghost build-copy" type="button" disabled>${icon('copy')}<span class="build-copy-label">${esc(B.copy)}</span></button>
             <button class="btn ghost icon build-jump" type="button" title="${esc(B.jump)}" aria-label="${esc(B.jump)}" disabled>${icon('to-end')}</button>
           </div>
@@ -196,7 +196,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   function paintHand(): void {
     const r = rows.get(log.step);
     const label = G.hand.build_step_failed(G.programs[guide.agent]);
-    setText(qs(handBtn, '.build-hand-label'), label);
+    setAttr(handBtn, 'aria-label', r ? `${label}: ${r.title}` : label);
     setAttr(handBtn, 'title', r ? `${label}: ${r.title}` : label);
     const can = !!shown && r?.state === 'failed' && !handing;
     if (handBtn.disabled === can) handBtn.disabled = !can;
