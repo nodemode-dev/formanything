@@ -43,6 +43,18 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## The brief, the idea operations and the idea's agent tab · 0.8.0 (app/services/brief.py, app/services/idea_prompt.py, app/services/idea_tab.py, app/features/idea.py, app/routers/idea.py, app/services/projects.py, app/features/projects.py, app/operations.py)
+
+A project's brief is what the person wants, settled before New: `id`, `name`, `kind`, `summary`, `instead_of`, `who_for`, `items` (each `title`, `detail`, `state` todo, doing, done or stuck), `rules`, `state` draft or settled. It lives in the data folder, one folder per idea (`ideas/<idea>/brief.json`), never in the app's tree, because an idea exists before its app and the folder is also where its agent tab works. Tying it to an app writes `project` into the same file rather than moving it, so a brief has one home; `read_brief(project_id)` finds it by that field and answers `None` for a 0.7.0 project, which every reader treats as "no brief yet". Each write bumps `revision`, so the window ignores an answer older than what it shows.
+
+Every field is bounded and plain text: control characters, line and paragraph separators and the bidirectional controls are refused, one-line fields refuse a newline, and the window only ever sets `value` and `textContent`. The idea operations write only inside the data folder, so none asks for approval; settle and reopen are the person's alone. `Op.person_only` carries the sentence an agent is answered with, and `operations.call` (the path of every MCP tool, dock tab and command line) refuses such an operation as `declined` before it runs, while the window's own route runs it: a separate route-only operation would have left the agent with "no such tool" instead of a reason. An item may be added untitled (the pane's Add one), and "a title for every item" is then among what the brief still needs.
+
+New takes `idea`: a brief that is not settled, or already tied, is refused before the person is asked; after the kit makes the app the brief is tied to it. The tie is not rolled back if it fails after the app exists: the app is made and the brief can be written again from the Idea pane.
+
+`POST /api/idea/tab` is a window route, not an operation, because opening a program is the window's act. It mirrors the dock's own opening of Claude Code and the other three (their helpers are called, not changed) with the idea's folder in place of a project's, and the ideation prompt given as each program reads a first message (the arm's rule in `setup/agents.py`). Claude Code is also allowed `idea_write` and `idea_item`, so the person is not asked by the program at every answer. The prompt names no app and no path; for a project without a brief it reads the README and the specification first.
+
+---
+
 ## Trust for a dock tab in one project · 0.8.0 (app/services/trust.py, app/services/consent.py, app/features/trust.py, app/routers/trust.py, app/routers/mcp.py, app/operations.py, app/mcp.py, app/services/agent_feed.py)
 
 In the first real run on a Mac the specification stage alone raised more than 30 Allow once questions. A question can now be answered Always allow in this project, and the engine keeps that answer in the data folder's `trust.json` (0600): the project's id, the agent program (`claude`, `codex`, `cursor` or `antigravity`, taken from the tab's own session in the engine, never from the name a client gives), the folder's real path, its device and inode, and when it was given. A data folder without the file (every 0.7.0 one) has no trust, and everything asks as before.
