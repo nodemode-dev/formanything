@@ -119,10 +119,10 @@ def find(name: str) -> Op:
 
 def _range(p: Param) -> str:
     if p.minimum is not None and p.maximum is not None:
-        return f"{p.name} is a whole number from {p.minimum} to {p.maximum}"
+        return f"{p.name} is a whole number from {p.minimum} to {p.maximum}: give one in that range"
     if p.minimum is not None:
-        return f"{p.name} is a whole number of at least {p.minimum}"
-    return f"{p.name} is a whole number"
+        return f"{p.name} is a whole number of at least {p.minimum}: give one that large or larger"
+    return f"{p.name} is a whole number: give it in digits"
 
 
 def _value(p: Param, value, text: bool):
@@ -154,7 +154,7 @@ def _value(p: Param, value, text: bool):
     if len(value) > TEXT_MAX or "\x00" in value:
         raise OpError("bad_request", f"{p.name} is text of at most {TEXT_MAX} characters, without NUL", p.name)
     if p.enum and value not in p.enum:
-        raise OpError("bad_request", f"{p.name} is one of {', '.join(p.enum)}", p.name)
+        raise OpError("bad_request", f"{p.name} is one of {', '.join(p.enum)}: give one of these, written as here", p.name)
     return value
 
 

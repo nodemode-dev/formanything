@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## An argument out of its list or its range is told what to give · 0.7.0 (app/operations.py)
+
+The argument checks every operation shares said what a value is ("steps is one of all, doctor, ...", "lines is a whole number from 1 to 5000") and stopped, where every other refusal of this version ends with what to do. The list refusal now adds "give one of these, written as here" and the range refusals "give one in that range", "give one that large or larger" or "give it in digits". The code stays `bad_request` with the argument's name as its field, so nothing that reads the code changes. Read back for every operation with a list or a range (eight arguments of `projects_list`, `projects_new`, `build_start`, `build_options` and `build_status`); nothing quotes the old words.
+
+---
+
 ## The window key's refusal says which window holds the engine and what to do · 0.7.0 (app/services/window_key.py)
 
 `REFUSED` was "Only the FormAnything window can do this", which a person in a second window read without knowing which window was meant or what to do. It is now "Another FormAnything window holds the engine. Use that one, or close it to work here", matching the window's own top line (frontend log). It is the refusal of a write that lacks the window key, so it reaches only a window or a script without the key; an agent's calls go through `/mcp`, which never gives it. Nothing reads the old text. Checked on the built window: a theme change in a second page was refused with this sentence.
