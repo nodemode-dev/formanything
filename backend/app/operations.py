@@ -184,4 +184,7 @@ def call(name: str, raw: dict, agent: str | None = None, text: bool = False) -> 
             op.precheck(**args)
         if op.asks is None or op.asks(**args):
             consent.ask(op, args, agent)
+        data = op.run(**args)
+        consent.ran(op, args, data)
+        return data
     return op.run(**args)
