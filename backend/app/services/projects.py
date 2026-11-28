@@ -60,7 +60,7 @@ class _FileLock:
                     continue
                 if time.monotonic() > end:
                     _lock.release()
-                    raise OpError("bad_request", "the projects list is busy; try again")
+                    raise OpError("bad_request", "The projects list is busy with another change: try again in a moment.")
                 time.sleep(0.05)
 
     def __exit__(self, *_exc) -> None:
@@ -128,7 +128,7 @@ def _text(value) -> str | None:
 def identity(folder: Path) -> dict:
     conf = _read_inside(folder, *CONF.parts)
     if not isinstance(conf, dict):
-        raise OpError("not_a_project", f"{folder} has no readable {CONF.as_posix()}, so it is not a Form app folder", "path")
+        raise OpError("not_a_project", f"{folder} has no readable {CONF.as_posix()}, so it is not a Form app folder: open the app's own root folder, the one that holds src-tauri.", "path")
     catalog, row = {}, {}
     apps = folder / "apps"
     if apps.is_dir() and not apps.is_symlink():
@@ -194,19 +194,19 @@ def listing(limit: int | None = None) -> list[dict]:
 
 def find(pid: str) -> dict:
     if not isinstance(pid, str) or not ID_RE.match(pid):
-        raise OpError("not_found", f"no project has the id {pid!r}", "id")
+        raise OpError("not_found", f"No project has the id {pid!r}: use an id from the projects list, or open the app's folder first.", "id")
     with _lock:
         for row in _load():
             if row["id"] == pid:
                 return _view(row)
-    raise OpError("not_found", f"no project has the id {pid}", "id")
+    raise OpError("not_found", f"No project has the id {pid}: use an id from the projects list, or open the app's folder first.", "id")
 
 
 def folder(pid: str) -> Path:
     row = find(pid)
     path = Path(row["path"])
     if not row["exists"]:
-        raise OpError("folder_missing", f"the folder of {pid} is gone or no longer a Form app: {path}", "id")
+        raise OpError("folder_missing", f"The folder of {pid} is gone or no longer a Form app ({path}): put it back, or forget the project and open the folder where it is now.", "id")
     return path
 
 
@@ -216,10 +216,10 @@ def _changed(action: str, pid: str | None) -> None:
 
 def _absolute(raw, field: str) -> Path:
     if not isinstance(raw, str) or not raw.strip() or CONTROL_RE.search(raw):
-        raise OpError("invalid_folder" if field == "folder" else "invalid_path", f"{field} must be a folder's path", field)
+        raise OpError("invalid_folder" if field == "folder" else "invalid_path", "Give a folder's full path, on one line, such as /home/you/apps.", field)
     path = Path(raw.strip()).expanduser()
     if not path.is_absolute():
-        raise OpError("invalid_folder" if field == "folder" else "invalid_path", f"{field} must be an absolute path", field)
+        raise OpError("invalid_folder" if field == "folder" else "invalid_path", f"{raw.strip()} is not a full path: give it from the top, such as /home/you/apps, or start it with ~/.", field)
     return path
 
 
@@ -228,7 +228,7 @@ def _record(entry: dict) -> dict:
         rows = _load()
         for row in rows:
             if row["id"] == entry["id"] and row["path"] != entry["path"]:
-                raise OpError("id_taken", f"the id {entry['id']} is already used by {row['path']}", "id")
+                raise OpError("id_taken", f"The id {entry['id']} is already used by {row['path']}: forget that project first if this folder replaces it.", "id")
         rows = [r for r in rows if r["path"] != entry["path"]]
         rows.append(entry)
         _save(rows)
@@ -238,13 +238,13 @@ def _record(entry: dict) -> dict:
 def open_folder(raw) -> dict:
     path = _absolute(raw, "path")
     if path.is_symlink():
-        raise OpError("symbolic_link", "the folder is a symbolic link; open the folder it points to", "path")
+        raise OpError("symbolic_link", "The folder is a symbolic link: open the folder it points to.", "path")
     path = path.resolve()
     if not path.is_dir():
-        raise OpError("not_found", f"there is no folder at {path}", "path")
+        raise OpError("not_found", f"There is no folder at {path}: check the path's spelling, or choose the folder again.", "path")
     found = identity(path)
     if not ID_RE.match(found["id"]):
-        raise OpError("not_a_project", f"the app's id {found['id']!r} is not a Form app id (lower case, 2 to 32 letters, digits and hyphens)", "path")
+        raise OpError("not_a_project", f"The app's id {found['id']!r} is not a Form app id (lower case, 2 to 32 letters, digits and hyphens): set it in apps/<id>.json, or name the launcher by it.", "path")
     project = _record({**found, "path": str(path), "opened_at": _now()})
     _changed("opened", project["id"])
     return project
@@ -255,7 +255,7 @@ def forget(pid: str) -> dict:
         rows = _load()
         kept = [r for r in rows if r["id"] != pid]
         if len(kept) == len(rows):
-            raise OpError("not_found", f"no project has the id {pid}", "id")
+            raise OpError("not_found", f"No project has the id {pid}, so there is nothing to forget: use an id from the projects list.", "id")
         _save(kept)
     _changed("forgotten", pid)
     return {"forgotten": pid, "files_deleted": 0}
@@ -265,10 +265,10 @@ def _plain(body: dict, key: str, code: str, limit: int, required: bool) -> str |
     value = body.get(key)
     if value is None or (isinstance(value, str) and not value.strip() and not required):
         if required:
-            raise OpError(code, f"{key} is required", key)
+            raise OpError(code, f"Give the {key}: it is needed to make the app.", key)
         return None
     if not isinstance(value, str) or not value.strip() or len(value.strip()) > limit or CONTROL_RE.search(value):
-        raise OpError(code, f"{key} must be plain text of 1 to {limit} characters on one line", key)
+        raise OpError(code, f"Write the {key} as plain text of 1 to {limit} characters on one line.", key)
     return value.strip()
 
 
@@ -294,7 +294,7 @@ def propose_ports() -> dict:
             continue
         return {"window": window, "preview": window + 1, "engine": engine,
                 "reason": "the first block from 6300 and 8300, in steps of ten, that no family app or known project uses and nothing on this computer listens on"}
-    raise OpError("invalid_port", "no free block of ports was found from 6300 to 7900; give window_port and engine_port", "window_port")
+    raise OpError("invalid_port", "No free block of ports was found from 6300 to 7900: give the window port and the engine port yourself.", "window_port")
 
 
 def _port(body: dict, key: str) -> int | None:
@@ -304,28 +304,28 @@ def _port(body: dict, key: str) -> int | None:
     if isinstance(value, str) and value.isdigit():
         value = int(value)
     if not isinstance(value, int) or isinstance(value, bool) or not 1024 <= value <= 65535:
-        raise OpError("invalid_port", f"{key} must be a whole number from 1024 to 65535", key)
+        raise OpError("invalid_port", f"Give the {key.replace('_', ' ')} as a whole number from 1024 to 65535.", key)
     return value
 
 
 def validate_new(body) -> dict:
     if not isinstance(body, dict):
-        raise OpError("bad_request", "the body must be one JSON object")
+        raise OpError("bad_request", "Send the new app's fields as one JSON object, such as {\"name\": \"FormDemo\", \"id\": \"formdemo\", \"folder\": \"/home/you/apps\"}.")
     name = _plain(body, "name", "invalid_name", NAME_MAX, True)
     if not NEW_NAME_RE.match(name):
-        raise OpError("invalid_name", "name must be one word of 2 to 40 letters and digits, starting with a letter, such as FormDemo (not \"Form Demo\")", "name")
+        raise OpError("invalid_name", "Write the name as one word of 2 to 40 letters and digits, starting with a letter, such as FormDemo (not \"Form Demo\").", "name")
     pid = body.get("id")
     if not isinstance(pid, str) or not NEW_ID_RE.match(pid):
-        raise OpError("invalid_id", "id must be 2 to 32 lower-case letters and digits, starting with a letter, such as formdemo; no hyphen, since the template writes the id into Python, Rust and tool names", "id")
+        raise OpError("invalid_id", "Write the id as 2 to 32 lower-case letters and digits, starting with a letter, such as formdemo, with no hyphen: the template writes the id into Python, Rust and tool names.", "id")
     parent = _absolute(body.get("folder"), "folder")
     if not parent.is_dir():
-        raise OpError("invalid_folder", f"there is no folder at {parent}", "folder")
+        raise OpError("invalid_folder", f"There is no folder at {parent}: make it first, or choose a folder that is there.", "folder")
     identifier = body.get("identifier")
     if identifier not in (None, "") and (not isinstance(identifier, str) or not IDENTIFIER_RE.match(identifier)):
-        raise OpError("invalid_identifier", "identifier must be reverse-domain, lower case, such as ai.nodemode.formdemo", "identifier")
+        raise OpError("invalid_identifier", "Write the identifier reverse-domain and lower case, such as ai.nodemode.formdemo, or leave it empty for ai.nodemode.<id>.", "identifier")
     kind = body.get("kind")
     if kind not in (None, "") and (not isinstance(kind, str) or not KIND_RE.match(kind)):
-        raise OpError("invalid_kind", "kind must be 2 to 24 lower-case letters and hyphens", "kind")
+        raise OpError("invalid_kind", "Write the kind as 2 to 24 lower-case letters and hyphens, such as viewer, or leave it empty.", "kind")
     summary = _plain(body, "summary", "invalid_summary", SUMMARY_MAX, False)
     given = body.get("licence")
     licence = (licences.spelled(given) if isinstance(given, str) else given) or settings.get().get("licence") or licences.DEFAULT
@@ -337,7 +337,7 @@ def validate_new(body) -> dict:
         block = propose_ports()
         window_port, engine_port = block["window"], block["engine"]
     if window_port is not None and window_port == engine_port:
-        raise OpError("invalid_port", "the window and the engine need different ports", "engine_port")
+        raise OpError("invalid_port", "The window and the engine need different ports: give the engine another port.", "engine_port")
     return {"name": name, "id": pid, "parent": parent.resolve(), "identifier": identifier or None, "kind": kind or None, "summary": summary, "licence": licence, "window_port": window_port, "engine_port": engine_port}
 
 
@@ -348,9 +348,9 @@ def create(body) -> dict:
     with _lock:
         for row in _load():
             if row["id"] == pid:
-                raise OpError("id_taken", f"the id {pid} is already used by {row['path']}", "id")
+                raise OpError("id_taken", f"The id {pid} is already used by {row['path']}: choose another id.", "id")
     if dest.is_symlink() or (dest.exists() and (not dest.is_dir() or any(dest.iterdir()))):
-        raise OpError("folder_exists", f"{dest} already exists and is not an empty folder; choose another folder or id", "folder")
+        raise OpError("folder_exists", f"{dest} already exists and is not an empty folder: choose another folder or id.", "folder")
     args = ["new", str(dest), f"--id={pid}", f"--name={spec['name']}"]
     for flag, key in (("--identifier", "identifier"), ("--kind", "kind"), ("--summary", "summary"), ("--licence", "licence"), ("--window-port", "window_port"), ("--engine-port", "engine_port")):
         if spec[key] is not None:
@@ -358,10 +358,10 @@ def create(body) -> dict:
     code, made, err = kit_tool.run([*args, "--json"])
     if code != 0 or made is None or "error" in made:
         said = made.get("error") if isinstance(made, dict) and isinstance(made.get("error"), str) else kit_tool.last_line(err)
-        raise OpError("tool_failed", said or f"the kit's tool stopped with exit code {code}")
+        raise OpError("tool_failed", said or f"The kit's tool stopped with exit code {code} and said nothing: run python3 -I kit/tools/formapp.py new with the same fields to read why.")
     path = Path(str(made.get("path") or dest)).resolve()
     if not (path / CONF).is_file():
-        raise OpError("tool_failed", f"the kit's tool made {path}, but it holds no {CONF.as_posix()}, so it was not added to the projects; the folder is left as it is", "folder")
+        raise OpError("tool_failed", f"The kit's tool made {path}, but it holds no {CONF.as_posix()}, so it was not added to the projects and is left as it is: remove that folder, then make the app again.", "folder")
     project = _record({**identity(path), "id": pid, "path": str(path), "opened_at": _now()})
     _changed("created", pid)
     files = made.get("files")
@@ -398,8 +398,8 @@ def last_check(pid: str) -> dict:
 
 def check_folder(path: Path) -> dict:
     if not path.is_dir():
-        raise OpError("not_found", f"there is no folder at {path}", "path")
+        raise OpError("not_found", f"There is no folder at {path}: give the full path of the app's folder.", "path")
     code, report, err = kit_tool.run(["validate", str(path), "--json"])
     if report is None or code not in (0, 1):
-        raise OpError("tool_failed", kit_tool.last_line(err) or f"the kit's checker stopped with exit code {code}")
+        raise OpError("tool_failed", kit_tool.last_line(err) or f"The kit's checker stopped with exit code {code} and said nothing: run python3 -I kit/tools/formapp.py validate on the folder to read why.")
     return report

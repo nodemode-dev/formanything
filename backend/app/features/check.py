@@ -20,7 +20,7 @@ def last(id: str) -> dict:
 def folder(folder: str) -> dict:
     path = Path(folder).expanduser()
     if not path.is_absolute():
-        raise OpError("invalid_folder", "folder must be an absolute path", "folder")
+        raise OpError("invalid_folder", "Give the folder to check as a full path, such as /home/you/apps/formdemo, or start it with ~/.", "folder")
     return projects.check_folder(path.resolve())
 
 

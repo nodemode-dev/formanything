@@ -162,15 +162,15 @@ class Job:
 def launcher(root: Path, pid: str) -> list[str]:
     chosen = build_steps.launcher_name(root, pid)
     if not chosen:
-        raise OpError("no_launcher", f"no launcher was found at the root of {root} (a file <app> beside <app>_oc_install, contract clause 1.1)", "id")
+        raise OpError("no_launcher", f"No launcher was found at the root of {root}: an app has a file <app> beside <app>_oc_install (contract clause 1.1); add it as the kit's template has it.", "id")
     if os.name == "nt":
         bat = root / f"{chosen}.bat"
         if not bat.is_file() or bat.is_symlink():
-            raise OpError("no_launcher", f"{bat.name} is missing or a link", "id")
+            raise OpError("no_launcher", f"{bat.name} is missing or a link: put the launcher's own .bat file at the root, as the kit's template has it.", "id")
         return [os.environ.get("COMSPEC") or "cmd.exe", "/d", "/c", str(bat)]
     script = root / chosen
     if not script.is_file() or script.is_symlink() or not os.access(script, os.X_OK):
-        raise OpError("no_launcher", f"{script.name} at the root is missing, a link or not executable (contract clause 2.1)", "id")
+        raise OpError("no_launcher", f"{script.name} at the root is missing, a link or not executable (contract clause 2.1): make it a file and run chmod +x {script.name}.", "id")
     return [str(script)]
 
 
@@ -459,7 +459,7 @@ def running_step(pid: str) -> str | None:
 
 def _plan(pid: str, steps: str) -> tuple[Path, list[str], str, list[str], dict]:
     if steps not in CHOICES:
-        raise OpError("bad_request", f"steps is one of {', '.join(CHOICES)}", "steps")
+        raise OpError("bad_request", f"Choose steps from {', '.join(CHOICES)}.", "steps")
     root = projects.folder(pid)
     command = launcher(root, pid)
     cat = build_steps.catalogue(root, pid)
@@ -471,19 +471,23 @@ def _plan(pid: str, steps: str) -> tuple[Path, list[str], str, list[str], dict]:
     if steps == "all":
         chosen = [n for n in build_steps.PIPELINE if rows.get(n, {}).get("offered") and not build_steps.blocked(n, found)]
         if not chosen:
-            raise OpError("not_offered", "the launcher offers no step that can run on this computer", "steps")
+            raise OpError("not_offered", "The launcher offers no step that can run on this computer: run Doctor to see what is missing.", "steps")
     else:
         row = rows.get(steps)
         if row is None or not row["offered"]:
-            raise OpError("not_offered", (row or {}).get("reason") or f"the contract has no {steps} step", "steps")
-        why = build_steps.blocked(steps, found) or build_steps.unready(root, steps)
+            said = (row or {}).get("reason") or f"the contract has no {steps} step: choose one of {', '.join(CHOICES)}"
+            raise OpError("not_offered", said[:1].upper() + said[1:] + ".", "steps")
+        why = build_steps.blocked(steps, found)
         if why:
             raise OpError("cannot_run_here", f"{row['title']} cannot run here: {why}. Run Doctor again once it is installed.", "steps")
+        why = build_steps.unready(root, steps)
+        if why:
+            raise OpError("cannot_run_here", f"{row['title']} is not ready: {why}.", "steps")
         chosen = [steps]
     found_ports = build_steps.ports(root)
     if any(BY_NAME[n].serves for n in chosen):
         if not found_ports["window"]:
-            raise OpError("not_offered", "the app's window port could not be read from frontend/vite.config.ts (contract clause 4.4), so Run could not say where the app is", "steps")
+            raise OpError("not_offered", "The app's window port could not be read from frontend/vite.config.ts (contract clause 4.4), so Run could not say where the app is: give server a port number there, as the kit's template does.", "steps")
         busy = build_steps.clashes(found_ports)
         if busy:
             held = "; ".join(f"Port {c['port']} ({'the engine' if c['role'] == 'engine' else 'the window'}) already has something listening" for c in busy)
@@ -569,7 +573,7 @@ def overview(pid: str) -> dict:
 def status(pid: str, step: str | None = None, since: int = 0, lines: int | None = None) -> dict:
     projects.find(pid)
     if step is not None and step not in BY_NAME:
-        raise OpError("bad_request", f"step is one of {', '.join(build_steps.NAMES)}", "step")
+        raise OpError("bad_request", f"Choose step from {', '.join(build_steps.NAMES)}.", "step")
     with _lock:
         job = _jobs.get(pid)
     live = _live(pid)

@@ -72,7 +72,7 @@ def kit():
         if _kit["mod"] is None or _kit["stamp"] != stamp:
             spec = importlib.util.spec_from_file_location("formanything_kit_formapp", tool)
             if spec is None or spec.loader is None:
-                raise OpError("kit_missing", f"the kit's checker could not be read: {tool}")
+                raise OpError("kit_missing", f"The kit's checker could not be read at {tool}: install FormAnything again, or start the engine from a whole copy of the repository.")
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
             _kit["mod"], _kit["stamp"] = mod, stamp
@@ -140,7 +140,7 @@ def _cargo_row(root: Path, step: Step) -> dict:
         "level": "MUST",
         "offered": offered,
         "line": None,
-        "reason": None if offered else "the app has no src-tauri/Cargo.toml, so it has no desktop shell to check (contract clause 3.3, a MUST)",
+        "reason": None if offered else "the app has no src-tauri/Cargo.toml, so it has no desktop shell to check (contract clause 3.3, a MUST): add src-tauri as the kit's template has it",
         "needs": list(step.needs),
         "serves": step.serves,
     }
@@ -171,9 +171,9 @@ def catalogue(root: Path, pid: str) -> dict:
         said = usage.get(" ".join(step.words)) or usage.get(step.words[0]) or ""
         reason = None
         if not name:
-            reason = f"no launcher was found at the root (a file <app> beside <app>_oc_install, contract clause 1.1)"
+            reason = "no launcher was found at the root (a file <app> beside <app>_oc_install, contract clause 1.1): add it as the kit's template has it"
         elif not offered:
-            reason = f"the launcher {name}{'.bat' if windows else ''} has no {' '.join(w for w in step.words if not w.startswith('-'))} command (contract clause {clause[0]}, a {clause[1]})"
+            reason = f"the launcher {name}{'.bat' if windows else ''} has no {' '.join(w for w in step.words if not w.startswith('-'))} command (contract clause {clause[0]}, a {clause[1]}): add it as the kit's template's launcher has it"
         rows.append({
             "step": step.name,
             "title": step.title,
@@ -439,11 +439,11 @@ def set_rust(target_dir: str | None, jobs: int | None) -> dict:
         if text:
             folder = Path(text).expanduser()
             if not folder.is_absolute() or "\x00" in text:
-                raise OpError("bad_request", "the Rust build folder is a full path, such as /home/you/rust-target", "target_dir")
+                raise OpError("bad_request", "Give the Rust build folder as a full path, such as /home/you/rust-target, or leave it empty for each app's own.", "target_dir")
             if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
-                raise OpError("bad_request", f"{folder} is not a folder", "target_dir")
+                raise OpError("bad_request", f"{folder} is a file or a link, not a folder: choose a folder, or a new name in one.", "target_dir")
             if not folder.parent.is_dir():
-                raise OpError("bad_request", f"{folder.parent} does not exist, so the build could not make {folder.name} in it", "target_dir")
+                raise OpError("bad_request", f"{folder.parent} does not exist, so the build could not make {folder.name} in it: make {folder.parent} first, or choose a folder that is there.", "target_dir")
             kept["target_dir"] = str(folder)
         else:
             kept.pop("target_dir", None)
@@ -451,7 +451,7 @@ def set_rust(target_dir: str | None, jobs: int | None) -> dict:
         if jobs == 0:
             kept.pop("jobs", None)
         elif _jobs(jobs) is None:
-            raise OpError("bad_request", f"jobs is a number from 1 to {JOBS_MAX}, or 0 for cargo's own choice", "jobs")
+            raise OpError("bad_request", f"Give jobs as a number from 1 to {JOBS_MAX}, or 0 for cargo's own choice.", "jobs")
         else:
             kept["jobs"] = jobs
     target = paths.sub("builds") / RUST_FILE
