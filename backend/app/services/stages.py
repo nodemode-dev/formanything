@@ -202,7 +202,9 @@ def _decide(f: dict, run: dict, desk: dict) -> dict | None:
     if sp["state"] != "done":
         if not sp["papers"]:
             return _hand("specification", "Next is the specification: the agent reads public sources and writes spec/SPEC.md, with no code yet.", "specification", offer_brief=found is None)
-        return _hand("specification", f"The specification is started but not complete: {len(sp['open'])} of its checklist still to do.", "specification", offer_brief=found is None)
+        names = [i["label"][:1].lower() + i["label"][1:] for i in sp["open"]]
+        left = ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
+        return _hand("specification", f"The specification is started but not complete. Still to do: {left}.", "specification", offer_brief=found is None)
     if found is None:
         if chk["state"] == "failed":
             return _hand("check_failed", "The last check failed. Hand the failed clauses to the agent.", "check")
