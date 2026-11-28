@@ -170,6 +170,16 @@ cd formanything
 ./formanything              # window at http://localhost:6269, engine on 127.0.0.1:8269
 ```
 
+**Then, from the window, with only an idea:**
+
+1. Sign in once to an agent program in an ordinary terminal (`claude`, `codex`, `cursor-agent` or `agy`). FormAnything never signs in for you.
+2. On **Idea**, write what you want to make and press **Work it out with an agent**. Answer its questions in the dock; the brief fills in on the page. Read it, change it, and press **Settle the brief**.
+3. On **New**, which is already filled in, choose a folder and press **Create app**.
+4. In **Project**, press the guide's button to hand the specification to the agent, then each item, one at a time. Answer the approvals, or choose **Always allow in this project**. Try each item and tick it, or say what went wrong.
+5. Run the **Check**, press **Build all** in **Build**, and use **Submit** for the papers and the commands you run yourself.
+
+[`docs/MANUAL.md`](docs/MANUAL.md), also inside the window under Docs, walks through it with every button's name.
+
 On Windows use `formanything_oc_install.bat` and `formanything.bat`. `./formanything desktop dev` opens the desktop window over the source engine, and `./build_app` builds the desktop app start to finish, logging to `build_app.log`.
 
 | Service | URL | Notes |
