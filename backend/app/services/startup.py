@@ -376,7 +376,7 @@ def app_beside(engine: Path) -> Path | None:
 
 
 def open_app(app: Path) -> bool:
-    env = dict(os.environ)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("_PYI_")}
     if "LD_LIBRARY_PATH_ORIG" in env:
         env["LD_LIBRARY_PATH"] = env.pop("LD_LIBRARY_PATH_ORIG")
     elif getattr(sys, "frozen", False):

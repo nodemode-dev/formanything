@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## An engine started on its own opens an app that can start its own engine · 0.7.0 (app/services/startup.py)
+
+A frozen engine started without its app (double-clicked, or run from a terminal) opens the app beside it and stops. It handed the app its whole environment, which held the one-file bootloader's `_PYI_*` variables naming this engine's archive and its unpacked folder under the temporary folder. The app's own engine is the same file, so its bootloader took itself for a child of the first one and looked for Python in that folder, which the first engine had removed when it stopped: the app showed "its engine stopped with code 255" with `Failed to load Python shared library '/tmp/_MEI.../libpython3.13.so.1.0'`. `open_app` now leaves every `_PYI_` variable out, so the app's engine unpacks itself as a first start. Seen and fixed on 27 November 2026 in the `.deb` from formcompiler's Linux sequence, unpacked under Xvfb: before, the dialog above every time; after, with the engine frozen again from this change beside the same shell, the window opened on Home with health `frozen: true`. The bootloader is the same on macOS and Windows; not run there.
+
+---
+
 ## A hung-up engine stops its build first, and waits for the step's record · 0.7.0 (app/services/build.py)
 
 Closing the terminal that runs `./formanything` sends the engine SIGHUP, whose default ends the process without the release hooks, so a Run (the app's engine and window) and any long step outlived it in their own sessions. Seen with `kill -HUP` on an engine started without nohup during a Run of a made app and a 60000-line step of another: five processes of the app were left. The build service now turns a SIGHUP into the engine's own SIGTERM when nothing else has claimed the signal (nohup's ignore is kept), so uvicorn shuts down and `stop_all` ends every process group. `stop_all` also waits up to two seconds for each step's thread after its processes end, so the step's record is written: a Run stopped with the engine says "Ran at ... then stopped with the engine" instead of the generic "the engine stopped while this step ran". Checked with SIGTERM and SIGHUP: nothing of either app left after five seconds, both records written. A SIGKILL still leaves a Run's app running, since nothing in the engine runs after it.
