@@ -1,3 +1,5 @@
+import { onMac } from './shell/platform';
+
 export const S = {
   engine: {
     answered: (status: number) => `The engine answered ${status}.`,
@@ -110,7 +112,7 @@ export const S = {
     noneTitle: 'No project open',
     noneLead: 'Open a project from Home, or make one with New.',
     rows: { name: 'Name', id: 'Id', path: 'Folder', version: 'Version', licence: 'Licence', kind: 'Kind', opened: 'Opened' },
-    missing: 'The folder is not there any more.',
+    missing: 'The folder is not there any more. Put it back, or forget the project in Home and open the folder where it is now.',
     files: 'Files',
     refresh: 'Refresh',
     agent: 'Claude Code here',
@@ -125,6 +127,8 @@ export const S = {
     viewerLoading: 'Reading the file.',
     viewerBinary: 'This file is not text.',
     truncated: 'Only the start of this large file is shown.',
+    treeMore: (n: number) => `The folder holds more than ${n} files and folders, so the deepest are left out here. Open them in your editor or file manager.`,
+    fileLate: 'The file did not arrive whole. Choose it again to read it.',
     line: (n: number) => `Line ${n}`,
     contract: 'The Form App Contract',
     contractLead: 'Every clause, with its state from the last check of this project.',
@@ -256,6 +260,7 @@ export const S = {
     logLoading: 'Reading the log.',
     lines: (n: number) => `${n} ${n === 1 ? 'line' : 'lines'}`,
     capped: (shown: number, total: number) => `The last ${shown} of ${total} lines. Copy log takes the lines the engine keeps.`,
+    behind: (n: number) => `${n} new ${n === 1 ? 'line' : 'lines'} below: Jump to the end.`,
     jump: 'Jump to the end',
     copy: 'Copy log',
     copied: 'Copied',
@@ -540,8 +545,10 @@ export const S = {
     loading: 'Reading the spec.',
     noProjectNote: 'Open a project to see its specification and what the registry will ask for.',
     notStarted: 'This project has no spec yet. Start the spec writes spec/SPEC.md and spec/PROVENANCE.md from the templates.',
-    readyNote: 'Each section is saved into the project\'s own files. Ctrl+S saves the section you are in.',
-    unsaved: (n: number) => `${n} ${n === 1 ? 'section is' : 'sections are'} not saved yet. Save each with its Save button or Ctrl+S.`,
+    get readyNote() {
+      return `Each section is saved into the project's own files. ${onMac() ? 'Cmd' : 'Ctrl'}+S saves the section you are in.`;
+    },
+    unsaved: (n: number) => `${n} ${n === 1 ? 'section is' : 'sections are'} not saved yet. Save each with its Save button or ${onMac() ? 'Cmd' : 'Ctrl'}+S.`,
     checkTitle: 'What the registry will ask for',
     checkLead: 'Each item is read from the project\'s files by the engine, the same list an agent sees.',
     checkNone: 'Not read',
@@ -712,6 +719,8 @@ export const S = {
     dockOwned: 'kept by the agent dock',
     inTerminal: 'also in a terminal',
     names: { mod: 'Ctrl', modMac: 'Cmd', alt: 'Alt', altMac: 'Option', shift: 'Shift' },
+    onMac: 'Written for a Mac: Cmd and Option stand where the manual writes Ctrl and Alt. The keys of the system and of text editing (Cmd+Q, W, H, M, and Cmd+C, V, X, A, Z in a text box) are never the window\'s.',
+    elsewhere: 'Written for Linux and Windows. On a Mac the same keys use Cmd and Option.',
   },
   docs: {
     title: 'Docs',
@@ -749,7 +758,6 @@ export const S = {
     asked: 'use one of its tools',
     askedTool: (tool: string, project: string, target: string) => `run ${tool}${target ? ` (${target})` : ''}${project ? ` in the project ${project}` : ''}`,
     onceNote: 'Allow once lets this one call run. FormAnything asks again next time.',
-    chord: (mac: boolean) => (mac ? 'Cmd+J' : 'Ctrl+J'),
     oldEngine: 'This engine is older than the dock: update FormAnything and start it again.',
   },
 };

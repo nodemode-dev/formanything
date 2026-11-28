@@ -1,4 +1,5 @@
 import { S } from '../strings';
+import { onMac } from './platform';
 
 export type CommandGroup = 'go' | 'project' | 'window' | 'agents';
 
@@ -25,15 +26,29 @@ export interface Command {
 
 export const GROUPS: CommandGroup[] = ['go', 'project', 'window', 'agents'];
 
+export const DOCK_CHORD: Keys = { mod: true, code: 'KeyJ', label: 'J' };
+
 const catalogue = new Map<string, Command>();
 
-export function onMac(): boolean {
-  return /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const SYSTEM = new Set(['KeyQ', 'KeyW', 'KeyH', 'KeyM', 'KeyC', 'KeyV', 'KeyX', 'KeyA', 'KeyZ', 'Tab', 'Space', 'Backquote', 'Backspace', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
+const PICTURES = new Set(['Digit3', 'Digit4', 'Digit5']);
+const EDITING = new Set(['Backspace', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
+
+export function systemKey(k: Keys): boolean {
+  if (k.mod) return SYSTEM.has(k.code) || (!!k.shift && PICTURES.has(k.code));
+  return !!k.alt && EDITING.has(k.code);
 }
+
+export { onMac };
 
 export function register(list: Command[]): void {
   for (const cmd of list) {
     if (catalogue.has(cmd.id)) console.warn(`FormAnything: command ${cmd.id} registered twice`);
+    if (cmd.keys && systemKey(cmd.keys)) {
+      console.warn(`FormAnything: command ${cmd.id} keeps no key, because ${keyText(cmd.keys)} belongs to the system or to text editing`);
+      catalogue.set(cmd.id, { ...cmd, keys: undefined });
+      continue;
+    }
     catalogue.set(cmd.id, cmd);
   }
 }
@@ -56,11 +71,16 @@ export function run(id: string): boolean {
 
 export function keyParts(k: Keys): string[] {
   const n = S.keys.names;
-  const mac = onMac();
   const out: string[] = [];
-  if (k.mod) out.push(mac ? n.modMac : n.mod);
-  if (k.alt) out.push(mac ? n.altMac : n.alt);
-  if (k.shift) out.push(n.shift);
+  if (onMac()) {
+    if (k.alt) out.push(n.altMac);
+    if (k.shift) out.push(n.shift);
+    if (k.mod) out.push(n.modMac);
+  } else {
+    if (k.mod) out.push(n.mod);
+    if (k.alt) out.push(n.alt);
+    if (k.shift) out.push(n.shift);
+  }
   out.push(k.label);
   return out;
 }
@@ -82,5 +102,5 @@ export function byKey(e: KeyboardEvent): Command | undefined {
   return undefined;
 }
 
-export const commands = { register, all, find, run, byKey, keyParts, keyText };
+export const commands = { register, all, find, run, byKey, keyParts, keyText, onMac };
 export type CommandsApi = typeof commands;

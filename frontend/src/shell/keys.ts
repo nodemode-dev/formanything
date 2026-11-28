@@ -1,4 +1,5 @@
-import { byKey, onMac } from './commands';
+import { byKey } from './commands';
+import { onMac } from './platform';
 import type { Keys } from './commands';
 
 const DOCK = '.ft-dock, .ft-consent, .ft-tour';
