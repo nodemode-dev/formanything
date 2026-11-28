@@ -1,4 +1,5 @@
 import { engine } from '../engine';
+import { live } from './live';
 import { S } from '../strings';
 
 export interface Finding {
@@ -74,9 +75,43 @@ function readReport(raw: unknown): ContractReport {
   return r as ContractReport;
 }
 
+const mine = new Set<string>();
+
+async function reread(id: string): Promise<void> {
+  if (mine.has(id)) return;
+  try {
+    const raw = await engine.get<{ checked_at?: string | null; report?: unknown }>(`/api/projects/${encodeURIComponent(id)}/check`);
+    if (mine.has(id) || !raw?.report) throw new Error(S.check.badReport);
+    const at = Date.parse(raw.checked_at ?? '');
+    publish({ id, state: 'done', report: readReport(raw.report), error: '', at: Number.isNaN(at) ? Date.now() : at });
+  } catch {
+    const was = runs.get(id);
+    if (was?.state === 'running' && !mine.has(id)) publish({ ...was, state: was.report ? 'done' : 'idle' });
+  }
+}
+
+let watching = false;
+
+function start(): void {
+  if (watching) return;
+  watching = true;
+  live.on('project.checked', (ev) => {
+    const id = (ev.data as { id?: unknown } | null)?.id;
+    if (typeof id === 'string') void reread(id);
+  });
+  live.on('agents', (ev) => {
+    const d = ev.data as { operation?: unknown; project?: unknown; ok?: unknown } | null;
+    if (d?.operation !== 'check' || typeof d.project !== 'string' || !d.project || mine.has(d.project)) return;
+    const was = runs.get(d.project) ?? idle(d.project);
+    if (ev.name === 'agents.call' && was.state !== 'running') publish({ ...was, state: 'running', error: '' });
+    if (ev.name === 'agents.done' && d.ok !== true && was.state === 'running') void reread(d.project);
+  });
+}
+
 async function run(id: string): Promise<CheckRun> {
   const before = runs.get(id) ?? idle(id);
   if (before.state === 'running') return before;
+  mine.add(id);
   publish({ ...before, state: 'running', error: '' });
   try {
     const raw = await engine.post<unknown>(`/api/projects/${encodeURIComponent(id)}/check`, undefined, CHECK_WAIT_MS);
@@ -87,6 +122,8 @@ async function run(id: string): Promise<CheckRun> {
     const failed: CheckRun = { ...before, state: 'error', error: err instanceof Error ? err.message : String(err) };
     publish(failed);
     return failed;
+  } finally {
+    mine.delete(id);
   }
 }
 
@@ -113,5 +150,5 @@ async function load(id: string): Promise<CheckRun> {
   }
 }
 
-export const checks = { run, last, watch, load };
+export const checks = { run, last, watch, load, start };
 export type ChecksApi = typeof checks;
