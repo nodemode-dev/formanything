@@ -24,6 +24,7 @@ LINE_MAX = 4000
 FLUSH = 0.25
 BATCH = 200
 STOP_WAIT = 5.0
+RECORD_WAIT = 2.0
 READ_MAX = 5000
 TAIL = 80
 SAID_MAX = 280
@@ -105,6 +106,7 @@ class Job:
         self.batch_from = 0
         self.flushed = time.monotonic()
         self.sink = None
+        self.thread: threading.Thread | None = None
 
     def view(self) -> dict:
         with self.lock:
@@ -513,7 +515,8 @@ def start(pid: str, steps: str = "all") -> dict:
             raise _busy(held)
         job = Job(pid, root, command, name, tuple(chosen), found_ports)
         _jobs[pid] = job
-    threading.Thread(target=_run, args=(job,), name=f"formanything-build-{pid}", daemon=True).start()
+    job.thread = threading.Thread(target=_run, args=(job,), name=f"formanything-build-{pid}", daemon=True)
+    job.thread.start()
     bus.emit("build.started", {"id": pid, "job": job.id, "steps": list(chosen)})
     return {"build": job.view()}
 
@@ -627,6 +630,15 @@ def stop_all() -> None:
             proc.wait(max(0.1, deadline - time.monotonic()))
         except subprocess.TimeoutExpired:
             _stop(proc, True)
+    for job in running:
+        if job.thread is not None:
+            job.thread.join(max(0.1, deadline + RECORD_WAIT - time.monotonic()))
+
+
+def _hangup(signum, frame) -> None:
+    os.kill(os.getpid(), signal.SIGTERM)
 
 
 runtime.on_release(stop_all)
+if hasattr(signal, "SIGHUP") and threading.current_thread() is threading.main_thread() and signal.getsignal(signal.SIGHUP) is signal.SIG_DFL:
+    signal.signal(signal.SIGHUP, _hangup)
