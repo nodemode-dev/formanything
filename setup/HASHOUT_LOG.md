@@ -6,6 +6,12 @@ Current build version: v0.6.0
 
 ---
 
+## The workflow's shell job, read against formcompiler and run here as written · 0.7.0 (../.github/workflows/ci.yml)
+
+The Linux `cargo check` job added in 0.5.0 had never run anywhere. Read on 27 November 2026 against formcompiler's workflows: every action is pinned to the same 40-hex commit formcompiler pins (`actions/checkout` v7.0.1, `actions/setup-node` and `actions/setup-python` v7.1.0, `dtolnay/rust-toolchain` v1 with `toolchain: stable` as formcompiler passes it, `Swatinem/rust-cache` v2.9.3); no `run:` holds a `${{ }}`; `setup-node` reads `.nvmrc` from the root, where it is, since `defaults.run.working-directory` does not apply to an action. Only `libwebkit2gtk-4.1-dev` is installed: it brings GTK, libsoup and JavaScriptCore, which is all a check needs, while formcompiler's other default packages (`libayatana-appindicator3-dev`, `librsvg2-dev`, `libxdo-dev`, `patchelf`) serve linking and bundling. The job's steps were then run on this machine from a `git archive` of the branch: the two stand-ins (a one-line `frontend/dist/index.html`, an empty sidecar named with `rustc`'s host triple) and `cargo check --locked` in `src-tauri`, which passed in 419 s on a check profile never built here, with no warning and `Cargo.lock` unchanged. Nothing needed changing. Not run on GitHub.
+
+---
+
 ## agents status no longer says Antigravity reads this folder's file · 0.7.0 (setup/agents.py)
 
 The last lines said `.agents/mcp_config.json` names the server for a program started in this repository, Antigravity included. On 27 November 2026 the real agy 1.5.18 (not signed in) was started in a folder holding a recording server in `.agents/mcp_config.json` and another in `~/.gemini/config/mcp_config.json`: interactive, with `-p` and with `--add-dir` on that folder, it started only the user file's server, and `agy mcp list` lists only that file. Whether a signed-in, trusted session reads the folder's file is still unknown, so the line now names the user file as the one that counts for Antigravity and says what was seen; `docs/AGENT_DOCK.md` has the run.
