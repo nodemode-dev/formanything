@@ -279,9 +279,25 @@ The dock is the panel where you work with agents. Open it with **Agents** in the
 
 `./formanything agents status` says, for each of the four programs, whether it is on this computer and signed in, where FormAnything's server is registered, and the line that starts it. On Windows, `formanything.bat` does the same with the message in `FORMANYTHING_MESSAGE` or its file rather than on the command line; no `.bat` file was run here, so that is written from the design, not from a Windows run.
 
-**When an agent asks.** An agent may read anything at once. When it asks to run a program, bring code from the network or write outside FormAnything's own data folder (make an app, open a new folder, write the spec, pull source, start or stop a build step, change where Rust builds, prepare or check a submission), the window shows a question: who is asking, what it asked for, and what that does, with **Deny** and **Allow once**. Escape denies. Allow once lets that one call run; the next one asks again. A question nobody answers within two minutes is refused, and one whose agent hung up goes away by itself.
+**When an agent asks.** An agent may read anything at once. When it asks to run a program, bring code from the network or write outside FormAnything's own data folder (make an app, open a new folder, write the spec, pull source, start or stop a build step, change where Rust builds, prepare or check a submission), the window shows a question in the middle of the window. Its title says who is asking and in which project, such as "Claude Code in the dock is asking, in FormTide", one plain sentence says what will happen ("Add a source to the app's list of sources: https://example.org/tides."), and "Why it asks" says why it asks. Writing the brief in Idea and reading anything never ask, since they write only inside FormAnything's own data folder.
 
-**The guide.** The first time the dock opens, a short guide of five steps shows what is where; **Close the guide** ends it, and More agents can show it again.
+- **Deny** does not run it, and the agent is told no. Escape denies.
+- **Allow once** runs that one call; the next one asks again.
+- **Always allow in this project** runs this program's steps in this project without asking, from now on (below).
+- **More about this** opens the step's name, the tool, what it was asked to act on, the tool's own description and every argument, for when you want to be sure.
+
+A question nobody answers within two minutes is refused, and one whose agent hung up goes away by itself.
+
+**Always allow in this project.** The third answer is for the steps of one agent program, in one project. Say you trust Claude Code in FormTide: its later steps in FormTide run with no question, and each is still listed in Agent calls, marked "done, allowed by trust". The answer is kept by the engine, for the project's folder and that program. It survives closing the tab, opening another tab of the same program, and restarting FormAnything; it ends if the folder is moved or replaced by another copy, and then FormAnything asks again. One Always answer also answers every question of that program and project that was waiting, so a person in the middle of many questions answers once. The status bar says "Claude Code trusted in FormTide" while a trust is in force, and Preferences lists each under **Trusted agents** with **Take back**, which takes effect at once: the next step asks again, in a tab that is already open too.
+
+**What Always allow never does.**
+
+- Three kinds of step ask every time, whatever you have allowed: **making a new app**, **every Submit step** (choosing the registry copy and the credit, preparing, checking), and **stopping a build that this tab did not start**. Their questions say so and show no Always button.
+- It is never given to an agent outside the dock, from the command line or from an outside MCP client: those questions have Deny and Allow once only.
+- It is never given by an agent: only you, in the window, by pressing the button.
+- It is never carried across projects. A step about another project or about every project, such as adding a new folder to your projects or changing where every app's Rust builds, asks every time and shows no Always button. A tab opened outside your listed projects cannot be trusted either.
+
+**The guide.** The first time the dock opens, a short guide of a few steps shows what is where; **Close the guide** ends it, and More agents can show it again.
 
 ## What is not proven
 
