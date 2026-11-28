@@ -630,7 +630,17 @@ def codex_args(note: str) -> list[str]:
             "-c", f"{key}.tool_timeout_sec=600", "-c", f"developer_instructions={json.dumps(note)}"]
 
 
-def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int) -> dict:
+def with_message(kind: str, args: list[str], message: str | None) -> list[str]:
+    if not message:
+        return args
+    if kind == "cursor":
+        return ["agent", *args, "--", message]
+    if kind == "antigravity":
+        return [f"--prompt-interactive={message}", *args]
+    return [*args, "--", message]
+
+
+def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int, prompt: str | None = None) -> dict:
     from app.services import claude_code, terminal
 
     if kind not in TABS:
@@ -643,8 +653,14 @@ def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int) ->
     extra = codex_args(claude_code.note(folder, project, PROGRAMS[kind]["title"])) if kind == "codex" else []
     lent = servers_file(kind, Path.home() if kind in USER_LENT else Path(folder)) if kind in SERVERS_FILES else None
     entry = tab_entry(kind, port, token)
+    typed = None
     try:
-        argv = start_argv([path, *extra], env)
+        try:
+            argv = start_argv([path, *with_message(kind, extra, prompt)], env)
+        except Unsafe:
+            if not prompt:
+                raise
+            argv, typed = start_argv([path, *extra], env), prompt
     except Unsafe as exc:
         terminal.revoke_token(token)
         raise terminal.Refusal("start_failed", f"{PROGRAMS[kind]['title']} was not started: {exc}.")
@@ -662,4 +678,6 @@ def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int) ->
     session.on_close.append(lambda: terminal.revoke_token(token))
     if lent:
         session.on_close.append(lambda: give_back(lent, claude_code.TAB_SERVER, entry))
+    if typed:
+        terminal.type_when_ready(session, typed.replace("\r\n", "\n").replace("\r", "\n") + "\r")
     return session.describe()

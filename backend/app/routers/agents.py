@@ -15,6 +15,7 @@ class TabBody(BaseModel):
     cols: int = 100
     rows: int = 30
     project: str | None = Field(None, max_length=80)
+    prompt: str | None = Field(None, max_length=100_000)
 
 
 @router.get("/status", dependencies=WINDOW)
@@ -26,4 +27,4 @@ def programs(fresh: bool = False) -> dict:
 @refusals
 def open_tab(body: TabBody, request: Request):
     cols, rows = terminal.clamp(body.cols, body.rows)
-    return agent_programs.open_tab(body.kind, server_port(request), body.project, cols, rows)
+    return agent_programs.open_tab(body.kind, server_port(request), body.project, cols, rows, body.prompt or None)
