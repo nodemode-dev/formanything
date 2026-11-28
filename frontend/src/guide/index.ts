@@ -250,7 +250,6 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
     try {
       const ok = await handText(ctx, text, guide.agent);
       say(ok ? G.sent(a) : G.notSent(a));
-      if (ok && panel !== 'items') open('none');
     } finally {
       busy = false;
       paint();
