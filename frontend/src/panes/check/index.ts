@@ -1,13 +1,15 @@
 import './check.css';
-import { esc, icon, qs, S, setAttr, setHtml, setText, watchContract } from '../../shell';
+import { errorText, esc, icon, qs, S, setAttr, setHtml, setText, watchContract } from '../../shell';
 import type { CheckRun, PaneDef, Project, ShellContext } from '../../shell';
 import { paintSections, sectionsHtml } from './findings';
 import { gateHtml, gateOf, paintGate } from '../build/gate';
 import { Late } from '../../shell/late';
+import { guide, guideHtml, handStage, mountGuide } from '../../guide';
+import { watchGuide } from '../../guide/store';
+import { G } from '../../guide/strings';
 
 const C = S.check;
 const ROWS = ['contract', 'app', 'version', 'checked', 'must', 'should', 'review', 'when'] as const;
-const FIX_MAX = 20;
 
 function render(el: HTMLElement): void {
   el.innerHTML = `
@@ -17,6 +19,7 @@ function render(el: HTMLElement): void {
         <div class="pane-head-text"><h1>${esc(C.title)}</h1><p class="muted check-lead">${esc(C.noProject)}</p></div>
         <button class="btn primary lg check-run" type="button" disabled>${icon('play')}<span class="check-run-label">${esc(C.run)}</span></button>
       </header>
+      ${guideHtml()}
       <section class="card check-summary" aria-labelledby="check-summary">
         <div class="card-head">${icon('shield')}<h2 id="check-summary">${esc(C.result)}</h2>
           <button class="btn ghost check-fix" type="button" title="${esc(C.fixTitle)}" disabled>${icon('terminal')}<span>${esc(C.fix)}</span></button>
@@ -95,15 +98,6 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     gateBtn.disabled = !shown || !shown.exists;
   }
 
-  function fixPrompt(): string {
-    const report = shown ? ctx.checks.last(shown.id).report : null;
-    if (!report) return '';
-    const lines = report.problems
-      .slice(0, FIX_MAX)
-      .map((p) => `${p.level} ${p.clause}${p.file ? ` (${p.file}${p.line ? `:${p.line}` : ''})` : ''}: ${p.message}`);
-    return C.fixPrompt(report.app ?? shown?.name ?? '', lines, report.problems.length);
-  }
-
   function show(p: Project | null): void {
     const changed = (p?.id ?? '') !== (shown?.id ?? '');
     shown = p;
@@ -120,9 +114,18 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (shown) void ctx.checks.run(shown.id);
   });
   fixBtn.addEventListener('click', () => {
-    const prompt = fixPrompt();
-    if (prompt) void ctx.dock.claude(prompt);
+    if (!shown) return;
+    fixBtn.disabled = true;
+    void handStage(ctx, shown.id, { stage: 'check_failed' })
+      .catch((err) => note('down', 'error', errorText(err)))
+      .finally(() => paint(shown ? ctx.checks.last(shown.id) : null));
   });
+  const fixLabel = (): void => {
+    const label = G.hand.check_failed(G.programs[guide.agent]);
+    setText(qs(fixBtn, 'span'), label);
+    setAttr(fixBtn, 'title', label);
+  };
+  fixLabel();
 
   findings.addEventListener('click', (ev) => {
     const btn = (ev.target as HTMLElement).closest('button.check-row-main');
@@ -145,11 +148,15 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     paintSections(sections, findings, shown ? (ctx.checks.last(shown.id).report ?? null) : null);
   });
 
+  const offGuide = mountGuide(el, ctx);
+  const offAgent = watchGuide(ctx, fixLabel);
   return () => {
     offProjects();
     offChecks();
     offOpen();
     offContract();
+    offGuide();
+    offAgent();
   };
 }
 
