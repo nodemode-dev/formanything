@@ -18,6 +18,7 @@ FormAnything is the Form family's app studio: you and your agent make a whole Fo
 - [Preferences](#preferences)
 - [The command palette and keys](#the-command-palette-and-keys)
 - [The agent dock](#the-agent-dock)
+- [Follow](#follow)
 - [What is not proven](#what-is-not-proven)
 
 ## The window
@@ -241,10 +242,11 @@ Preferences is the last item of the sidebar. It has no Save button: each change 
 - **Data folder** shows where FormAnything keeps its settings, the projects list, pulled sources, check reports, build logs and submissions (a project itself stays in its own folder), with **Copy path**, the size in total, the largest parts listed, and **Measure again**.
 - **Registry clone** shows the clone Submit uses for the open project, with **Choose in Submit**; the clone is chosen per project, in Submit, and there is no one setting for all of them.
 - **Keys** lists every key the window answers, from the same list as the command palette (below).
+- **Trusted agents** lists each agent program you answered Always allow in this project for, with the project, when it was given, and **Take back**. A trust whose folder was moved or replaced says it is not in force. With none, it says that no agent is trusted and every step that changes something asks you first.
 
 ## The command palette and keys
 
-**Ctrl+K** opens the command palette (**Cmd+K** on a Mac): a box that lists every command the window has, with the key of each. Type to narrow the list (when nothing matches it says so), Up and Down choose, Enter runs the command, Escape closes the palette. Every command has a key but two, which are in the palette only: Claude Code in the open project, and asking the engine again.
+**Ctrl+K** opens the command palette (**Cmd+K** on a Mac): a box that lists every command the window has, with the key of each. Type to narrow the list (when nothing matches it says so), Up and Down choose, Enter runs the command, Escape closes the palette. Every command has a key but three, which are in the palette only: Claude Code in the open project, asking the engine again, and going where the agent is working.
 
 | Key | What it does |
 | --- | --- |
@@ -258,6 +260,7 @@ Preferences is the last item of the sidebar. It has no Save button: each change 
 | Alt+Shift+D | move the dock to the right, or back to the bottom |
 | Alt+Shift+T | switch between the dark and the light theme |
 | Alt+Shift+H | read about this pane in the manual |
+| Alt+Shift+F | follow the agent, or stop following it |
 
 On a Mac, Cmd stands where this manual writes Ctrl and Option where it writes Alt, and the window writes its keys in the Mac's order and words: Cmd+K, Cmd+, and Option+1 for the palette, Preferences and Home, and Option+Shift+N for a new app. The palette and the Keys list in Preferences show them that way, with a line above the list saying so. The window tells a Mac from its browser's own platform answer once, when it opens. A chord works only with exactly the modifiers it names, so Control with a letter does nothing on a Mac. The system's and text editing's keys (Cmd+Q, W, H, M, and Cmd+C, V, X, A and Z) are never the window's.
 
@@ -298,6 +301,17 @@ A question nobody answers within two minutes is refused, and one whose agent hun
 - It is never carried across projects. A step about another project or about every project, such as adding a new folder to your projects or changing where every app's Rust builds, asks every time and shows no Always button. A tab opened outside your listed projects cannot be trusted either.
 
 **The guide.** The first time the dock opens, a short guide of a few steps shows what is where; **Close the guide** ends it, and More agents can show it again.
+
+## Follow
+
+While an agent works through FormAnything's tools, the window can go to the page its work concerns, so you see each stage as it happens instead of a window that stays on one page. This is called following. It is on to begin with.
+
+- **The sign** is in the middle of the status bar, an eye and the word **Follow**. While an agent works it adds who and what, such as "Claude Code · checking". It turns amber, "Claude Code · waits for you to allow adding a source", while a question waits for your answer. Pressing it goes to the page the agent is working on.
+- **The switch** is the same sign: press **Follow** to stop following, and again to follow. The window remembers the choice, after a restart too. The palette has **Follow the agent** and **Stop following the agent**, and the key is **Alt+Shift+F**, **Option+Shift+F** on a Mac.
+- **Which page.** An agent's step goes to the page of its kind: the brief's steps to Idea, a project's steps to Project (or to New while an app is made), the family's and source's steps to Family, the spec's to Spec, the check and the contract to Check, the build's to Build and Submit's to Submit. The stage texts and the guide's own reads go nowhere. The page shows the change in place: a section changed by the agent appears in its box, a result in the report, a step in the list.
+- **What you see.** A dot appears beside the page in the sidebar while the agent is there, and the page says "Claude Code is working here: checking", then "Claude Code was just here". A burst of steps settles on one page, and each page is kept at least two and a half seconds, so the window does not flick.
+- **When it holds still.** The window does not move while you are typing in a field or just did, while a dialog or the command palette is open, for five seconds after you chose a page yourself, while Follow is off, or when the agent works in another project than the one open here. Then the sign says why it did not move ("Not moved while you type", "Not moved, because you just chose a page yourself", "Not moved, because the agent works in another project"), and pressing it takes you there, opening that project first if need be. The agent's changes still appear in their pages while you are elsewhere.
+- **Agents outside the window.** An agent started from the command line or by another program that calls FormAnything's tools is followed in the same way.
 
 ## What is not proven
 
