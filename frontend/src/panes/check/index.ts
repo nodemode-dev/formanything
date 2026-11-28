@@ -83,7 +83,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     row('should', report ? String(report.counts.should_failed) : '');
     row('review', report ? String(report.counts.review) : '');
     row('when', report && run?.at ? new Date(run.at).toLocaleTimeString() : '');
-    if (run?.state === 'error') note('down', 'error', run.error);
+    if (shown && !shown.exists) note('down', 'warn', S.project.missing);
+    else if (run?.state === 'error') note('down', 'error', run.error);
     else if (running) note('wait', 'wait', C.running);
     else if (!report) note('wait', 'wait', C.idleNote);
     else if (report.ok) note('up', 'check', C.passNote);
@@ -109,11 +110,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const lead = qs(el, '.check-lead');
     setText(lead, p ? C.lead(p.name) : C.noProject);
     setAttr(lead, 'title', lead.textContent || null);
-    if (changed || !p) paint(p ? ctx.checks.last(p.id) : null);
-    else {
-      runBtn.disabled = !p.exists;
-      setAttr(runBtn, 'aria-disabled', ctx.checks.last(p.id).state === 'running' ? 'true' : null);
-    }
+    paint(p ? ctx.checks.last(p.id) : null);
     if (changed && p && p.exists) void ctx.checks.load(p.id);
   }
 

@@ -2,6 +2,7 @@ import { CONTRACT, esc, icon, patchList, qs, S, sectionOf, setAttr, setText } fr
 import type { ContractReport, Explained, KeyedSpec } from '../../shell';
 
 const C = S.check;
+const RANK = { MUST: 0, SHOULD: 1, REVIEW: 2 } as const;
 let made = 0;
 
 export interface Row {
@@ -14,6 +15,7 @@ export interface Row {
   file: string | null;
   line: number | null;
   explain?: Explained | null;
+  repeat?: boolean;
 }
 
 export function rowsOf(report: ContractReport): Row[] {
@@ -57,13 +59,14 @@ const spec: KeyedSpec<Row> = {
     const li = document.createElement('li');
     li.className = 'check-row';
     const tag = r.file ? 'button' : 'div';
+    const open = r.level !== 'REVIEW' && !!r.explain && !r.repeat;
     li.innerHTML = `<${tag} class="check-row-main"${r.file ? ' type="button"' : ''}>
       <span class="check-level"></span>
       <span class="check-clause mono"></span>
       <span class="check-text"><b class="check-rule"></b><span class="check-message"></span></span>
       <span class="check-where mono"></span>
-    </${tag}><button class="btn ghost icon check-why" type="button" aria-expanded="false" aria-controls="check-why-${++made}" disabled>${icon('chevron')}</button>
-    <dl class="check-explain" id="check-why-${made}" hidden>
+    </${tag}><button class="btn ghost icon check-why" type="button" aria-expanded="${open}" aria-controls="check-why-${++made}" disabled>${icon('chevron')}</button>
+    <dl class="check-explain" id="check-why-${made}"${open ? '' : ' hidden'}>
       <dt>${esc(C.whyRows.text)}</dt><dd class="check-explain-text"></dd>
       <dt>${esc(C.whyRows.looked)}</dt><dd class="check-explain-looked"></dd>
       <dt>${esc(C.whyRows.change)}</dt><dd class="check-explain-change"></dd>
@@ -109,7 +112,12 @@ const spec: KeyedSpec<Row> = {
 };
 
 export function paintSections(box: HTMLElement, list: HTMLElement, report: ContractReport | null): void {
-  const rows = report ? rowsOf(report).sort((a, b) => a.section - b.section) : [];
+  const rows = report ? rowsOf(report).sort((a, b) => RANK[a.level] - RANK[b.level] || a.section - b.section) : [];
+  const told = new Set<string>();
+  for (const r of rows) {
+    r.repeat = told.has(r.clause);
+    told.add(r.clause);
+  }
   patchList(qs(list, '.check-rows'), rows, spec);
   const count = rows.filter((r) => r.level !== 'REVIEW').length;
   const chip = qs(list, '.check-findings-count');
