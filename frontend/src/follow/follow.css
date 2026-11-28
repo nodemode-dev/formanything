@@ -79,6 +79,11 @@
 .fa-follow-here .dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-faint); }
 .fa-follow-here[data-active] .dot { background: var(--accent); }
 
+@media (max-width: 1279px) {
+  .fa-status [data-status="address"], .fa-status [data-status="version"] { display: none; }
+  .fa-status [data-status="dock"] { margin-left: auto; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fa-side .fa-nav::after, .fa-follow-here, .fa-follow-here[data-shown] { transition: none; }
 }
