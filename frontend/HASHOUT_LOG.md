@@ -38,6 +38,18 @@ frontend/
 
 ---
 
+## The Idea pane, and New and Home from a brief · 0.8.0 (src/panes/idea/, src/panes/new/index.ts, src/panes/new/kinds.ts, src/panes/new/strings.ts, src/panes/home/, src/shell/panes.ts, src/shell/command-sets.ts, src/icons.ts)
+
+Idea is first in the Studio group (order -10) and is where a window with no remembered pane and no current project opens. It takes Alt+0 from the catalogue's own keys, because the digits follow the sidebar and Idea would otherwise have moved every pane's key by one.
+
+The brief is drawn whole at mount, before any answer: the kind of idea, the seven fields with their hints and reserved error lines, the settle row and the list. The instead-of field and the sentence for an original app share one grid cell and swap by visibility, so choosing either kind, or an agent writing the field, moves nothing. The ordered list is the last thing in the pane, so rows an agent adds grow the page below everything else; Your ideas sits above the brief in a fixed two-row list, ordered by when each idea was made, so a new idea is added at the end and no row moves.
+
+A field saves itself 450 ms after the last key. Until its save is answered it is dirty, and neither the engine's answer nor an agent's change (read again on `idea.changed`) writes into a dirty field or the one with the focus; every other field is patched in place. Items are keyed by their place, since a brief's items have no ids; a move or removal by the person waits for the engine's answer before focus follows the row. An answer older than the shown revision is dropped.
+
+Work it out with an agent calls the dock's `openNext` with the engine's idea tab route and then `ctx.dock.program`, so the tab opens in the idea's own folder of the data folder with the engine's ideation prompt, whichever of the four programs is chosen. New, opened from Settle with the brief in its arguments, fills its fields from it and sends the idea with Create. The kind fields of New and Idea offer the kept family list's kinds and the known projects' kinds as a datalist, a suggestion and never a rule. New's and Home's own new sentences are in their panes' string modules; only the two hints that named a real app changed in `strings.ts`.
+
+---
+
 ## The approval question is the window's own, and trust is shown and taken back · 0.8.0 (src/shell/approval.ts, src/styles/approval.css, src/panes/prefs/trust.ts, src/dock-adapter.ts, src/panes/prefs/index.ts, src/styles/tokens.css)
 
 The owner found the question hard to read: its body was the operation's whole developer description, the one sentence a person needs came last, it did not name the project, and it said "an agent calling itself claude-code". The family dock's consent box shows its notes always, cannot keep anything behind a More link, has no words under its buttons, and its files are never edited here, so the adapter no longer gives the dock a consent provider and mounts `shell/approval.ts` instead. The dialog keeps the dock's public class `ft-consent`, so the shell's keys and focus treat it as they treated the dock's.
