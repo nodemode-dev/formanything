@@ -43,6 +43,10 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Commit pushed warns when an app in nodemode-dev submits a commit that is not on main · 0.7.0 (app/services/submit_status.py)
+
+The pushed item was Ready for a commit on any remote branch. For an app already in nodemode-dev nothing is forked: formcompiler builds the repository's `main` (its `compile_v*` branch is made from main), so a submitted commit that is only on a working branch is not what would be built, and the runbook's first condition is the release commit on `main`. The item is now a warn when the remote's `main` is known to this computer and does not hold the commit, saying to merge the release and pull. For an app from elsewhere the fork is made from the approved commit, so nothing changes there. Checked with a scratch commit on `origin/side` only (warn) and with HEAD on `origin/main` (Ready).
+
 ## The changelog item warns when a newer version heads CHANGELOG.md · 0.7.0 (app/services/submit_sources.py, app/services/submit_status.py)
 
 The rehearsal put "## Unreleased" and "## 0.7.0" above "## v0.6.0" while `tauri.conf.json` still said 0.6.0. The item said Ready and Prepare took the 0.6.0 entry, which is right for 0.6.0 but hides the likely mistake on the day: the changelog's release section written and a version site not bumped. `changelog_newest()` finds the first heading (levels 1 to 4) holding an x.y.z; when that is above the submitted version's heading and names another version, the item is a warn naming both lines, and Prepare still takes the submitted version's entry. A heading with no version ("Unreleased") is passed over, as the registry's own Shape check passes over it. Checked in a scratch clone with both orders.

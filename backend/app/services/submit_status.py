@@ -3,6 +3,7 @@ import shlex
 from pathlib import Path
 
 from app.services import licences
+from app.services import submit_git as gitfacts
 from app.services import submit_rules as rules
 from app.services import submit_sources as sources
 from app.services.submit import AUTHOR_LOGIN, _shown, item
@@ -110,6 +111,9 @@ def _pushed(f: dict) -> dict:
     if facts["pushed"] is None:
         return item("pushed", "unknown", "", f"Add the repository as a remote and push: in the app's folder run git remote add submit {repo}.git, then git push submit {branch or '<branch>'}, {after} No remote names it now, so whether the commit is there cannot be told.")
     if facts["pushed"]:
+        main = f"{facts.get('given_remote') or facts['remote']}/main"
+        if rules.in_organisation(repo) and main not in facts["pushed_on"] and gitfacts.text(Path(f["root"]), "rev-parse", "--verify", "--quiet", f"refs/remotes/{main}") is not None:
+            return item("pushed", "warn", _shown(facts["pushed_on"]), f"The commit is on {_shown(facts['pushed_on'])} but not on {main}, as far as this computer knows from its last fetch. formcompiler builds an app already in {rules.FORK_OWNER} from its main branch, so the commit to submit is main's: merge the release into main, then git pull in the app's folder and Read again.")
         return item("pushed", "ready", _shown(facts["pushed_on"]), f"The commit is on {_shown(facts['pushed_on'])}, as far as this computer knows from its last fetch.")
     lead, command = push_step(facts)
     return item("pushed", "missing", "not pushed", f"Push it: in the app's folder run {command}, {after} The commit is {head[:7]}. {lead}")
