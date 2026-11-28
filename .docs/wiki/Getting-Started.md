@@ -25,7 +25,11 @@ FORMANYTHING_HOME=/tmp/fa-try FORMANYTHING_PORT=9160 ./formanything serve
 
 `serve` runs the built window from the engine alone at the engine's address, which is also how the window is looked at without the Vite server. Everything FormAnything keeps, other than your projects' own folders, is in the data folder.
 
-## Make a first app
+## Make a first app from an idea
+
+With no project open the window opens on **Idea**. Write what you want to make, and either press **Work it out with an agent** (sign in to Claude Code, Codex, Cursor or Antigravity once in a terminal first) or fill in the brief yourself. Press **Settle the brief**: New opens with its fields filled in, and **Create app** makes the app and keeps the brief with it. Then the guide at the top of Project hands each stage to the agent. [[From-an-Idea]] has the path in short.
+
+## Make a first app without an idea
 
 1. Open **New**. Type a name of one word, such as `TideChart`. The id, the identifier and the ports fill in as you type: the first block from 6300 and 8300 that nothing else uses.
 2. Give a folder that exists, a kind and a one-line summary. Leave the licence on Apache-2.0 or choose another.
