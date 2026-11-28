@@ -44,6 +44,7 @@ const PATHS: Record<string, string> = {
   dock: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 14h18"/>',
   'dock-right': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16"/>',
   follow: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  idea: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>',
 };
 
 export function icon(name: string): string {
