@@ -153,6 +153,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
 
   function buttons(): void {
     const has = !!shown && shown.exists;
+    paintHand();
     rereadBtn.disabled = !has || busy !== '';
     prepareBtn.disabled = !has || busy !== '' || !status;
     checkBtn.disabled = !has || busy !== '' || !status?.prepared;
