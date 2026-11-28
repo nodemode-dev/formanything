@@ -2,7 +2,8 @@
 .check-status { min-width: 13ch; }
 .check-kv { grid-template-columns: 18ch minmax(0, 1fr); }
 
-.check-sections { margin: 0; padding: 0; list-style: none; }
+.check-sections { min-height: var(--check-sections-h); margin: 0; padding: 0; list-style: none; }
+.check-sec-wait { padding: var(--sp-2); color: var(--ink-faint); animation: fa-late var(--dur-fast) var(--dur-late) backwards; }
 .check-sec {
   display: grid;
   grid-template-columns: 4ch minmax(0, 1fr) minmax(0, min(32ch, 40%));

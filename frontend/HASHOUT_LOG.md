@@ -38,6 +38,18 @@ frontend/
 
 ---
 
+## The contract's sections keep being asked for, a cut answer is said, and a second window says what to do · 0.7.0 (src/shell/contract.ts, src/shell/shell.ts, src/panes/check/findings.ts, src/panes/check/check.css, src/styles/tokens.css, src/engine.ts, src/strings.ts)
+
+Three findings of lane A2's walk, fixed here. The contract's sections were asked for once each time the engine came up, with the client's 3 s timeout, and a failure was forgotten until the engine went down and up again, so on a slow network Check's Sections card stayed empty for good. `loadContract` now waits up to 20 s for the answer and, when it fails, asks again after 2, 4, 8, 16 and then every 30 s until it has the sections. Check's Sections list keeps the height of twelve rows (`--check-sections-h`, the contract's twelve sections) from the first paint and, while it is empty, says it is reading them and that the window keeps asking, a line shown only after 300 ms like a list's loading line, so a fast answer never flashes it.
+
+`request()` read the body inside a `try` that turned any failure into `null`, so an answer whose headers came in time but whose body outlasted the timeout (or was cut) returned `null` to a caller that expected data, which then painted nothing and said nothing. Reading the body is now its own step: a timeout or an abort there throws an `EngineError` with the code `timeout` and a sentence that says the answer did not arrive whole and to try again, and any other failure `unreachable` with its own sentence; every caller already handles an `EngineError`. A body that is not JSON still gives `null`, as before.
+
+A second window (the engine already held by another) got "Only the FormAnything window can do this" from every change, which did not say which window or what to do. The top bar's sentence now says this window can only look, that another FormAnything window holds the engine, and to use that one or close it to work here; the engine's refusal says the same (backend log). Closing the first window frees the engine: the second window's next heartbeat claims it and the note clears. Buttons in a second window stay enabled: which buttons change something is each pane's knowledge, and the refusal now says what to do in place.
+
+Checked on the built window: with the first two contract requests failing, Check said its waiting line in a 336 px list, the third request filled twelve sections into the same 336 px, layout shift none; a second page at 1024 by 700 showed the new top line whole, and a theme change there was refused with the engine's new sentence; 15 s after the first page closed the second page's note was empty. The cut body was checked by reading and the type check only: a server that stalls mid-body was not built.
+
+---
+
 ## A list's loading line can change to a longer sentence without moving · 0.7.0 (src/styles/lists.css)
 
 A list's state line (loading, empty, error) sits centred over the list in an absolute box, and its text span was only as tall as its text. Home's recent list in a narrow main area (1024 px with the dock at the right) went from "Reading the projects." on one line to the empty sentence on two, so the span's top moved up by half a line: a layout shift of 0.00016 without input on every hard reload there, measured under 4x CPU and a slow network. The span now fills the state box and centres its text inside itself, so a longer or shorter sentence never moves the box. Checked: two hard reloads of Home at 1024 by 700 with the dock at the right under that throttling gave 0 with and without input, and the empty sentence still reads centred in the list.

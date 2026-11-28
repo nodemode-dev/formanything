@@ -41,6 +41,7 @@ export function rowsOf(report: ContractReport): Row[] {
 }
 
 export function sectionsHtml(): string {
+  if (!CONTRACT.length) return `<li class="check-sec-wait">${esc(C.sectionsWait)}</li>`;
   return CONTRACT.map(
     (s) => `<li class="check-sec" data-section="${s.number}">
       <span class="check-sec-num">${s.number}.</span><span class="check-sec-title" title="${esc(s.title)}">${esc(s.title)}</span><span class="check-sec-state">${esc(C.sectionNone)}</span>

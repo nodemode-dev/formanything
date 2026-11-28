@@ -181,9 +181,15 @@ export async function request<T>(method: string, path: string, body?: unknown, t
     const late = err instanceof DOMException && err.name === 'TimeoutError';
     throw new EngineError(0, late ? S.engine.late : S.engine.unreachable, late ? 'timeout' : 'unreachable');
   }
+  let text: string;
+  try {
+    text = await res.text();
+  } catch (err) {
+    const late = err instanceof DOMException && (err.name === 'TimeoutError' || err.name === 'AbortError');
+    throw new EngineError(0, late ? S.engine.cutLate : S.engine.cut, late ? 'timeout' : 'unreachable');
+  }
   let data: unknown = null;
   try {
-    const text = await res.text();
     data = text ? JSON.parse(text) : null;
   } catch {
     data = null;

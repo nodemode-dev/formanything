@@ -98,6 +98,7 @@
   --error-h: 18px;
   --new-note-h: calc(4 * var(--fs-12) * var(--line));
   --lead-h: calc(2 * var(--fs-13) * var(--line));
+  --check-sections-h: calc(12 * var(--ctl-md));
   --list-min-rows: 4;
   --line-mark: color-mix(in srgb, var(--accent) 16%, transparent);
   --sub-value-w: 30ch;

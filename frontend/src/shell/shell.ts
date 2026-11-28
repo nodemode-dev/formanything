@@ -24,7 +24,7 @@ import type { WindowDock } from '../dock-adapter';
 import type { DockApi } from './types';
 import { mountDockItem } from './dockbar';
 import { qs } from './dom';
-import { loadContract } from './contract';
+import { CONTRACT_WAIT_MS, loadContract } from './contract';
 import { holdWindow } from './hold';
 
 const REVEAL_WAIT_MS = 600;
@@ -139,7 +139,7 @@ export function boot(): void {
   live.start();
   settings.start();
   watchEngine((s) => {
-    if (s.state === 'up') void loadContract((path) => engine.get<unknown>(path));
+    if (s.state === 'up') void loadContract((path) => engine.get<unknown>(path, CONTRACT_WAIT_MS));
   });
   const settled = Promise.all([document.fonts.ready, checkEngine()]);
   const cap = new Promise((done) => window.setTimeout(done, REVEAL_WAIT_MS));
