@@ -2,16 +2,16 @@ interface Hints {
   platform?: string;
 }
 
-const APPLE = /^(Mac|iPhone|iPad|iPod)/;
-const APPLE_AGENT = /Mac OS X|Macintosh|iPhone|iPad/;
+const MAC_PLATFORM = /^(Mac|iPhone|iPad|iPod)/;
+const MAC_AGENT = /Mac OS X|Macintosh|iPhone|iPad/;
 
 let decided: boolean | null = null;
 
 function decide(): boolean {
   const hints = (navigator as Navigator & { userAgentData?: Hints }).userAgentData;
   if (hints && typeof hints.platform === 'string' && hints.platform) return hints.platform === 'macOS';
-  if (navigator.platform) return APPLE.test(navigator.platform);
-  return APPLE_AGENT.test(navigator.userAgent);
+  if (navigator.platform) return MAC_PLATFORM.test(navigator.platform);
+  return MAC_AGENT.test(navigator.userAgent);
 }
 
 export function onMac(): boolean {
