@@ -177,6 +177,13 @@
   --palette-row-h: 36px;
   --palette-rows: 9;
   --palette-input-h: 46px;
+  --ask-w: 560px;
+  --ask-top: 12vh;
+  --ask-what-h: calc(4 * var(--fs-14) * var(--line));
+  --ask-note-h: calc(3 * var(--fs-12) * var(--line));
+  --ask-more-h: 32vh;
+  --trust-line-w: 36ch;
+  --trust-row-h: 44px;
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --dur-fast: 140ms;
