@@ -1,0 +1,1 @@
+It stands in for {{instead_of}}. That name appears only in the README's instead-of line and the specification's instead-of line (kept as alt_of in apps/products-row.json), nowhere else in the app.

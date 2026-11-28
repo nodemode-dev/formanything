@@ -1,0 +1,21 @@
+{{opening}}
+{{about}}
+{{items}}
+{{rules}}{{session}}
+THIS STAGE: BUILD ONE ITEM, THEN STOP
+
+{{item_now}}
+
+{{spec_now}}
+
+1. If this folder is not a git repository yet, make it one (git init, branch main) and commit the starter and the specification as the first commits, with the identity and the commit form CLAUDE.md gives. Never push.
+2. {{mark}}
+3. Build this item and only this item, by the laws of CLAUDE.md: a feature is a module that registers itself, the engine owns all state, the window renders and dispatches, colours and sizes come from the tokens, nothing in the window flashes or jumps. Where the starter's own example feature is in the way, replace it as you go.
+4. Before you say the item is built:
+   - run the app with its own launcher (./{{id}} and ./{{id}} cli) and use the item the way a person and an agent would;
+   - look at the window yourself in a headless browser if this computer has one, and say plainly if you could not;
+   - call formanything_check and bring it to 0 MUST failed;
+   - write no test files;
+   - commit, one coherent change per commit.
+5. If an earlier item turns out to be broken, fix it first and say so. If you believe this item cannot be done under the rules you were given, do not go round them: {{stuck}}stop and tell me why.
+6. Stop and tell me in at most 200 words: what a person can now do, exactly what you ran and what you saw, what you could not run, any dependency you added with its version and licence, and what I should try. Then wait. I try the item myself and tick it done in FormAnything when it works.

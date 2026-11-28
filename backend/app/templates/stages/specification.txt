@@ -1,0 +1,12 @@
+{{opening}}
+{{about}}
+{{items}}
+{{rules}}{{session}}
+THIS STAGE: THE SPECIFICATION, AND NO CODE YET
+
+{{spec_now}}
+
+1. Look at what the family can lend: formanything_family, then formanything_family_rights for this app, and pull the sources you think will help with formanything_source_get. Never copy from a source the rights say to read only.
+2. Make the clean-room papers with formanything_spec_init, if spec/SPEC.md is not there yet.
+3. Read the public sources you need and write spec/SPEC.md through formanything_spec_write: what {{name}} does, as outcomes a person or an agent can observe, covering every item above, each resting on the public source it comes from. Record every source with formanything_spec_cite, with the date you read it and what it established, and every part taken from family code with formanything_spec_borrow. Write the instead-of line (section instead_of) {{instead_line}}.
+4. Stop. Tell me in at most 300 words what the specification covers, which sources it rests on, what you pulled from the family and why, and what you are unsure of. Write no application code in this stage.

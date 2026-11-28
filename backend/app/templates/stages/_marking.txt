@@ -1,0 +1,2 @@
+While you build an item of the brief, mark it with formanything_stage_item as doing, or as stuck when you cannot go on. Only I mark an item done, after I have tried it myself.
+

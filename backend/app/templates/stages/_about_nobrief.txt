@@ -1,0 +1,3 @@
+WHAT {{NAME}} IS
+
+{{summary}}This project has no brief in FormAnything yet, so what the app must do comes from its own files: README.md and spec/SPEC.md. Read them first. Where they are silent, ask me before you decide.

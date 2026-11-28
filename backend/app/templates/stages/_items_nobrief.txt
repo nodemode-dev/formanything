@@ -1,0 +1,3 @@
+WHAT A PERSON MUST BE ABLE TO DO
+
+There is no list of items yet. Take the features written in spec/SPEC.md, in the order they are written, as the items, and build them one at a time. Each one must really work before the next is started.

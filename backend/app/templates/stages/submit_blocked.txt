@@ -1,0 +1,11 @@
+FormAnything's Submit step lists items of {{name}} (id {{id}}) that are not ready yet.
+
+Yours to fix in the app:
+
+{{yours}}
+
+Left for me, which you do not try:
+
+{{mine}}
+
+Read them with formanything_submit_status. Fix every one that is yours to fix, by the laws of CLAUDE.md, and commit. Do not prepare the submission yourself, do not run the registry's tools, and never push or open a pull request: I do those from the Submit pane and from my terminal. Write no tests. Then tell me, item by item, what was missing, what you changed, and what is left for me.

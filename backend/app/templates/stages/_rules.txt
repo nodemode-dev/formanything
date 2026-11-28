@@ -1,0 +1,5 @@
+MY RULES FOR EVERY STAGE
+
+These are mine and hold in every stage, beside CLAUDE.md:
+
+{{rules}}
