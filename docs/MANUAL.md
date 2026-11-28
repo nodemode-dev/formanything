@@ -17,6 +17,7 @@ FormAnything is the Form family's app studio: you and your agent make a whole Fo
 - [Preferences](#preferences)
 - [The command palette and keys](#the-command-palette-and-keys)
 - [The agent dock](#the-agent-dock)
+- [What is not proven](#what-is-not-proven)
 
 ## The window
 
@@ -245,3 +246,17 @@ The dock is the panel where you work with agents. Open it with **Agents** in the
 **When an agent asks.** An agent may read anything at once. When it asks to run a program, bring code from the network or write outside FormAnything's own data folder (make an app, open a new folder, write the spec, pull source, start or stop a build step, change where Rust builds, prepare or check a submission), the window shows a question: who is asking, what it asked for, and what that does, with **Deny** and **Allow once**. Escape denies. Allow once lets that one call run; the next one asks again. A question nobody answers within two minutes is refused, and one whose agent hung up goes away by itself.
 
 **The guide.** The first time the dock opens, a short guide of five steps shows what is where; **Close the guide** ends it, and More agents can show it again.
+
+## What is not proven
+
+This manual describes what was seen in the window, from a Linux computer, in a browser and in the Linux desktop app. These things were not run, so nothing in this manual about them is more than a reading of the files.
+
+- **macOS.** No part of FormAnything was run on a Mac: not the window in a Mac browser, not the desktop app, not the Cmd keys described under the command palette, and not Option typing a character in a text box.
+- **Windows.** Nothing was run on Windows, so no path with a backslash, no `cmd.exe`, no `winpty` terminal and no desktop installer.
+- **Every `.bat` file.** `formanything.bat`, `formanything_oc_install.bat`, `build_app.bat` and the twins in an app you make were compared with their shell scripts by reading, never run.
+- **A signed-in agent.** Claude Code, Codex, Cursor and Antigravity were started in the dock and from the launcher, and given the tools and the packs, but never signed in. No Chat turn and no agent's call from a real signed-in session was seen. Whether Antigravity reads a project's own `.agents/mcp_config.json` before you sign in is not known.
+- **Anything on GitHub.** No pull request was opened and no release was built or published; the workflows of the repositories were not run on GitHub. A submission was checked on one computer against a local clone of formanything-registry, never taken through to a merged pull request.
+- **Signed and published apps.** The Linux desktop packages are unsigned, nothing is notarised, and no installer has been published.
+- **A screen reader.** The announcements were read from the page's live regions, not heard.
+
+A check that did not run is never shown as a pass: in Submit, a registry check that did not run says Not run.
