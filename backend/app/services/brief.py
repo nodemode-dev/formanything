@@ -96,7 +96,10 @@ def _shape(data: dict) -> dict:
 
 
 def missing(view: dict) -> list[str]:
-    return [said for key, said in NEEDS if not view.get(key)]
+    out = [said for key, said in NEEDS if not (any(i["title"] for i in view["items"]) if key == "items" else view.get(key))]
+    if any(not i["title"] for i in view["items"]):
+        out.append("a title for every item")
+    return out
 
 
 def _changed(view: dict, what: str) -> None:
@@ -152,9 +155,7 @@ def id_from_name(name: str) -> str:
 def _item(raw) -> dict:
     if not isinstance(raw, dict):
         raise OpError("bad_request", "Give each item as an object with a title and, if you like, a detail and a state.", "items")
-    title = _check_text("title", raw.get("title", ""))
-    if not title:
-        raise OpError("bad_request", "Give each item a title: what a person must be able to do, in a few words.", "items")
+    title = _check_text("title", raw.get("title", "") or "")
     detail = _check_text("detail", raw.get("detail", "") or "")
     state = raw.get("state", "todo") or "todo"
     if state not in STATES:
