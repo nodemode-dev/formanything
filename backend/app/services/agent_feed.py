@@ -78,4 +78,8 @@ def ended(call: str, answer) -> None:
         body = result.get("structuredContent")
         if isinstance(body, dict) and isinstance(body.get("error"), dict):
             code = body["error"].get("code")
-    _publish("agents.done", {"type": "done", "id": call, "ok": ok, "code": code, "at": time.time(), "line": "done" if ok else f"refused or failed ({code})" if code else "refused or failed", **shown})
+    from app.services import consent
+
+    trusted = consent.by_trust()
+    line = ("done, allowed by trust" if trusted else "done") if ok else f"refused or failed ({code})" if code else "refused or failed"
+    _publish("agents.done", {"type": "done", "id": call, "ok": ok, "code": code, "at": time.time(), "line": line, "trusted": trusted, **shown})
