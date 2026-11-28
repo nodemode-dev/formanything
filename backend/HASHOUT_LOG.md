@@ -43,6 +43,10 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## The screenshot item says why a screenshot in the app is not taken · 0.7.0 (app/services/submit_sources.py, app/services/submit_status.py)
+
+In the rehearsal, `assets/screenshot.png` made 6.6 MiB, then given a JPEG's bytes, then a GIF's, each time made the item say "No screenshot: put one image...", while the file was plainly there. `screenshot()` skips a file the registry would refuse, which is right (Prepare must not copy it), but the item gave no reason. `screenshot_refused()` now finds the first such file in the same places and the item names it with the registry's own reason: over 5 MiB (with its size), a PNG, JPEG or WebP whose name ends otherwise (with the name to rename it to), or not one of the three by its first bytes. A file named "screenshot" that is not an image at all (a `.txt`) is still passed over. Checked on the three cases in a scratch clone.
+
 ## Prepare takes no uncommitted words, and a second Prepare clears the screenshot the first one wrote · 0.7.0 (app/services/submit_prepare.py, app/features/submit.py)
 
 Found in the 0.7.0 rehearsal of the first submission. Prepare reads README.md, CHANGELOG.md, spec/PROVENANCE.md, NOTICE.md, the entry and the screenshot from the app's folder, but `submission.json` names HEAD: with an uncommitted line in README.md the prepared README carried it, Shape passed, and only check 2 caught the folder. Prepare is now refused (`invalid_folder`, a sentence naming the files) while a file it reads is changed and not committed; an untracked file, or a change to a file it does not read, still lets it run, since the clean-tree item and check 2 speak for those. Reading every word from the commit instead would mean a second reader for every source; refusing says the same thing with one list (`READS`).

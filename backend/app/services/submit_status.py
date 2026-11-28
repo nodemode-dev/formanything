@@ -328,6 +328,9 @@ def rules_network(title: str) -> bool:
 
 def _screenshot(f: dict) -> dict:
     shot = f["screenshot"]
+    refused = None if shot else sources.screenshot_refused(Path(f["root"]))
+    if refused:
+        return item("screenshot", "missing", refused["file"], f"Not taken: {refused['why']}, then commit it. The submission's screenshot is one PNG, JPEG or WebP image of at most 5 MiB whose name matches its bytes.", "project", None)
     if not shot:
         return item("screenshot", "missing", "", "No screenshot: put one image of the app as it is at this commit in docs/ or assets/, named with \"screenshot\" (for example docs/screenshot.png; PNG, JPEG or WebP whose name matches its bytes, at most 5 MiB), and commit it.", "project", None)
     return item("screenshot", "ready", shot, f"{shot} is copied into the submission and shown by its README.", "project", shot)

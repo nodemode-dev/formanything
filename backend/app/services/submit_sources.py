@@ -187,6 +187,32 @@ def screenshot(root: Path) -> str | None:
     return None
 
 
+def screenshot_refused(root: Path) -> dict | None:
+    for place in SCREENSHOT_PLACES:
+        folder = root / place
+        if not folder.is_dir() or folder.is_symlink():
+            continue
+        for p in sorted(folder.iterdir()):
+            if not p.is_file() or p.is_symlink() or "screenshot" not in p.name.lower():
+                continue
+            rel = p.relative_to(root).as_posix()
+            try:
+                size = p.stat().st_size
+                with p.open("rb") as f:
+                    kind = rules.image_type(f.read(16))
+            except OSError:
+                continue
+            if kind is None:
+                if p.suffix.lower() in rules.IMAGE_EXT or p.suffix.lower() in (".gif", ".bmp", ".tif", ".tiff", ".svg", ".avif", ".heic"):
+                    return {"file": rel, "why": f"{rel} is not a PNG, JPEG or WebP image by its first bytes, whatever its name says; save it as one of those"}
+                continue
+            if p.suffix.lower() not in rules.SCREENSHOT_TYPES[kind]:
+                return {"file": rel, "why": f"{rel} holds a {kind} image by its first bytes, so its name must end in {' or '.join(rules.SCREENSHOT_TYPES[kind])}; rename it to {p.stem}{rules.SCREENSHOT_TYPES[kind][0]}"}
+            if size > rules.SCREENSHOT_MAX:
+                return {"file": rel, "why": f"{rel} is {size / (1 << 20):.1f} MiB, and the registry takes a screenshot of at most {rules.SCREENSHOT_MAX >> 20} MiB; save it smaller, or as JPEG or WebP"}
+    return None
+
+
 def licence_file(root: Path) -> dict:
     for name in rules.LICENCE_FILES:
         text = read(root, name)
