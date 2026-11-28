@@ -38,6 +38,12 @@ frontend/
 
 ---
 
+## A key in the approval question does not choose the window · 0.8.0 (src/shell/focus.ts)
+
+The focus keeper reads every key as the person choosing the dock or the window. The question is a modal dialog outside the dock, so Tab or Enter in it chose the window; when it closed, the browser gave the focus back to the dock's terminal and the keeper moved it on to the pane. Keys inside `.ft-consent` (the question's class) are now ignored by the keeper, as keys in the palette are; a press with the pointer already counted the question as the dock's side.
+
+---
+
 ## A hand-off reaches the project's own tab · 0.8.0 (src/dock-adapter.ts)
 
 `program()` reused the first live tab of the chosen program wherever it ran, so in one window session the Idea's Claude Code tab (in `ideas/<idea>/`, no project, so no trust and no Always allow) took the specification meant for the new app. A tab is reused only when the engine's row for it (`tip`, its folder) is the current project's folder; otherwise Claude Code goes through `/api/claude/tab`, which finds or opens the tab by folder, and the others open a new tab. The dock has no public way to select a tab by id, so the reused tab is brought forward by handing the dock's own `claude()` or `program()` a one-shot opener that answers that tab's row: the dock selects a tab it already has, and the text is pasted into the same tab the person then sees.
