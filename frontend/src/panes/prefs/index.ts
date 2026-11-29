@@ -8,9 +8,10 @@ import { data } from './data';
 import { registry } from './registry';
 import { keys } from './keys';
 import { trust } from './trust';
+import { tools } from './tools';
 
 const P = S.prefs;
-const SECTIONS: PrefsSection[] = [look, licence, data, registry, keys, trust];
+const SECTIONS: PrefsSection[] = [look, licence, data, tools, registry, keys, trust];
 
 function mount(el: HTMLElement, ctx: ShellContext): () => void {
   el.innerHTML = `
