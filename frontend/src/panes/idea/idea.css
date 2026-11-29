@@ -214,7 +214,7 @@
 .idea-groups { display: flex; flex-direction: column; gap: var(--sp-3); }
 .idea-round { display: flex; flex-direction: column; gap: var(--sp-2); }
 .idea-round-head { display: flex; align-items: center; gap: var(--sp-2); height: var(--chip-h); margin: 0; font-size: var(--fs-13); }
-.idea-round-said { flex: none; }
+.idea-round-said { flex: none; min-width: var(--idea-round-said-w); }
 .idea-round-said:empty { visibility: hidden; }
 .idea-round-count { color: var(--ink-faint); font-size: var(--fs-11); font-variant-numeric: tabular-nums; }
 .idea-round[data-said="done"] .idea-round-name { color: var(--ink-soft); }
