@@ -1,5 +1,6 @@
 import { esc, errorField, errorText, icon, listState, patchList, qs, S, setAttr, setText } from '../../shell';
 import type { ShellContext } from '../../shell';
+import { F } from './found';
 
 const B = S.build;
 const SAVE_WAIT_MS = 10000;
@@ -88,7 +89,7 @@ export class Desktop {
     });
   }
 
-  bundles(made: Bundle[] | null | undefined, building: boolean): void {
+  bundles(made: Bundle[] | null | undefined, building: boolean, found = false): void {
     const items = made ?? [];
     patchList(this.rows, items, {
       key: (b) => b.path,
@@ -105,13 +106,13 @@ export class Desktop {
         const gone = b.present === false;
         setText(qs(row, '.build-bundle-size'), size(b.bytes));
         const where = qs(row, '.build-bundle-path');
-        setText(where, gone ? B.bundleGone(folderOf(b.path)) : folderOf(b.path));
+        setText(where, gone ? B.bundleGone(folderOf(b.path)) : found ? F.bundleFound(folderOf(b.path)) : folderOf(b.path));
         setAttr(row, 'title', b.path);
         setAttr(row, 'data-gone', gone ? '' : null);
       },
     });
     const count = qs(this.el, '.build-bundles-count');
-    setText(count, items.length ? B.bundlesCount(items.length) : building ? B.bundlesBuilding : B.bundlesNone);
+    setText(count, items.length ? (found ? F.bundlesFound(items.length) : B.bundlesCount(items.length)) : building ? B.bundlesBuilding : B.bundlesNone);
     setAttr(count, 'data-tone', items.length ? 'up' : building ? 'wait' : null);
     listState(this.list, items.length ? 'ready' : 'empty', building ? B.bundlesWait : B.bundlesEmpty);
   }

@@ -1,7 +1,7 @@
 import { ago, errorText, esc, icon, listState, qs, S, setAttr, setHtml, setText } from '../../shell';
 import type { CheckRun, PaneDef, Project, ShellContext } from '../../shell';
 import { LogView, LOG_SCREEN } from './log';
-import { machineLine, ORDER, paintStep, shownState, stepsHtml } from './steps';
+import { foundLine, foundOutside, machineLine, ORDER, paintStep, shownState, stepsHtml } from './steps';
 import type { Overview, Ports, StepRow } from './steps';
 import { gateHtml, gateOf, GONE, paintGate } from './gate';
 import { Desktop, desktopHtml } from './desktop';
@@ -157,6 +157,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     else if (r.state === 'cancelled') note = { text: r.summary ?? '', tone: 'wait', glyph: 'stopped' };
     else if (r.state === 'passed' && r.summary) note = { text: r.summary, tone: 'up', glyph: 'check' };
     else if (r.state === 'passed') note = { text: B.ran(ago(r.started_at), B.took(r.duration_ms ?? 0)), tone: 'up', glyph: 'check' };
+    else if (r.offered && foundOutside(r)) note = { text: [foundLine(r), r.blocked ? B.cannot(r.blocked) : r.unready ? B.unready(r.unready) : ''].filter(Boolean).join(' '), tone: 'up', glyph: 'check' };
     else if (r.blocked) note = { text: B.cannot(r.blocked), tone: 'down', glyph: 'warn' };
     else if (r.unready) note = { text: B.unready(r.unready), tone: 'wait', glyph: 'warn' };
     else if (!r.offered) note = { text: r.reason ?? '', tone: 'wait', glyph: 'review' };
@@ -243,7 +244,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       if (item && r) paintStep(item, r, held, now);
     }
     const made = rows.get('desktop-build');
-    desktop.bundles(made?.bundles, made?.state === 'running');
+    const own = made?.bundles?.length ? made.bundles : null;
+    desktop.bundles(own ?? (made?.state === 'running' ? null : ov?.bundles), made?.state === 'running', !own && !!ov?.bundles?.length);
     paintTook();
     paintRun();
     paintHand();
