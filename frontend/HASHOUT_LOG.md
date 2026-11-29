@@ -38,6 +38,13 @@ frontend/
 
 ---
 
+## Missed questions, the title, and the Icon card · 0.9.0 (src/shell/missed.ts, src/styles/missed.css, src/shell/approval.ts, src/panes/project/icon.ts, src/panes/project/icon.css)
+
+- The sign sits after the trust line at a fixed width and is only hidden (`visibility`) when there is nothing, so its arrival two minutes after a question moves nothing in the status bar.
+- The card is a modal dialog in the top layer, so it needs no `z-index`; the approval question, opened later, lies above it. Rows are oldest first so a new one is added below, and while the card is open no row leaves: one that was used, dismissed or answered says Done until the card closes. Both are because a removal or an insertion lands after a network answer, later than the half second a browser counts as the person's own input.
+- The title is the only attention request. The desktop capability grants `core:window:default`, which does not include `request_user_attention`, and the brief allows the shell's request only where the shell already permits it, so no permission and no plugin were added. The prefix is kept by a `MutationObserver` on `<title>`, because the pane change and the follow feature set `document.title` on their own.
+- The Icon card is built by its own module and placed after the identity card in the same task as the pane's render, so it is there before the first paint; every line whose text arrives later has a fixed height. Choose an image takes the typed path first and opens the system's panel only in the desktop app with an empty field, filtered to PNG, through the dialog permission the shell already has.
+
 ## Rounds in the Idea pane, and the guide through a review · 0.9.0 (src/panes/idea/, src/guide/)
 
 The list is grouped by round: one `section.idea-round` per round, keyed by round number and patched in place, with round 1 in the markup before the first paint. Rows are still keyed by their place in the brief, since items have no ids, and the place is what the engine's `idea_*` indices count. Proposed items are not in any round's group: they sit in `.idea-proposed` at the foot of the brief, the last thing in the pane, so a review that lands while the person reads grows the page below everything else. The review's notes there are in a box of fixed height that scrolls, so a second review's longer notes move nothing. The rounds bar (`rounds.ts`) is in the markup from the start with a two-line sentence and three buttons that are hidden by visibility, never removed; the found and reviews panels open only on a press.
