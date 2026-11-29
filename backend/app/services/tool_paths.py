@@ -179,8 +179,7 @@ def found(kind: str, search: list[tuple[str, str]]) -> dict:
 def _note(kind: str, value: str, got: dict) -> str:
     if not value or Path(value).is_dir() or not got.get("path") or os.path.realpath(got["path"]) == os.path.realpath(value):
         return ""
-    order = ", then ".join(NAMES[kind])
-    return f"The app's launcher looks for {order}, so it takes {got['path']} before {value}: to have {value}, choose a folder that holds only that {TITLES[kind]}"
+    return f"You chose {value}, but the app's launcher looks by name, newest first, and takes {got['path']}. To use yours, choose a folder that holds only that {TITLES[kind]}"
 
 
 def view() -> dict:
