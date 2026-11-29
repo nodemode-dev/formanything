@@ -57,6 +57,8 @@ def _schema(op) -> dict:
             spec["minimum"] = p.minimum
         if p.maximum is not None:
             spec["maximum"] = p.maximum
+        if p.items:
+            spec["items"] = p.items
         props[p.name] = spec
     out: dict[str, Any] = {"type": "object", "properties": props, "additionalProperties": False}
     required = [p.name for p in op.params if p.required]

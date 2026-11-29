@@ -28,6 +28,7 @@ class Param:
     flag: str | None = None
     local_path: bool = False
     cli_default: Any = None
+    items: dict | None = None
 
 
 @dataclass

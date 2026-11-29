@@ -128,7 +128,8 @@ register(
     Op("idea_propose", "Propose the next round", "After a review of a settled brief's round: propose what a person still needs, as items for the next round, and the review's notes. Each item lands proposed, after the others, and waits for the person to accept or drop it in the Idea pane; no existing item changes. "
        "An agent never accepts an item, starts a round or ticks an item done.", propose, [
         Param("project", help="The project's id (projects_list lists them).", required=True, positional=True),
-        Param("items", "array", f"The proposed items, at most {brief.PROPOSE_MAX}, in the order that matters: each {{\"title\": what a person must be able to do, at most 120 characters, \"detail\": one or two sentences, at most 600}}."),
+        Param("items", "array", f"The proposed items, at most {brief.PROPOSE_MAX}, in the order that matters: each {{\"title\": what a person must be able to do, at most 120 characters, \"detail\": one or two sentences, at most 600}}.",
+              items={"type": "object", "properties": {"title": {"type": "string", "maxLength": brief.LIMITS["title"]}, "detail": {"type": "string", "maxLength": brief.LIMITS["detail"]}}, "required": ["title"], "additionalProperties": False}),
         Param("notes", help=f"The review's notes in plain text, at most {brief.NOTES_MAX} characters: what a first-time person tripped on, what is missing and why the items are proposed."),
     ], read_only=False, route=("POST", "/api/projects/{project}/brief/propose"), cli=("idea", "propose")),
     settle_op,
