@@ -420,11 +420,22 @@ def _registry(f: dict) -> dict:
     return item("registry", "warn" if lack else "ready", info["path"], f"A clone of {rules.REGISTRY}{', up to date with ' + info['upstream'] + '/main as this computer last fetched it' if info.get('upstream') else ''}.{fetch}{beside}")
 
 
+def _icon(f: dict) -> dict:
+    from app.services import app_icon
+
+    now = app_icon.state(Path(f["root"]))
+    if not now["set"]:
+        return item("icon", "warn", "", now["said"], "project", None)
+    if now["stand_in"]:
+        return item("icon", "warn", "stand-in", now["said"], "project", "src-tauri/icons/icon.png")
+    return item("icon", "ready", "set", "The app's own icon is set under src-tauri/icons.", "project", "src-tauri/icons/icon.png")
+
+
 BUILDERS = {
     "repository": _repository, "commit": _commit, "clean": _clean, "pushed": _pushed, "tag": _tag, "version": _version,
     "contract": _contract, "entry": _entry, "products_row": _products_row, "notice": _notice, "instead_of": _instead_of,
     "clean_room": _clean_room, "provenance": _provenance, "licence": _licence, "names": _names, "readme": _readme,
-    "screenshot": _screenshot, "changelog": _changelog, "credit": _credit, "registry": _registry,
+    "screenshot": _screenshot, "icon": _icon, "changelog": _changelog, "credit": _credit, "registry": _registry,
 }
 
 

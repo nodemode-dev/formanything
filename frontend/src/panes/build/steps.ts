@@ -1,5 +1,7 @@
 import { ago, esc, icon, qs, S, setAttr, setHtml, setText } from '../../shell';
 import type { Bundle, Rust } from './desktop';
+import { F } from './found';
+import type { Evidence } from './found';
 
 const B = S.build;
 
@@ -7,6 +9,8 @@ export interface Need {
   ok: boolean;
   found: string | null;
   reason: string;
+  path?: string;
+  where?: string;
 }
 
 export interface StepRow {
@@ -32,6 +36,7 @@ export interface StepRow {
   blocked: string | null;
   unready: string | null;
   bundles: Bundle[] | null;
+  evidence?: Evidence;
 }
 
 export interface Ports {
@@ -49,15 +54,25 @@ export interface Overview {
   ports: Ports;
   rust?: Rust;
   limits?: string[];
+  bundles?: Bundle[];
 }
 
 export const ORDER = ['doctor', 'install', 'install-desktop', 'build', 'freeze', 'cargo-check', 'desktop-build', 'run'] as const;
 
-export type Shown = 'none' | 'waiting' | 'running' | 'passed' | 'failed' | 'cancelled' | 'blocked' | 'unready' | 'absent';
+export type Shown = 'none' | 'waiting' | 'running' | 'passed' | 'failed' | 'cancelled' | 'blocked' | 'unready' | 'absent' | 'found';
+
+export function foundOutside(r: StepRow): boolean {
+  return r.state === 'none' && !!r.evidence?.found;
+}
+
+export function foundLine(r: StepRow): string {
+  return F.meta(r.evidence?.what ?? '', ago(r.evidence?.when || null));
+}
 
 export function shownState(r: StepRow): Shown {
   if (r.state === 'running' || r.state === 'waiting') return r.state;
   if (!r.offered) return 'absent';
+  if (foundOutside(r)) return 'found';
   if (r.blocked) return 'blocked';
   if (r.unready) return 'unready';
   if (r.state === 'passed' || r.state === 'failed' || r.state === 'cancelled') return r.state;
@@ -74,6 +89,7 @@ const GLYPH: Record<Shown, string> = {
   blocked: 'warn',
   unready: 'warn',
   absent: 'idle',
+  found: 'check',
 };
 
 const TONE: Record<Shown, string | null> = {
@@ -86,6 +102,7 @@ const TONE: Record<Shown, string | null> = {
   blocked: 'down',
   unready: 'wait',
   absent: null,
+  found: 'up',
 };
 
 export function stepsHtml(): string {
@@ -110,6 +127,7 @@ export function meta(r: StepRow, shown: Shown, now: number): string {
     return run + B.running(B.took(Number.isNaN(at) ? 0 : now - at));
   }
   if (shown === 'waiting') return B.waiting;
+  if (shown === 'found') return foundLine(r);
   if (shown === 'blocked') return B.cannot(r.blocked ?? '');
   if (shown === 'unready') return B.unready(r.unready ?? '');
   if (r.state === 'failed' || r.state === 'cancelled') return r.summary ?? '';
@@ -128,7 +146,7 @@ export function paintStep(li: HTMLElement, r: StepRow, busy: boolean, now: numbe
   setText(m, line);
   setAttr(m, 'title', line || null);
   const chip = qs(li, '.step-state');
-  setText(chip, B.state[shown] ?? shown);
+  setText(chip, shown === 'found' ? F.state : (B.state[shown] ?? shown));
   setAttr(chip, 'data-tone', TONE[shown]);
   const act = qs<HTMLButtonElement>(li, '.step-act');
   const running = shown === 'running';
@@ -155,7 +173,7 @@ export function machineLine(m: Overview['machine']): string {
   const parts = Object.entries(m.needs).map(([name, n]) => {
     const words = (n.found ?? '').split(/\s+/).map((w) => w.replace(/^v(?=\d)/, ''));
     const version = words.find((w) => /^\d+\.\d+/.test(w)) ?? n.found ?? '';
-    return `${B.needs[name] ?? name} ${n.ok ? version : B.missing}`.trim();
+    return `${B.needs[name] ?? name} ${n.ok ? (n.path ? F.at(version, n.path) : version) : B.missing}`.trim();
   });
   return B.machine(ago(m.probed_at), parts.join(', '));
 }

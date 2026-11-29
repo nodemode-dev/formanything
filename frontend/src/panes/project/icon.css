@@ -1,0 +1,16 @@
+.project-icon-glyph { display: inline-grid; width: var(--icon-s); height: var(--icon-s); place-items: center; color: var(--ink-faint); }
+.project-icon-glyph svg { width: var(--icon-s); height: var(--icon-s); }
+.project-icon-lead { margin: 0; }
+.project-icon-body { display: grid; grid-template-columns: var(--icon-preview) minmax(0, 1fr); align-items: center; gap: var(--sp-4); margin-top: var(--sp-3); }
+.project-icon-preview { display: grid; width: var(--icon-preview); height: var(--icon-preview); place-items: center; overflow: hidden; border: 1px dashed var(--edge-strong); border-radius: var(--radius-md); background: var(--main); }
+.project-icon-preview[data-state="own"], .project-icon-preview[data-state="stand-in"] { border-style: solid; border-color: var(--edge); }
+.project-icon-preview img { display: block; width: var(--icon-preview); height: var(--icon-preview); object-fit: contain; }
+.project-icon-preview img[hidden] { display: none; }
+.project-icon-text { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.project-icon-state { margin: 0; height: calc(3 * var(--fs-13) * var(--line)); overflow: auto; color: var(--ink); font-size: var(--fs-13); }
+.project-icon-said { margin: 0; height: calc(2 * var(--fs-12) * var(--line)); overflow: auto; color: var(--warning); font-size: var(--fs-12); }
+.project-icon-acts { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); }
+.project-icon-path { flex: 1; min-width: 0; }
+.project-icon-path .input { width: 100%; font-family: var(--font-code); font-size: var(--fs-12); }
+.project-icon-says { margin: var(--sp-2) 0 0; height: calc(3 * var(--fs-12) * var(--line)); overflow: auto; color: var(--ink-faint); font-size: var(--fs-12); }
+.project-icon-result { margin: 0; height: calc(3 * var(--fs-12) * var(--line)); overflow: auto; color: var(--ink-soft); font-size: var(--fs-12); overflow-wrap: anywhere; }

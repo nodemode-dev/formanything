@@ -35,7 +35,7 @@ Write all of them down before running anything; `new` writes each one into dozen
 
 Names must be the app's own (clause 10.3): not taken in formcompiler's registry or FormPortal's products, not close to another product's name, and holding no other vendor's product or company name (clause 10.2, registry check 7). When you have a list of the family's ids, pass it with `--family-ids FILE` and `new` refuses a taken id.
 
-Ports: the family takes blocks of ten so each app's ports read as one pair. Taken today: 5330, 5331, 8330 (FormBlocks); 5620 to 5659 (formMCP, formskills, formslot and form.ext, formsubstrate); 6269, 6270, 8269 (FormAnything); 6280, 6281, 8280 (FormStarter, the template). Pick a free block and confirm nothing listens there (`ss -ltn` or `netstat -ltn` on Linux where installed, `lsof -iTCP -sTCP:LISTEN` on macOS); the new app's `doctor` checks its three ports again in step 4.
+Ports: the family takes blocks of ten so each app's ports read as one pair. Taken today: 5330, 5331, 8330 (one app already made); 5620 to 5659 (formMCP, formskills, formslot and form.ext, formsubstrate); 6269, 6270, 8269 (FormAnything); 6280, 6281, 8280 (FormStarter, the template). Pick a free block and confirm nothing listens there (`ss -ltn` or `netstat -ltn` on Linux where installed, `lsof -iTCP -sTCP:LISTEN` on macOS); the new app's `doctor` checks its three ports again in step 4.
 
 ### 2. Make the folder
 
@@ -73,7 +73,7 @@ git add -A
 git commit -m "chore(scaffold): start formdemo from the FormStarter template (0.1.0)"
 ```
 
-This is the one commit that stages the whole tree at once; every later commit stages its own paths. Use the commit identity the app's `CLAUDE.md` names (it says `nodemode-ai` until you change the Commits section to your own). The first commit being the template's output, untouched, lets a reviewer read every later change as the app's own work; FormBlocks started this way.
+This is the one commit that stages the whole tree at once; every later commit stages its own paths. Use the commit identity the app's `CLAUDE.md` names (it says `nodemode-ai` until you change the Commits section to your own). The first commit being the template's output, untouched, lets a reviewer read every later change as the app's own work.
 
 ### 4. The first five minutes
 

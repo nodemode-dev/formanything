@@ -4,6 +4,7 @@ import type { CheckRun, PaneDef, Project, ShellContext } from '../../shell';
 import { FileTree } from './tree';
 import type { Entry } from './tree';
 import { Viewer } from './viewer';
+import { mountIconCard } from './icon';
 import { clausesHtml, paintClauses } from './clauses';
 import { gateHtml, gateOf, paintGate } from '../build/gate';
 import { Late } from '../../shell/late';
@@ -60,6 +61,7 @@ function render(el: HTMLElement): void {
 
 function mount(el: HTMLElement, ctx: ShellContext): () => void {
   render(el);
+  mountIconCard(el, ctx);
   const treeBox = qs(el, '.project-tree-box');
   const tree = new FileTree(qs(el, '.project-tree'), (path) => void openFile(path, 0));
   const viewer = new Viewer(qs(el, '.viewer'));

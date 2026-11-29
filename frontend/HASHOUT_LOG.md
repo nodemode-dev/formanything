@@ -2,7 +2,7 @@
 
 Living log for the window: the shell, the shared styles, the engine client, the build files and the panes. Source files stay comment-free; what they would have said lives here. Newest entry first.
 
-Current build version: v0.8.0
+Current build version: v0.9.0
 
 ## Org-navi-map
 
@@ -37,6 +37,35 @@ frontend/
 ```
 
 ---
+
+## Integration review: chips that keep their width, the strip's second button · 0.9.0 (src/guide/, src/panes/idea/idea.css, src/styles/approval.css, src/panes/project/icon.ts, src/styles/tokens.css)
+
+The whole walk was measured on the built window at 4x CPU and 400 ms latency from an empty data folder. Three shifts without recent input came from text arriving after the press window: an item's state chip in the guide (being built to done), a round's chip in Idea (comes next to being built now) and who is asking in the approval question (one line to two when the next waiting question came up). Each now has its width or height from a token, the widest of its words, rather than a fixed rule of one place.
+
+The strip's second button is the one place the starter's fixes are offered. With no brief it always said Write a brief, so an app made before 0.9.0 and opened without a brief never showed its fixes: with fixes missing the button offers them, and the sentence still says to write a brief in Idea. When a round is ticked and not reviewed, the engine's next carries `also: open_check` while the check has not passed, so a person who keeps accepting rounds is still offered Check.
+
+The Icon card read the icon state only when the project or the icon changed, so after Install it still said the window packages were missing; it reads again when a build of the shown project ends.
+
+## Missed questions, the title, and the Icon card · 0.9.0 (src/shell/missed.ts, src/styles/missed.css, src/shell/approval.ts, src/panes/project/icon.ts, src/panes/project/icon.css)
+
+- The sign sits after the trust line at a fixed width and is only hidden (`visibility`) when there is nothing, so its arrival two minutes after a question moves nothing in the status bar.
+- The card is a modal dialog in the top layer, so it needs no `z-index`; the approval question, opened later, lies above it. Rows are oldest first so a new one is added below, and while the card is open no row leaves: one that was used, dismissed or answered says Done until the card closes. Both are because a removal or an insertion lands after a network answer, later than the half second a browser counts as the person's own input.
+- The title is the only attention request. The desktop capability grants `core:window:default`, which does not include `request_user_attention`, and the brief allows the shell's request only where the shell already permits it, so no permission and no plugin were added. The prefix is kept by a `MutationObserver` on `<title>`, because the pane change and the follow feature set `document.title` on their own.
+- The Icon card is built by its own module and placed after the identity card in the same task as the pane's render, so it is there before the first paint; every line whose text arrives later has a fixed height. Choose an image takes the typed path first and opens the system's panel only in the desktop app with an empty field, filtered to PNG, through the dialog permission the shell already has.
+
+## Rounds in the Idea pane, and the guide through a review · 0.9.0 (src/panes/idea/, src/guide/)
+
+The list is grouped by round: one `section.idea-round` per round, keyed by round number and patched in place, with round 1 in the markup before the first paint. Rows are still keyed by their place in the brief, since items have no ids, and the place is what the engine's `idea_*` indices count. Proposed items are not in any round's group: they sit in `.idea-proposed` at the foot of the brief, the last thing in the pane, so a review that lands while the person reads grows the page below everything else. The review's notes there are in a box of fixed height that scrolls, so a second review's longer notes move nothing. The rounds bar (`rounds.ts`) is in the markup from the start with a two-line sentence and three buttons that are hidden by visibility, never removed; the found and reviews panels open only on a press.
+
+Accept, Drop and a move draw the brief the engine is expected to answer at the press (`predict` and `recount` in `rounds.ts`, the same rules as the engine's `rounds`), with a revision half a step above the shown one so a read already on its way cannot draw the old list back; the engine's answer replaces it, and a refusal puts the old brief back and reads again. Under 400 ms of latency a change drawn on the answer landed after the 500 ms the layout-shift measure counts as the person's own, so waiting for the answer was a shift the person did not make. Starting a round and ticking what was found change only words and chips, so they wait for the answer. Moves use `idea_order`, which works on a settled brief, in both a draft and a settled brief; up and down go to the neighbour in the same group. Evidence shares the item's reserved error line, shown when there is no error.
+
+The strip takes the current round from `stage_list`'s `brief.round`, then from the review stage's title, then from the highest round among the item stages. Review, accept and round point at the Items cell, which says Round N d/t from round 2; the rail keeps nine cells. Accept and Start open Idea with the project's idea and `show`, which scrolls to the proposed items or the Start button and focuses it. The starter's fixes are offered in the secondary button's slot when the step has no secondary of its own: a button of their own in the tools group wrapped the strip onto a second line between 1240 and 1360 pixels, where 0.8.0's strip kept one.
+
+---
+
+## Found on this computer, and Where tools are · 0.9.0 (src/panes/build/found.ts, steps.ts, index.ts, desktop.ts, src/panes/prefs/tools.ts, src/styles/prefs-tools.css, src/styles/build.css)
+
+A step that has no record of FormAnything's own but whose output the engine found on the disk is shown as its own state, `found`, ranked after not offered and before cannot run here, so a done step still reads as done when a tool is missing today; the note adds the refusal after the found sentence. The row's sentence goes into the two lines the row already reserves, so rows keep their height; the full sentence is in the title and the note. The Bundles card lists the found bundles only when the desktop build has none of its own, with the path cell saying they were found. Strings live in found.ts and the card's in tools.ts, not in strings.ts, to keep off the seam. The Preferences card reserves three lines for each tool's sentence and a fixed-height list of the folders searched, so a refusal or a longer path does not move the card; it reads through build_tools when first seen.
 
 ## A key in the approval question does not choose the window · 0.8.0 (src/shell/focus.ts)
 

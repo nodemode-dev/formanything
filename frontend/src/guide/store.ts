@@ -3,7 +3,8 @@ import { PROGRAMS } from './strings';
 import { engine } from '../engine';
 
 export interface Stage { key: string; title: string; state: string; said: string; number?: number; step?: string | null }
-export interface Item { number: number; title: string; detail: string; state: string }
+export interface Item { number: number; title: string; detail: string; state: string; round?: number; evidence?: string }
+export interface KitFixes { count: number; sentence: string; stage: string }
 export interface Next {
   key: string;
   action: 'hand' | 'pane' | 'fault' | 'done';
@@ -15,7 +16,7 @@ export interface Next {
   also: string | null;
   offer_brief?: boolean;
 }
-export interface Path { id: string; name: string; brief: { idea: string; state: string; missing: string[] } | null; stages: Stage[]; items: Item[]; next: Next }
+export interface Path { id: string; name: string; brief: { idea: string; state: string; missing: string[]; round?: number } | null; stages: Stage[]; items: Item[]; next: Next; kit_fixes?: KitFixes | null }
 export interface PromptBody { stage: string; item?: number | null; step?: string | null; did?: string; saw?: string; expected?: string }
 
 const AGENT_KEY = 'formanything.guide.agent';

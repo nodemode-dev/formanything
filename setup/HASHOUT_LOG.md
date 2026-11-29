@@ -2,9 +2,13 @@
 
 Living record of decisions for the install, boot, build and check scripts, newest entry first. The scripts carry no comments; what they would have said is here. Read before editing.
 
-Current build version: v0.8.0
+Current build version: v0.9.0
 
 ---
+
+## Doctor says where Build finds Node and Python · 0.9.0 (setup/doctor)
+
+Doctor's own node and python lines check the terminal's path, which is what the launcher itself needs. Build runs with the engine's search instead (backend/app/services/tool_paths.py), which can differ when FormAnything is opened from the Dock, so Doctor adds one line per tool from that search through the engine's venv, and a warning with where it looked when it finds none. It is skipped when the venv is not installed. doctor.bat does not have the lines yet: it could not be run here.
 
 ## The workflow's shell job, read against formcompiler and run here as written · 0.7.0 (../.github/workflows/ci.yml)
 

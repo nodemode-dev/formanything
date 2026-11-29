@@ -6,9 +6,13 @@ from app.services import build, projects, project_files, spec, submit
 from app.services.errors import OpError
 
 TEMPLATES = Path(__file__).resolve().parents[1] / "templates" / "stages"
-STAGES = ("specification", "build_item", "continue", "fault", "check_failed", "build_step_failed", "papers", "submit_blocked")
+STAGES = ("specification", "build_item", "continue", "fault", "check_failed", "build_step_failed", "papers", "submit_blocked", "review", "kit_fixes")
 ITEM_STATES = ("todo", "doing", "done", "stuck")
+SHOWN_STATES = ITEM_STATES + ("proposed",)
 AGENT_STATES = ("doing", "stuck")
+STEP_TITLES = {"install": "Install", "build": "Window build", "install-desktop": "Desktop toolchain", "freeze": "Engine freeze", "cargo-check": "Cargo check", "desktop-build": "Desktop build"}
+RUN_FOUND = ("install", "build")
+DESKTOP_FOUND = ("install-desktop", "freeze", "cargo-check")
 FIELD = re.compile(r"\{\{([A-Za-z_]+)\}\}")
 RUN_STEPS = ("doctor", "install", "build", "run")
 DESKTOP_STEPS = ("install-desktop", "freeze", "cargo-check", "desktop-build")
@@ -74,11 +78,42 @@ def _spec(pid: str) -> dict:
 def _items(found: dict | None) -> list[dict]:
     if not found:
         return []
-    return [{"number": n + 1, "title": i["title"], "detail": i.get("detail") or "", "state": i["state"] if i.get("state") in ITEM_STATES else "todo"} for n, i in enumerate(found.get("items") or [])]
+    return [{"number": n + 1, "title": i["title"], "detail": i.get("detail") or "", "state": i["state"] if i.get("state") in SHOWN_STATES else "todo", "round": i.get("round") or 1, "evidence": i.get("evidence") or ""} for n, i in enumerate(found.get("items") or [])]
 
 
-def _next_item(items: list[dict]) -> dict | None:
-    return next((i for i in items if i["state"] != "done"), None)
+def _round(found: dict | None) -> int:
+    return (found or {}).get("round") or 1
+
+
+def _current(items: list[dict], current: int) -> list[dict]:
+    return [i for i in items if i["round"] <= current and i["state"] != "proposed"]
+
+
+def _next_item(items: list[dict], current: int = 1) -> dict | None:
+    return next((i for i in _current(items, current) if i["state"] != "done"), None)
+
+
+def _evidence(pid: str) -> dict:
+    from app.services import build_evidence
+
+    try:
+        return build_evidence.evidence(pid)
+    except (OpError, OSError):
+        return {}
+
+
+def _kit_missing(pid: str) -> list[dict]:
+    from app.services import kit_fixes
+
+    try:
+        return kit_fixes.missing(pid)
+    except (OpError, OSError):
+        return []
+
+
+def _found(ev: dict, step: str) -> dict | None:
+    row = ev.get(step)
+    return row if isinstance(row, dict) and row.get("found") else None
 
 
 def _check(pid: str, found: dict | None) -> dict:
@@ -118,7 +153,7 @@ def _run(rows: dict) -> dict:
     return {"state": "todo", "step": None, "said": "Not run from Build yet."}
 
 
-def _desktop(rows: dict) -> dict:
+def _desktop(rows: dict, ev: dict | None = None) -> dict:
     bad = _failed(rows, DESKTOP_STEPS)
     if bad:
         return {"state": "failed", "step": bad["step"], "said": f"{bad.get('title') or bad['step']} failed."}
@@ -127,6 +162,9 @@ def _desktop(rows: dict) -> dict:
         return {"state": "done", "step": None, "said": "The desktop app was built."}
     if made.get("state") == "running":
         return {"state": "doing", "step": None, "said": "Building now."}
+    seen = _found(ev or {}, "desktop-build")
+    if seen:
+        return {"state": "done", "step": None, "said": "Found on this computer, made outside FormAnything" + (f": {seen.get('what')}" if seen.get("what") else "") + "."}
     if made.get("blocked"):
         return {"state": "blocked", "step": None, "said": f"This computer cannot build it: {made['blocked']}."}
     return {"state": "todo", "step": None, "said": "Not built yet."}
@@ -147,7 +185,7 @@ def facts(pid: str) -> dict:
     row = projects.find(pid)
     root = projects.folder(pid)
     found = _brief(pid)
-    return {"id": pid, "name": row.get("name") or pid, "root": root, "brief": found, "items": _items(found), "spec": _spec(pid), "check": _check(pid, found), "steps": _steps(pid)}
+    return {"id": pid, "name": row.get("name") or pid, "root": root, "brief": found, "items": _items(found), "round": _round(found), "spec": _spec(pid), "check": _check(pid, found), "steps": _steps(pid), "evidence": _evidence(pid)}
 
 
 def _stage(key: str, title: str, state: str, said: str, **more) -> dict:
@@ -166,7 +204,7 @@ def listing(pid: str) -> dict:
     f = facts(pid)
     found, items, sp, chk = f["brief"], f["items"], f["spec"], f["check"]
     rows = f["steps"]
-    run, desk = _run(rows), _desktop(rows)
+    run, desk = _run(rows), _desktop(rows, f["evidence"])
     stages = []
     if found is None:
         stages.append(_stage("idea", "Idea", "none", "No brief yet: this project was made without one."))
@@ -175,7 +213,10 @@ def listing(pid: str) -> dict:
     stages.append(_stage("made", "Made", "done", f"Made in {f['root']}."))
     stages.append(_stage("specification", "Specification", sp["state"], sp["said"]))
     if found is not None:
-        stages.extend(_stage("item", i["title"], i["state"], i["detail"], number=i["number"]) for i in items)
+        stages.extend(_stage("item", i["title"], i["state"], i["detail"], number=i["number"], round=i["round"]) for i in _current(items, f["round"]))
+        said = found.get("rounds") or {}
+        if said.get("all_done"):
+            stages.append(_stage("review", f"Review round {f['round']}", "done" if said.get("reviewed") else "todo", "Reviewed: the agent's notes are in Idea." if said.get("reviewed") else "Every item of this round is ticked: an agent uses the app as a first-time person and proposes the next round."))
     else:
         stages.append(_stage("build", "Build from the specification", "unknown", "With no brief, FormAnything cannot tell which part of the specification works."))
     stages.append(_stage("check", "Check", chk["state"], chk["said"]))
@@ -188,7 +229,9 @@ def listing(pid: str) -> dict:
         nxt = _late(late)
     stages.append(_stage("papers", "Papers", "todo" if late is None or late["papers"] else "done", "Comes after the desktop app." if late is None else _missing_said(late["papers"]) or "Every paper Submit reads is there."))
     stages.append(_stage("submit", "Submit", "todo" if late is None or not late["checked"] else "done", "Comes after the papers." if late is None else "Prepared and checked at this commit." if late["checked"] else _missing_said(late["yours"] + late["mine"]) or "Ready to prepare and check in Submit."))
-    return {"id": pid, "name": f["name"], "brief": None if found is None else {"idea": found.get("idea"), "state": found.get("state"), "missing": found.get("missing") or []}, "stages": stages, "items": items, "next": nxt}
+    fixes = _kit_missing(pid)
+    kit = {"count": len(fixes), "sentence": f"The kit has {len(fixes)} {'fix' if len(fixes) == 1 else 'fixes'} this app does not have yet: faults of the starter that were fixed after the app was made. Hand {'it' if len(fixes) == 1 else 'them'} to the agent when it suits you.", "stage": "kit_fixes"} if fixes else None
+    return {"id": pid, "name": f["name"], "brief": None if found is None else {"idea": found.get("idea"), "state": found.get("state"), "missing": found.get("missing") or [], "round": f["round"], "rounds": found.get("rounds")}, "stages": stages, "items": items, "next": nxt, "kit_fixes": kit}
 
 
 PLAIN = {
@@ -225,14 +268,24 @@ def _decide(f: dict, run: dict, desk: dict) -> dict | None:
         if chk["state"] == "failed":
             return _hand("check_failed", "The last check failed. Hand the failed clauses to the agent.", "check")
         return _hand("build_item", "There is no brief, so FormAnything cannot lead you item by item. Write one in Idea, or hand the next part of the specification to the agent.", "build", offer_brief=True, also="continue")
-    item = _next_item(items)
+    current = f["round"]
+    item = _next_item(items, current)
     if item is not None:
-        n, total, title = item["number"], len(items), item["title"]
+        built = len(_current(items, current))
+        n, total, title = item["number"], built if item["number"] <= built else len(items), item["title"]
         if item["state"] == "todo":
             return _hand("build_item", f"Next is item {n} of {total}, {title}. The agent builds it and stops; then you run the app from Build and try it.", "item", item=item["number"])
         if item["state"] == "doing":
             return {**_hand("fault", f"Item {n} of {total}, {title}, is being built. When the agent stops, open Build and press Start on Run: it starts the app and gives its address to open. Try the item there, then tick it when it works, or say what went wrong.", "item", item=item["number"]), "action": "fault", "also": "open_build"}
         return {**_hand("fault", f"The agent marked item {n} of {total}, {title}, as stuck. Read why in its tab, then say what went wrong, or hand it the item again.", "item", item=item["number"]), "action": "fault", "also": "build_item"}
+    said = found.get("rounds") or {}
+    if said.get("all_done") and not said.get("reviewed"):
+        return _hand("review", f"Every item of round {current} is ticked. Next is the review: the agent uses the app as someone who has never seen it and proposes what round {current + 1} should add. You choose what goes in.", "review", also=None if chk["state"] == "done" else "open_check")
+    if said.get("proposed"):
+        count = said["proposed"]
+        return _pane("idea", f"The agent proposed {count} {'item' if count == 1 else 'items'} for the next round. In Idea, accept what you want, drop the rest, and put them in order.", "accept")
+    if said.get("can_start"):
+        return _pane("idea", f"Round {current} is done and reviewed, and round {current + 1} has {said.get('next_ready')} {'item' if said.get('next_ready') == 1 else 'items'}. Press Start round {current + 1} in Idea.", "round")
     if chk["state"] == "failed":
         return _hand("check_failed", "Every item is ticked, but the last contract check (the family's rules every app keeps) failed. Hand the failed rules to the agent.", "check")
     if chk["state"] != "done":
@@ -242,12 +295,25 @@ def _decide(f: dict, run: dict, desk: dict) -> dict | None:
     if run["state"] == "doing":
         return {**_hand("fault", "The app is running from Build. Use it, and say what went wrong if anything does not work.", "run"), "action": "fault"}
     if run["state"] != "done":
-        return _pane("build", "The check passes. Run the app from Build (Doctor, Install, Window build, then Run) and use it.", "run")
+        left, seen = _split(f, RUN_FOUND)
+        return _pane("build", f"The check passes. {seen}Run the app from Build (Doctor, {left}Run) and use it.", "run")
     if desk["state"] == "failed":
         return _hand("build_step_failed", "A desktop step failed. Hand the step and its log to the agent, then run it again from Build.", "desktop", step=desk["step"])
     if desk["state"] in ("todo", "doing"):
-        return _pane("build", "The app runs. Make the desktop app from Build (Desktop toolchain, Engine freeze, Cargo check, Desktop build), then open it and use it.", "desktop")
+        left, seen = _split(f, DESKTOP_FOUND)
+        return _pane("build", f"The app runs. {seen}Make the desktop app from Build ({left}Desktop build), then open it and use it.", "desktop")
     return None
+
+
+def _split(f: dict, names: tuple[str, ...]) -> tuple[str, str]:
+    rows, ev = f["steps"], f["evidence"]
+    seen = [n for n in names if (rows.get(n) or {}).get("state") != "passed" and _found(ev, n)]
+    left = "".join(f"{STEP_TITLES[n]}, " for n in names if n not in seen)
+    if not seen:
+        return left, ""
+    titles = [STEP_TITLES[n] for n in seen]
+    joined = titles[0] if len(titles) == 1 else ", ".join(titles[:-1]) + " and " + titles[-1]
+    return left, f"{joined} {'was' if len(titles) == 1 else 'were'} found done on this computer, outside FormAnything. "
 
 
 def _late(late: dict) -> dict:
@@ -269,12 +335,15 @@ def _sentence(text: str) -> str:
     return text if not text or text.endswith((".", "?", "!")) else text + "."
 
 
-def _item_lines(items: list[dict]) -> str:
+def _item_lines(items: list[dict], current: int = 1) -> str:
     out = []
     for i in items:
+        if i["state"] == "proposed":
+            continue
         detail = f" {i['detail']}" if i["detail"] else ""
         title = i["title"] if i["title"].endswith((".", "?", "!")) else i["title"] + "."
-        out.append(f"{i['number']}. {title}{detail}{ITEM_SAID[i['state']]}")
+        later = f" (round {i['round']}, later: not to be built yet)" if i["round"] > current else ""
+        out.append(f"{i['number']}. {title}{detail}{ITEM_SAID[i['state']]}{later}")
     return "\n".join(out)
 
 
@@ -292,7 +361,8 @@ def _common(f: dict) -> dict:
             "words": _block("_words", {"words": found["words"].strip()}) if (found.get("words") or "").strip() else "",
         }
         base["about"] = _block("_about_brief", about)
-        base["items"] = _block("_items_brief", {"items": _item_lines(f["items"])}) if f["items"] else _block("_items_nobrief", {})
+        shown = [i for i in f["items"] if i["state"] != "proposed"]
+        base["items"] = _block("_items_brief", {"items": _item_lines(shown, f["round"]), "round": _round_said(f)}) if shown else _block("_items_nobrief", {})
         rules = (found.get("rules") or "").strip()
         base["rules"] = _block("_rules", {"rules": rules}) + "\n" if rules else ""
         base["instead_line"] = "as said above"
@@ -304,9 +374,18 @@ def _common(f: dict) -> dict:
         base["rules"] = ""
         base["instead_line"] = "with the product the README says the app stands in for, or empty for an original app"
         marking = ""
-    base["session"] = _block("_session", {"marking": marking})
+    base["icon"] = _block("_icon", {})
+    base["session"] = _block("_session", {"marking": marking, "icon": base["icon"]})
     base["spec_now"] = _spec_now(f["spec"])
+    base["basics"] = _block("_basics", {})
     return base
+
+
+def _round_said(f: dict) -> str:
+    current = f["round"]
+    if current == 1 and all(i["round"] == 1 for i in f["items"]):
+        return ""
+    return f"This is round {current}. Items of earlier rounds are built and ticked; build only the items of round {current}, and leave those of later rounds alone.\n\n"
 
 
 def _spec_now(sp: dict) -> str:
@@ -318,11 +397,13 @@ def _spec_now(sp: dict) -> str:
     return "Where it stands: spec/SPEC.md and spec/PROVENANCE.md exist and FormAnything's checklist for them is complete. Bring them up to date where the build has gone beyond them."
 
 
-def _pick(items: list[dict], index: int | None) -> dict | None:
+def _pick(items: list[dict], index: int | None, current: int = 1) -> dict | None:
     if index is None:
-        return _next_item(items)
+        return _next_item(items, current)
     if not 0 <= index < len(items):
         raise OpError("bad_request", f"item is the place of an item, from 1 to {len(items)}." if items else "This project's brief has no items.", "item")
+    if items[index]["state"] == "proposed":
+        raise OpError("bad_request", f"Item {index + 1} is only proposed: the person accepts it in Idea before it is built.", "item")
     return items[index]
 
 
@@ -332,7 +413,7 @@ def _item_now(f: dict, item: dict | None, when: str) -> str:
             return ""
         return "The item: the next part of spec/SPEC.md that does not work yet, decided by you from the specification and the code."
     if item is None:
-        return "" if when == "fault" else "Every item of the brief is ticked done. Build nothing new: tell me so, and wait."
+        return "" if when == "fault" else f"Every item of round {f['round']} is ticked done. Build nothing new: tell me so, and wait."
     detail = f" {item['detail']}" if item["detail"] else ""
     if when == "fault":
         return f"\nIt was while I tried item {item['number']}, {item['title']}.\n"
@@ -340,7 +421,7 @@ def _item_now(f: dict, item: dict | None, when: str) -> str:
 
 
 def _progress(f: dict) -> str:
-    items = f["items"]
+    items = _current(f["items"], f["round"])
     if f["brief"] is None:
         return "This project has no brief, so the next part comes from spec/SPEC.md and what already works."
     if not items:
@@ -407,7 +488,7 @@ def prompt(pid: str, stage: str, did: str | None = None, saw: str | None = None,
     f = facts(pid)
     values = _common(f)
     index = None if item is None else item - 1
-    chosen = _pick(f["items"], index) if f["brief"] is not None else None
+    chosen = _pick(f["items"], index, f["round"]) if f["brief"] is not None and stage in ("build_item", "fault") else None
     out: dict = {"id": pid, "stage": stage, "item": chosen["number"] if chosen is not None and stage in ("build_item", "fault") else None, "step": None}
     if stage == "build_item":
         values["item_now"] = _item_now(f, chosen, "build")
@@ -439,8 +520,52 @@ def prompt(pid: str, stage: str, did: str | None = None, saw: str | None = None,
                 raise OpError("not_found", f"Submit lists nothing missing for {f['name']}: there is nothing to hand on. Prepare and check the submission in Submit.", "stage")
             values["yours"] = _rows_said(late["yours"] + late["papers"])
             values["mine"] = _rows_said(late["mine"])
+    elif stage == "review":
+        values.update(_review_values(f))
+    elif stage == "kit_fixes":
+        fixes = _kit_missing(pid)
+        if not fixes:
+            raise OpError("not_found", f"{f['name']} lacks none of the kit's fixes FormAnything knows of: there is nothing to hand on.", "stage")
+        values["fixes"] = _fixes_said(fixes)
+        values["count"] = f"{len(fixes)} {'fix' if len(fixes) == 1 else 'fixes'}"
     out["text"] = fill(_template(stage), values).rstrip() + "\n"
     return out
+
+
+def _review_values(f: dict) -> dict:
+    found = f["brief"]
+    if found is None:
+        raise OpError("not_found", f"{f['name']} has no brief, so there is no round to review: write a brief in Idea first.", "stage")
+    if found.get("state") != "settled":
+        raise OpError("bad_request", f"The brief of {f['name']} is a draft: settle it in Idea before a round is reviewed.", "stage")
+    current = f["round"]
+    built = [i for i in _current(f["items"], current) if i["state"] == "done"]
+    waiting = [i for i in _current(f["items"], current) if i["state"] != "done"]
+    later = [i for i in f["items"] if i["round"] > current or i["state"] == "proposed"]
+    alt = (found.get("instead_of") or "").strip()
+    notes = [r for r in found.get("reviews") or [] if r.get("notes")]
+    return {
+        "round": str(current),
+        "next_round": str(current + 1),
+        "done_items": "\n".join(f"{i['number']}. {_sentence(i['title'])}" + (f" {i['detail']}" if i["detail"] else "") for i in built) or "- none is ticked done yet",
+        "not_done": ("These items of the round are not ticked done yet, so say what you see of them too:\n" + "\n".join(f"{i['number']}. {i['title']} ({i['state']})" for i in waiting) + "\n\n") if waiting else "",
+        "later": "\n".join(f"- {i['title']} ({'proposed, not accepted yet' if i['state'] == 'proposed' else 'round ' + str(i['round'])})" for i in later) or "- nothing yet",
+        "compare": _block("_compare", {"instead_of": alt}) if alt else _block("_compare_none", {}),
+        "earlier": ("What earlier reviews said, so you do not propose the same thing twice:\n" + "\n".join(f"- round {r['round']}: {r['notes'][:600]}" for r in notes[-3:]) + "\n\n") if notes else "",
+    }
+
+
+def _fixes_said(fixes: list[dict]) -> str:
+    out = []
+    for n, fix in enumerate(fixes, 1):
+        files = fix.get("files")
+        files = ", ".join(str(x) for x in files) if isinstance(files, list) else str(files or "")
+        out.append(f"{n}. {fix.get('title') or fix.get('id')} (fix {fix.get('id')}, in the kit since {fix.get('since') or 'an earlier version'})")
+        out.append(f"   What a person sees: {fix.get('sees') or NOT_SAID}")
+        if files:
+            out.append(f"   Files: {files}")
+        out.append(f"   How: {fix.get('how') or NOT_SAID}")
+    return "\n".join(out)
 
 
 def mark(pid: str, index: int, state: str, by_agent: bool) -> dict:

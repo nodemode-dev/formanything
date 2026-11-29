@@ -111,7 +111,7 @@ export interface SubmitCommands {
 
 export const ITEM_KEYS = [
   'repository', 'commit', 'clean', 'pushed', 'tag', 'version', 'contract', 'entry', 'products_row', 'notice',
-  'instead_of', 'clean_room', 'provenance', 'licence', 'names', 'readme', 'screenshot', 'changelog', 'credit', 'registry',
+  'instead_of', 'clean_room', 'provenance', 'licence', 'names', 'readme', 'screenshot', 'icon', 'changelog', 'credit', 'registry',
 ] as const;
 
 export const FILE_NAMES = ['submission.json', 'README.md', 'PROVENANCE.md', 'CHANGELOG.md'] as const;

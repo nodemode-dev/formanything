@@ -1,6 +1,6 @@
 ---
 name: build-step
-description: "The Build step of FormAnything 0.8.0, in the window's Build pane and through its tools: build_steps read first, Doctor run first, then one step at a time with build_start (doctor, install, install-desktop, build, freeze, cargo-check, desktop-build, run, or all), its log with build_status and step, build_cancel, build_options for the Rust build folder and jobs, and the refusals not_offered, cannot_run_here, port_busy and build_busy. Use when the person wants their app installed, built, frozen, bundled or run from FormAnything, asks why a step will not start, or wants the log of one step."
+description: "The Build step of FormAnything 0.9.0, in the window's Build pane and through its tools: build_steps read first, Doctor run first, then one step at a time with build_start (doctor, install, install-desktop, build, freeze, cargo-check, desktop-build, run, or all), its log with build_status and step, build_cancel, build_options for the Rust build folder and jobs, and the refusals not_offered, cannot_run_here, port_busy and build_busy. Use when the person wants their app installed, built, frozen, bundled or run from FormAnything, asks why a step will not start, or wants the log of one step."
 ---
 
 # build-step
@@ -60,7 +60,8 @@ The Build pane opens with the launcher's name, a band that leads from the last c
 ## Never
 
 - Never start a step the steps list marks blocked or unready to see what happens; the refusal says it already.
-- Never give the desktop build icons that are not the person's own art.
+- Never give the desktop build icons that are not the person's own art. `formanything_icon_state` says whether the icon is set or the plain stand-in; when it is not set, ask the person for a PNG of their own (square, at least 1024 pixels) to set in Project, in the Icon card, and never draw, generate, download or take art. Setting it is the person's own, with no tool.
+- Where Node and Python are is found by one search (FormAnything's own path, the shell's and the usual install folders). When a step says a tool was not found, the message lists where it looked; `formanything_build_tools` reads it; a value is the person's own choice in Preferences, and your call with one is refused, so tell them which folder you think is right. A step found done on the disk (`evidence.found` in `formanything_build_steps`) was made outside FormAnything: it has no log, and you need not run it again.
 - Never run the launcher's commands yourself in a shell beside a running step of the same project.
 
 ## Gate

@@ -5,7 +5,9 @@ import { fillKinds, kinds } from '../new/kinds';
 import { I } from './strings';
 import { model } from './model';
 import type { Brief, TextField } from './model';
-import { mountItems } from './items';
+import { groupsHtml, mountItems } from './items';
+import { mountRounds, proposedHtml, roundsHtml } from './rounds';
+import type { Show } from './rounds';
 import { mountIdeas } from './ideas';
 import { openAgent, PROGRAMS } from './agent';
 
@@ -80,8 +82,10 @@ function render(el: HTMLElement): void {
           <button class="btn idea-add" type="button" data-act="add">${icon('plus')}<span>${esc(I.addOne)}</span></button>
         </div>
         <p class="field-hint idea-items-hint">${esc(I.itemsHint)}</p>
-        <ol class="idea-items" aria-label="${esc(I.itemsTitle)}"></ol>
+        ${roundsHtml()}
+        ${groupsHtml()}
         <p class="idea-items-empty">${esc(I.itemsEmpty)}</p>
+        ${proposedHtml()}
       </section>
     </div>`;
 }
@@ -160,6 +164,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   }
 
   const items = mountItems(qs(el, '.idea-brief'), m, () => words.value, { dirty, timers, onSaved: (text) => { failed = !!text; showSaved(); } });
+  const rounds = mountRounds(qs(el, '.idea-brief'), m, (text) => { failed = !!text; showSaved(); });
 
   function paint(b: Brief | null): void {
     const locked = b?.state === 'settled';
@@ -185,6 +190,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setText(qs(el, '.idea-settle-label'), b?.state === 'settled' ? (b.project ? I.toProject : I.toNew) : I.settle);
     setAttr(reopenBtn, 'aria-disabled', locked ? null : 'true');
     items.paint(b);
+    rounds.paint(b);
     showSaved();
   }
 
@@ -284,7 +290,9 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     ideas.refresh();
   });
   const offOpen = ctx.onOpen('idea', (args) => {
-    if (typeof args.idea === 'string' && args.idea !== m.current()?.idea) void m.select(args.idea);
+    const ready = typeof args.idea === 'string' && args.idea !== m.current()?.idea ? m.select(args.idea) : Promise.resolve();
+    const show = ['proposed', 'round', 'found', 'reviews'].includes(String(args.show)) ? (args.show as Show) : null;
+    if (show) void ready.then(() => window.requestAnimationFrame(() => rounds.show(show)));
   });
   const offEngine = ctx.engine.watch((s) => {
     if (s.state !== 'up') return;

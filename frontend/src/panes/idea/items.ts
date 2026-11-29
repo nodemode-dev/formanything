@@ -8,8 +8,60 @@ const SAVE_MS = 450;
 interface Row {
   at: number;
   item: Item;
-  last: boolean;
+  prev: number | null;
+  next: number | null;
   locked: boolean;
+}
+
+interface Group {
+  round: number;
+  said: string;
+  rows: Row[];
+}
+
+function groupInner(): string {
+  return `<h4 class="idea-round-head"><span class="idea-round-name"></span><span class="chip idea-round-said"></span><span class="idea-round-count"></span></h4><ol class="idea-items"></ol>`;
+}
+
+export function groupsHtml(): string {
+  return `<div class="idea-groups"><section class="idea-round" data-key="1">${groupInner()}</section></div>`;
+}
+
+export function roundOf(item: Item): number {
+  return typeof item.round === 'number' && item.round >= 1 ? item.round : 1;
+}
+
+export function currentRound(b: Brief | null): number {
+  return b?.rounds?.current ?? b?.round ?? 1;
+}
+
+function groupSaid(b: Brief, round: number, rows: Row[]): string {
+  const current = currentRound(b);
+  if (!b.project) return round === 1 ? 'first' : 'later';
+  if (round < current) return 'done';
+  if (round === current) return rows.length && rows.every((r) => r.item.state === 'done') ? 'done' : 'now';
+  return round === current + 1 ? 'next' : 'later';
+}
+
+function groups(b: Brief | null): Group[] {
+  const locked = b?.state === 'settled';
+  const byRound = new Map<number, Row[]>([[1, []]]);
+  if (b?.project) byRound.set(currentRound(b), byRound.get(currentRound(b)) ?? []);
+  (b?.items ?? []).forEach((item, at) => {
+    if (item.state === 'proposed') return;
+    const r = roundOf(item);
+    const rows = byRound.get(r) ?? [];
+    rows.push({ at, item, prev: null, next: null, locked });
+    byRound.set(r, rows);
+  });
+  return Array.from(byRound.keys()).sort((x, y) => x - y).map((round) => {
+    const rows = byRound.get(round) ?? [];
+    rows.forEach((r, n) => {
+      r.prev = n ? rows[n - 1].at : null;
+      r.next = n < rows.length - 1 ? rows[n + 1].at : null;
+    });
+    return { round, said: b ? groupSaid(b, round, rows) : 'first', rows };
+  });
 }
 
 interface Shared {
@@ -19,7 +71,7 @@ interface Shared {
 }
 
 export function mountItems(card: HTMLElement, m: Model, words: () => string, shared: Shared): { paint(b: Brief | null): void } {
-  const list = qs<HTMLOListElement>(card, '.idea-items');
+  const list = qs(card, '.idea-groups');
   const empty = qs(card, '.idea-items-empty');
   const add = qs<HTMLButtonElement>(card, '[data-act="add"]');
   const { dirty, timers } = shared;
@@ -48,7 +100,7 @@ export function mountItems(card: HTMLElement, m: Model, words: () => string, sha
           <button class="btn ghost icon" type="button" data-act="remove">${icon('close')}</button>
         </span>
         <input class="input idea-item-detail" data-part="detail" maxlength="600" autocomplete="off" spellcheck="true" placeholder="${esc(I.itemDetailPlaceholder)}" />
-        <span class="field-error idea-item-error"></span>`;
+        <span class="idea-item-foot"><span class="idea-item-evidence"><b>${esc(I.foundAt)}</b> <span class="idea-item-evidence-text"></span></span><span class="field-error idea-item-error"></span></span>`;
       return li;
     },
     update: (li, r) => {
@@ -74,9 +126,17 @@ export function mountItems(card: HTMLElement, m: Model, words: () => string, sha
       setAttr(down, 'title', I.down(n));
       setAttr(remove, 'aria-label', I.remove(n));
       setAttr(remove, 'title', I.remove(n));
-      setAttr(up, 'aria-disabled', r.locked || r.at === 0 ? 'true' : null);
-      setAttr(down, 'aria-disabled', r.locked || r.last ? 'true' : null);
+      setAttr(up, 'aria-disabled', r.prev === null ? 'true' : null);
+      setAttr(down, 'aria-disabled', r.next === null ? 'true' : null);
+      setAttr(up, 'data-to', r.prev === null ? null : String(r.prev));
+      setAttr(down, 'data-to', r.next === null ? null : String(r.next));
       setAttr(remove, 'aria-disabled', r.locked ? 'true' : null);
+      const evidence = (r.item.evidence ?? '').trim();
+      const found = evidence !== '' && r.item.state !== 'done';
+      setAttr(li, 'data-found', evidence ? '' : null);
+      setAttr(li, 'data-found-open', found ? '' : null);
+      setText(qs(li, '.idea-item-evidence-text'), evidence);
+      setAttr(qs(li, '.idea-item-evidence'), 'title', evidence || null);
     },
   };
 
@@ -115,8 +175,8 @@ export function mountItems(card: HTMLElement, m: Model, words: () => string, sha
     if (!btn || !li || btn.getAttribute('aria-disabled') === 'true') return;
     const at = Number(li.dataset.at);
     const act = btn.dataset.act;
-    const to = act === 'remove' ? Math.max(0, at - 1) : act === 'up' ? at - 1 : at + 1;
-    const run = act === 'remove' ? () => m.item({ action: 'remove', index: at }, words()) : () => m.item({ action: 'move', index: at, to }, words());
+    const to = act === 'remove' ? Math.max(0, at - 1) : Number(btn.dataset.to);
+    const run = act === 'remove' ? () => m.item({ action: 'remove', index: at }, words()) : async () => (await m.person('order', { index: at, to })).brief;
     void change(run).then(() => {
       const target = list.querySelector<HTMLElement>(`li[data-at="${to}"] [data-act="${act === 'remove' ? 'remove' : act}"]`);
       if (target && target.getAttribute('aria-disabled') !== 'true') target.focus();
@@ -138,10 +198,31 @@ export function mountItems(card: HTMLElement, m: Model, words: () => string, sha
   return {
     paint(b) {
       const locked = b?.state === 'settled';
-      const rows = (b?.items ?? []).map((item, at, arr) => ({ at, item, last: at === arr.length - 1, locked }));
-      patchList(list, rows, spec);
+      const all = groups(b);
+      patchList<Group>(list, all, {
+        key: (g) => String(g.round),
+        create: () => {
+          const s = document.createElement('section');
+          s.className = 'idea-round';
+          s.innerHTML = groupInner();
+          return s;
+        },
+        update: (s, g) => {
+          setText(qs(s, '.idea-round-name'), I.roundTitle(g.round));
+          const said = qs(s, '.idea-round-said');
+          setText(said, I.roundSaid[g.said] ?? '');
+          setAttr(said, 'data-tone', g.said === 'done' ? 'up' : g.said === 'now' ? 'accent' : null);
+          const done = g.rows.filter((r) => r.item.state === 'done').length;
+          setText(qs(s, '.idea-round-count'), g.rows.length ? `${done} / ${g.rows.length}` : '');
+          setAttr(s, 'data-said', g.said);
+          const ol = qs(s, '.idea-items');
+          setAttr(ol, 'aria-label', I.roundTitle(g.round));
+          patchList(ol, g.rows, spec);
+        },
+      });
+      const rows = all.flatMap((g) => g.rows);
       setAttr(empty, 'hidden', rows.length ? '' : null);
-      setAttr(add, 'aria-disabled', locked || rows.length >= 40 ? 'true' : null);
+      setAttr(add, 'aria-disabled', locked || (b?.items.length ?? 0) >= 40 ? 'true' : null);
     },
   };
 }

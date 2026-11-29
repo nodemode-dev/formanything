@@ -10,7 +10,31 @@ export { handStage, handText, stageText, guide } from './store';
 export { pathLead } from './path';
 
 const GLYPH: Record<string, string> = { done: 'check', failed: 'error', stuck: 'warn', doing: 'play', todo: 'wait', blocked: 'stopped', none: 'idle', unknown: 'idle' };
-const CELL_OF: Record<string, CellKey> = { idea: 'idea', made: 'made', specification: 'specification', item: 'items', build: 'items', check: 'check', run: 'run', desktop: 'desktop', papers: 'papers', submit: 'submit' };
+const CELL_OF: Record<string, CellKey> = { idea: 'idea', made: 'made', specification: 'specification', item: 'items', build: 'items', review: 'items', accept: 'items', round: 'items', check: 'check', run: 'run', desktop: 'desktop', papers: 'papers', submit: 'submit' };
+
+function itemRound(i: Item): number {
+  return typeof i.round === 'number' && i.round >= 1 ? i.round : 1;
+}
+
+function currentRound(data: Path | null): number {
+  if (!data) return 1;
+  if (typeof data.brief?.round === 'number' && data.brief.round >= 1) return data.brief.round;
+  const review = data.stages.find((s) => s.key === 'review');
+  const said = review ? /(\d+)/.exec(review.title) : null;
+  if (said) return Number(said[1]);
+  const built = data.stages.filter((s) => s.key === 'item' && typeof s.number === 'number').map((s) => data.items[(s.number ?? 1) - 1]).filter(Boolean);
+  return built.length ? Math.max(...built.map(itemRound)) : 1;
+}
+
+function tickable(data: Path | null): Item[] {
+  const r = currentRound(data);
+  return (data?.items ?? []).filter((i) => i.state !== 'proposed' && itemRound(i) <= r);
+}
+
+function roundItems(data: Path | null): Item[] {
+  const r = currentRound(data);
+  return tickable(data).filter((i) => itemRound(i) === r);
+}
 
 type Panel = 'none' | 'items' | 'read' | 'fault';
 
@@ -64,14 +88,16 @@ export function guideHtml(): string {
 function cellState(cell: CellKey, data: Path): { state: string; said: string; label: string } {
   const label = G.cells[cell];
   if (cell === 'items') {
-    const items = data.items;
+    const items = roundItems(data);
     if (!data.brief) {
       const build = data.stages.find((s) => s.key === 'build');
       return { state: 'unknown', said: build?.said ?? '', label };
     }
+    const r = currentRound(data);
     const done = items.filter((i) => i.state === 'done').length;
     const state = !items.length ? 'todo' : done === items.length ? 'done' : items.some((i) => i.state === 'stuck') ? 'stuck' : items.some((i) => i.state === 'doing') || done ? 'doing' : 'todo';
-    return { state, said: items.map((i) => `${i.number}. ${i.title} (${G.itemState[i.state] ?? i.state})`).join('; '), label: G.itemsCell(done, items.length) };
+    const said = items.map((i) => `${i.number}. ${i.title} (${G.itemState[i.state] ?? i.state})`).join('; ');
+    return { state, said: r > 1 ? `${G.roundOf(r)}: ${said}` : said, label: r > 1 ? G.roundCell(r, done, items.length) : G.itemsCell(done, items.length) };
   }
   const row: Stage | undefined = data.stages.find((s) => s.key === cell);
   return { state: row?.state ?? 'none', said: row?.said ?? '', label };
@@ -124,9 +150,13 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
   function primaryLabel(n: Next | null, data: Path | null): string {
     if (!n || !data) return G.nothing;
     if (n.action === 'fault') return G.hand.fault;
+    if (n.key === 'accept') return G.pane.accept;
+    if (n.key === 'round') return G.startRound(currentRound(data) + 1);
     if (n.action === 'pane' || n.action === 'done') return G.pane[n.pane ?? ''] ?? G.pane.project;
     const a = name();
     switch (n.stage) {
+      case 'review': return G.hand.review(currentRound(data), a);
+      case 'kit_fixes': return G.hand.kit_fixes(a);
       case 'specification': return G.hand.specification(a);
       case 'build_item': {
         const item = data.items.find((i) => i.number === n.item);
@@ -143,8 +173,10 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
 
   function alsoKey(n: Next | null): string | null {
     if (!n) return null;
-    if (n.offer_brief) return 'brief';
-    return n.also ?? null;
+    const fixes = guide.data?.kit_fixes;
+    if (n.offer_brief) return fixes && fixes.count > 0 ? 'kit_fixes' : 'brief';
+    if (n.also) return n.also;
+    return fixes && fixes.count > 0 ? 'kit_fixes' : null;
   }
 
   function primaryBody(n: Next): PromptBody | null {
@@ -167,7 +199,7 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
   }
 
   function paintItems(data: Path | null): void {
-    const items = data?.items ?? [];
+    const items = tickable(data);
     const none = qs(box, '.guide-items-none');
     const empty = !data?.brief;
     if (none.hidden !== !empty) none.hidden = !empty;
@@ -193,8 +225,9 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
         setAttr(chip, 'data-tone', i.state === 'done' ? 'up' : i.state === 'stuck' ? 'down' : i.state === 'doing' ? 'wait' : null);
       },
     });
-    const done = items.filter((i) => i.state === 'done').length;
-    setText(qs(box, '.guide-items-label'), data?.brief ? G.items(done, items.length) : G.itemsNone);
+    const mine = roundItems(data);
+    const done = mine.filter((i) => i.state === 'done').length;
+    setText(qs(box, '.guide-items-label'), data?.brief ? G.items(done, mine.length) : G.itemsNone);
   }
 
   function paint(): void {
@@ -215,7 +248,9 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
     const also = alsoKey(n);
     setAttr(alsoBtn, 'data-off', also ? null : '');
     alsoBtn.disabled = !also || busy;
-    setText(qs(box, '.guide-also-label'), also ? G.also[also] ?? also : G.also.continue);
+    const fixes = also === 'kit_fixes' ? data?.kit_fixes ?? null : null;
+    setText(qs(box, '.guide-also-label'), fixes ? G.fixes(fixes.count) : also ? G.also[also] ?? also : G.also.continue);
+    setAttr(alsoBtn, 'title', fixes ? G.fixesTitle(fixes.sentence, name()) : null);
     readBtn.disabled = !n || n.action === 'pane' || n.action === 'done' || busy;
     itemsBtn.disabled = !data;
     if (agentSel.value !== guide.agent) agentSel.value = guide.agent;
@@ -307,6 +342,11 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
       paint();
       return;
     }
+    const idea = guide.data?.brief?.idea;
+    if ((n.key === 'accept' || n.key === 'round') && idea) {
+      ctx.openPane('idea', { from: 'guide', idea, show: n.key === 'accept' ? 'proposed' : 'round' });
+      return;
+    }
     if (n.action === 'pane' || n.action === 'done') {
       if (n.pane) ctx.openPane(n.pane);
       return;
@@ -322,6 +362,7 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
     if (!n || !also) return;
     if (also === 'brief') ctx.openPane('idea');
     else if (also === 'open_build') ctx.openPane('build');
+    else if (also === 'open_check') ctx.openPane('check');
     else if (signed === false) void read({ stage: also, item: also === 'build_item' ? n.item : null });
     else void hand({ stage: also, item: also === 'build_item' ? n.item : null });
   });

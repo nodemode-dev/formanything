@@ -2,6 +2,8 @@
 
 Submit prepares your app's submission to formanything-registry, checks it and prints the commands that open the pull request. It never pushes, signs, runs `gh` or opens the pull request; you do, with your own git. Nothing in the Submit pane sends anything over the network.
 
+The checklist has an **App icon** item. It is a Note and never blocks: it says when the icon is missing or is still FormAnything's plain square stand-in, and where to set your own image (Project, the Icon card).
+
 ## Before you open Submit
 
 The app's folder must be a git repository with a remote on GitHub and a commit, because the registry fetches that commit from the remote and checks it there. The new app from New is not one yet:

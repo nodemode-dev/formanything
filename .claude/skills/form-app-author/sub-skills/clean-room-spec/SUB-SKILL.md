@@ -38,7 +38,7 @@ Code from elsewhere is a separate question, answered by the licence law (`sub-sk
 
 ## Procedure
 
-1. **Make the folder.** In the app: `spec/README.md` (what the folder is, the reading order, the rule below), `spec/NAMES.md`, `spec/SPEC.md`, `spec/PROVENANCE.md`. Start the last three from `assets/NAMES.template.md`, `assets/SPEC.template.md` and `assets/PROVENANCE.template.md`. Add a file per file format or model the app needs in depth, as FormBlocks added `LDRAW.md` and `CONNECTIONS.md`.
+1. **Make the folder.** In the app: `spec/README.md` (what the folder is, the reading order, the rule below), `spec/NAMES.md`, `spec/SPEC.md`, `spec/PROVENANCE.md`. Start the last three from `assets/NAMES.template.md`, `assets/SPEC.template.md` and `assets/PROVENANCE.template.md`. Add a file per file format or model the app needs in depth, each in its own file beside `SPEC.md`.
 2. **Read and record together.** Each time a public page teaches something, add it to `PROVENANCE.md` at once: id `[S1]`, title with revision or date, address, kind, the date read, and what it established. Never cite a source not in the list; never list one you did not read.
 3. **Write the ground rules** (section 0 of `SPEC.md`): what a document is, units and conventions, the one command catalogue, what the person sees while the engine works. These decide the engine's document (`sub-skills/engine-and-commands/SUB-SKILL.md`).
 4. **Write each feature area** in four parts: what the person sees, the rules, the edge cases, the commands. Every rule line ends with its source ids or `[our own design]`. Write outcomes a person can observe ("the part lands on the ground when nothing is near"), never mechanisms of another program.
@@ -46,10 +46,11 @@ Code from elsewhere is a separate question, answered by the licence law (`sub-sk
 6. **Mark what is later.** A `Later` section lists what 0.x deliberately leaves out, so a reviewer sees it was chosen, not missed.
 7. **Commit the papers before the code** that implements them, each file in its own commit. From then on, when the code and `spec/` differ, change one of them by hand in its own commit.
 
-## How FormBlocks did it
+## Before building on the papers
 
-FormBlocks' `spec/` is the worked example (in the FormBlocks repository): six files written in 0.1.0 before any code. `README.md` states the rule and the reading order; `NAMES.md` gives FormBlocks' own name for every feature, tool and panel; `SPEC.md` has a section 0 of ground rules (what a model is, units and axes, one command catalogue with four kinds of command, what the person sees while the engine works) and then one numbered section per feature area, each with what the person sees, rules, edge cases and a command table; `LDRAW.md` and `CONNECTIONS.md` hold the file format and the connection model in depth;
-`PROVENANCE.md` lists every public source with its id, address, kind, the date read and what it established, grouped by topic, and maps the short keys the format files use to the same ids. Only `PROVENANCE.md` names other products. A line with no source says `[our own design]`. Read its `README.md` first, then skim `SPEC.md` section 0 to see how the ground rules set up the catalogue.
+- **Check the specification against itself.** Read it once only to find rules that contradict each other: the same key doing two jobs, two commands owning one outcome, a unit given two ways. Resolve each in the paper, by hand, before any code rests on it. Reason: a contradiction found after the build costs a rebuilt feature and a corrected paper; found before, it costs a sentence.
+- **Mark a source you could not read whole.** A page too long to read through, or one that came back summarised, is recorded in `PROVENANCE.md` as partly read, with which sections were not seen. Every rule that rests on it carries `[provisional]` until a fuller reading settles it. Reason: a summary drops exactly the details a rule needs, and a later reader must be able to tell a settled rule from a guess.
+- **Keep the papers true after the build.** When the built app differs from a table (a command that is undoable when the paper says it is not, a view that needs the window), change the paper in its own commit the same day. Reason: a reviewer reads the paper as what the app does, and a paper that is wrong in small ways is not believed in large ones.
 
 ## The submission's PROVENANCE.md
 

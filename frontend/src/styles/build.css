@@ -41,7 +41,7 @@
 .step[aria-selected="true"] { background: var(--accent-dim); }
 .step-glyph { display: inline-grid; width: var(--icon-s); height: var(--icon-s); color: var(--ink-faint); }
 .step-glyph svg { width: var(--icon-s); height: var(--icon-s); }
-.step[data-state="passed"] .step-glyph { color: var(--success); }
+.step[data-state="passed"] .step-glyph, .step[data-state="found"] .step-glyph { color: var(--success); }
 .step[data-state="failed"] .step-glyph, .step[data-state="blocked"] .step-glyph { color: var(--error); }
 .step[data-state="cancelled"] .step-glyph, .step[data-state="unready"] .step-glyph, .step[data-state="waiting"] .step-glyph { color: var(--warning); }
 .step[data-state="running"] .step-glyph { color: var(--accent); }

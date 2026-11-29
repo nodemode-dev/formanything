@@ -11,7 +11,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.services import kit_tool, paths
+from app.services import app_icon, kit_tool, paths, tool_paths
 from app.services.errors import OpError
 
 VITE_NAMES = ("ts", "mts", "js", "mjs")
@@ -31,10 +31,10 @@ BUNDLE_KINDS = {".deb": "deb", ".rpm": "rpm", ".appimage": "AppImage", ".dmg": "
 TEXT_MAX = 256 * 1024
 WEBVIEW_MISSING = "pkg-config does not find webkit2gtk-4.1, the web view a desktop build on Linux compiles against: install WebKitGTK 4.1 and its development files (libwebkit2gtk-4.1-dev) with the system's package manager"
 NO_PKG_CONFIG = "pkg-config is not on this computer's path, so the desktop build cannot find WebKitGTK 4.1, the web view it needs on Linux: install pkg-config with the system's package manager"
-RUST_MISSING = "cargo (Rust) is not on this computer's path or in ~/.cargo/bin: install Rust from https://rustup.rs"
+RUST_MISSING = "cargo (Rust) was not found ({}): install Rust from https://rustup.rs"
 RUST_UNSET = "cargo at {} did not answer cargo --version, so Rust is not set up for this user: run rustup default stable, or install Rust from https://rustup.rs"
-NODE_MISSING = "Node 22.12 or newer is not on this computer's path: install it from https://nodejs.org"
-PYTHON_MISSING = "Python 3.12 or newer is not on this computer's path: install it from https://www.python.org"
+NODE_MISSING = "Node 22.12 or newer was not found ({}): install it from https://nodejs.org, or say where it is in Preferences, Where tools are"
+PYTHON_MISSING = "Python 3.12 or newer was not found ({}): install it from https://www.python.org, or say where it is in Preferences, Where tools are"
 _kit: dict = {"mod": None, "stamp": None}
 _kit_lock = threading.Lock()
 
@@ -249,21 +249,9 @@ def clashes(found: dict) -> list[dict]:
     return out
 
 
-def clean_path(raw: str) -> str:
-    venv = os.environ.get("VIRTUAL_ENV")
-    own = {str(Path(sys.prefix) / ("Scripts" if os.name == "nt" else "bin"))}
-    if venv:
-        own.add(str(Path(venv) / ("Scripts" if os.name == "nt" else "bin")))
-    parts = [p for p in raw.split(os.pathsep) if p and p not in own]
-    cargo = Path.home() / ".cargo" / "bin"
-    if cargo.is_dir() and str(cargo) not in parts:
-        parts.append(str(cargo))
-    return os.pathsep.join(parts)
-
-
 def child_env() -> dict:
     env = {k: v for k, v in os.environ.items() if not SECRET_RE.match(k) and k not in DROPPED and not SIGNING_RE.search(k)}
-    env["PATH"] = clean_path(env.get("PATH", ""))
+    env["PATH"] = tool_paths.path()
     env["PYTHONUNBUFFERED"] = "1"
     env.setdefault("NO_COLOR", "1")
     return env
@@ -285,26 +273,34 @@ def _numbers(text: str) -> tuple[int, ...]:
     return tuple(int(g) for g in m.groups() if g is not None) if m else ()
 
 
+def _at(row: dict, file: str | None, search: list) -> dict:
+    if file:
+        row.update(path=file, where=tool_paths.where(file, search))
+    return row
+
+
 def probe() -> dict:
     env = child_env()
     path = env["PATH"]
+    search = tool_paths.places()
+    looked = tool_paths.looked(search, short=True)
     found: dict[str, dict] = {}
     node = shutil.which("node", path=path)
     nv = _version([node, "-v"], env) if node else None
-    found["node"] = {"ok": bool(nv) and _numbers(nv) >= (22, 12), "found": nv, "reason": NODE_MISSING if not nv else f"Node {nv} is older than 22.12, which the window's packages and build need: install a newer one from https://nodejs.org"}
+    found["node"] = _at({"ok": bool(nv) and _numbers(nv) >= (22, 12), "found": nv, "reason": NODE_MISSING.format(looked) if not nv else f"Node {nv} at {node} is older than 22.12, which the window's packages and build need: install a newer one from https://nodejs.org, or say where a newer one is in Preferences, Where tools are"}, node if nv else None, search)
     if found["node"]["ok"] and not shutil.which("npm", path=path):
-        found["node"] = {"ok": False, "found": nv, "reason": "npm is not on this computer's path, and the window's packages are installed with it: it comes with Node from https://nodejs.org"}
+        found["node"] = _at({"ok": False, "found": nv, "reason": f"npm was not found beside Node ({looked}), and the window's packages are installed with it: it comes with Node from https://nodejs.org"}, node, search)
     py = None
-    for name in ("python3.14", "python3.13", "python3.12", "python3", "python"):
+    for name in tool_paths.NAMES["python"]:
         cmd = shutil.which(name, path=path)
         pv = _version([cmd, "-I", "-c", "import sys; print('%d.%d.%d' % sys.version_info[:3])"], env) if cmd else None
         if pv and _numbers(pv) >= (3, 12):
-            py = pv
+            py = (pv, cmd)
             break
-    found["python"] = {"ok": bool(py), "found": py, "reason": PYTHON_MISSING}
+    found["python"] = _at({"ok": bool(py), "found": py[0] if py else None, "reason": PYTHON_MISSING.format(looked)}, py[1] if py else None, search)
     cargo = shutil.which("cargo", path=path)
     rv = _version([cargo, "--version"], env) if cargo else None
-    found["rust"] = {"ok": bool(rv), "found": rv, "reason": RUST_UNSET.format(cargo) if cargo and not rv else RUST_MISSING}
+    found["rust"] = _at({"ok": bool(rv), "found": rv, "reason": RUST_UNSET.format(cargo) if cargo and not rv else RUST_MISSING.format(looked)}, cargo if rv else None, search)
     if sys.platform.startswith("linux"):
         pkg = shutil.which("pkg-config", path=path)
         wv = _version([pkg, "--modversion", "webkit2gtk-4.1"], env) if pkg else None
@@ -315,7 +311,7 @@ def probe() -> dict:
     for row in found.values():
         if row["ok"]:
             row["reason"] = ""
-    return {"probed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "platform": sys.platform, "needs": found}
+    return {"probed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "platform": sys.platform, "needs": found, "search": path, "chosen": tool_paths.chosen()}
 
 
 def _machine_file() -> Path:
@@ -329,6 +325,14 @@ def machine() -> dict | None:
     except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) and isinstance(data.get("needs"), dict) else None
+
+
+def facts() -> dict:
+    found = machine()
+    if found is None or found.get("search") != tool_paths.path() or found.get("chosen", {}) != tool_paths.chosen():
+        found = probe()
+        remember(found)
+    return found
 
 
 def remember(found: dict) -> None:
@@ -378,15 +382,10 @@ def shell_missing(root: Path, inputs: bool) -> str | None:
     shell = root / "src-tauri"
     conf = _shell_conf(root)
     bundle = conf.get("bundle") if isinstance(conf.get("bundle"), dict) else {}
-    named = [p for p in bundle.get("icon") or [] if isinstance(p, str)]
-    icons = shell / "icons"
-    if named:
-        gone = [p for p in named if not (shell / p).is_file()]
-        if gone:
-            more = f" and {len(gone) - 1} more" if len(gone) > 1 else ""
-            return f"src-tauri/{gone[0]}{more} of the app's icons are missing, and the desktop shell is made from them; add the app's own icon art first"
-    elif icons.is_symlink() or not icons.is_dir() or not any(p.is_file() for p in icons.iterdir()):
-        return "the app has no icons in src-tauri/icons, and the desktop bundle is made from them; add the app's own icon art first"
+    icon = app_icon.state(root)
+    if not icon["set"]:
+        said = icon["said"].rstrip(". ")
+        return said[:1].lower() + said[1:]
     if not inputs:
         return None
     build = conf.get("build") if isinstance(conf.get("build"), dict) else {}

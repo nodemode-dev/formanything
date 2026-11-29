@@ -8,6 +8,13 @@ fa_say "doctor · FormAnything $(fa_version) · $(fa_os)"
 if fa_node_ok; then ok "node $(node -v)"; else bad "node" "Node 20.19, or 22.12 or newer, is required: https://nodejs.org (on macOS: brew install node)"; fi
 if command -v npm >/dev/null 2>&1; then ok "npm $(npm -v)"; else bad "npm" "npm comes with Node: https://nodejs.org"; fi
 if py="$(fa_python)"; then ok "python $("$py" -V 2>&1 | awk '{print $2}')"; else bad "python" "Python 3.12 or newer is required: https://www.python.org/downloads/ (on macOS: brew install python; on Windows tick Add python.exe to PATH)"; fi
+if tvpy="$(fa_venv_python)"; then
+  while IFS='|' read -r tone name text; do
+    if [ "$tone" = ok ]; then ok "$name for Build: $text"; else warn "$name for Build" "$text"; fi
+  done < <(cd "$FORMANYTHING_ROOT/backend" && "$tvpy" -c 'from app.services import tool_paths as t
+v = t.view()
+for k, f in v["found"].items(): print("|".join(["ok", k, "{version} at {path}, from {where}".format(**f)] if f["path"] else ["warn", k, v["looked"] + "; say where it is in Preferences, Where tools are"]))' 2>/dev/null)
+fi
 for f in backend/boot_backend backend/requirements.txt backend/formanything_engine.py frontend/package.json frontend/src/version.ts src-tauri/tauri.conf.json kit/tools/formapp.py; do
   if [ -f "$FORMANYTHING_ROOT/$f" ]; then ok "$f"; else bad "$f" "missing from this checkout"; fi
 done

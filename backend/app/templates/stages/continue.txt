@@ -6,3 +6,5 @@ If you were in the middle of an item, finish it the way you were asked: run the 
 If the item you built last is ticked done, build the next item, that one only, and stop again. Stay within CLAUDE.md, the skill pack skills/{{id}}-harness and every rule you were given; write no tests and never push.
 
 If this session does not know the stage yet, call formanything_stage_prompt with the stage build_item for this project ({{id}}) and follow what it answers.
+
+{{icon}}

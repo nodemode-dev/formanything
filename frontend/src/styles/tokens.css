@@ -156,6 +156,8 @@
   --guide-also-w: 20ch;
   --guide-agent-w: 17ch;
   --guide-items-w: 15ch;
+  --guide-state-w: 13ch;
+  --idea-round-said-w: 18ch;
   --guide-next-h: calc(2 * var(--fs-13) * var(--line));
   --guide-text-h: calc(16 * var(--code-line-h));
   --guide-field-h: calc(3 * var(--fs-13) * var(--line) + var(--sp-3));
@@ -181,10 +183,15 @@
   --ask-w: 560px;
   --ask-top: 12vh;
   --ask-what-h: calc(4 * var(--fs-14) * var(--line));
+  --ask-who-h: calc(2 * var(--fs-16) * 1.35);
   --ask-note-h: calc(3 * var(--fs-12) * var(--line));
   --ask-more-h: 32vh;
   --trust-line-w: 36ch;
   --trust-row-h: 44px;
+  --missed-line-w: 22ch;
+  --missed-w: 640px;
+  --missed-list-h: 50vh;
+  --icon-preview: 64px;
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --dur-fast: 140ms;

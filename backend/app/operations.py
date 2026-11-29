@@ -1,4 +1,5 @@
 import importlib
+import json
 import logging
 import pkgutil
 import threading
@@ -8,7 +9,7 @@ from typing import Any, Callable
 
 from app.services.errors import OpError
 
-TYPES = ("string", "integer", "boolean", "object")
+TYPES = ("string", "integer", "boolean", "object", "array")
 TEXT_MAX = 8192
 log = logging.getLogger("formanything")
 
@@ -27,6 +28,7 @@ class Param:
     flag: str | None = None
     local_path: bool = False
     cli_default: Any = None
+    items: dict | None = None
 
 
 @dataclass
@@ -148,6 +150,15 @@ def _value(p: Param, value, text: bool):
     if p.type == "object":
         if not isinstance(value, dict):
             raise OpError("bad_request", f"{p.name} is a JSON object", p.name)
+        return value
+    if p.type == "array":
+        if isinstance(value, str) and len(value) <= TEXT_MAX:
+            try:
+                value = json.loads(value)
+            except ValueError:
+                pass
+        if not isinstance(value, list):
+            raise OpError("bad_request", f"{p.name} is a JSON list, such as [{{\"title\": \"...\"}}]", p.name)
         return value
     if not isinstance(value, str):
         raise OpError("bad_request", f"{p.name} is text", p.name)

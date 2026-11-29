@@ -2,7 +2,7 @@
 
 Living log for the engine (Python, FastAPI). Source files stay comment-free; what they would have said lives here, newest entry first.
 
-Current build version: v0.8.0
+Current build version: v0.9.0
 
 ## Map
 
@@ -42,6 +42,53 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 ```
 
 ---
+
+## Integration review: guards removed, the person's own choices kept the person's · 0.9.0 (app/services/stages.py, app/services/app_icon.py, app/routers/kit_fixes.py, app/features/build.py, app/services/consent.py, app/services/missed.py, app/mcp.py, app/operations.py)
+
+The guide and the icon tool were written while `build_evidence`, `kit_fixes` and `tool_paths` were unfinished, so they imported them inside guards that caught ImportError and AttributeError. With all three in place a guard could only hide a fault, so they are called directly; the guide still answers when a project's folder is gone. `kit_fixes` declared a GET route that no router built: a router module like every other feature's now builds it.
+
+`build_tools` let an agent change, with the person's approval, which Node and Python every later build runs for every project. The design keeps that choice the person's, so an agent's or the command line's change is refused before any question, through its `asks` hook, and reading stays open. Choosing a path still runs that file once with `-v` (or Python's version line) to refuse a wrong or too old one: that run is the person's own save in Preferences.
+
+A missed question for one of the three kinds that always ask (a new app, a Submit step, stopping a build the tab did not start) cannot be allowed ahead: the allowance would have let the next such call run without the question the brief says they always get. The row keeps `always`, Allow is refused with a sentence, and the consent check never looks for an allowance for these.
+
+An array parameter can carry an `items` schema, and `idea_propose` gives one (title required, detail, nothing else), so an MCP client knows the shape it will be held to.
+
+## Missed questions, and an app's icon · 0.9.0 (app/services/missed.py, app/features/missed.py, app/services/consent.py, app/services/app_icon.py, app/features/app_icon.py, app/services/submit_status.py)
+
+- A question whose two-minute wait runs out is kept in engine memory only, per project (`missed.py`), with the dialog's own words, the operation, the full arguments, who asked and when. Nothing is written to disk, so an engine restart forgets every missed question and every allowance: an allowance must never outlive the person's sight of it.
+- The one-use allowance matches four things exactly: the project (the id the call concerns, else the tab's project), the caller (`tab:<program>` for a dock tab, whose program the engine knows from the tab's token; `outside:<name>` for anything else, where the name is what the client called itself, so two outside clients with one agent token and the same name are not told apart), the operation, and the arguments as canonical JSON (sorted keys, no spacing), so `1` and `true` or a changed byte do not match. It is taken out under the lock before the operation runs, so it is used once even with two calls at once. It is checked after trust and before the window count, because it is the person's answer already given; that is why it also serves the three kinds that always ask. Thirty minutes, then the row goes back to missed.
+- `missed_allow` and `missed_dismiss` are `person_only` with no tool and no command line, on POST routes behind the window key; an agent's token is not the key. Only `missed_list` is offered to agents, so an agent can see what it waits for.
+- An answer (allow or deny) to the same question asked again clears the missed row; an answer by the window closing or the agent hanging up keeps nothing, since the person was not asked for two minutes.
+- `app_icon.state(root)` reads only files: every icon `tauri.conf.json` lists under `bundle.icon`, and `formanything-stand-in.json` beside them holding the sha256 of `icon.png`. The stand-in is the stand-in only while that digest matches, so an icon set replaced by hand stops being called the stand-in without FormAnything knowing.
+- Both icon actions run the app's own Tauri icon tool as `node frontend/node_modules/@tauri-apps/cli/tauri.js icon <png> --output src-tauri/icons` (no shell, cwd `frontend`), with node found through `tool_paths` when present and the agent dock's search otherwise, so the short Mac path does not hide it. FormAnything checks the PNG itself (signature, IHDR width and height with `struct`) so a refusal is a sentence before the tool runs. The tool also writes its Android, iOS and Windows Store sizes; they are left as the tool writes them.
+- The plain square is written with `zlib` and `struct` (RGB, 1024 pixels, colour from the app's `--accent-color` token, grey when unreadable) into the data folder's `icons/`, never into the app, and only the tool's output lands in the app.
+- Submit's App icon item warns and never blocks: a submission is source, and the desktop build is where the icon is needed.
+
+## Which of the kit's fixes an app lacks · 0.9.0 (app/services/kit_fixes.py, app/features/kit_fixes.py)
+
+`kit/fixes.json` lists the faults fixed in the app template since apps were made from it, each with a probe on the app's files (see `kit/HASHOUT_LOG.md`). `kit_fixes.missing(project_id)` and `missing_in(folder)` read the list from the kit FormAnything carries and return the fixes whose probe does not find them, as `{id, since, title, sees, files, how}`, the texts joined into plain strings; the probe is FormAnything's to read and is not handed on. The app is walked once per call, leaving out installed, built and hidden folders, and each file read is capped at 2 MB, so a project with its packages installed answers in a few hundredths of a second. A fix named `kit fix <id>` in any `HASHOUT_LOG.md` of the app counts as present, which is how an app that did the work its own way says so.
+
+Nothing is run and nothing is written. The operation `kit_fixes` gives `{id, count, missing}` to the window, the command line (`kit-fixes`) and agents alike; the `kit_fixes` stage hands the list to the agent. A missing or unreadable list gives an empty answer, never an error.
+
+## Where tools are, and what was built outside FormAnything · 0.9.0 (app/services/tool_paths.py, app/services/build_steps.py, app/services/build.py, app/services/build_evidence.py, app/features/build.py)
+
+Opened from the Dock on a Mac, the engine has the short path, so Build found Cargo (it looked in ~/.cargo/bin) but not Node or Python in /usr/local/bin, and refused every step, while the dock found its programs through the person's shell. `tool_paths` is now the one search: the folders chosen in Where tools are first, then the engine's own path (without its own venv), then the shell's path (agent_programs.shell_path, read once), then the usual install folders (agent_programs.folders and a few for Node, Python and Rust). It does not refactor agent_programs; it reads it, so the dock's behaviour is unchanged. `child_env`, the readiness probe and Run all take `tool_paths.path()`, so the app's own launcher and doctor get it too.
+
+The probe records the path it used and the choices; `facts()` probes again when either differs, which also re-reads an old machine.json from 0.8.0 once. A chosen Python file puts its folder first; the launcher still takes the newest pythonX.Y in the path, so `view` says when that passes over the chosen file instead of pretending (a folder of links was rejected: a venv made through a link points at the link). Refusal sentences name the groups searched and the count; the folder list is in Doctor's log and in Preferences, because a dozen folders per step made the rows unreadable. The chosen paths are kept in builds/tools.json beside rust.json, not in settings.json, and `build_tools` asks the person when an agent changes them, as `build_options` does.
+
+`build_evidence` reads what each step leaves (venv and node_modules, PyInstaller and the Tauri command line, frontend/dist, the frozen engine, the shell crate's Rust fingerprints in debug or release, the bundles) and runs nothing. In a shared Rust target folder only bundles named after the app's productName count. The overview carries it beside each record; the window shows it only for a step with no record of FormAnything's own. `build_steps.shell_missing` takes the icon sentence from `app_icon.state`.
+
+## Rounds, the review and the kit's fixes · 0.9.0 (app/services/brief.py, app/features/idea.py, app/services/stages.py, app/features/stages.py, app/services/idea_prompt.py, app/templates/stages/, app/operations.py)
+
+A made app's agent built the items it was given and stopped, and nothing asked what was still missing. A brief now has rounds: an item carries `round` (default 1) and may be `proposed`, a brief carries `round` (default 1) and `reviews`. All three are read with defaults, so a 0.8.0 brief reads as round 1 with no review, and reading never writes the file; the first change writes the new fields. `rounds` (counts, `can_start`, `blocked`, `found`) is worked out on every read and never stored, so it cannot drift from the items.
+
+An agent proposes and the person decides. `idea_propose` only appends proposed items for the next round and a review's notes; it refuses on a draft and takes no state or round from the agent. Accept, drop, order, start a round and "tick what the agent found built" are `person_only`, and also hidden from MCP and the command line like `stage_tick`, so an agent is never offered a tool that only refuses. A proposed item is never built, counted, ticked or handed on by `build_item`. `idea_order` exists beside `idea_item move` because the latter is draft-only and the person orders proposed items on a settled brief.
+
+`evidence` is text, not a check: the agent says where it found an item in an app that exists, and the person looks before one button ticks them. `idea_item add` accepts `todo` or `proposed` only, never done.
+
+The guide puts the review straight after a round's last tick and before Check, then the acceptance, then Start round N+1. `kit_fixes.missing` and `build_evidence.evidence` are read inside a try, so the guide still answers while either is absent or fails. `operations` gained the `array` type for `idea_propose`'s items; text from the command line is read as JSON.
+
+The basics are one file, `_basics.txt`, used by build_item, review and the brief of an existing app, so the list is written once. The icon paragraph goes into every text that can reach a desktop step.
 
 ## One rule for a tab's first message, one opener for the three other programs · 0.8.0 (app/services/agent_programs.py, app/services/idea_tab.py, app/services/claude_code.py)
 

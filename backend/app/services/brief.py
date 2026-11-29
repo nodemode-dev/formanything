@@ -20,13 +20,18 @@ ID_RE = re.compile(r"^[a-z][a-z0-9]{1,31}\Z")
 KIND_RE = re.compile(r"^[a-z][a-z-]{1,23}\Z")
 LINE_BAD = re.compile(r"[\x00-\x1f\x7f  ‪-‮⁦-⁩]")
 BLOCK_BAD = re.compile(r"[\x00-\x09\x0b-\x1f\x7f  ‪-‮⁦-⁩]")
-STATES = ("todo", "doing", "done", "stuck")
+STATES = ("todo", "doing", "done", "stuck", "proposed")
+ADD_STATES = ("todo", "proposed")
 ITEMS_MAX = 40
+ROUND_MAX = 99
+PROPOSE_MAX = 20
+REVIEWS_MAX = 100
+NOTES_MAX = 4000
 IDEAS_MAX = 200
 FILE_MAX = 256 * 1024
-LIMITS = {"words": 2000, "summary": 200, "instead_of": 120, "who_for": 300, "rules": 2000, "title": 120, "detail": 600}
+LIMITS = {"words": 2000, "summary": 200, "instead_of": 120, "who_for": 300, "rules": 2000, "title": 120, "detail": 600, "evidence": 600, "notes": NOTES_MAX}
 LINES = ("summary", "instead_of", "title")
-BLOCKS = ("words", "who_for", "rules", "detail")
+BLOCKS = ("words", "who_for", "rules", "detail", "evidence", "notes")
 FIELDS = ("name", "id", "kind", "summary", "instead_of", "who_for", "rules", "words")
 NEEDS = (("name", "a name"), ("id", "an id"), ("kind", "a kind"), ("summary", "a one-line summary"), ("who_for", "who it is for"), ("items", "at least one thing a person must be able to do"))
 _lock = threading.RLock()
@@ -78,13 +83,50 @@ def _clean_items(raw) -> list[dict]:
         if not isinstance(item, dict) or not isinstance(item.get("title"), str):
             continue
         state = item.get("state") if item.get("state") in STATES else "todo"
-        out.append({"title": item["title"], "detail": item.get("detail") if isinstance(item.get("detail"), str) else "", "state": state})
+        out.append({"title": item["title"], "detail": item.get("detail") if isinstance(item.get("detail"), str) else "", "state": state, "round": _round_of(item.get("round")), "evidence": item.get("evidence") if isinstance(item.get("evidence"), str) else ""})
     return out[:ITEMS_MAX]
+
+
+def _round_of(value) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= ROUND_MAX else 1
+
+
+def _clean_reviews(raw) -> list[dict]:
+    out = []
+    for row in raw if isinstance(raw, list) else []:
+        if isinstance(row, dict) and isinstance(row.get("notes"), str):
+            out.append({"round": _round_of(row.get("round")), "when": row.get("when") if isinstance(row.get("when"), str) else "", "notes": row["notes"]})
+    return out[-REVIEWS_MAX:]
+
+
+def rounds(view: dict) -> dict:
+    current = view["round"]
+    mine = [i for i in view["items"] if i["round"] == current and i["state"] != "proposed"]
+    done = sum(1 for i in mine if i["state"] == "done")
+    all_done = bool(mine) and done == len(mine)
+    proposed = sum(1 for i in view["items"] if i["state"] == "proposed")
+    ready = sum(1 for i in view["items"] if i["round"] == current + 1 and i["state"] != "proposed")
+    reviewed = any(r["round"] == current for r in view["reviews"])
+    found = sum(1 for i in view["items"] if i["evidence"].strip() and i["state"] not in ("done", "proposed"))
+    blocked = ""
+    if view["state"] != "settled":
+        blocked = "The brief is a draft: settle it first."
+    elif not all_done:
+        blocked = f"Round {current} still has {len(mine) - done} of {len(mine)} items not ticked done." if mine else f"Round {current} has no items yet."
+    elif proposed:
+        blocked = f"{proposed} proposed {'item waits' if proposed == 1 else 'items wait'}: accept or drop {'it' if proposed == 1 else 'each one'} first."
+    elif not ready:
+        blocked = f"Round {current + 1} has no items yet: accept a proposed item for it first."
+    elif current >= ROUND_MAX:
+        blocked = f"A brief has at most {ROUND_MAX} rounds."
+    return {"current": current, "total": len(mine), "done": done, "all_done": all_done, "reviewed": reviewed, "proposed": proposed, "next_ready": ready, "can_start": not blocked, "blocked": blocked, "found": found}
 
 
 def _shape(data: dict) -> dict:
     out = {key: data.get(key) if isinstance(data.get(key), str) else "" for key in FIELDS}
     out["items"] = _clean_items(data.get("items"))
+    out["round"] = _round_of(data.get("round"))
+    out["reviews"] = _clean_reviews(data.get("reviews"))
     out["state"] = "settled" if data.get("state") == "settled" else "draft"
     out["idea"] = data.get("idea") if isinstance(data.get("idea"), str) else ""
     out["project"] = data.get("project") if isinstance(data.get("project"), str) and PROJECT_RE.match(data["project"]) else None
@@ -92,11 +134,12 @@ def _shape(data: dict) -> dict:
     out["created_at"] = data.get("created_at") if isinstance(data.get("created_at"), str) else None
     out["updated_at"] = data.get("updated_at") if isinstance(data.get("updated_at"), str) else None
     out["missing"] = missing(out)
+    out["rounds"] = rounds(out)
     return out
 
 
 def missing(view: dict) -> list[str]:
-    out = [said for key, said in NEEDS if not (any(i["title"] for i in view["items"]) if key == "items" else view.get(key))]
+    out = [said for key, said in NEEDS if not (any(i["title"] and i["state"] != "proposed" for i in view["items"]) if key == "items" else view.get(key))]
     if any(not i["title"] for i in view["items"]):
         out.append("a title for every item")
     return out
@@ -157,10 +200,14 @@ def _item(raw) -> dict:
         raise OpError("bad_request", "Give each item as an object with a title and, if you like, a detail and a state.", "items")
     title = _check_text("title", raw.get("title", "") or "")
     detail = _check_text("detail", raw.get("detail", "") or "")
+    evidence = _check_text("evidence", raw.get("evidence", "") or "")
     state = raw.get("state", "todo") or "todo"
     if state not in STATES:
         raise OpError("bad_request", f"An item's state is one of {', '.join(STATES)}.", "state")
-    return {"title": title, "detail": detail, "state": state}
+    number = raw.get("round", 1)
+    if not isinstance(number, int) or isinstance(number, bool) or not 1 <= number <= ROUND_MAX:
+        raise OpError("bad_request", f"An item's round is a whole number from 1 to {ROUND_MAX}.", "round")
+    return {"title": title, "detail": detail, "state": state, "round": number, "evidence": evidence}
 
 
 def _load(idea: str) -> tuple[Path, dict]:
@@ -241,7 +288,7 @@ def write(idea: str, fields: dict, items=None) -> dict:
         return _save(place, data, "fields")
 
 
-def item(idea: str, action: str, index: int | None = None, title=None, detail=None, state=None, to: int | None = None) -> dict:
+def item(idea: str, action: str, index: int | None = None, title=None, detail=None, state=None, to: int | None = None, evidence=None, round=None) -> dict:
     with _lock:
         place, data = _load(idea)
         rows = _clean_items(data.get("items"))
@@ -250,7 +297,10 @@ def item(idea: str, action: str, index: int | None = None, title=None, detail=No
         if action == "add":
             if len(rows) >= ITEMS_MAX:
                 raise OpError("bad_request", f"A brief keeps at most {ITEMS_MAX} items: join or remove some first.", "items")
-            made = _item({"title": title or "", "detail": detail or "", "state": state or "todo"})
+            if state is not None and state not in ADD_STATES:
+                raise OpError("bad_request", "A new item starts todo, or proposed when the person has not agreed to it yet.", "state")
+            current_round = _round_of(data.get("round"))
+            made = _item({"title": title or "", "detail": detail or "", "state": state or "todo", "evidence": evidence or "", "round": (current_round + 1 if state == "proposed" else current_round) if round is None else round})
             at = len(rows) if index is None else max(0, min(index, len(rows)))
             rows.insert(at, made)
         else:
@@ -258,7 +308,7 @@ def item(idea: str, action: str, index: int | None = None, title=None, detail=No
                 raise OpError("bad_request", f"index is the place of an item, from 0 to {len(rows) - 1}." if rows else "The brief has no items yet: add one first.", "index")
             if action == "edit":
                 current = rows[index]
-                rows[index] = _item({"title": current["title"] if title is None else title, "detail": current["detail"] if detail is None else detail, "state": current["state"] if state is None else state})
+                rows[index] = _item({"title": current["title"] if title is None else title, "detail": current["detail"] if detail is None else detail, "state": current["state"] if state is None else state, "evidence": current["evidence"] if evidence is None else evidence, "round": current["round"] if round is None else round})
             elif action == "state":
                 if state not in STATES:
                     raise OpError("bad_request", f"state is one of {', '.join(STATES)}.", "state")
@@ -329,4 +379,104 @@ def set_item_state(project_id: str, index: int, state: str) -> dict:
         found = _of_project(project_id)
         if found is None:
             raise OpError("not_found", f"The project {project_id} has no brief yet: write one in the Idea pane.", "id")
+        rows = _clean_items(found[1].get("items"))
+        if 0 <= index < len(rows) and rows[index]["state"] == "proposed":
+            raise OpError("bad_request", f"Item {index + 1} is only proposed: accept it in the Idea pane before it is built or ticked.", "item")
         return item(found[1]["idea"], "state", index=index, state=state)
+
+
+def _settled_of(project_id: str) -> tuple[Path, dict]:
+    found = _of_project(project_id)
+    if found is None:
+        raise OpError("not_found", f"The project {project_id} has no brief yet: the person writes one in the Idea pane.", "project")
+    if found[1].get("state") != "settled":
+        raise OpError("bad_request", f"The brief of {project_id} is not settled: proposals wait until the person settles it in the Idea pane.", "project")
+    return found
+
+
+def propose(project_id: str, items, notes: str = "") -> dict:
+    if not isinstance(items, list) or len(items) > PROPOSE_MAX:
+        raise OpError("bad_request", f"Give items as a list of at most {PROPOSE_MAX}, each {{\"title\": ..., \"detail\": ...}}.", "items")
+    said = _check_text("notes", notes or "")
+    for raw in items:
+        if isinstance(raw, dict) and (set(raw) - {"title", "detail"}):
+            raise OpError("bad_request", "A proposed item has only a title and a detail: the round and the state are FormAnything's.", "items")
+    with _lock:
+        place, data = _settled_of(project_id)
+        current = _round_of(data.get("round"))
+        made = [_item({**r, "state": "proposed", "round": min(current + 1, ROUND_MAX)} if isinstance(r, dict) else r) for r in items]
+        if any(not m["title"] for m in made):
+            raise OpError("bad_request", "Every proposed item needs a title: what a person must be able to do, in a few words.", "items")
+        if not made and not said:
+            raise OpError("bad_request", "Give at least one proposed item or the review's notes.", "items")
+        rows = _clean_items(data.get("items"))
+        if len(rows) + len(made) > ITEMS_MAX:
+            raise OpError("bad_request", f"A brief keeps at most {ITEMS_MAX} items and has {len(rows)}: propose at most {ITEMS_MAX - len(rows)}, the ones that matter most.", "items")
+        data["items"] = rows + made
+        if said:
+            data["reviews"] = (_clean_reviews(data.get("reviews")) + [{"round": current, "when": _now(), "notes": said}])[-REVIEWS_MAX:]
+        return _save(place, data, "proposed")
+
+
+def _at(rows: list[dict], index) -> dict:
+    if not isinstance(index, int) or not 0 <= index < len(rows):
+        raise OpError("bad_request", f"index is the place of an item, from 0 to {len(rows) - 1}." if rows else "The brief has no items yet.", "index")
+    return rows[index]
+
+
+def accept(idea: str, index: int) -> dict:
+    with _lock:
+        place, data = _load(idea)
+        rows = _clean_items(data.get("items"))
+        row = _at(rows, index)
+        if row["state"] != "proposed":
+            raise OpError("bad_request", f"Item {index + 1} is not proposed: it is already in the brief.", "index")
+        row["state"] = "todo"
+        data["items"] = rows
+        return _save(place, data, "accepted")
+
+
+def drop(idea: str, index: int) -> dict:
+    with _lock:
+        place, data = _load(idea)
+        rows = _clean_items(data.get("items"))
+        if _at(rows, index)["state"] != "proposed":
+            raise OpError("bad_request", f"Item {index + 1} is not proposed: only a proposed item is dropped here. Reopen the brief to remove an accepted one.", "index")
+        rows.pop(index)
+        data["items"] = rows
+        return _save(place, data, "dropped")
+
+
+def order(idea: str, index: int, to: int) -> dict:
+    with _lock:
+        place, data = _load(idea)
+        rows = _clean_items(data.get("items"))
+        _at(rows, index)
+        if not isinstance(to, int) or not 0 <= to < len(rows):
+            raise OpError("bad_request", f"to is the new place, from 0 to {len(rows) - 1}.", "to")
+        rows.insert(to, rows.pop(index))
+        data["items"] = rows
+        return _save(place, data, "ordered")
+
+
+def round_start(idea: str) -> dict:
+    with _lock:
+        place, data = _load(idea)
+        view = _shape(data)
+        if not view["rounds"]["can_start"]:
+            raise OpError("bad_request", view["rounds"]["blocked"], "idea")
+        data["round"] = view["round"] + 1
+        return _save(place, data, "round")
+
+
+def tick_found(idea: str) -> dict:
+    with _lock:
+        place, data = _load(idea)
+        rows = _clean_items(data.get("items"))
+        ticked = [n for n, r in enumerate(rows) if r["evidence"].strip() and r["state"] not in ("done", "proposed")]
+        if not ticked:
+            raise OpError("bad_request", "No item has evidence that is not ticked already: there is nothing to tick.", "idea")
+        for n in ticked:
+            rows[n]["state"] = "done"
+        data["items"] = rows
+        return {"brief": _save(place, data, "found"), "ticked": ticked}

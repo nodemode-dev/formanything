@@ -1,5 +1,6 @@
 import '../styles/approval.css';
 import { esc, qs, setAttr, setText } from './dom';
+import { mountMissed } from './missed';
 import type { ShellContext } from './types';
 
 export interface Ask {
@@ -254,4 +255,5 @@ export function mountApprovals(ctx: ShellContext): void {
     else if (event.name === 'consent.asked') void read();
   });
   trustLine(ctx);
+  mountMissed(ctx);
 }

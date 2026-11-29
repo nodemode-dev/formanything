@@ -10,3 +10,5 @@ What I expected:
 {{expected}}
 
 Reproduce it yourself first, by running the app with ./{{id}}. Then fix it under the laws of CLAUDE.md, check again with formanything_check, commit, and tell me what was wrong in one sentence, what you ran to confirm the fix, and whether anything else was affected. Do not mark any item done: I do that once I have tried it again. Write no tests and never push.
+
+{{icon}}

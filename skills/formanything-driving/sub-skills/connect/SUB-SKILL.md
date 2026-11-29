@@ -34,7 +34,7 @@ The tools are named `formanything_[operation]`, one per operation of the engine'
 | build | `formanything_build_steps`, `_start`, `_options`, `_status`, `_cancel` |
 | submit | `formanything_submit_status`, `_choose`, `_prepare`, `_check`, `_commands`, `_files` |
 
-FormAnything 0.8.0 answers 55 tools. The command line has the same operations as commands, the name split at its first underscore (`./formanything cli projects list`, `./formanything cli source get formcad`, `./formanything cli submit status tidechart`), with these exceptions: `check [id-or-folder]` covers `check` and `check_folder`, the last report is `last-check [id]`, `family-app` and `family-rights` are one word each, and `source search-all` takes a hyphen. `./formanything cli --help` and `./formanything mcp --list-tools` print the live lists. Arguments and their names come from the live tool list or from `references/tools.md` in this pack, which `./formanything agents sync` writes from the same table. Never guess an argument name: a near miss fails at call time.
+FormAnything 0.9.0 answers 60 tools. The command line has the same operations as commands, the name split at its first underscore (`./formanything cli projects list`, `./formanything cli source get formcad`, `./formanything cli submit status tidechart`), with these exceptions: `check [id-or-folder]` covers `check` and `check_folder`, the last report is `last-check [id]`, `family-app`, `family-rights` and `kit-fixes` are one word each, and `source search-all` takes a hyphen. `./formanything cli --help` and `./formanything mcp --list-tools` print the live lists. Arguments and their names come from the live tool list or from `references/tools.md` in this pack, which `./formanything agents sync` writes from the same table. Never guess an argument name: a near miss fails at call time.
 
 ## Setting up a client
 
@@ -82,7 +82,7 @@ A gated tool is refused with one of three codes, each with a sentence to pass on
 | --- | --- | --- |
 | `no_window` | no FormAnything window is open to ask | ask the person to open FormAnything, then call again |
 | `declined` | the person chose deny | stop; do not call again unless they ask |
-| `unanswered` | nobody answered within two minutes | ask the person to look at the window, then call again |
+| `unanswered` | nobody answered within two minutes; the question is kept as a missed question and the message says the person did not answer and can see what you asked | ask the person to look at the window, then call again once with the same call; do not work around it. They may press Allow when it asks again, which lets that exact call run once within 30 minutes. `formanything_missed_list` shows what is kept |
 
 The command line counts as an agent, since a command typed by an agent in a terminal cannot be told from one the person typed. With an engine running it sends a gated command to that engine, which asks in the window like any tool call; with no engine (or `--local`) it runs in its own process, where no window can be open, so a gated command such as `./formanything cli build start` or `cli projects new` is refused with `no_window`. Its help says so on each gated command. Run gated tools while the window is open, or let the person do them from the window, where nothing asks.
 

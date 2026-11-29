@@ -10,6 +10,11 @@ This page is the short way in for a person who has only an idea. The full walk, 
 4. **Items.** Each item of the brief is built one at a time. You try it in the app and tick it. An agent can say an item is being built or stuck, never done.
 5. **Say what went wrong.** Three boxes, what you did, what you saw and what you expected, go to the agent as they are.
 6. **Check, Build, Submit.** A failed check, a failed build step, the papers and what Submit lacks each have a button that hands FormAnything's text for it to the agent. Submit's own steps, the public repository, the push and your credit stay yours.
+7. **Review and the next round.** When every item of a round is ticked, the guide offers **Review round N**. The agent starts the app and uses it as a person who has never seen it, goes through what any desktop app is expected to do, and proposes the next round. In Idea you **Accept** or **Drop** each proposal and press **Start round N+1**. An agent never accepts, starts a round or ticks an item.
+
+## An app that already exists
+
+An app made before briefs, or by an earlier FormAnything, has no brief. In Idea, press **Write this project's brief** on its row. The agent reads the app and writes the brief, with a line for each item saying where it saw it work. Read the list, press **Tick what the agent found built** and check the items it shows, then **Tick these**. Settle the brief, then review the round. If the guide shows **Starter fixes**, those are faults of the starter that this app still has; the agent fixes them one at a time.
 
 ## The brief
 

@@ -1,11 +1,32 @@
 import type { ShellContext } from '../../shell';
 
-export type ItemState = 'todo' | 'doing' | 'done' | 'stuck';
+export type ItemState = 'todo' | 'doing' | 'done' | 'stuck' | 'proposed';
 
 export interface Item {
   title: string;
   detail: string;
   state: ItemState;
+  round?: number;
+  evidence?: string;
+}
+
+export interface Review {
+  round: number;
+  when: string;
+  notes: string;
+}
+
+export interface Rounds {
+  current: number;
+  total: number;
+  done: number;
+  all_done: boolean;
+  reviewed: boolean;
+  proposed: number;
+  next_ready: number;
+  can_start: boolean;
+  blocked: string;
+  found: number;
 }
 
 export interface Brief {
@@ -25,6 +46,9 @@ export interface Brief {
   updated_at: string | null;
   created_at: string | null;
   missing: string[];
+  round?: number;
+  reviews?: Review[];
+  rounds?: Rounds;
 }
 
 export type TextField = 'words' | 'name' | 'id' | 'kind' | 'summary' | 'instead_of' | 'who_for' | 'rules';
@@ -52,7 +76,10 @@ export interface Model {
   startFor(project: string): Promise<Brief>;
   settle(): Promise<Brief>;
   reopen(): Promise<Brief>;
+  person(act: PersonAct, body?: Record<string, number>, guess?: Brief): Promise<{ brief: Brief; ticked?: number[] }>;
 }
+
+export type PersonAct = 'accept' | 'drop' | 'order' | 'round' | 'tick-found';
 
 function stored(): string | null {
   try {
@@ -158,6 +185,27 @@ export function model(ctx: ShellContext): Model {
     async reopen() {
       if (!shown) throw new Error('no brief');
       return take((await ctx.engine.post<{ brief: Brief }>(path(shown.idea, '/reopen'))).brief);
+    },
+    async person(act, body, guess) {
+      if (!shown) throw new Error('no brief');
+      const id = shown.idea;
+      const before = shown;
+      if (guess && guess.idea === id) {
+        shown = { ...guess, revision: before.revision + 0.5 };
+        tell();
+      }
+      try {
+        const got = await ctx.engine.post<{ brief: Brief; ticked?: number[] }>(path(id, `/${act}`), body ?? {});
+        take(got.brief);
+        return got;
+      } catch (err) {
+        if (guess && shown?.idea === id) {
+          shown = before;
+          tell();
+          await reload();
+        }
+        throw err;
+      }
     },
   };
 }

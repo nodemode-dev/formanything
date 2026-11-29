@@ -29,7 +29,15 @@ For an app you made, the Build pane runs the app's own launcher one step at a ti
 
 In a run for this page, on a freshly made app, Doctor passed in 2 seconds and read Node 22.23.5, Python 3.13.18, Rust 1.97.0 and web view 4.1. Before Install had run, Engine freeze said "Not ready: PyInstaller is not in the engine's environment; the Desktop toolchain step installs it", Cargo check and Desktop build said the app's icons were missing (the first one named and a count of the rest), and Run said the window's packages were not installed. A step that is not ready cannot be started. Install was started, the window reloaded, and the pane showed it still running with its log and Cancel; Cancel stopped it after 18 seconds with every process it started, and none was left.
 
-An app made from the template starts with no icons. Put the app's own art into `src-tauri/icons/` before Cargo check or the desktop build.
+An app made from the template starts with no icons, and Cargo check and the desktop build say so before they start. Set the icon in Project, in the Icon card: **Choose an image** takes your own PNG (square, at least 1024 pixels) and the app's own Tauri icon tool makes the set under `src-tauri/icons`; **Use a plain square for now** makes a flat square in the app's accent colour and Submit calls it a stand-in. Run Install first, since the tool is in the app's window packages. FormAnything never draws or borrows art for an icon, and an agent is told to ask you.
+
+## Where tools are found
+
+Build finds Node, Python and Cargo in FormAnything's own path, in the path your shell gives and in the usual install folders such as `/opt/homebrew/bin` and `/usr/local/bin`. This matters on a Mac: a program started from the Dock has only `/usr/bin:/bin:/usr/sbin:/sbin`. When a tool is not found the reason lists every folder looked in. To name one yourself, open Preferences, **Where tools are**, and give the folder or the file for Node or Python; a wrong one is refused with a sentence and a right one counts at once. The same path reaches Doctor, every step and the app's own launcher.
+
+## Steps done outside FormAnything
+
+A step you or an agent ran in a terminal shows as **Found on this computer, made outside FormAnything** when its output is on the disk: the installs, the built window, the frozen engine, the Rust build and the bundles. FormAnything only reads the disk to say so and never runs anything. The guide does not offer such a step as the next thing; press Start to run it here.
 
 ## The desktop app
 

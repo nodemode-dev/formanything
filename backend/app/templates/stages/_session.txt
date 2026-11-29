@@ -9,3 +9,5 @@ Use FormAnything's tools for each stage it has a tool for: the specification thr
 Write no tests, test files or test scripts unless I ask for them: checking by running the app is required, test code is not wanted.
 
 Never push, never sign, and add no attribution line to a commit.
+
+{{icon}}
