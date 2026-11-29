@@ -132,8 +132,9 @@ machine, or a page that is not FormAnything's window, could get further than it 
   again, lets one later call run without a question when it is the same operation with the same
   arguments, value for value, from the same agent program (or the same outside caller name), about the same project, within 30
   minutes; the call uses the allowance up. It is Allow once given late and nothing more: it is never an Always, never
-  widens what is trusted, does not run the step by itself, and the three kinds that ask every time are still asked
-  for any other arguments or program. An agent, the command line and an outside MCP client are refused on
+  widens what is trusted, does not run the step by itself, and a missed question of the three kinds that ask every
+  time (a new app, a Submit step, stopping a build the tab did not start) cannot be allowed at all: Allow on it is
+  refused and the next such call asks. An agent, the command line and an outside MCP client are refused on
   `missed_allow` and `missed_dismiss`, which have no tool and no command, and with an agent's token the window routes
   answer 403. `missed_list` only reads and shows what was asked. An allowance given to a call it does not match, one
   used twice, one that outlives 30 minutes or the engine, or one given by an agent, is a vulnerability. The window's
@@ -142,17 +143,19 @@ machine, or a page that is not FormAnything's window, could get further than it 
   search: the engine's own path, the path the person's shell gives, the usual install folders and, first, what the
   person chose in Preferences (`tools.json` in the data folder). FormAnything runs a found or chosen program with a
   fixed argument list and no shell to ask its version, and Build then runs the app's own launcher with that path. So
-  what the person chooses decides which programs later builds run: `build_tools` with a value waits for the person's
-  answer when an agent calls it, a value must be a full path that exists and answers as Node 22.12 or newer or
-  Python 3.12 or newer, and reading it asks nothing. A search that runs a program the person did not choose or the
-  search path did not give, or a change of it by an agent without the person's answer, is a vulnerability. A folder in
+  what the person chooses decides which programs later builds run: `build_tools` with a value is the person's own,
+  from Preferences, and an agent's or the command line's call with a value is refused before any question; a value
+  must be a full path that exists and answers as Node 22.12 or newer or Python 3.12 or newer (the chosen file is run
+  once, with its version argument, when the person saves it), and reading it is open to agents. A search that runs a
+  program the person did not choose or the search path did not give, or a change of it by an agent, is a
+  vulnerability. A folder in
   the shell's path or the install folders that anyone else can write to can plant a program there; that is the same
   limit as any shell's path and is not closed.
 - **The app's icon** (0.9.0): an app's icon is the person's own PNG or the plain square FormAnything makes. Choosing
   either (`icon_choose`, `icon_plain`) is the person's own and has no tool and no command; the engine reads the
   chosen file (a regular file, at most 64 MB, square, at least 1024 pixels) and runs the app's own Tauri icon tool,
   from its installed window packages, with Node, a fixed argument list and no shell, writing only under the app's
-  `src-tauri/icons`. That tool is the app's installed code, so choosing an icon runs what `npm ci` installed in that
+  `src-tauri/icons` (the plain square's own source PNG is kept in the data folder's `icons/`). That tool is the app's installed code, so choosing an icon runs what `npm ci` installed in that
   app's folder. FormAnything draws, borrows and downloads no art. A write outside `src-tauri/icons`, an agent
   setting an icon, or art that FormAnything fetched, is a vulnerability.
 - **Agent registration** (0.3.0): `./formanything agents install` writes only the four agent programs' own MCP files
