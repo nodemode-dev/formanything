@@ -18,17 +18,15 @@
 .prefs-tools-act { display: flex; justify-content: flex-end; }
 .prefs-tools-looks-title { margin: 0; color: var(--ink-soft); font-size: var(--fs-12); }
 .prefs-tools-looks {
-  display: grid;
-  grid-auto-rows: var(--prefs-part-row-h);
   height: calc(var(--prefs-parts) * var(--prefs-part-row-h));
-  margin: 0;
-  padding: 0;
   overflow-y: auto;
-  list-style: none;
+  overflow-anchor: none;
   scrollbar-gutter: stable;
 }
-.prefs-tools-looks li {
+.prefs-tools-row[data-empty] .prefs-tools-folder { color: var(--ink-faint); }
+.prefs-tools-row {
   display: grid;
+  height: var(--prefs-part-row-h);
   grid-template-columns: minmax(0, 1fr) var(--prefs-select-w);
   align-items: center;
   column-gap: var(--sp-3);

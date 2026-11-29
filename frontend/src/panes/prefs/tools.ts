@@ -33,6 +33,8 @@ const T = {
   found: (version: string, path: string, where: string, chosen: boolean) => `${chosen ? 'Uses' : 'Found'} ${version} at ${path}${chosen ? '' : `, in ${where}`}.`,
   missing: (looked: string) => `Not found. ${looked}.`,
   looks: 'Where FormAnything looks, in order',
+  notChosen: 'Not set',
+  yours: (name: string) => `your choice for ${name}`,
 };
 
 export const tools: PrefsSection = {
@@ -51,12 +53,15 @@ export const tools: PrefsSection = {
       <div class="prefs-tools-act"><button class="btn" type="submit">${icon('save')}<span>${esc(T.save)}</span></button></div>
     </form>
     <p class="prefs-tools-looks-title">${esc(T.looks)}</p>
-    <ol class="prefs-tools-looks" aria-label="${esc(T.looks)}"></ol>`,
+    <div class="prefs-tools-looks" role="list" aria-label="${esc(T.looks)}">
+      ${KINDS.map((k) => `<div class="prefs-tools-row" role="listitem" data-slot="${k}"><span class="prefs-tools-folder mono">${esc(T.notChosen)}</span><span class="prefs-tools-why">${esc(T.yours(T.names[k]))}</span></div>`).join('')}
+      <div class="prefs-tools-rows"></div>
+    </div>`,
   mount(box, ctx) {
     const saved = qs(box, '.prefs-saved');
     const form = qs<HTMLFormElement>(box, '.prefs-tools');
     const save = qs<HTMLButtonElement>(form, 'button[type="submit"]');
-    const looks = qs(box, '.prefs-tools-looks');
+    const looks = qs(box, '.prefs-tools-rows');
     const input = (k: Kind) => qs<HTMLInputElement>(box, `[data-tool="${k}"]`);
     const said = (k: Kind) => qs(box, `[data-said="${k}"]`);
     const edited = new Set<Kind>();
@@ -79,10 +84,19 @@ export const tools: PrefsSection = {
         else if (f?.path && f.version) say(k, T.found(f.version, f.path, f.where ?? '', !!value), 'up');
         else say(k, T.missing(t.looked), 'down');
       }
+      for (const k of KINDS) {
+        const slot = qs(box, `[data-slot="${k}"]`);
+        const folder = t.chosen[k] ?? '';
+        setText(qs(slot, '.prefs-tools-folder'), folder || T.notChosen);
+        setAttr(slot, 'data-empty', folder ? null : '');
+        setAttr(slot, 'title', folder || null);
+      }
       patchList(looks, t.folders, {
         key: (r) => r.folder,
         create: () => {
-          const li = document.createElement('li');
+          const li = document.createElement('div');
+          li.className = 'prefs-tools-row';
+          li.setAttribute('role', 'listitem');
           li.innerHTML = '<span class="prefs-tools-folder mono"></span><span class="prefs-tools-why"></span>';
           return li;
         },

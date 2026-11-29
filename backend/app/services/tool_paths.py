@@ -68,9 +68,9 @@ def _folder_of(value: str) -> str:
     return str(path if path.is_dir() else path.parent)
 
 
-def places() -> list[tuple[str, str]]:
+def places(choices: bool = True) -> list[tuple[str, str]]:
     out: list[tuple[str, str]] = []
-    for kind, value in chosen().items():
+    for kind, value in (chosen() if choices else {}).items():
         out.append((_folder_of(value), f"your choice for {TITLES[kind]}"))
     own = _own()
     for part in os.environ.get("PATH", "").split(os.pathsep):
@@ -189,7 +189,7 @@ def view() -> dict:
     got = {k: found(k, search) for k in KINDS}
     for k in KINDS:
         got[k]["note"] = _note(k, kept.get(k, ""), got[k])
-    return {"chosen": {k: kept.get(k, "") for k in KINDS}, "found": got, "folders": [{"folder": f, "why": w} for f, w in search], "looked": looked(search)}
+    return {"chosen": {k: kept.get(k, "") for k in KINDS}, "found": got, "folders": [{"folder": f, "why": w} for f, w in places(False)], "looked": looked(search)}
 
 
 def choose(node: str | None = None, python: str | None = None) -> dict:
