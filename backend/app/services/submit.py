@@ -22,7 +22,7 @@ JUDGED = ("tools", "kit", "schema", "registry")
 CREDIT = ("author", "contact", "login")
 ITEMS = (
     "repository", "commit", "clean", "pushed", "tag", "version", "contract", "entry", "products_row", "notice",
-    "instead_of", "clean_room", "provenance", "licence", "names", "readme", "screenshot", "changelog", "credit", "registry",
+    "instead_of", "clean_room", "provenance", "licence", "names", "readme", "screenshot", "icon", "changelog", "credit", "registry",
 )
 SHOWN_MAX = 6
 _locks: dict[str, threading.Lock] = {}
