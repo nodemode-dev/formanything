@@ -183,6 +183,7 @@
   --ask-w: 560px;
   --ask-top: 12vh;
   --ask-what-h: calc(4 * var(--fs-14) * var(--line));
+  --ask-who-h: calc(2 * var(--fs-16) * 1.35);
   --ask-note-h: calc(3 * var(--fs-12) * var(--line));
   --ask-more-h: 32vh;
   --trust-line-w: 36ch;
