@@ -181,5 +181,9 @@ export function mountIconCard(pane: HTMLElement, ctx: ShellContext): void {
     const d = event.data as { id?: unknown } | null;
     if (shown && d?.id === shown.id) void read(shown);
   });
+  ctx.live.on('build.ended', (event) => {
+    const d = event.data as { id?: unknown } | null;
+    if (shown && d?.id === shown.id && !busy) void read(shown);
+  });
   ctx.live.on(ctx.live.opened, () => void read(shown));
 }
