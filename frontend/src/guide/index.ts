@@ -173,9 +173,9 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
 
   function alsoKey(n: Next | null): string | null {
     if (!n) return null;
-    if (n.offer_brief) return 'brief';
-    if (n.also) return n.also;
     const fixes = guide.data?.kit_fixes;
+    if (n.offer_brief) return fixes && fixes.count > 0 ? 'kit_fixes' : 'brief';
+    if (n.also) return n.also;
     return fixes && fixes.count > 0 ? 'kit_fixes' : null;
   }
 
