@@ -38,6 +38,10 @@ frontend/
 
 ---
 
+## Found on this computer, and Where tools are · 0.9.0 (src/panes/build/found.ts, steps.ts, index.ts, desktop.ts, src/panes/prefs/tools.ts, src/styles/prefs-tools.css, src/styles/build.css)
+
+A step that has no record of FormAnything's own but whose output the engine found on the disk is shown as its own state, `found`, ranked after not offered and before cannot run here, so a done step still reads as done when a tool is missing today; the note adds the refusal after the found sentence. The row's sentence goes into the two lines the row already reserves, so rows keep their height; the full sentence is in the title and the note. The Bundles card lists the found bundles only when the desktop build has none of its own, with the path cell saying they were found. Strings live in found.ts and the card's in tools.ts, not in strings.ts, to keep off the seam. The Preferences card reserves three lines for each tool's sentence and a fixed-height list of the folders searched, so a refusal or a longer path does not move the card; it reads through build_tools when first seen.
+
 ## A key in the approval question does not choose the window · 0.8.0 (src/shell/focus.ts)
 
 The focus keeper reads every key as the person choosing the dock or the window. The question is a modal dialog outside the dock, so Tab or Enter in it chose the window; when it closed, the browser gave the focus back to the dock's terminal and the keeper moved it on to the pane. Keys inside `.ft-consent` (the question's class) are now ignored by the keeper, as keys in the palette are; a press with the pointer already counted the question as the dock's side.
