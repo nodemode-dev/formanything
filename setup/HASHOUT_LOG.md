@@ -6,6 +6,10 @@ Current build version: v0.8.0
 
 ---
 
+## Doctor says where Build finds Node and Python · 0.9.0 (setup/doctor)
+
+Doctor's own node and python lines check the terminal's path, which is what the launcher itself needs. Build runs with the engine's search instead (backend/app/services/tool_paths.py), which can differ when FormAnything is opened from the Dock, so Doctor adds one line per tool from that search through the engine's venv, and a warning with where it looked when it finds none. It is skipped when the venv is not installed. doctor.bat does not have the lines yet: it could not be run here.
+
 ## The workflow's shell job, read against formcompiler and run here as written · 0.7.0 (../.github/workflows/ci.yml)
 
 The Linux `cargo check` job added in 0.5.0 had never run anywhere. Read on 27 November 2026 against formcompiler's workflows: every action is pinned to the same 40-hex commit formcompiler pins (`actions/checkout` v7.0.1, `actions/setup-node` and `actions/setup-python` v7.1.0, `dtolnay/rust-toolchain` v1 with `toolchain: stable` as formcompiler passes it, `Swatinem/rust-cache` v2.9.3); no `run:` holds a `${{ }}`; `setup-node` reads `.nvmrc` from the root, where it is, since `defaults.run.working-directory` does not apply to an action. Only `libwebkit2gtk-4.1-dev` is installed: it brings GTK, libsoup and JavaScriptCore, which is all a check needs, while formcompiler's other default packages (`libayatana-appindicator3-dev`, `librsvg2-dev`, `libxdo-dev`, `patchelf`) serve linking and bundling. The job's steps were then run on this machine from a `git archive` of the branch: the two stand-ins (a one-line `frontend/dist/index.html`, an empty sidecar named with `rustc`'s host triple) and `cargo check --locked` in `src-tauri`, which passed in 419 s on a check profile never built here, with no warning and `Cargo.lock` unchanged. Nothing needed changing. Not run on GitHub.
