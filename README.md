@@ -52,9 +52,9 @@ The Form family is a set of desktop apps that run on your own machine, each for 
 
 <a id="what-works"></a>
 
-## What works in 0.8.0
+## What works in 0.9.0
 
-0.8.0 takes an app the whole way through the studio: every step is a pane, in the order a person works, and every pane is also a set of tools an agent can call. The sidebar has two groups, **Studio** (Idea, Home, New, Project) and **Steps** (Family, Spec, Check, Build, Submit), and under a rule at the foot **Docs** and **Preferences**.
+0.9.0 takes an app the whole way through the studio: every step is a pane, in the order a person works, and every pane is also a set of tools an agent can call. The sidebar has two groups, **Studio** (Idea, Home, New, Project) and **Steps** (Family, Spec, Check, Build, Submit), and under a rule at the foot **Docs** and **Preferences**.
 0.8.0 is for a person who starts with only an idea: the Idea pane settles a brief with an agent's help and fills New from it; a guide in every step hands the next stage to the agent in FormAnything's own words; a dock tab can be allowed for one project, so it does not ask at every step; and the window goes to the page the agent is working on.
 0.9.0 came out of the first app made whole with it, and is about what that run found: Build finds Node and Python where the agent dock finds programs and says where it looked, with a "Where tools are" setting; Build shows a step that was done outside FormAnything as found on this computer; a question nobody answered is kept as a missed question the person can allow once; an app's icon is the person's own image or a plain stand-in, set in Project; faults of the starter every made app inherited are fixed in the kit and listed so an older app can be brought up to them; and a built app is no longer left at the items it was given: after each round an agent uses the app as a first-time person would and proposes the next round, which the person accepts.
 0.7.0 added the Mac keys and fixes: on a Mac, Command stands where Ctrl does; Submit refuses to prepare from words that are not committed and reads a changelog the way the registry does; Build names the tool a step lacks and keeps a very long log light; a made app says which port clashes; and an Antigravity tab no longer writes into the project.
@@ -90,7 +90,7 @@ Beside the steps:
 
 ### The engine's operations
 
-One engine answers the window, the command line and agents alike, from one table of 58 operations, 55 of them also MCP tools (the table itself, `operations`, is read from the command line and the engine's routes). The projects list lives in the data folder and only remembers folders you chose; forgetting a project never deletes a file.
+One engine answers the window, the command line and agents alike, from one table of 72 operations, 60 of them also MCP tools (the table itself, `operations`, is read from the command line and the engine's routes, and the eleven that only the person runs have no tool). The projects list lives in the data folder and only remembers folders you chose; forgetting a project never deletes a file.
 
 | Step | Command line (`./formanything cli ...`) | What the operations do |
 |---|---|---|
@@ -213,7 +213,7 @@ The app icon is the owner's art: the six originals in `assets/app-icon/`, the de
 An app you make starts with no icons: its Build step marks the desktop build not ready until its own art is in its `src-tauri/icons/`.
 
 > [!IMPORTANT]
-> **Status:** in active development, functional. FormAnything 0.8.0 runs from source, builds as a Linux desktop app, and takes an app from Idea and New through Family, Spec, Check, Build and Submit, from the window, the command line or an agent in the dock. There is no release yet.
+> **Status:** in active development, functional. FormAnything 0.9.0 runs from source, builds as a Linux desktop app, and takes an app from Idea and New through Family, Spec, Check, Build and Submit, from the window, the command line or an agent in the dock. There is no release yet.
 
 **Contributing:** changes to the studio and the kit come here as pull requests into `main`; apps you made go to [formanything-registry](https://github.com/nodemode-dev/formanything-registry). See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 
