@@ -94,21 +94,21 @@ def _next_item(items: list[dict], current: int = 1) -> dict | None:
 
 
 def _evidence(pid: str) -> dict:
+    from app.services import build_evidence
+
     try:
-        from app.services import build_evidence
-        found = build_evidence.evidence(pid)
-    except (ImportError, AttributeError, OpError, OSError, ValueError):
+        return build_evidence.evidence(pid)
+    except (OpError, OSError):
         return {}
-    return found if isinstance(found, dict) else {}
 
 
 def _kit_missing(pid: str) -> list[dict]:
+    from app.services import kit_fixes
+
     try:
-        from app.services import kit_fixes
-        found = kit_fixes.missing(pid)
-    except (ImportError, AttributeError, OpError, OSError, ValueError):
+        return kit_fixes.missing(pid)
+    except (OpError, OSError):
         return []
-    return [f for f in found if isinstance(f, dict)] if isinstance(found, list) else []
 
 
 def _found(ev: dict, step: str) -> dict | None:
