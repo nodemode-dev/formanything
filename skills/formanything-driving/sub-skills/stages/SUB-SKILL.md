@@ -15,9 +15,9 @@ Connected (`connect`), working in the project's folder. If you were not handed a
 
 ## The path
 
-`formanything_stage_list` returns `stages` in order, each with a state (done, todo, doing, failed, stuck, none or blocked) and a sentence, then `items` (numbered from 1) and `next`, the one next thing: its `stage`, the item and a sentence. The path is: idea, made, specification, each item of the brief in order, check, run, desktop app, papers, submit. It is worked out from the brief, the spec's checklist, the last check, the build records and Submit's items each time it is asked; nothing about it is kept. A project made before briefs has no items: its path keeps offering the next part and a brief.
+`formanything_stage_list` returns `stages` in order, each with a state (done, todo, doing, failed, stuck, none or blocked) and a sentence, then `items` (numbered from 1) and `next`, the one next thing: its `stage`, the item and a sentence. The path is: idea, made, specification, each item of the brief's current round in order, the round's review, check, run, desktop app, papers, submit. `next` is the review once every item of the round is ticked and the round has none, accepting what the review proposed while proposals wait, the first item of a new round once the person starts it, and the kit's fixes (`kit_fixes` counts them) when an older app lacks some. A Build step found done on the disk is not offered. Only the person accepts, starts a round and ticks. It is worked out from the brief, the spec's checklist, the last check, the build records and Submit's items each time it is asked; nothing about it is kept. A project made before briefs has no items: its path keeps offering the next part and a brief.
 
-## The eight texts
+## The texts
 
 | Stage | It asks you to |
 | --- | --- |
@@ -29,6 +29,10 @@ Connected (`connect`), working in the project's folder. If you were not handed a
 | `build_step_failed` | read the step's log, find the cause, fix it in the app and tell the person; do not start the step, the person runs it again |
 | `papers` | complete the clean-room papers Submit found missing |
 | `submit_blocked` | fix the Submit items that are yours (a commit, a changelog entry) and leave the ones that are the person's |
+| `review` | change nothing: start the app, use it as a person who has never seen it, walk every item of the round, go through the basics list the text carries, compare with what the app stands in for from public descriptions only, and end with `formanything_idea_propose` (items as a list of title and detail, and notes); you never accept, start a round or mark done |
+| `kit_fixes` | make the starter's fixes the app lacks, one at a time and one commit each, by following each fix's "how" in this app's own code, never copying the starter over it; where the app already does it another way, write `kit fix <id>` in a `HASHOUT_LOG.md` |
+
+A text that can reach a desktop build also tells you the icon is the person's: ask for their PNG, never draw, generate, download or take art, and say the desktop steps wait for it. A question nobody answered comes back refused, saying the person did not answer: ask once more with the same call and do not work around it (`formanything_missed_list` shows what is kept).
 
 Every text states the project's name and id, what the app is and who it is for, what it stands in for (the instead-of line goes only where the text says), the items in order, the person's rules (which bind you for the whole session, beside `CLAUDE.md`), how the work runs, and which tools to use. Read `CLAUDE.md` in the folder first, then the project's harness pack, and call `formanything_contract`, as the text says.
 
