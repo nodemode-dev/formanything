@@ -45,6 +45,26 @@ It names the argument that matched nothing, such as `no project has the id nothe
 
 `./formanything doctor` prints ok or warn per line. A `warn` for `pyinstaller` goes when `./formanything install-desktop` has run. A missing `webkit2gtk-4.1`, `javascriptcoregtk-4.1`, `libsoup-3.0`, `gtk+-3.0` or `dbus-1` on Linux means the desktop build cannot run on that computer; the Build pane marks those steps "Cannot run here" with the reason.
 
+## Build says Node or Python was not found
+
+The reason ends with where FormAnything looked, for example "Node 22.12 or newer was not found (FormAnything looked in its own path, your shell's path and the usual install folders: ...): install it from https://nodejs.org, or say where it is in Preferences, Where tools are". A program started from the Dock on a Mac has only the short path `/usr/bin:/bin:/usr/sbin:/sbin`, and FormAnything adds your shell's path and `/usr/local/bin`, `/opt/homebrew/bin` and the version managers' folders. If yours is elsewhere, give its folder or file in Preferences, **Where tools are**; a path that is not there, a file that will not run, Node older than 22.12 or Python older than 3.12 is refused with a sentence.
+
+## A Build step says Found, not Passed
+
+"Found on this computer, made outside FormAnything" means the step's output is on the disk (the installs, the built window, the frozen engine, the Rust build or the bundles) but FormAnything did not run it, so it has no log of it. Nothing is wrong. Press Start to run it here.
+
+## The desktop steps say they need an icon
+
+Cargo check and Desktop build say "Not ready" until the app has an icon set under `src-tauri/icons`. Set it in Project, in the Icon card, with your own PNG or the plain square. If the card says the window packages are not installed, run Build's Install first. An agent cannot do this for you.
+
+## The status bar says "1 missed question"
+
+A question waited two minutes with nobody to answer, so nothing ran and the agent was told so. Open the card: it says what was asked. **Allow when it asks again** lets the same step run once, with the same arguments, if the same program asks again within 30 minutes. It is kept only while the engine runs. If the agent has not asked again, tell it to ask once more.
+
+## An app you made says to restart the engine
+
+"The engine is running older code than is on disk: restart the app to use the new code." The app's engine started before its code was edited and does not pick up edits. Stop the app and start it again. An app made before 0.9.0 does not say this: the guide's **Starter fixes** list includes it.
+
 ## An app you made refuses its ports
 
 An engine port that is the app's window port or its preview port used to start a window that answered 502, because the window sent its engine requests to itself. The app's own launcher now says so and exits 1: run `./<app> doctor` and it prints, for example, "FAIL engine port · TIDETWO_PORT is 6310, a port the window takes (6310 for the window, 6311 for its preview), so the window would send its engine requests to itself. Unset TIDETWO_PORT to use 8310, or set it to another free port." A port that another program already holds is named in a sentence too when you boot; that sentence was read in the app's `setup/lib.sh` and not brought about here.
