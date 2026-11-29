@@ -343,6 +343,7 @@ export const S = {
       names: 'Names',
       readme: 'README with network section',
       screenshot: 'Screenshot',
+      icon: 'App icon',
       changelog: 'Changelog entry',
       credit: 'Credit',
       registry: 'Registry clone',
