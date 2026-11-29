@@ -271,7 +271,8 @@ def _decide(f: dict, run: dict, desk: dict) -> dict | None:
     current = f["round"]
     item = _next_item(items, current)
     if item is not None:
-        n, total, title = item["number"], len(items), item["title"]
+        built = len(_current(items, current))
+        n, total, title = item["number"], built if item["number"] <= built else len(items), item["title"]
         if item["state"] == "todo":
             return _hand("build_item", f"Next is item {n} of {total}, {title}. The agent builds it and stops; then you run the app from Build and try it.", "item", item=item["number"])
         if item["state"] == "doing":
@@ -279,7 +280,7 @@ def _decide(f: dict, run: dict, desk: dict) -> dict | None:
         return {**_hand("fault", f"The agent marked item {n} of {total}, {title}, as stuck. Read why in its tab, then say what went wrong, or hand it the item again.", "item", item=item["number"]), "action": "fault", "also": "build_item"}
     said = found.get("rounds") or {}
     if said.get("all_done") and not said.get("reviewed"):
-        return _hand("review", f"Every item of round {current} is ticked. Next is the review: the agent uses the app as someone who has never seen it and proposes what round {current + 1} should add. You choose what goes in.", "review")
+        return _hand("review", f"Every item of round {current} is ticked. Next is the review: the agent uses the app as someone who has never seen it and proposes what round {current + 1} should add. You choose what goes in.", "review", also=None if chk["state"] == "done" else "open_check")
     if said.get("proposed"):
         count = said["proposed"]
         return _pane("idea", f"The agent proposed {count} {'item' if count == 1 else 'items'} for the next round. In Idea, accept what you want, drop the rest, and put them in order.", "accept")

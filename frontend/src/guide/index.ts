@@ -362,6 +362,7 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
     if (!n || !also) return;
     if (also === 'brief') ctx.openPane('idea');
     else if (also === 'open_build') ctx.openPane('build');
+    else if (also === 'open_check') ctx.openPane('check');
     else if (signed === false) void read({ stage: also, item: also === 'build_item' ? n.item : null });
     else void hand({ stage: also, item: also === 'build_item' ? n.item : null });
   });

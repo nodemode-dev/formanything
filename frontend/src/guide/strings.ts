@@ -37,7 +37,7 @@ export const G = {
   fixes: (count: number) => `Starter fixes (${count})`,
   fixesTitle: (sentence: string, a: string) => `${sentence} Press to hand them to ${a}.`.trim(),
   pane: { accept: 'Accept what the review proposed', idea: 'Open the brief in Idea', check: 'Open Check', build: 'Open Build', submit: 'Open Submit', project: 'Open Project' } as Record<string, string>,
-  also: { continue: 'Continue', build_item: 'Hand the item again', brief: 'Write a brief', open_build: 'Run it from Build' } as Record<string, string>,
+  also: { continue: 'Continue', build_item: 'Hand the item again', brief: 'Write a brief', open_build: 'Run it from Build', open_check: 'Open Check' } as Record<string, string>,
   read: 'Read the text',
   readTitle: 'Read the whole text before anything is sent; nothing goes to the agent until you press Send',
   items: (done: number, total: number) => `Items ${done} of ${total}`,
