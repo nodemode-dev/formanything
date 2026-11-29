@@ -1,6 +1,9 @@
 from app.features.projects import P_ID
 from app.operations import Op, Param, register
 from app.services import build, tool_paths
+from app.services.errors import OpError
+
+TOOLS_PERSON = "Where Build finds Node and Python is the person's choice, in Preferences under Where tools are: an agent can read it but not change it. Tell the person which folder you think is right and why."
 
 
 def start(id: str, steps: str = "all") -> dict:
@@ -63,7 +66,9 @@ def tools(node: str | None = None, python: str | None = None) -> dict:
 
 
 def tools_change(node: str | None = None, python: str | None = None) -> bool:
-    return node is not None or python is not None
+    if node is not None or python is not None:
+        raise OpError("declined", TOOLS_PERSON)
+    return False
 
 
 def tools_asked(node: str | None = None, python: str | None = None) -> str:
@@ -108,7 +113,7 @@ register(
     ], read_only=False, approval=True, asks=options_change, target=options_asked, route=("POST", "/api/build/options"), cli=("build", "options")),
     Op("build_tools", "Where tools are", "Where Build finds Node and Python, for every project: a folder that holds the program, or the program's file; empty means FormAnything finds it, in its own path, the person's shell path and the usual install folders. "
        "With neither, reads them and says where FormAnything looks. A wrong value is refused with a sentence (not there, not runnable, or older than Node 22.12 or Python 3.12). A change takes effect at once, for Build's readiness, its steps and the app's own launcher. "
-       "Kept in the data folder; nothing is built. A change decides which programs later builds run, so an agent's change waits for the person's approval in the window; reading does not.", tools, [
+       "Kept in the data folder; nothing is built. A change decides which programs later builds run, so only the person changes it, in Preferences; an agent and the command line may read it.", tools, [
         Param("node", help="Node's folder or file, a full path; an empty string lets FormAnything find it.", flag="--node"),
         Param("python", help="Python's folder or file, a full path; an empty string lets FormAnything find it.", flag="--python"),
     ], read_only=False, approval=True, asks=tools_change, target=tools_asked, route=("POST", "/api/build/tools"), cli=("build", "tools")),
