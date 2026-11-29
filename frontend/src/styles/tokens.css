@@ -185,6 +185,10 @@
   --ask-more-h: 32vh;
   --trust-line-w: 36ch;
   --trust-row-h: 44px;
+  --missed-line-w: 22ch;
+  --missed-w: 640px;
+  --missed-list-h: 50vh;
+  --icon-preview: 64px;
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --dur-fast: 140ms;
