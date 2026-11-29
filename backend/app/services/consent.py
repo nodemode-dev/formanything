@@ -2,7 +2,7 @@ import secrets
 import threading
 import time
 
-from app.services import trust, window_key
+from app.services import missed, trust, window_key
 from app.services.bus import bus
 from app.services.errors import OpError
 
@@ -16,7 +16,9 @@ TARGET_PART_MAX = 80
 NO_WINDOW = "FormAnything asks the person before an agent runs {title}, and no FormAnything window is open to ask. Ask them to open FormAnything, then try again."
 DENIED = "The person did not allow {title} in the FormAnything window, so it was not run. Do not try again unless they ask you to."
 CLOSED = "The FormAnything window closed before the person answered, so {title} was not run. Ask them to open FormAnything, then try again."
-UNANSWERED ="Nobody answered in the FormAnything window within two minutes, so {title} was not run. Ask the person to look at the window, then try again."
+UNANSWERED = ("Nobody answered in the FormAnything window within two minutes, so {title} was not run: the person did not answer. "
+              "They can see what you asked under missed questions in the window's status bar. Ask again once, with the same call, and tell them you did; "
+              "do not work around it with another tool, file or command.")
 
 _lock = threading.Lock()
 _pending: dict[str, dict] = {}
@@ -180,6 +182,10 @@ def ask(op, args: dict, agent: str) -> None:
         _caller.trusted = True
         bus.emit("trust.used", {"project": key[0], "program": key[1], "operation": op.name})
         return
+    asker, place = missed.caller(tab, clean_name(agent) or "An agent"), str(about or (tab or {}).get("project") or "")
+    if missed.take(place, asker, op.name, args) is not None:
+        _caller.trusted = False
+        return
     if windows() < 1:
         raise OpError("no_window", NO_WINDOW.format(title=title))
     now = time.time()
@@ -219,7 +225,10 @@ def ask(op, args: dict, agent: str) -> None:
         with _lock:
             _pending.pop(item["id"], None)
         if item["answer"] is None:
+            missed.keep(item, args, asker, place)
             bus.emit("consent.answered", {"id": item["id"], "answer": None, "reason": "expired"})
+        elif item["answer"] in ("allow", "deny"):
+            missed.answered(place, asker, op.name, args)
     if item["answer"] == "allow":
         _caller.trusted = item["by_trust"]
         return
