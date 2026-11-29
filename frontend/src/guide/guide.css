@@ -96,6 +96,7 @@
 .guide-item-n { flex: none; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
 .guide-item-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .guide-tick { flex: none; accent-color: var(--accent); }
+.guide-item-state { flex: none; min-width: var(--guide-state-w); }
 
 @container main (max-width: 760px) {
   .guide-fields { grid-template-columns: minmax(0, 1fr); }
