@@ -119,6 +119,42 @@ machine, or a page that is not FormAnything's window, could get further than it 
   containing quotes, backticks, dollar signs or `{{field}}` is never read again as a field. An agent writing outside
   the data folder through these operations, an agent settling or ticking, or the person's text reaching a shell, is a
   vulnerability.
+- **Rounds, proposals and the review** (0.9.0): a brief also holds a round, reviews, and items with a round, an
+  evidence line and the state `proposed`. An agent may propose (`idea_propose`) and add evidence (`idea_item`); it can
+  never take a proposed item into the brief, drop one, order items, start a round or tick what was found built. Those
+  five operations are `person_only`: the engine refuses an agent's token and a dock tab's token whatever route is used,
+  and they have no tool and no command. A proposal changes no existing item and never counts as work to build. An agent
+  that accepts, starts a round or marks done, or a proposed item that is built before the person accepted it, is a
+  vulnerability.
+- **A missed question and its one-use allowance** (0.9.0): a question nobody answered within two minutes is refused as
+  before, and now also kept in the engine's memory (never on disk, at most 20 for a project, gone when the engine
+  stops) with the operation, its arguments and who asked. The person's answer in the window, Allow when it asks
+  again, lets one later call run without a question when it is the same operation with the same
+  arguments, value for value, from the same agent program (or the same outside caller name), about the same project, within 30
+  minutes; the call uses the allowance up. It is Allow once given late and nothing more: it is never an Always, never
+  widens what is trusted, does not run the step by itself, and the three kinds that ask every time are still asked
+  for any other arguments or program. An agent, the command line and an outside MCP client are refused on
+  `missed_allow` and `missed_dismiss`, which have no tool and no command, and with an agent's token the window routes
+  answer 403. `missed_list` only reads and shows what was asked. An allowance given to a call it does not match, one
+  used twice, one that outlives 30 minutes or the engine, or one given by an agent, is a vulnerability. The window's
+  title and status bar show that a question waits; the desktop shell is not asked for more permission for it.
+- **Where tools are** (0.9.0): Build, Doctor and the made app's launcher find Node, Python and Cargo through one
+  search: the engine's own path, the path the person's shell gives, the usual install folders and, first, what the
+  person chose in Preferences (`tools.json` in the data folder). FormAnything runs a found or chosen program with a
+  fixed argument list and no shell to ask its version, and Build then runs the app's own launcher with that path. So
+  what the person chooses decides which programs later builds run: `build_tools` with a value waits for the person's
+  answer when an agent calls it, a value must be a full path that exists and answers as Node 22.12 or newer or
+  Python 3.12 or newer, and reading it asks nothing. A search that runs a program the person did not choose or the
+  search path did not give, or a change of it by an agent without the person's answer, is a vulnerability. A folder in
+  the shell's path or the install folders that anyone else can write to can plant a program there; that is the same
+  limit as any shell's path and is not closed.
+- **The app's icon** (0.9.0): an app's icon is the person's own PNG or the plain square FormAnything makes. Choosing
+  either (`icon_choose`, `icon_plain`) is the person's own and has no tool and no command; the engine reads the
+  chosen file (a regular file, at most 64 MB, square, at least 1024 pixels) and runs the app's own Tauri icon tool,
+  from its installed window packages, with Node, a fixed argument list and no shell, writing only under the app's
+  `src-tauri/icons`. That tool is the app's installed code, so choosing an icon runs what `npm ci` installed in that
+  app's folder. FormAnything draws, borrows and downloads no art. A write outside `src-tauri/icons`, an agent
+  setting an icon, or art that FormAnything fetched, is a vulnerability.
 - **Agent registration** (0.3.0): `./formanything agents install` writes only the four agent programs' own MCP files
   in your home folder (`~/.codex/config.toml`, `~/.cursor/mcp.json`, `~/.gemini/config/mcp_config.json`, and Claude
   Code's through its own `claude mcp add`) and copies two packs into `~/.claude/skills` and `~/.agents/skills`; it backs
