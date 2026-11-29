@@ -38,6 +38,14 @@ frontend/
 
 ---
 
+## Integration review: chips that keep their width, the strip's second button · 0.9.0 (src/guide/, src/panes/idea/idea.css, src/styles/approval.css, src/panes/project/icon.ts, src/styles/tokens.css)
+
+The whole walk was measured on the built window at 4x CPU and 400 ms latency from an empty data folder. Three shifts without recent input came from text arriving after the press window: an item's state chip in the guide (being built to done), a round's chip in Idea (comes next to being built now) and who is asking in the approval question (one line to two when the next waiting question came up). Each now has its width or height from a token, the widest of its words, rather than a fixed rule of one place.
+
+The strip's second button is the one place the starter's fixes are offered. With no brief it always said Write a brief, so an app made before 0.9.0 and opened without a brief never showed its fixes: with fixes missing the button offers them, and the sentence still says to write a brief in Idea. When a round is ticked and not reviewed, the engine's next carries `also: open_check` while the check has not passed, so a person who keeps accepting rounds is still offered Check.
+
+The Icon card read the icon state only when the project or the icon changed, so after Install it still said the window packages were missing; it reads again when a build of the shown project ends.
+
 ## Missed questions, the title, and the Icon card · 0.9.0 (src/shell/missed.ts, src/styles/missed.css, src/shell/approval.ts, src/panes/project/icon.ts, src/panes/project/icon.css)
 
 - The sign sits after the trust line at a fixed width and is only hidden (`visibility`) when there is nothing, so its arrival two minutes after a question moves nothing in the status bar.
