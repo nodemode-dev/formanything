@@ -1,0 +1,3 @@
+THE APP'S ICON
+
+The desktop steps (Cargo check and Desktop build) need the app's icon set in src-tauri/icons. If it is not there, ask me for the icon image: a PNG of my own, at least 1024 pixels square, which I set in FormAnything's Project pane under Icon. Never draw, generate, download or take an icon or any other art from anywhere, and never copy another app's mark. Until I give one, say that the desktop steps wait for it, and go on with the rest.

@@ -4,3 +4,5 @@ I ran FormAnything's check of {{name}} (id {{id}}) against the Form App Contract
 
 Read the whole result with formanything_check_last and each clause with formanything_contract. Fix every MUST clause that failed and every SHOULD you can hold, by the laws of CLAUDE.md, and call formanything_check until it reports 0 MUST failed.
 Do not weaken, skip or go round a clause: if you think a clause is wrong for this app, stop and tell me which and why. Commit, one coherent change per commit, and never push. Then tell me which clauses failed, what each needed, and the final counts.
+
+{{icon}}

@@ -1,0 +1,17 @@
+THE BASICS
+
+What a person expects of any desktop app, whatever it is for. Each one holds wherever it applies to this app:
+
+- Undo and redo for every change a person makes, with the change named in the menu.
+- Copy, cut, paste and duplicate for whatever a person can select.
+- Select all, select none and invert the selection.
+- Every command reachable from a menu and from the command palette; a command that only reads shows its answer when run from the palette.
+- The keys listed in one place, and changeable by the person.
+- Settings remembered from one start to the next.
+- Recent files, Save As, and a question before unsaved changes are lost.
+- Hide and show for things a person can hide.
+- Fit to the window and fixed views, where the app has a view.
+- Empty states and error messages that say what to do next, in plain words.
+- A help page inside the app.
+- The window's size and place remembered.
+- An About with the app's version and the licences of what it uses.
