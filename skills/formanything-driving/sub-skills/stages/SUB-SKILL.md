@@ -32,7 +32,7 @@ Connected (`connect`), working in the project's folder. If you were not handed a
 | `papers` | complete the clean-room papers Submit found missing |
 | `submit_blocked` | fix the Submit items that are yours (a commit, a changelog entry) and leave the ones that are the person's |
 | `review` | change nothing: start the app, use it as a person who has never seen it, walk every item of the round, go through the basics list the text carries, compare with what the app stands in for from public descriptions only, and end with `formanything_idea_propose` (items as a list of title and detail, and notes); you never accept, start a round or mark done |
-| `kit_fixes` | make the starter's fixes the app lacks, one at a time and one commit each, by following each fix's "how" in this app's own code, never copying the starter over it; where the app already does it another way, write `kit fix <id>` in a `HASHOUT_LOG.md` |
+| `kit_fixes` | make the starter's fixes the app lacks, one at a time and one commit each, by following each fix's "how" in this app's own code, never copying the starter over it; where the app already does it another way, write `kit fix [id]` in a `HASHOUT_LOG.md` |
 
 A text that can reach a desktop build also tells you the icon is the person's: ask for their PNG, never draw, generate, download or take art, and say the desktop steps wait for it. A question nobody answered comes back refused, saying the person did not answer: ask once more with the same call and do not work around it (`formanything_missed_list` shows what is kept).
 
