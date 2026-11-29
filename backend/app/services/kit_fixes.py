@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from pathlib import Path
 
@@ -20,13 +21,34 @@ def _list() -> list[dict]:
     return [f for f in data.get("fixes") or [] if isinstance(f, dict) and isinstance(f.get("id"), str)]
 
 
-def _files(root: Path, pattern: str) -> list[Path]:
+def _pattern(glob: str) -> re.Pattern:
+    out = ""
+    i = 0
+    while i < len(glob):
+        if glob.startswith("**/", i):
+            out += "(?:.*/)?"
+            i += 3
+        elif glob[i] == "*":
+            out += "[^/]*"
+            i += 1
+        else:
+            out += re.escape(glob[i])
+            i += 1
+    return re.compile(out + r"\Z")
+
+
+def _all(root: Path) -> list[str]:
     found = []
-    for path in sorted(root.glob(pattern)):
-        rel = path.relative_to(root).parts
-        if path.is_file() and not SKIP.intersection(rel):
-            found.append(path)
+    for top, dirs, names in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP and not d.startswith("."))
+        base = Path(top).relative_to(root).as_posix()
+        found += [n if base == "." else f"{base}/{n}" for n in sorted(names)]
     return found
+
+
+def _files(root: Path, pattern: str, every: list[str] | None = None) -> list[Path]:
+    rx = _pattern(pattern)
+    return [root / rel for rel in (every if every is not None else _all(root)) if rx.match(rel)]
 
 
 def _text(path: Path) -> str:
@@ -37,8 +59,8 @@ def _text(path: Path) -> str:
         return ""
 
 
-def _present(root: Path, probe: dict) -> bool:
-    texts = [_text(p) for pattern in probe.get("look") or [] for p in _files(root, pattern)]
+def _present(root: Path, probe: dict, every: list[str]) -> bool:
+    texts = [_text(p) for pattern in probe.get("look") or [] for p in _files(root, pattern, every)]
     for marker in probe.get("present") or []:
         rx = re.compile(marker, re.MULTILINE)
         if not any(rx.search(t) for t in texts):
@@ -50,18 +72,43 @@ def _present(root: Path, probe: dict) -> bool:
     return True
 
 
+def _recorded(root: Path, every: list[str]) -> str:
+    return "\n".join(_text(p) for p in _files(root, "**/HASHOUT_LOG.md", every))
+
+
+def _words(value) -> str:
+    if isinstance(value, list):
+        return " ".join(str(v) for v in value)
+    return str(value or "")
+
+
 def missing_in(root: Path) -> list[dict]:
     out = []
-    for fix in _list():
+    logs = None
+    fixes = _list()
+    every = _all(root) if fixes else []
+    for fix in fixes:
         probe = fix.get("probe")
         if not isinstance(probe, dict):
             continue
         try:
-            if _present(root, probe):
+            if _present(root, probe, every):
                 continue
         except re.error:
             continue
-        out.append({k: fix.get(k) for k in ("id", "since", "title", "sees", "files", "how")})
+        if logs is None:
+            logs = _recorded(root, every)
+        if re.search(r"\bkit fix " + re.escape(fix["id"]) + r"\b", logs, re.IGNORECASE):
+            continue
+        files = fix.get("files")
+        out.append({
+            "id": fix["id"],
+            "since": str(fix.get("since") or ""),
+            "title": _words(fix.get("title")),
+            "sees": _words(fix.get("sees")),
+            "files": [str(f) for f in files] if isinstance(files, list) else [],
+            "how": _words(fix.get("how")),
+        })
     return out
 
 
