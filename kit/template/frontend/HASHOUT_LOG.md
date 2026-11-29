@@ -32,7 +32,7 @@ With the dock at the right, hiding or showing it changed the width of the notes 
 
 ## An empty icon until the app has its own · 0.6.0 (index.html, ../docs/NEW_APP.md)
 
-The template carries no icon, since an app's icons are its owner's art, so every page load asked the engine for `/favicon.ico` and the console of every made app opened on a 404. The page now names an empty icon (`<link rel="icon" href="data:,">`), which the browser takes without a request, and `docs/NEW_APP.md` says to replace it with the app's own favicon when it has one, as FormBlocks did. Checked in an app made by `new`, built and served on a lane port, loaded in headless Chrome under a 4x slower processor and a slow network: no request for `/favicon.ico` in the engine's log and no console error.
+The template carries no icon, since an app's icons are its owner's art, so every page load asked the engine for `/favicon.ico` and the console of every made app opened on a 404. The page now names an empty icon (`<link rel="icon" href="data:,">`), which the browser takes without a request, and `docs/NEW_APP.md` says to replace it with the app's own favicon when it has one. Checked in an app made by `new`, built and served on a lane port, loaded in headless Chrome under a 4x slower processor and a slow network: no request for `/favicon.ico` in the engine's log and no console error.
 
 ## The revision in the status bar has its width before it grows · 0.6.0 (src/styles/status.css, src/styles/tokens.css)
 
@@ -40,7 +40,7 @@ The status bar's revision is right-aligned in an `auto` column, so the first cha
 
 ## The dock at the right is wide enough for its chat bar, and its guide waits for a dialog · 0.6.0 (src/dock-adapter.ts)
 
-At its old 440 pixels the right-hand dock cut its chat bar (mode, Stop, Continue in Claude Code, New Chat) at the window's edge, and the first-run guide could start over an open dialog. The dock module is never edited, so the adapter asks for what FormBlocks, made from this template, already asks: at least 520 pixels at the right and 560 by default, keeping 640 for the commands column and the notes (a window under 1,160 pixels docks at the bottom), and `firstRun()` answers false while any of the window's dialogs is open. Checked in an app made by `new`, served on a lane port, in headless Chrome at 1280 by 800 under a 4x slower processor and a slow network: the dock moved to the right is 560 pixels with the whole chat bar, screenshot read; the type check passes; layout shift without input 0 across opening, moving and hiding the dock.
+At its old 440 pixels the right-hand dock cut its chat bar (mode, Stop, Continue in Claude Code, New Chat) at the window's edge, and the first-run guide could start over an open dialog. The dock module is never edited, so the adapter asks for what an app made from this template already asked for: at least 520 pixels at the right and 560 by default, keeping 640 for the commands column and the notes (a window under 1,160 pixels docks at the bottom), and `firstRun()` answers false while any of the window's dialogs is open. Checked in an app made by `new`, served on a lane port, in headless Chrome at 1280 by 800 under a 4x slower processor and a slow network: the dock moved to the right is 560 pixels with the whole chat bar, screenshot read; the type check passes; layout shift without input 0 across opening, moving and hiding the dock.
 
 ## The palette's right column shows its words whole · 0.6.0 (src/styles/palette.css)
 
@@ -48,7 +48,7 @@ A made app's palette cut every row's right column to a few letters ("no...", "Wi
 
 ## The Tauri packages follow the shell's crate · 0.6.0 (package.json, package-lock.json, ../NOTICE.md)
 
-The window pinned `@tauri-apps/api` 2.12.4 and `@tauri-apps/cli` 2.11.4 while `src-tauri/Cargo.lock` holds the `tauri` crate 2.12.5, so the command line that bundles the app was one minor line behind the shell it bundles, and the api one patch behind the crate it talks to. Both are now 2.12.5, the crate's own version, exact as every pin. The lock was written by `npm install --save-exact --package-lock-only` in a made app under a scratch folder and carried back by hand: it differs from npm's only in the app's name. `npm ci` there installed it and `npx tauri --version` printed `tauri-cli 2.12.5`. FormBlocks, made from this template, has run these two pins through its own desktop build.
+The window pinned `@tauri-apps/api` 2.12.4 and `@tauri-apps/cli` 2.11.4 while `src-tauri/Cargo.lock` holds the `tauri` crate 2.12.5, so the command line that bundles the app was one minor line behind the shell it bundles, and the api one patch behind the crate it talks to. Both are now 2.12.5, the crate's own version, exact as every pin. The lock was written by `npm install --save-exact --package-lock-only` in a made app under a scratch folder and carried back by hand: it differs from npm's only in the app's name. `npm ci` there installed it and `npx tauri --version` printed `tauri-cli 2.12.5`. An app made from this template has run these two pins through its own desktop build.
 
 ## A hairline space token · 0.2.0 (src/styles/tokens.css, controls.css, panel.css, palette.css)
 
