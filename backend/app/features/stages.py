@@ -34,7 +34,8 @@ register(
        "each with its state and a sentence, and next, the one next thing to do: the stage text to hand an agent (stage_prompt gives it) or the pane where the person does it. A project with no brief still has a path; next says so and offers to write a brief. kit_fixes counts the kit's fixes the app lacks.", listing, [P_ID],
        route=("GET", "/api/projects/{id}/stages"), cli=("stage", "list")),
     Op("stage_prompt", "Stage text", "FormAnything's own text for one stage of the project, filled from its brief and its files, for the person to hand to an agent: specification, build_item (the next item not done, or item), continue, "
-       "fault (with did, saw and expected: what the person did, saw and expected), check_failed (the last check's failed clauses), build_step_failed (the failed step, or step, and where its log is), papers, submit_blocked (what Submit lacks), review (use the app as a first-time person once a round is ticked, then propose the next round with idea_propose), kit_fixes (the kit's fixes this app was made before). Only reads.", prompt, [
+       "fault (with did, saw and expected: what the person did, saw and expected), check_failed (the last check's failed clauses), build_step_failed (the failed step, or step, and where its log is), papers, submit_blocked (what Submit lacks), "
+       "review (use the app as a first-time person once a round is ticked, then propose the next round with idea_propose), kit_fixes (the kit's fixes this app was made before). Only reads.", prompt, [
         P_ID,
         Param("stage", help="Which stage's text.", required=True, enum=list(stages.STAGES)),
         Param("did", help="For fault: what the person did, step by step."),

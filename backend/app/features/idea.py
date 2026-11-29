@@ -109,7 +109,8 @@ register(
         Param("project", help="A project's id, to write the brief of an existing app."),
     ], read_only=False, route=("POST", "/api/ideas")),
     Op("idea_list", "Ideas", "Every brief FormAnything keeps, newest changed first: drafts, settled ones and those tied to a project.", listing, [], route=("GET", "/api/ideas")),
-    Op("idea_read", "Read a brief", "One brief: name, id, kind, summary, instead_of, who_for, items (each title, detail, state todo, doing, done, stuck or proposed, its round and any evidence), rules, state draft or settled, the round being built, the reviews, the project it is tied to, its revision and what it still needs before it can be settled.", read, [P_IDEA], route=("GET", "/api/ideas/{idea}")),
+    Op("idea_read", "Read a brief", "One brief: name, id, kind, summary, instead_of, who_for, items (each title, detail, state todo, doing, done, stuck or proposed, its round and any evidence), rules, state draft or settled, "
+       "the round being built, the reviews, the project it is tied to, its revision and what it still needs before it can be settled.", read, [P_IDEA], route=("GET", "/api/ideas/{idea}")),
     Op("idea_write", "Write brief fields", "Write one or more fields of a draft brief; fields not given are left as they are, and an empty text clears a field. Text is plain text. Writes only inside FormAnything's data folder.", write, [
         P_IDEA, *[Param(key, help=TEXT[key]) for key in brief.FIELDS],
     ], read_only=False, route=("POST", "/api/ideas/{idea}")),
