@@ -21,7 +21,7 @@ choose_op = Op("icon_choose", "Choose the app's icon", "The person's own image b
     Param("path", help="The full path of the PNG image.", required=True),
 ], read_only=False, route=("POST", "/api/projects/{id}/icon/choose"), cli=None, mcp=False)
 plain_op = Op("icon_plain", "Use a plain square for now", "A flat square in the app's accent colour becomes a stand-in icon, made by the app's own Tauri icon tool and marked as the stand-in, so Build's desktop steps can run; "
-              "Check, Project and Submit say it is still the stand-in. The window's own; no agent and no command line may call it.", plain, [P_ID], read_only=False, route=("POST", "/api/projects/{id}/icon/plain"), cli=None, mcp=False)
+              "Project's Icon card and Submit's App icon item say it is still the stand-in. The window's own; no agent and no command line may call it.", plain, [P_ID], read_only=False, route=("POST", "/api/projects/{id}/icon/plain"), cli=None, mcp=False)
 choose_op.person_only = app_icon.AGENT_SAYS
 plain_op.person_only = app_icon.AGENT_SAYS
 
