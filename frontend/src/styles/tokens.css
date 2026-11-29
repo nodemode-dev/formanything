@@ -156,6 +156,7 @@
   --guide-also-w: 20ch;
   --guide-agent-w: 17ch;
   --guide-items-w: 15ch;
+  --guide-state-w: 13ch;
   --guide-next-h: calc(2 * var(--fs-13) * var(--line));
   --guide-text-h: calc(16 * var(--code-line-h));
   --guide-field-h: calc(3 * var(--fs-13) * var(--line) + var(--sp-3));
