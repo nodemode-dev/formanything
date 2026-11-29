@@ -9,6 +9,9 @@ What the first app made whole with this pack taught, as rules, each with its rea
 - **A source too long to read whole is marked as partly read, and what rests on it as provisional.** Reason: a summary drops the details a rule needs, and a later reader must be able to tell what is settled from what is a guess. See `sub-skills/clean-room-spec/SUB-SKILL.md`.
 - **Check the specification for rules that contradict each other before building on it.** Two keys with one job, two commands owning one outcome. Reason: a contradiction found after the build costs a rebuilt feature; found before, it costs a sentence.
 
+- **A finished list is not a finished app.** After the last item, start the app and use it as a person who has never seen it, and write down what such a person would reach for and not find, then plan another round. Reason: an agent builds the items it was given and stops, so what nobody listed is simply missing.
+- **An app's icon is the person's.** Ask for their image; never draw, generate, download or borrow art for it, and say that the desktop build waits for it. Reason: the desktop build cannot start without icons, and art taken from elsewhere is someone else's mark.
+
 ## The engine and the command line
 
 - **A command line that is one process per run loses background work and anything held only in memory.** Each `cli run` is a new process: a thread started to build an index dies when the command returns. Make the command wait for the work it started before it exits. Reason: the first build's index was never written because the process ended first.
