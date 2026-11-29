@@ -1,6 +1,6 @@
 from app.features.projects import P_ID
 from app.operations import Op, Param, register
-from app.services import build
+from app.services import build, tool_paths
 
 
 def start(id: str, steps: str = "all") -> dict:
@@ -54,6 +54,26 @@ def options_change(target_dir: str | None = None, jobs: int | None = None) -> bo
     return target_dir is not None or jobs is not None
 
 
+def tools(node: str | None = None, python: str | None = None) -> dict:
+    if node is None and python is None:
+        return {"tools": tool_paths.view()}
+    out = tool_paths.choose(node, python)
+    build.build_steps.facts()
+    return {"tools": out}
+
+
+def tools_change(node: str | None = None, python: str | None = None) -> bool:
+    return node is not None or python is not None
+
+
+def tools_asked(node: str | None = None, python: str | None = None) -> str:
+    said = []
+    for title, value in (("Node", node), ("Python", python)):
+        if value is not None:
+            said.append(f"Build to use {title} from {value.strip()}" if value.strip() else f"Build to find {title} by itself again")
+    return " and ".join(said)
+
+
 def options_asked(target_dir: str | None = None, jobs: int | None = None) -> str:
     said = []
     if target_dir is not None:
@@ -68,6 +88,8 @@ register(
     Op("build_steps", "Build steps", "The build steps for the project, in the order formcompiler builds an app (doctor, install, install-desktop, build, freeze, cargo-check, desktop-build, then run), read from the launcher against the contract's command list: "
        "each with its command, the launcher's own words for it, whether it is offered (and why not), whether this computer cannot run it (as the last doctor found: Rust, the platform's web view, Node, Python) or is not ready for it, "
        "and its last run: state (none, waiting, running, passed, failed, cancelled), when, how long, the exit code, for a failure one sentence from the end of its log, and for a desktop build the bundles it made (name, kind, size in bytes, path). "
+       "Each step also has evidence, read from the disk and never run: {found, what, when} for a step whose output is there even if FormAnything did not run it (the installs, the built window, the frozen engine, the Rust build, the bundles); bundles lists every bundle found. "
+       "machine says which file each tool is and where it was found, or where FormAnything looked (chosen is what Where tools are holds, build_tools). "
        "Also the app's ports, Run's address while it serves, where Rust builds (rust), and what the build cannot do on this computer (limits: signing, notarising, other systems' bundles).",
        steps, [P_ID], route=("GET", "/api/projects/{id}/build/steps"), cli=("build", "steps")),
     Op("build_start", "Build", "Run one build step in the project's folder, with a fixed argument list, no shell, and FormAnything's own settings and any signing keys removed from the environment: "
@@ -84,6 +106,12 @@ register(
         Param("target_dir", help="The Rust target folder, a full path; an empty string goes back to each app's own.", flag="--target-dir"),
         Param("jobs", "integer", "Compile jobs, 1 to 256; 0 for cargo's own choice.", minimum=0, maximum=build.build_steps.JOBS_MAX, flag="--jobs"),
     ], read_only=False, approval=True, asks=options_change, target=options_asked, route=("POST", "/api/build/options"), cli=("build", "options")),
+    Op("build_tools", "Where tools are", "Where Build finds Node and Python, for every project: a folder that holds the program, or the program's file; empty means FormAnything finds it, in its own path, the person's shell path and the usual install folders. "
+       "With neither, reads them and says where FormAnything looks. A wrong value is refused with a sentence (not there, not runnable, or older than Node 22.12 or Python 3.12). A change takes effect at once, for Build's readiness, its steps and the app's own launcher. "
+       "Kept in the data folder; nothing is built. A change decides which programs later builds run, so an agent's change waits for the person's approval in the window; reading does not.", tools, [
+        Param("node", help="Node's folder or file, a full path; an empty string lets FormAnything find it.", flag="--node"),
+        Param("python", help="Python's folder or file, a full path; an empty string lets FormAnything find it.", flag="--python"),
+    ], read_only=False, approval=True, asks=tools_change, target=tools_asked, route=("POST", "/api/build/tools"), cli=("build", "tools")),
     Op("build_status", "Build status", "One step's log and its last run: the running step, or the step named, or the one that ran last. The engine keeps each step's last log, so this also reads a step that ended before the engine restarted. Lines from since on (at most 5000 at a time; next is where to continue; total is how many there are).", status, [
         P_ID,
         Param("step", help="The step to read (default: the running one, else the last one run).", enum=list(build.build_steps.NAMES), flag="--step"),

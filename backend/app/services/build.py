@@ -13,7 +13,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.services import build_steps, paths, projects, runtime
+from app.services import build_evidence, build_steps, paths, projects, runtime, tool_paths
 from app.services.build_steps import BY_NAME
 from app.services.bus import bus
 from app.services.errors import OpError
@@ -256,7 +256,9 @@ def _doctor_lines(job: Job) -> None:
     build_steps.remember(found)
     job.add(f"{OWN}this computer, as FormAnything reads it:")
     for need, row in found["needs"].items():
-        job.add(f"{OWN}  {need}: {row.get('found') or 'not found'}")
+        at = f" at {row['path']}, from {row.get('where') or 'the search'}" if row.get("path") else ""
+        job.add(f"{OWN}  {need}: {row.get('found') or 'not found'}{at}")
+    job.add(f"{OWN}{tool_paths.looked()}")
     for step in build_steps.STEPS:
         why = build_steps.blocked(step.name, found)
         if why:
@@ -464,10 +466,7 @@ def _plan(pid: str, steps: str) -> tuple[Path, list[str], str, list[str], dict]:
     command = launcher(root, pid)
     cat = build_steps.catalogue(root, pid)
     rows = {r["step"]: r for r in cat["steps"]}
-    found = build_steps.machine()
-    if found is None and steps != "doctor":
-        found = build_steps.probe()
-        build_steps.remember(found)
+    found = build_steps.facts()
     if steps == "all":
         chosen = [n for n in build_steps.PIPELINE if rows.get(n, {}).get("offered") and not build_steps.blocked(n, found)]
         if not chosen:
@@ -556,7 +555,8 @@ def overview(pid: str) -> dict:
     root = projects.folder(pid)
     cat = build_steps.catalogue(root, pid)
     kept = records(pid)
-    found = build_steps.machine()
+    found = build_steps.facts()
+    seen = build_evidence.of_root(root)
     live = _live(pid)
     with _lock:
         job = _jobs.get(pid)
@@ -565,9 +565,10 @@ def overview(pid: str) -> dict:
         rec = _record(row["step"], kept.get(row["step"]), live)
         if isinstance(rec.get("bundles"), list):
             rec["bundles"] = [{**b, "present": Path(str(b.get("path", ""))).exists()} for b in rec["bundles"] if isinstance(b, dict)]
-        rows.append({**row, **rec, "blocked": build_steps.blocked(row["step"], found) if row["offered"] else None, "unready": build_steps.unready(root, row["step"]) if row["offered"] else None})
+        rows.append({**row, **rec, "evidence": seen.get(row["step"], dict(build_evidence.NONE)), "blocked": build_steps.blocked(row["step"], found) if row["offered"] else None, "unready": build_steps.unready(root, row["step"]) if row["offered"] else None})
     rust = {**build_steps.rust_options(), "bundles_in": [str(p / "release" / "bundle") for p in build_steps.bundle_roots(root)], "prefix": build_steps.env_prefix(root)}
-    return {"id": pid, "launcher": cat["launcher"], "steps": rows, "running": live.step if live else None, "build": job.view() if job else None, "machine": found, "ports": build_steps.ports(root), "rust": rust, "limits": build_steps.limits()}
+    bundles = seen.get("desktop-build", {}).get("bundles") or []
+    return {"id": pid, "launcher": cat["launcher"], "steps": rows, "running": live.step if live else None, "build": job.view() if job else None, "machine": found, "bundles": bundles, "ports": build_steps.ports(root), "rust": rust, "limits": build_steps.limits()}
 
 
 def status(pid: str, step: str | None = None, since: int = 0, lines: int | None = None) -> dict:
