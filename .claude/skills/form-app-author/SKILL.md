@@ -96,6 +96,7 @@ Run them; do not read them into context. Standard library only; both find the ki
 | `references/app-tree.md` | You need to know where something lives in an app, what is generated, and which clause each part keeps. |
 | `references/launcher-commands.md` | You need the exact launcher, `cli`, `agents`, kit or FormAnything command and what it prints. |
 | `references/glossary.md` | A word is ambiguous; every sub-skill uses the meanings there. |
+| `references/lessons-from-a-first-build.md` | Before the engine, the command line and the window are built, and before measuring: rules with their reasons from a first real build. |
 
 ## The bar before calling an app ready
 

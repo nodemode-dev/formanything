@@ -82,7 +82,7 @@ A gated tool is refused with one of three codes, each with a sentence to pass on
 | --- | --- | --- |
 | `no_window` | no FormAnything window is open to ask | ask the person to open FormAnything, then call again |
 | `declined` | the person chose deny | stop; do not call again unless they ask |
-| `unanswered` | nobody answered within two minutes | ask the person to look at the window, then call again |
+| `unanswered` | nobody answered within two minutes; the question is kept as a missed question and the message says the person did not answer and can see what you asked | ask the person to look at the window, then call again once with the same call; do not work around it. They may press Allow when it asks again, which lets that exact call run once within 30 minutes. `formanything_missed_list` shows what is kept |
 
 The command line counts as an agent, since a command typed by an agent in a terminal cannot be told from one the person typed. With an engine running it sends a gated command to that engine, which asks in the window like any tool call; with no engine (or `--local`) it runs in its own process, where no window can be open, so a gated command such as `./formanything cli build start` or `cli projects new` is refused with `no_window`. Its help says so on each gated command. Run gated tools while the window is open, or let the person do them from the window, where nothing asks.
 

@@ -4,7 +4,7 @@ Written by `./formanything agents sync` from the answer of FormAnything's own MC
 (`./formanything mcp`, `tools/list`). Never edit it by hand: change the engine, then run the sync;
 `./formanything agents check` fails while this file and the server differ.
 
-55 tools: 32 only read, 23 can change something, 14 of which wait for the person's approval in the
+60 tools: 35 only read, 25 can change something, 15 of which wait for the person's approval in the
 window.
 
 ## What the server tells an agent first
@@ -59,6 +59,12 @@ start, which always ask. Leave that choice to the person: never ask them to trus
   and whether its folder is still there.
 - `formanything_projects_forget` (can change something): Remove a project from the list. No file is
   deleted or moved.
+- `formanything_icon_state` (reads only): Whether the app has its icon set under src-tauri/icons
+  (set), whether it is still FormAnything's plain square stand-in (stand_in), the sentence to show
+  when it is not ready (said), the app's accent colour, and whether the app's window packages, which
+  hold its Tauri icon tool, are installed. The desktop steps need an icon. An agent never sets an
+  app's icon. Ask the person to choose an image of their own in Project, in the Icon card, or to use
+  the plain square for now. Never take, draw or download art for it.
 - `formanything_build_steps` (reads only): The build steps for the project, in the order
   formcompiler builds an app (doctor, install, install-desktop, build, freeze, cargo-check,
   desktop-build, then run), read from the launcher against the contract's command list: each with
@@ -66,9 +72,13 @@ start, which always ask. Leave that choice to the person: never ask them to trus
   computer cannot run it (as the last doctor found: Rust, the platform's web view, Node, Python) or
   is not ready for it, and its last run: state (none, waiting, running, passed, failed, cancelled),
   when, how long, the exit code, for a failure one sentence from the end of its log, and for a
-  desktop build the bundles it made (name, kind, size in bytes, path). Also the app's ports, Run's
-  address while it serves, where Rust builds (rust), and what the build cannot do on this computer
-  (limits: signing, notarising, other systems' bundles).
+  desktop build the bundles it made (name, kind, size in bytes, path). Each step also has evidence,
+  read from the disk and never run: {found, what, when} for a step whose output is there even if
+  FormAnything did not run it (the installs, the built window, the frozen engine, the Rust build,
+  the bundles); bundles lists every bundle found. machine says which file each tool is and where it
+  was found, or where FormAnything looked (chosen is what Where tools are holds, build_tools). Also
+  the app's ports, Run's address while it serves, where Rust builds (rust), and what the build
+  cannot do on this computer (limits: signing, notarising, other systems' bundles).
 - `formanything_build_start` (can change something): Run one build step in the project's folder,
   with a fixed argument list, no shell, and FormAnything's own settings and any signing keys removed
   from the environment: doctor, install (--lite), install-desktop, build (the window), freeze (the
@@ -87,6 +97,14 @@ start, which always ask. Leave that choice to the person: never ask them to trus
   folder reaches the app's own scripts as [APP]_CARGO_TARGET_DIR. Kept in the data folder; nothing
   is built. A change decides where later builds write, so an agent's change waits for the person's
   approval in the window; reading does not.
+- `formanything_build_tools` (can change something): Where Build finds Node and Python, for every
+  project: a folder that holds the program, or the program's file; empty means FormAnything finds
+  it, in its own path, the person's shell path and the usual install folders. With neither, reads
+  them and says where FormAnything looks. A wrong value is refused with a sentence (not there, not
+  runnable, or older than Node 22.12 or Python 3.12). A change takes effect at once, for Build's
+  readiness, its steps and the app's own launcher. Kept in the data folder; nothing is built. A
+  change decides which programs later builds run, so only the person changes it, in Preferences; an
+  agent and the command line may read it.
 - `formanything_build_status` (reads only): One step's log and its last run: the running step, or
   the step named, or the one that ran last. The engine keeps each step's last log, so this also
   reads a step that ended before the engine restarted. Lines from since on (at most 5000 at a time;
@@ -129,8 +147,9 @@ start, which always ask. Leave that choice to the person: never ask them to trus
 - `formanything_idea_list` (reads only): Every brief FormAnything keeps, newest changed first:
   drafts, settled ones and those tied to a project.
 - `formanything_idea_read` (reads only): One brief: name, id, kind, summary, instead_of, who_for,
-  items (each title, detail and state todo, doing, done or stuck), rules, state draft or settled,
-  the project it is tied to, its revision and what it still needs before it can be settled.
+  items (each title, detail, state todo, doing, done, stuck or proposed, its round and any
+  evidence), rules, state draft or settled, the round being built, the reviews, the project it is
+  tied to, its revision and what it still needs before it can be settled.
 - `formanything_idea_write` (can change something): Write one or more fields of a draft brief;
   fields not given are left as they are, and an empty text clears a field. Text is plain text.
   Writes only inside FormAnything's data folder.
@@ -139,6 +158,10 @@ start, which always ask. Leave that choice to the person: never ask them to trus
   (index to to) or remove (index). At most 40 items; a new item starts todo. An item's state is the
   stages' business: an agent marks it doing or stuck with stage_item, and only the person ticks it
   done in the window.
+- `formanything_idea_propose` (can change something): After a review of a settled brief's round:
+  propose what a person still needs, as items for the next round, and the review's notes. Each item
+  lands proposed, after the others, and waits for the person to accept or drop it in the Idea pane;
+  no existing item changes. An agent never accepts an item, starts a round or ticks an item done.
 - `formanything_idea_settle` (can change something): Mark a brief settled, so New can make the app
   from it. The person's own step in the window: an agent's call is refused.
 - `formanything_idea_reopen` (can change something): Make a settled brief a draft again, so it can
@@ -147,6 +170,15 @@ start, which always ask. Leave that choice to the person: never ask them to trus
   works out this idea with the person.
 - `formanything_idea_of_project` (reads only): The brief tied to a project, or null for a project
   made before FormAnything kept briefs.
+- `formanything_kit_fixes` (reads only): The fixes to the kit's app template that this project's app
+  lacks, read from the app's files without running it: {id, count, missing}, each missing fix as
+  {id, since, title, sees, files, how}, where how says in plain words what to change and where the
+  template does it. An app that does a fix its own way names it in a HASHOUT_LOG.md as kit fix [id].
+- `formanything_missed_list` (reads only): The questions FormAnything asked the person for an
+  agent's call and nobody answered within two minutes, newest first, kept only while the engine
+  runs: what was asked in the words the window used, the operation and its arguments, who asked, the
+  project, when, and state, missed or allowed (the person chose Allow when it asks again; until is
+  when that ends). An agent reads this to see what it is waiting for; only the person answers.
 - `formanything_projects_tree` (reads only): A project's files and folders, sorted by path, without
   installs and build output; a symbolic link is shown as a link and never entered.
 - `formanything_projects_file` (reads only): One text file inside a project, read only, at most 1
@@ -214,16 +246,18 @@ start, which always ask. Leave that choice to the person: never ask them to trus
   first with source_get. Needs the person's approval in the FormAnything window.
 - `formanything_stage_list` (reads only): Where the project is on FormAnything's path from an idea
   to a submission, worked out from its brief and its files: the idea, the app made, the
-  specification, each item of the brief, the check, build and run, the desktop app, the papers and
-  Submit, each with its state and a sentence, and next, the one next thing to do: the stage text to
-  hand an agent (stage_prompt gives it) or the pane where the person does it. A project with no
-  brief still has a path; next says so and offers to write a brief.
+  specification, each item of the brief's current round, the round's review, the check, build and
+  run, the desktop app, the papers and Submit, each with its state and a sentence, and next, the one
+  next thing to do: the stage text to hand an agent (stage_prompt gives it) or the pane where the
+  person does it. A project with no brief still has a path; next says so and offers to write a
+  brief. kit_fixes counts the kit's fixes the app lacks.
 - `formanything_stage_prompt` (reads only): FormAnything's own text for one stage of the project,
   filled from its brief and its files, for the person to hand to an agent: specification, build_item
   (the next item not done, or item), continue, fault (with did, saw and expected: what the person
   did, saw and expected), check_failed (the last check's failed clauses), build_step_failed (the
-  failed step, or step, and where its log is), papers, submit_blocked (what Submit lacks). Only
-  reads.
+  failed step, or step, and where its log is), papers, submit_blocked (what Submit lacks), review
+  (use the app as a first-time person once a round is ticked, then propose the next round with
+  idea_propose), kit_fixes (the kit's fixes this app was made before). Only reads.
 - `formanything_stage_item` (can change something): Mark one item of the project's brief as doing
   while you build it, or stuck when you cannot go on. Only the person marks an item done, in the
   window, after trying it.
@@ -403,6 +437,23 @@ Arguments:
 
 - `id` (string, required): The project's id (projects_list lists them).
 
+## formanything_icon_state
+
+**The app's icon**
+
+Whether the app has its icon set under src-tauri/icons (set), whether it is still FormAnything's
+plain square stand-in (stand_in), the sentence to show when it is not ready (said), the app's accent
+colour, and whether the app's window packages, which hold its Tauri icon tool, are installed. The
+desktop steps need an icon. An agent never sets an app's icon. Ask the person to choose an image of
+their own in Project, in the Icon card, or to use the plain square for now. Never take, draw or
+download art for it.
+
+This tool reads only, the same call twice has the effect of one.
+
+Arguments:
+
+- `id` (string, required): The project's id (projects_list lists them).
+
 ## formanything_build_steps
 
 **Build steps**
@@ -414,8 +465,13 @@ it is offered (and why not), whether this computer cannot run it (as the last do
 the platform's web view, Node, Python) or is not ready for it, and its last run: state (none,
 waiting, running, passed, failed, cancelled), when, how long, the exit code, for a failure one
 sentence from the end of its log, and for a desktop build the bundles it made (name, kind, size in
-bytes, path). Also the app's ports, Run's address while it serves, where Rust builds (rust), and
-what the build cannot do on this computer (limits: signing, notarising, other systems' bundles).
+bytes, path). Each step also has evidence, read from the disk and never run: {found, what, when} for
+a step whose output is there even if FormAnything did not run it (the installs, the built window,
+the frozen engine, the Rust build, the bundles); bundles lists every bundle found. machine says
+which file each tool is and where it was found, or where FormAnything looked (chosen is what Where
+tools are holds, build_tools). Also the app's ports, Run's address while it serves, where Rust
+builds (rust), and what the build cannot do on this computer (limits: signing, notarising, other
+systems' bundles).
 
 This tool reads only, the same call twice has the effect of one.
 
@@ -466,6 +522,27 @@ Arguments:
 - `target_dir` (string, optional): The Rust target folder, a full path; an empty string goes back to
   each app's own.
 - `jobs` (integer, optional): Compile jobs, 1 to 256; 0 for cargo's own choice.
+
+## formanything_build_tools
+
+**Where tools are**
+
+Where Build finds Node and Python, for every project: a folder that holds the program, or the
+program's file; empty means FormAnything finds it, in its own path, the person's shell path and the
+usual install folders. With neither, reads them and says where FormAnything looks. A wrong value is
+refused with a sentence (not there, not runnable, or older than Node 22.12 or Python 3.12). A change
+takes effect at once, for Build's readiness, its steps and the app's own launcher. Kept in the data
+folder; nothing is built. A change decides which programs later builds run, so only the person
+changes it, in Preferences; an agent and the command line may read it.
+
+This tool can change something, waits for the person's approval in the window.
+
+Arguments:
+
+- `node` (string, optional): Node's folder or file, a full path; an empty string lets FormAnything
+  find it.
+- `python` (string, optional): Python's folder or file, a full path; an empty string lets
+  FormAnything find it.
 
 ## formanything_build_status
 
@@ -644,9 +721,10 @@ No arguments.
 
 **Read a brief**
 
-One brief: name, id, kind, summary, instead_of, who_for, items (each title, detail and state todo,
-doing, done or stuck), rules, state draft or settled, the project it is tied to, its revision and
-what it still needs before it can be settled.
+One brief: name, id, kind, summary, instead_of, who_for, items (each title, detail, state todo,
+doing, done, stuck or proposed, its round and any evidence), rules, state draft or settled, the
+round being built, the reviews, the project it is tied to, its revision and what it still needs
+before it can be settled.
 
 This tool reads only, the same call twice has the effect of one.
 
@@ -700,6 +778,33 @@ Arguments:
   characters.
 - `detail` (string, optional): One or two sentences on it, at most 600 characters.
 - `to` (integer, optional): With move: the new place, from 0.
+- `evidence` (string, optional): For the brief of an app that already exists: where you saw this
+  item working (the command, the menu entry or the file), at most 600 characters. The person ticks
+  such items done after looking.
+- `round` (integer, optional): The round the item belongs to, from 1 (default the brief's round, or
+  the next one for a proposed item). Things the person wants later go in round 2 or more.
+- `state` (one of `todo`, `proposed`, optional): With add only: todo (the default), or proposed for
+  something missing that the person has not agreed to yet.
+
+## formanything_idea_propose
+
+**Propose the next round**
+
+After a review of a settled brief's round: propose what a person still needs, as items for the next
+round, and the review's notes. Each item lands proposed, after the others, and waits for the person
+to accept or drop it in the Idea pane; no existing item changes. An agent never accepts an item,
+starts a round or ticks an item done.
+
+This tool can change something.
+
+Arguments:
+
+- `project` (string, required): The project's id (projects_list lists them).
+- `items` (array of object, optional): The proposed items, at most 20, in the order that matters:
+  each {"title": what a person must be able to do, at most 120 characters, "detail": one or two
+  sentences, at most 600}.
+- `notes` (string, optional): The review's notes in plain text, at most 4000 characters: what a
+  first-time person tripped on, what is missing and why the items are proposed.
 
 ## formanything_idea_settle
 
@@ -750,6 +855,37 @@ This tool reads only, the same call twice has the effect of one.
 Arguments:
 
 - `id` (string, required): The project's id (projects_list lists them).
+
+## formanything_kit_fixes
+
+**Kit fixes missing**
+
+The fixes to the kit's app template that this project's app lacks, read from the app's files without
+running it: {id, count, missing}, each missing fix as {id, since, title, sees, files, how}, where
+how says in plain words what to change and where the template does it. An app that does a fix its
+own way names it in a HASHOUT_LOG.md as kit fix [id].
+
+This tool reads only, the same call twice has the effect of one.
+
+Arguments:
+
+- `id` (string, required): The project's id (projects_list lists them).
+
+## formanything_missed_list
+
+**Missed questions**
+
+The questions FormAnything asked the person for an agent's call and nobody answered within two
+minutes, newest first, kept only while the engine runs: what was asked in the words the window used,
+the operation and its arguments, who asked, the project, when, and state, missed or allowed (the
+person chose Allow when it asks again; until is when that ends). An agent reads this to see what it
+is waiting for; only the person answers.
+
+This tool reads only, the same call twice has the effect of one.
+
+Arguments:
+
+- `project` (string, optional): Only this project's missed questions (its id).
 
 ## formanything_projects_tree
 
@@ -1043,10 +1179,11 @@ Arguments:
 **The path**
 
 Where the project is on FormAnything's path from an idea to a submission, worked out from its brief
-and its files: the idea, the app made, the specification, each item of the brief, the check, build
-and run, the desktop app, the papers and Submit, each with its state and a sentence, and next, the
-one next thing to do: the stage text to hand an agent (stage_prompt gives it) or the pane where the
-person does it. A project with no brief still has a path; next says so and offers to write a brief.
+and its files: the idea, the app made, the specification, each item of the brief's current round,
+the round's review, the check, build and run, the desktop app, the papers and Submit, each with its
+state and a sentence, and next, the one next thing to do: the stage text to hand an agent
+(stage_prompt gives it) or the pane where the person does it. A project with no brief still has a
+path; next says so and offers to write a brief. kit_fixes counts the kit's fixes the app lacks.
 
 This tool reads only, the same call twice has the effect of one.
 
@@ -1062,7 +1199,9 @@ FormAnything's own text for one stage of the project, filled from its brief and 
 person to hand to an agent: specification, build_item (the next item not done, or item), continue,
 fault (with did, saw and expected: what the person did, saw and expected), check_failed (the last
 check's failed clauses), build_step_failed (the failed step, or step, and where its log is), papers,
-submit_blocked (what Submit lacks). Only reads.
+submit_blocked (what Submit lacks), review (use the app as a first-time person once a round is
+ticked, then propose the next round with idea_propose), kit_fixes (the kit's fixes this app was made
+before). Only reads.
 
 This tool reads only, the same call twice has the effect of one.
 
@@ -1070,7 +1209,8 @@ Arguments:
 
 - `id` (string, required): The project's id (projects_list lists them).
 - `stage` (one of `specification`, `build_item`, `continue`, `fault`, `check_failed`,
-  `build_step_failed`, `papers`, `submit_blocked`, required): Which stage's text.
+  `build_step_failed`, `papers`, `submit_blocked`, `review`, `kit_fixes`, required): Which stage's
+  text.
 - `did` (string, optional): For fault: what the person did, step by step.
 - `saw` (string, optional): For fault: what happened, word for word where there was a message.
 - `expected` (string, optional): For fault: what should have happened.
