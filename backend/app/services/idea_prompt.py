@@ -1,6 +1,9 @@
+from pathlib import Path
+
 from app.services import brief
 
 TOOL = "formanything_"
+BASICS = Path(__file__).resolve().parents[1] / "templates" / "stages" / "_basics.txt"
 
 IDEA = (
     "You are helping a person in FormAnything, the Form family's app studio, work out the app they want to make. "
@@ -24,17 +27,41 @@ IDEA = (
     "- Leave instead_of empty for an original app."
 )
 
+DEPTH = (
+    "\n\nWHEN THE APP STANDS IN FOR A PRODUCT\n\n"
+    "{lead}Before you write the items, lay out for the person what a person does with that product, from public descriptions only: its makers' product pages and announcements, reviews and articles. "
+    "Never open, run, download or read its program, its files, its help text or its artwork. Group what a person does there, a few plain lines per group, and show the groups to the person. "
+    "Then ask which go in the first round and which later. Write the first round's as items with {tool}idea_item action add, in the order that matters. Write each later one with action add and round 2, or 3 for what comes after that, "
+    "so nothing the person wants is lost and the first round stays small enough to finish. The product's name goes only in instead_of."
+)
+
 PROJECT = (
     "\n\nTHIS IDEA IS FOR AN APP THAT ALREADY EXISTS\n\n"
-    "The brief belongs to the project {project}, made before FormAnything kept briefs. Before you ask anything, call {tool}projects_file with id {project} and path README.md, "
-    "and then with path spec/SPEC.md if the project has one (a missing file is fine), and fill in what those files already say. Then ask only about what is still missing."
+    "The brief belongs to the project {project}, made before FormAnything kept its brief. Write the brief from the app as it is now, before you ask anything:\n"
+    "1. Read the app through FormAnything: {tool}projects_tree with id {project} for its files, then {tool}projects_file with id {project} for README.md, docs/MANUAL.md and spec/SPEC.md (a missing file is fine), and the files that declare its commands and its menus. "
+    "Fill in the fields those files already answer.\n"
+    "2. List what a person can already do with the app, as items in the order that matters: {tool}idea_item with action add, a short title, a detail, and evidence, where in the app you found it (the command's name, the menu entry, the file). "
+    "Only what you found in the app's own files goes in; do not guess, and do not count what the README says does not work.\n"
+    "3. List what is still missing as items with action add and state proposed: what the README or the specification says is not built yet, and the basics below that the app does not have. Each waits for the person to accept or drop it.\n"
+    "4. Then ask the person only about what the brief still lacks, read it back in a few lines, and ask them to settle it. Tell them that in the Idea pane they can look at the items you found and tick them all at once with Tick what the agent found built, "
+    "and accept or drop each proposed item. You never tick, accept or drop an item yourself.\n\n"
 )
+
+
+def _basics() -> str:
+    try:
+        return BASICS.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
 
 
 def ideation(idea: str) -> str:
     view = brief.read(idea)
     words = view["words"] or "(nothing yet: ask them what they want to make)"
     text = IDEA.format(idea=idea, tool=TOOL, words=words)
+    alt = (view.get("instead_of") or "").strip()
+    lead = f"This app stands in for {alt}. " if alt else "If the person names a program the app stands in for, write it in instead_of, then do this. "
+    text += DEPTH.format(lead=lead, tool=TOOL)
     if view["project"]:
-        text += PROJECT.format(project=view["project"], tool=TOOL)
+        text += PROJECT.format(project=view["project"], tool=TOOL) + _basics()
     return text
