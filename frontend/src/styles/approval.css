@@ -20,7 +20,7 @@
 }
 .fa-ask-count { margin: 0; color: var(--ink-faint); font-size: var(--fs-12); }
 .fa-ask-count.is-one { visibility: hidden; }
-.fa-ask-who { margin: 0; font-size: var(--fs-16); font-weight: var(--weight-strong); line-height: 1.35; overflow-wrap: anywhere; }
+.fa-ask-who { margin: 0; font-size: var(--fs-16); font-weight: var(--weight-strong); line-height: 1.35; overflow-wrap: anywhere; min-height: var(--ask-who-h); }
 .fa-ask-what { min-height: var(--ask-what-h); }
 .fa-ask-ask { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
 .fa-ask-why { margin: var(--sp-2) 0 0; color: var(--ink-soft); font-size: var(--fs-13); }
