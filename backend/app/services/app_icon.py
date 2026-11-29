@@ -129,14 +129,9 @@ def plain_png(colour: str, side: int = SQUARE) -> bytes:
 
 
 def _search() -> tuple[str, str]:
-    try:
-        from app.services import tool_paths
+    from app.services import tool_paths
 
-        return tool_paths.path(), tool_paths.looked(short=True)
-    except ImportError:
-        known = [str(f) for kind in agent_programs.PROGRAMS for f in agent_programs.folders(kind) if f.is_dir()]
-        parts = os.environ.get("PATH", "").split(os.pathsep) + agent_programs.shell_path() + known
-        return os.pathsep.join(dict.fromkeys(p for p in parts if p)), "FormAnything looked in its own path, your shell's path and the usual install folders"
+    return tool_paths.path(), tool_paths.looked(short=True)
 
 
 def _run_tool(pid: str, root: Path, source: Path) -> dict:
