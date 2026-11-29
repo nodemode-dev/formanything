@@ -10,6 +10,7 @@ HOLD = 30 * 60
 KEPT = 20
 SHOWN = ("id", "operation", "title", "target", "summary", "ask", "why", "who", "program", "project", "project_name", "arguments", "at", "state", "until")
 NOT_FOUND = "No missed question has that id: it was dismissed, or the engine restarted since. Missed questions are kept only while the engine runs."
+ALWAYS = "This question is asked every time, trust or no trust (making a new app, a Submit step, stopping a build the tab did not start), so it cannot be allowed ahead. Answer it when the agent asks again."
 
 _lock = threading.Lock()
 _kept: dict[str, dict] = {}
@@ -41,7 +42,7 @@ def keep(item: dict, args: dict, who: str, project: str) -> dict:
     row = {k: item.get(k) for k in SHOWN if k in item}
     row.update({
         "id": secrets.token_urlsafe(12), "project": project, "at": item["at"], "state": "missed", "until": 0.0,
-        "key": (project, who, item["operation"], _same(args)),
+        "key": (project, who, item["operation"], _same(args)), "always": bool(item.get("always")),
     })
     with _lock:
         same = [k for k, r in _kept.items() if r["key"] == row["key"]]
@@ -100,6 +101,8 @@ def allow(qid: str) -> dict:
         row = _kept.get(qid) if isinstance(qid, str) else None
         if row is None:
             raise OpError("not_found", NOT_FOUND, "id")
+        if row["always"]:
+            raise OpError("bad_request", ALWAYS, "id")
         row["state"], row["until"] = "allowed", now + HOLD
         shown = {k: row[k] for k in SHOWN}
     _told([row["project"]])

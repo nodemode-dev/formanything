@@ -174,6 +174,7 @@ def ask(op, args: dict, agent: str) -> None:
     title = op.title
     tab = trust.tab_info(getattr(_caller, "tab", None))
     fixed = trust.always_asks(op, args, tab["tab"] if tab else None)
+    always = fixed is not None
     about = trust.concerns(op, args, tab)
     if fixed is None:
         fixed = trust.OUTSIDE if tab is None else trust.NO_PROJECT if not tab["project"] else trust.OTHER_PROJECT if about != tab["project"] else None
@@ -183,7 +184,7 @@ def ask(op, args: dict, agent: str) -> None:
         bus.emit("trust.used", {"project": key[0], "program": key[1], "operation": op.name})
         return
     asker, place = missed.caller(tab, clean_name(agent) or "An agent"), str(about or (tab or {}).get("project") or "")
-    if missed.take(place, asker, op.name, args) is not None:
+    if not always and missed.take(place, asker, op.name, args) is not None:
         _caller.trusted = False
         return
     if windows() < 1:
@@ -210,6 +211,7 @@ def ask(op, args: dict, agent: str) -> None:
         "why": why,
         "offers": ["deny", "once", "always"] if key is not None else ["deny", "once"],
         "fixed": fixed or "",
+        "always": always,
         "trust": key,
         "by_trust": False,
         "answer": None,
