@@ -71,7 +71,7 @@ def _folder_of(value: str) -> str:
 def places() -> list[tuple[str, str]]:
     out: list[tuple[str, str]] = []
     for kind, value in chosen().items():
-        out.append((_folder_of(value), f"the {TITLES[kind]} folder chosen in Preferences"))
+        out.append((_folder_of(value), f"your choice for {TITLES[kind]}"))
     own = _own()
     for part in os.environ.get("PATH", "").split(os.pathsep):
         if part and part not in own:

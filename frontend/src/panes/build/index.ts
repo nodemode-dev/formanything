@@ -2,6 +2,7 @@ import { ago, errorText, esc, icon, listState, qs, S, setAttr, setHtml, setText 
 import type { CheckRun, PaneDef, Project, ShellContext } from '../../shell';
 import { LogView, LOG_SCREEN } from './log';
 import { foundLine, foundOutside, machineLine, ORDER, paintStep, shownState, stepsHtml } from './steps';
+import { F } from './found';
 import type { Overview, Ports, StepRow } from './steps';
 import { gateHtml, gateOf, GONE, paintGate } from './gate';
 import { Desktop, desktopHtml } from './desktop';
@@ -190,7 +191,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const can = log.end > 0 && !loading;
     if (copyBtn.disabled === can) copyBtn.disabled = !can;
     paintHand();
-    if (!loading) listState(logBox, log.count ? 'ready' : log.step ? 'empty' : 'empty', log.step ? B.logEmpty : B.logNone);
+    if (!loading) listState(logBox, log.count ? 'ready' : log.step ? 'empty' : 'empty', log.step ? (r && foundOutside(r) ? F.logFound : B.logEmpty) : B.logNone);
   }
   log.onChange = paintLogHead;
 

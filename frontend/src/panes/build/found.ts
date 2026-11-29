@@ -10,4 +10,5 @@ export const F = {
   bundlesFound: (n: number) => `${n} found`,
   bundleFound: (folder: string) => `Found on this computer, made outside FormAnything · ${folder}`,
   at: (version: string, path: string) => `${version} at ${path}`,
+  logFound: 'FormAnything did not run this step, so it has no log of it. What the step makes was found on this computer: see the step.',
 };
