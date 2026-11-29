@@ -15,7 +15,9 @@ Connected (`connect`), working in the project's folder. If you were not handed a
 
 ## The path
 
-`formanything_stage_list` returns `stages` in order, each with a state (done, todo, doing, failed, stuck, none or blocked) and a sentence, then `items` (numbered from 1) and `next`, the one next thing: its `stage`, the item and a sentence. The path is: idea, made, specification, each item of the brief's current round in order, the round's review, check, run, desktop app, papers, submit. `next` is the review once every item of the round is ticked and the round has none, accepting what the review proposed while proposals wait, the first item of a new round once the person starts it, and the kit's fixes (`kit_fixes` counts them) when an older app lacks some. A Build step found done on the disk is not offered. Only the person accepts, starts a round and ticks. It is worked out from the brief, the spec's checklist, the last check, the build records and Submit's items each time it is asked; nothing about it is kept. A project made before briefs has no items: its path keeps offering the next part and a brief.
+`formanything_stage_list` returns `stages` in order, each with a state (done, todo, doing, failed, stuck, none or blocked) and a sentence, then `items` (numbered from 1) and `next`, the one next thing: its `stage`, the item and a sentence. The path is: idea, made, specification, each item of the brief's current round in order, the round's review, check, run, desktop app, papers, submit.
+
+`next` is the review once every item of the round is ticked and the round has none, accepting what the review proposed while proposals wait, the first item of a new round once the person starts it, and the kit's fixes (`kit_fixes` counts them) when an older app lacks some. A Build step found done on the disk is not offered. Only the person accepts, starts a round and ticks. It is worked out from the brief, the spec's checklist, the last check, the build records and Submit's items each time it is asked; nothing about it is kept. A project made before briefs has no items: its path keeps offering the next part and a brief.
 
 ## The texts
 
