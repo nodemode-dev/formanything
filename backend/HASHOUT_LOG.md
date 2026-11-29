@@ -43,6 +43,18 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Rounds, the review and the kit's fixes · 0.9.0 (app/services/brief.py, app/features/idea.py, app/services/stages.py, app/features/stages.py, app/services/idea_prompt.py, app/templates/stages/, app/operations.py)
+
+A made app's agent built the items it was given and stopped, and nothing asked what was still missing. A brief now has rounds: an item carries `round` (default 1) and may be `proposed`, a brief carries `round` (default 1) and `reviews`. All three are read with defaults, so a 0.8.0 brief reads as round 1 with no review, and reading never writes the file; the first change writes the new fields. `rounds` (counts, `can_start`, `blocked`, `found`) is worked out on every read and never stored, so it cannot drift from the items.
+
+An agent proposes and the person decides. `idea_propose` only appends proposed items for the next round and a review's notes; it refuses on a draft and takes no state or round from the agent. Accept, drop, order, start a round and "tick what the agent found built" are `person_only`, and also hidden from MCP and the command line like `stage_tick`, so an agent is never offered a tool that only refuses. A proposed item is never built, counted, ticked or handed on by `build_item`. `idea_order` exists beside `idea_item move` because the latter is draft-only and the person orders proposed items on a settled brief.
+
+`evidence` is text, not a check: the agent says where it found an item in an app that exists, and the person looks before one button ticks them. `idea_item add` accepts `todo` or `proposed` only, never done.
+
+The guide puts the review straight after a round's last tick and before Check, then the acceptance, then Start round N+1. `kit_fixes.missing` and `build_evidence.evidence` are read inside a try, so the guide still answers while either is absent or fails. `operations` gained the `array` type for `idea_propose`'s items; text from the command line is read as JSON.
+
+The basics are one file, `_basics.txt`, used by build_item, review and the brief of an existing app, so the list is written once. The icon paragraph goes into every text that can reach a desktop step.
+
 ## One rule for a tab's first message, one opener for the three other programs · 0.8.0 (app/services/agent_programs.py, app/services/idea_tab.py, app/services/claude_code.py)
 
 The Idea tab kept its own `_message` and its own copy of `agent_programs.open_tab`, so a change to how a program reads its first message would have had to be made twice. `open_tab` now takes the folder and the tab's title, the Idea tab calls it for Codex, Cursor and Antigravity, and both Claude Code argv builders (`claude_code.argv` and the Idea tab's, which adds the idea operations to the allowed list) go through `with_message`. Seen with a real, unsigned tab of each program: the ideation prompt and a fault text with quotes, backticks, `$( )` and newlines arrived byte for byte as one argument, and no process held either after the tab closed.
