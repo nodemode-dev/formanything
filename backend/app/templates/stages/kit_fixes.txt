@@ -6,7 +6,7 @@ THIS STAGE: BRING {{NAME}} UP TO THE KIT
 
 {{fixes}}
 
-1. Take them one at a time, in this order. For each, read the files it names in this app first: the app has changed since it was made, so follow what "How" says in this app's own code, by the laws of CLAUDE.md, rather than copying anything over it. Where the app already does the same thing another way, say so and leave it.
+1. Take them one at a time, in this order. For each, read the files it names in this app first: the app has changed since it was made, so follow what "How" says in this app's own code, by the laws of CLAUDE.md, rather than copying anything over it. Where the app already does the same thing another way, or has no use for a fix, leave its code and write a line in the HASHOUT_LOG.md beside that code with the words kit fix and the fix's id (such as kit fix palette-answer) and how the app does it or why it needs none: FormAnything counts a fix written so as present, and otherwise the count never falls.
 2. After each fix, run the app with ./{{id}} and see that what a person saw is gone; call formanything_check and bring it to 0 MUST failed; commit, one fix per commit, and never push. Write no tests.
 3. If a fix cannot be made without breaking something the app does, stop at that fix and tell me why.
 4. Stop and tell me in at most 200 words which fixes you made, what you ran and saw for each, and what you left and why. FormAnything reads the app's files again, so the count in Check falls as the fixes land.
