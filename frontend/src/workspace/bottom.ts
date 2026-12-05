@@ -35,13 +35,14 @@ export function mountBottom(box: HTMLElement, ws: HTMLElement): BottomApi {
     <div class="splitter h ws-bsize" role="separator" aria-orientation="horizontal" title="${esc(W.resize)}"></div>
     <div class="panel-head ws-bh">
       <div class="tabs ws-tabs" role="tablist" aria-label="${esc(W.bottom.label)}">${TABS.map((t) => `<button type="button" role="tab" class="tab ws-tab" data-tab="${t}" aria-selected="false">${esc(W.bottom[t])}<em class="ws-cnt"></em></button>`).join('')}</div>
-      <div class="panel-acts"><button type="button" class="ibtn bare ws-fold" aria-expanded="false" title="${esc(W.bottom.open)}">${glyph('chevron-up')}</button></div>
+      <div class="panel-acts">${TABS.map((t) => `<div class="ws-bacts" data-tab="${t}" hidden></div>`).join('')}<button type="button" class="ibtn bare ws-fold" aria-expanded="false" title="${esc(W.bottom.open)}">${glyph('chevron-up')}</button></div>
     </div>
     ${TABS.map((t) => `<div class="ws-bb" role="tabpanel" data-tab="${t}" hidden></div>`).join('')}`;
   const fold = qs<HTMLButtonElement>(box, '.ws-fold');
   const size = qs(box, '.ws-bsize');
   const tabs = Array.from(box.querySelectorAll<HTMLButtonElement>('.ws-bh .ws-tab'));
   const bodies = Array.from(box.querySelectorAll<HTMLElement>('.ws-bb'));
+  const acts = Array.from(box.querySelectorAll<HTMLElement>('.ws-bacts'));
   let open = kept.open;
   let height = kept.h;
   let tab = kept.tab;
@@ -56,10 +57,13 @@ export function mountBottom(box: HTMLElement, ws: HTMLElement): BottomApi {
     setAttr(fold, 'title', open ? W.bottom.close : W.bottom.open);
     for (const t of tabs) setAttr(t, 'aria-selected', open && t.dataset.tab === tab ? 'true' : 'false');
     for (const b of bodies) if (b.hidden !== (b.dataset.tab !== tab)) b.hidden = b.dataset.tab !== tab;
+    for (const a of acts) if (a.hidden !== (!open || a.dataset.tab !== tab)) a.hidden = !open || a.dataset.tab !== tab;
   }
 
   const api: BottomApi = {
     tab: (id) => bodies.find((b) => b.dataset.tab === id) ?? bodies[0],
+    acts: (id) => acts.find((a) => a.dataset.tab === id) ?? acts[0],
+    selected: () => tab,
     show(id) {
       if (id && TABS.includes(id)) tab = id;
       open = true;

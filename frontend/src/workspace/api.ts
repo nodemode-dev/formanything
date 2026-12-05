@@ -39,6 +39,8 @@ export interface Columns {
 
 export interface BottomApi {
   tab(id: BottomTab): HTMLElement;
+  acts(id: BottomTab): HTMLElement;
+  selected(): BottomTab;
   show(id?: BottomTab): void;
   hide(): void;
   toggle(): void;
