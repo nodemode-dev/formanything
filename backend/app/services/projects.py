@@ -351,7 +351,7 @@ def validate_new(body) -> dict:
         if held["project"]:
             raise OpError("id_taken", f"The brief {idea} already belongs to the project {held['project']}: start a new idea for another app.", "idea")
         if held["state"] != "settled":
-            raise OpError("bad_request", f"The brief {idea} is not settled yet: settle it in the Idea pane first, or make the app without it.", "idea")
+            raise OpError("bad_request", f"The brief {idea} is not settled yet: settle it in Ideas first, or make the app without it.", "idea")
     return {"name": name, "id": pid, "parent": parent.resolve(), "identifier": identifier or None, "kind": kind or None, "summary": summary, "licence": licence, "window_port": window_port, "engine_port": engine_port, "idea": idea}
 
 

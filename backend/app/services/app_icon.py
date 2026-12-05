@@ -19,9 +19,9 @@ ICONS = Path("src-tauri") / "icons"
 LISTED = ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
 MARKER = "formanything-stand-in.json"
 MARKER_FORMAT = "formanything-icon-stand-in"
-NONE_SAID = "The desktop steps need the app's icon, and it has none yet. Set one in Project, in the Icon card: choose a square PNG of your own, at least 1024 pixels, or use a plain square for now."
-STAND_IN_SAID = "The app's icon is still the plain square stand-in. Choose your own image in Project, in the Icon card, before you share the app."
-PART_SAID = "The app's icon set is not complete: {missing} is missing from src-tauri/icons. Set the icon again in Project, in the Icon card."
+NONE_SAID = "The desktop steps need the app's icon, and it has none yet. Set one in Overview, in the Icon card: choose a square PNG of your own, at least 1024 pixels, or use a plain square for now."
+STAND_IN_SAID = "The app's icon is still the plain square stand-in. Choose your own image in Overview, in the Icon card, before you share the app."
+PART_SAID = "The app's icon set is not complete: {missing} is missing from src-tauri/icons. Set the icon again in Overview, in the Icon card."
 
 
 def listed(root: Path) -> list[str]:
@@ -72,7 +72,7 @@ CLI = Path("frontend") / "node_modules" / "@tauri-apps" / "cli" / "tauri.js"
 NO_PACKAGES = "The icon is made by the app's own Tauri icon tool, which comes with the app's window packages, and they are not installed yet. Run Build's Install step first (or ./{id} install in the app's folder), then try again."
 NO_NODE = "The app's Tauri icon tool runs on Node, and FormAnything did not find Node. {looked}. Install Node, or say where it is in Preferences, then try again."
 TOOL_FAILED = "The app's Tauri icon tool did not finish (it answered {code}): {tail}"
-AGENT_SAYS = "An agent never sets an app's icon. Ask the person to choose an image of their own in Project, in the Icon card, or to use the plain square for now. Never take, draw or download art for it."
+AGENT_SAYS = "An agent never sets an app's icon. Ask the person to choose an image of their own in Overview, in the Icon card, or to use the plain square for now. Never take, draw or download art for it."
 _locks: dict[str, threading.Lock] = {}
 _guard = threading.Lock()
 

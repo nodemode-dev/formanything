@@ -262,7 +262,7 @@ def listing() -> list[dict]:
 
 def _draft(data: dict, idea: str) -> None:
     if data.get("state") == "settled":
-        raise OpError("bad_request", f"The brief of {idea} is settled: the person reopens it in the Idea pane before it changes.", "idea")
+        raise OpError("bad_request", f"The brief of {idea} is settled: the person reopens it in Ideas or in the project's Brief before it changes.", "idea")
 
 
 def write(idea: str, fields: dict, items=None) -> dict:
@@ -378,19 +378,19 @@ def set_item_state(project_id: str, index: int, state: str) -> dict:
     with _lock:
         found = _of_project(project_id)
         if found is None:
-            raise OpError("not_found", f"The project {project_id} has no brief yet: write one in the Idea pane.", "id")
+            raise OpError("not_found", f"The project {project_id} has no brief yet: write one in Brief.", "id")
         rows = _clean_items(found[1].get("items"))
         if 0 <= index < len(rows) and rows[index]["state"] == "proposed":
-            raise OpError("bad_request", f"Item {index + 1} is only proposed: accept it in the Idea pane before it is built or ticked.", "item")
+            raise OpError("bad_request", f"Item {index + 1} is only proposed: accept it in Brief before it is built or ticked.", "item")
         return item(found[1]["idea"], "state", index=index, state=state)
 
 
 def _settled_of(project_id: str) -> tuple[Path, dict]:
     found = _of_project(project_id)
     if found is None:
-        raise OpError("not_found", f"The project {project_id} has no brief yet: the person writes one in the Idea pane.", "project")
+        raise OpError("not_found", f"The project {project_id} has no brief yet: the person writes one in Brief.", "project")
     if found[1].get("state") != "settled":
-        raise OpError("bad_request", f"The brief of {project_id} is not settled: proposals wait until the person settles it in the Idea pane.", "project")
+        raise OpError("bad_request", f"The brief of {project_id} is not settled: proposals wait until the person settles it in Brief.", "project")
     return found
 
 
