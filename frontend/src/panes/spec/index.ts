@@ -108,7 +108,7 @@ function render(el: HTMLElement, ctx: ShellContext): Columns {
   cols.left!.body('sections').innerHTML = `<ol class="spec-navs" aria-label="${esc(Q.sections)}">${SECTION_KEYS.map(navHtml).join('')}</ol>`;
   cols.centre.acts.innerHTML = `
     <button class="btn sm spec-undo" type="button" disabled>${icon('undo')}<span class="spec-undo-label">${esc(P.undo(0))}</span></button>
-    <button class="btn sm spec-init" type="button" disabled>${icon('plus')}<span>${esc(P.init)}</span></button>`;
+    <button class="btn sm spec-init" type="button" aria-label="${esc(P.init)}" disabled>${icon('plus')}<span>${esc(P.init)}</span></button>`;
   cols.centre.body().innerHTML = `
     <div class="spec-centre">
       <p class="spec-lead">${esc(P.noProject)}</p>

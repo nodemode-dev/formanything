@@ -1,4 +1,12 @@
 .spec-navs { margin: 0; padding: var(--sp-1) 0; list-style: none; }
+.sp .ws-centre { container: spec-centre / inline-size; }
+@container spec-centre (max-width: 560px) {
+  .sp .spec-sec-head { flex-wrap: wrap; row-gap: var(--sp-2); height: calc(2 * var(--ctl-md) + var(--sp-2)); }
+  .sp .spec-sec-head h2 { flex: 1 1 100%; }
+  .sp .spec-sec-head .spec-state { margin-right: auto; }
+  .sp .spec-undo-label, .sp .spec-init > span { display: none; }
+  .sp .spec-undo, .sp .spec-init { width: var(--ctl-sm); padding: 0; justify-content: center; }
+}
 .spec-nav-main {
   display: flex;
   flex-direction: column;
