@@ -2,7 +2,7 @@
 
 FormAnything is the Form family's app studio: it starts a new Form app from a working template, checks it against the Form App Contract in `kit/`, builds it and submits it to formanything-registry. Read `CLAUDE.md` first; its laws apply to every agent.
 
-## What works at 0.9.0
+## What works at 0.10.0
 
 The window boots on http://localhost:6269 (preview 6270) and the engine answers on http://127.0.0.1:8269. The title bar holds the menus (File, Edit, View, Project, Build, Help), each item a command of the same table the palette uses. The sidebar lists Home, Ideas, Projects and Family, a Learn group with Docs (this repository's `docs/MANUAL.md` inside the window), and Preferences and Help at the foot. An open project has a workspace: a toolbar with the steps Overview, Brief, Family, Spec, Check, Build and Submit, a one-line guide, three columns and a bottom panel (Problems, Build Log, Activity). The pane ids of earlier versions (`project`, `idea`, `spec`, `check`, `build`, `submit`, `family`) still open their pages. Ctrl+K opens the command palette; Alt with a digit goes to a pane (`docs/MANUAL.md` lists the keys).
 
