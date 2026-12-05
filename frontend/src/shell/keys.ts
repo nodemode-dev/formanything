@@ -1,6 +1,7 @@
 import { byKey } from './commands';
 import { onMac } from './platform';
 import type { Keys } from './commands';
+import { closeMenus } from './menubar';
 
 const DOCK = '.ft-dock, .ft-consent, .ft-tour';
 const BUSY = 'dialog[open], .ft-tour:not([hidden])';
@@ -45,6 +46,7 @@ export function mountKeys(hooks: KeysHooks): void {
     }
     if (cmd.blocked?.()) return;
     ev.preventDefault();
+    closeMenus();
     cmd.run();
   });
 }
