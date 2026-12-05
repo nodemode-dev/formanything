@@ -15,14 +15,16 @@ function label(b: Brief): string {
 
 export function mountIdeas(box: HTMLElement, ctx: ShellContext, m: Model, write: (p: Project) => Promise<void>, fresh: () => Promise<void>): { refresh(): void; stop(): void } {
   box.innerHTML = `
-    <div class="card-head">${icon('idea')}<h2 id="idea-ideas-title">${esc(I.ideasTitle)}</h2>
-      <button class="btn idea-new" type="button" data-act="fresh">${icon('plus')}<span>${esc(I.newIdea)}</span></button>
+    <div class="panel-head"><h2 class="panel-title" id="idea-ideas-title">${esc(I.ideasTitle)}</h2>
+      <div class="panel-acts"><button class="btn sm idea-new" type="button" data-act="fresh">${icon('plus')}<span>${esc(I.newIdeaTitle)}</span></button></div>
     </div>
-    <div class="list fixed idea-list" data-state="loading" aria-busy="true">
-      <ul class="list-rows" aria-labelledby="idea-ideas-title"></ul>
-      <div class="list-state"><span class="list-state-text">${esc(I.ideasLoading)}</span></div>
-    </div>
-    <div class="field-error idea-ideas-error" role="status"></div>`;
+    <div class="panel-body">
+      <div class="list idea-list" data-state="loading" aria-busy="true">
+        <ul class="list-rows" aria-labelledby="idea-ideas-title"></ul>
+        <div class="list-state"><span class="list-state-text">${esc(I.ideasLoading)}</span></div>
+      </div>
+      <div class="field-error idea-ideas-error" role="status"></div>
+    </div>`;
   const list = qs(box, '.idea-list');
   const rows = qs(box, '.list-rows');
   const error = qs(box, '.idea-ideas-error');
@@ -35,11 +37,11 @@ export function mountIdeas(box: HTMLElement, ctx: ShellContext, m: Model, write:
     key: (r) => r.key,
     create: () => {
       const li = document.createElement('li');
-      li.className = 'idea-row';
+      li.className = 'row-card idea-row';
       li.innerHTML = `
-        <span class="idea-row-icon"></span>
-        <span class="idea-row-text"><b class="idea-row-name"></b><span class="idea-row-meta"></span></span>
-        <button class="btn idea-row-go" type="button" data-act="go"></button>`;
+        <span class="row-card-icon idea-row-icon"></span>
+        <span class="row-card-main idea-row-text"><b class="idea-row-name"></b><small class="idea-row-meta"></small></span>
+        <button class="btn sm idea-row-go" type="button" data-act="go"></button>`;
       return li;
     },
     update: (li, r) => {
@@ -69,7 +71,7 @@ export function mountIdeas(box: HTMLElement, ctx: ShellContext, m: Model, write:
   function paint(): void {
     const tied = new Set(briefs.map((b) => b.project).filter(Boolean));
     const lacking = ctx.projects.state().list.filter((p) => p.exists && !tied.has(p.id));
-    shown = [...briefs.map((b) => ({ key: b.idea, brief: b })), ...lacking.map((p) => ({ key: `p:${p.id}`, project: p }))];
+    shown = loaded && ctx.projects.state().state !== 'loading' ? [...briefs.map((b) => ({ key: b.idea, brief: b })), ...lacking.map((p) => ({ key: `p:${p.id}`, project: p }))] : [];
     patchList(rows, shown, spec);
     if (!loaded) listState(list, 'loading', I.ideasLoading);
     else if (!shown.length) listState(list, 'empty', I.ideasEmpty);
@@ -95,8 +97,8 @@ export function mountIdeas(box: HTMLElement, ctx: ShellContext, m: Model, write:
   }
 
   rows.addEventListener('click', async (ev) => {
-    const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-act="go"]');
-    const li = btn?.closest<HTMLElement>('.idea-row');
+    const li = (ev.target as HTMLElement).closest<HTMLElement>('.idea-row');
+    const btn = li?.querySelector<HTMLButtonElement>('button[data-act="go"]');
     const row = shown.find((r) => r.key === li?.dataset.key);
     if (!btn || !row || btn.getAttribute('aria-disabled') === 'true') return;
     setText(error, '');

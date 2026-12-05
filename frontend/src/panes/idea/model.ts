@@ -90,7 +90,7 @@ function stored(): string | null {
   }
 }
 
-function store(id: string | null): void {
+function remember(id: string | null): void {
   try {
     if (id) localStorage.setItem(KEY, id);
     else localStorage.removeItem(KEY);
@@ -99,10 +99,13 @@ function store(id: string | null): void {
   }
 }
 
-export function model(ctx: ShellContext): Model {
+export function model(ctx: ShellContext, keep = true): Model {
   let shown: Brief | null = null;
   let starting: Promise<string> | null = null;
-  let wanted = stored();
+  let wanted = keep ? stored() : null;
+  const store = (id: string | null): void => {
+    if (keep) remember(id);
+  };
   const watchers = new Set<(b: Brief | null) => void>();
   const tell = (): void => {
     for (const cb of watchers) cb(shown);

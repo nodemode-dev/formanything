@@ -18,17 +18,17 @@ interface Found {
   item: Item;
 }
 
-export function roundsHtml(): string {
+export function roundsHtml(p = 'idea'): string {
   return `
     <div class="idea-rounds">
       <p class="idea-rounds-line" role="status"></p>
       <div class="idea-rounds-acts">
-        <button class="btn ghost idea-reviews-go" type="button" aria-expanded="false" aria-controls="idea-reviews" aria-disabled="true">${icon('docs')}<span class="idea-reviews-label">${esc(I.reviews(0))}</span></button>
+        <button class="btn ghost idea-reviews-go" type="button" aria-expanded="false" aria-controls="${p}-reviews" aria-disabled="true">${icon('docs')}<span class="idea-reviews-label">${esc(I.reviews(0))}</span></button>
         <button class="btn primary idea-start-go" type="button" data-off aria-disabled="true">${icon('play')}<span class="idea-start-label"></span></button>
-        <button class="btn idea-found-go" type="button" data-off aria-expanded="false" aria-controls="idea-found">${icon('check')}<span class="idea-found-label">${esc(I.foundNone)}</span></button>
+        <button class="btn idea-found-go" type="button" data-off aria-expanded="false" aria-controls="${p}-found">${icon('check')}<span class="idea-found-label">${esc(I.foundNone)}</span></button>
       </div>
     </div>
-    <div class="idea-panel idea-found" id="idea-found" hidden>
+    <div class="idea-panel idea-found" id="${p}-found" hidden>
       <h4>${esc(I.foundTitle)}</h4>
       <p class="idea-panel-lead">${esc(I.foundLead)}</p>
       <ol class="idea-found-list"></ol>
@@ -37,17 +37,17 @@ export function roundsHtml(): string {
         <button class="btn ghost idea-found-cancel" type="button">${esc(I.foundCancel)}</button>
       </div>
     </div>
-    <div class="idea-panel idea-reviews" id="idea-reviews" hidden>
+    <div class="idea-panel idea-reviews" id="${p}-reviews" hidden>
       <div class="idea-panel-head"><h4>${esc(I.reviewsTitle)}</h4><button class="btn ghost idea-reviews-close" type="button">${esc(I.close)}</button></div>
       <ol class="idea-reviews-list" tabindex="0" aria-label="${esc(I.reviewsTitle)}"></ol>
       <p class="idea-reviews-none">${esc(I.reviewsNone)}</p>
     </div>`;
 }
 
-export function proposedHtml(): string {
+export function proposedHtml(p = 'idea'): string {
   return `
-    <section class="idea-proposed" aria-labelledby="idea-proposed-title" hidden>
-      <h3 class="idea-proposed-title" id="idea-proposed-title"></h3>
+    <section class="idea-proposed" aria-labelledby="${p}-proposed-title" hidden>
+      <h3 class="idea-proposed-title" id="${p}-proposed-title"></h3>
       <p class="idea-proposed-lead">${esc(I.proposedLead)}</p>
       <div class="idea-proposed-notes">
         <b>${esc(I.proposedNotes)}</b>

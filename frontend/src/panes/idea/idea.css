@@ -40,25 +40,54 @@
   -webkit-line-clamp: 3;
 }
 
-.idea-ideas .idea-list { --list-min-rows: 2; margin: 0 calc(-1 * var(--sp-2)); }
-.idea-row {
-  display: grid;
-  grid-template-columns: var(--icon-s) minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: var(--sp-3);
-  height: var(--row-h);
-  padding: 0 var(--sp-2);
-  border-radius: var(--radius);
-}
-.idea-row:hover { background: var(--hover); }
-.idea-row-icon { display: inline-grid; width: var(--icon-s); height: var(--icon-s); color: var(--ink-faint); }
+.studio-fill.idea { height: 100%; min-height: 0; }
+.idea-split { display: grid; flex: 1 1 auto; grid-template-columns: calc(10 * var(--ctl)) minmax(0, 1fr); min-height: 0; }
+.idea-ideas { min-height: 0; border-right: 1px solid var(--line-0); }
+.idea-ideas .panel-head { display: flex; align-items: center; gap: var(--sp-2); height: var(--group-head-h); padding: 0 var(--sp-2) 0 var(--sp-3); border-bottom: 1px solid var(--line-0); background: var(--group-head); }
+.idea-ideas .panel-body { display: flex; flex-direction: column; }
+.idea-ideas .idea-list { --list-min-rows: 3; flex: 1 1 auto; }
+.idea-ideas .list-rows { gap: 0; }
+.idea-row { gap: var(--sp-2); cursor: pointer; }
 .idea-row-icon svg { width: var(--icon-s); height: var(--icon-s); }
-.idea-row[aria-current="true"] .idea-row-icon { color: var(--accent); }
-.idea-row-text { display: flex; flex-direction: column; min-width: 0; }
-.idea-row-name, .idea-row-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.idea-row-name { font-weight: var(--weight-mid); }
-.idea-row-meta { color: var(--ink-faint); font-size: var(--fs-11); }
-.idea-row-go { min-width: 12ch; }
+.idea-row[aria-current="true"] .idea-row-icon { color: var(--accent-text); }
+.idea-row-go { flex: none; min-width: 7ch; justify-content: center; }
+.idea-detail { display: flex; flex-direction: column; gap: var(--sp-5); min-width: 0; min-height: 0; padding: var(--sp-5) var(--sp-6) var(--sp-7); overflow: auto; }
+.idea-detail > * { max-width: var(--page-max); }
+
+.idea-sec { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.idea-detail > .idea-sec + .idea-sec { padding-top: var(--sp-5); border-top: 1px solid var(--line-1); }
+.idea-sec-head { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--ctl-md); }
+.idea-sec-head h2 { flex: 1; min-width: 0; font-size: var(--fs-16); font-weight: var(--weight-strong); }
+.idea-sec p { color: var(--text-secondary); }
+
+.idea-project .idea-brief, .idea-project .idea-start { container: ideacol / inline-size; padding: var(--sp-2) var(--sp-1); }
+.idea-project .idea-work { padding: var(--sp-2) var(--sp-3); }
+.idea-centre { position: relative; min-height: 100%; }
+.idea-none { position: absolute; inset: 0 0 auto 0; display: none; flex-direction: column; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-5) var(--sp-3); }
+.idea-none-text { max-width: var(--prose-max); color: var(--text-secondary); }
+.idea-project[data-none] .idea-none { display: flex; }
+.idea-project[data-none] .idea-work,
+.idea-project[data-none] .idea-brief,
+.idea-project[data-none] .idea-start { visibility: hidden; }
+.idea-sec-head { flex-wrap: wrap; }
+@container ideacol (max-width: 460px) {
+  .idea-project .idea-grid { grid-template-columns: minmax(0, 1fr); }
+  .idea-project .idea-grid > .field:not(.idea-wide) > .field-hint { height: auto; }
+  .idea-project .idea-settle { grid-template-columns: minmax(0, 1fr); row-gap: var(--sp-2); }
+  .idea-project .idea-settle-go, .idea-project .idea-reopen { min-width: 0; }
+  .idea-project .idea-need { white-space: normal; }
+  .idea-project .idea-agent { grid-template-columns: minmax(0, 1fr); row-gap: var(--sp-2); }
+  .idea-project .idea-words-hint { height: auto; }
+  .idea-project .idea-sec-head h2 { flex-basis: 100%; }
+}
+@container pane (max-width: 1000px) {
+  .idea-split { grid-template-columns: calc(8 * var(--ctl)) minmax(0, 1fr); }
+  .idea-detail { padding: var(--sp-4) var(--sp-5) var(--sp-7); }
+}
+@container pane (max-width: 760px) {
+  .idea-split { grid-template-columns: calc(7 * var(--ctl)) minmax(0, 1fr); }
+  .idea-row-go { display: none; }
+}
 
 .idea-saved { min-width: 14ch; justify-content: center; }
 .idea-state { min-width: 15ch; justify-content: center; }
