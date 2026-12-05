@@ -84,6 +84,7 @@
   .ws-tbtn > svg { display: none; }
   .ws-tbtn { padding: 0 var(--sp-2); }
   .fa-ws { --ws-chip-w: 208px; }
+  .ws-chip .kind { display: none; }
 }
 @container main (max-width: 860px) {
   .fa-ws { --ws-chip-w: 168px; }
@@ -179,7 +180,7 @@
 .ws-pr-row[data-level="REVIEW"] .ws-pr-level { color: var(--info); }
 .ws-pr-clause { color: var(--text-primary); font-family: var(--font-mono); font-size: var(--fs-12); }
 
-.ws-act-row { grid-template-columns: var(--dot) minmax(80px, 140px) minmax(0, 1fr) 112px minmax(0, max-content); }
+.ws-act-row { grid-template-columns: var(--dot) minmax(120px, 220px) minmax(0, 1fr) 112px minmax(0, max-content); }
 .ws-act-dot { width: var(--dot); height: var(--dot); border-radius: 50%; background: var(--line-3); }
 .ws-act-row[data-state="working"] .ws-act-dot { background: var(--accent-color); }
 .ws-act-row[data-state="waiting"] .ws-act-dot { background: var(--warn); }
