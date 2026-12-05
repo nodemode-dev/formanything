@@ -105,7 +105,6 @@ export function initialPane(defs: PaneDef[]): string {
   if (slots.has(fromHash)) return fromHash;
   const last = storage.get(LAST_PANE);
   if (last && slots.has(last)) return last;
-  if (slots.has('idea') && !storage.get('formanything.project')) return 'idea';
   if (slots.has('home')) return 'home';
   return defs[0]?.id ?? '';
 }
