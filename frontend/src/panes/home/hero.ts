@@ -13,7 +13,7 @@ interface FamilyAnswer {
 
 export function heroHtml(): string {
   return `
-    <section class="hero home-start" data-product="formanything" aria-labelledby="home-start-title">
+    <section class="hero home-start" data-product="formportal" aria-labelledby="home-start-title">
       <div class="home-start-copy">
         <div class="home-start-head"><h2 id="home-start-title">${esc(HI.heroTitle)}</h2><span class="hero-meta home-start-meta">${esc(HI.heroMeta(FAMILY.length, 0))}</span></div>
         <p>${esc(HI.heroText)}</p>
