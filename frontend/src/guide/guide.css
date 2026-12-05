@@ -106,5 +106,30 @@
   .guide-agent { flex: 1 1 0; width: auto; min-width: 0; }
 }
 
+.fa-ws-guide .guide { position: relative; flex-direction: row; align-items: center; gap: var(--sp-3); height: 100%; padding: 0 var(--sp-3); border: 0; border-radius: 0; background: transparent; }
+.fa-ws-guide .guide-rail { display: flex; flex: none; width: 15ch; }
+.fa-ws-guide .guide-cell { display: none; height: var(--ctl-sm); padding: 0 var(--sp-2); }
+.fa-ws-guide .guide-cell[data-current] { display: flex; border-color: var(--accent-line); background: var(--accent-soft); color: var(--text-primary); }
+.fa-ws-guide .guide-line { display: grid; flex: 1 1 auto; min-width: 0; }
+.fa-ws-guide .guide-next, .fa-ws-guide .guide-said { grid-area: 1 / 1; }
+.fa-ws-guide .guide-next { display: block; height: auto; min-width: 0; overflow: hidden; color: var(--text-primary); text-overflow: ellipsis; white-space: nowrap; }
+.fa-ws-guide .guide-said { color: var(--accent-text); font-size: var(--fs-13); }
+.fa-ws-guide .guide-line:has(.guide-said:not(:empty)) .guide-next { visibility: hidden; }
+.fa-ws-guide .guide-acts { flex: none; flex-wrap: nowrap; gap: var(--sp-1); }
+.fa-ws-guide .guide-go { width: 28ch; height: var(--ctl-md); border-color: var(--accent-line); }
+.fa-ws-guide .guide-also { width: 17ch; height: var(--ctl-md); }
+.fa-ws-guide .guide-tools { margin-left: var(--sp-1); gap: var(--sp-1); }
+.fa-ws-guide .guide-read, .fa-ws-guide .guide-items-btn { height: var(--ctl-md); }
+.fa-ws-guide .guide-items-btn { width: 13ch; }
+.fa-ws-guide .guide-agent { width: 15ch; height: var(--ctl-md); }
+.fa-ws-guide .guide-panel { position: absolute; top: calc(100% + var(--sp-1)); right: var(--sp-3); left: var(--sp-3); z-index: var(--z-menu); padding: var(--sp-3); border: 1px solid var(--line-3); border-radius: var(--radius-xl); background: var(--surface-2); box-shadow: var(--shadow-pop); }
+.fa-ws-guide .guide-panel[hidden] { display: none; }
+@container main (max-width: 1080px) {
+  .fa-ws-guide .guide-rail { display: none; }
+  .fa-ws-guide .guide-read > span { display: none; }
+  .fa-ws-guide .guide-go { width: 24ch; }
+  .fa-ws-guide .guide-also { width: 15ch; }
+}
+
 .pane-head-text p.fa-path-lead { overflow-wrap: anywhere; cursor: pointer; user-select: text; }
 .pane-head-text p.fa-path-lead[data-full] { display: block; height: auto; overflow: visible; -webkit-line-clamp: none; }

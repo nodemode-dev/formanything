@@ -37,16 +37,16 @@ function roundItems(data: Path | null): Item[] {
 }
 
 type Panel = 'none' | 'items' | 'read' | 'fault';
+const SAID_MS = 6000;
 
 export function guideHtml(): string {
   return `
     <section class="guide" aria-label="${esc(G.label)}" data-panel="none">
       <ol class="guide-rail">${CELLS.map((c) => `<li class="guide-cell" data-cell="${c}" data-state="none"><span class="guide-cell-glyph">${icon('idle')}</span><span class="guide-cell-label">${esc(G.cells[c])}</span></li>`).join('')}</ol>
-      <p class="guide-next" aria-live="polite">${esc(G.noProject)}</p>
+      <div class="guide-line"><p class="guide-next" aria-live="polite">${esc(G.noProject)}</p><span class="guide-said" role="status"></span></div>
       <div class="guide-acts">
-        <button class="btn primary guide-go" type="button" disabled><span class="guide-go-label">${esc(G.nothing)}</span></button>
+        <button class="btn guide-go" type="button" disabled><span class="guide-go-label">${esc(G.nothing)}</span></button>
         <button class="btn guide-also" type="button" data-off disabled><span class="guide-also-label">${esc(G.also.continue)}</span></button>
-        <span class="guide-said" role="status"></span>
         <span class="guide-tools">
           <button class="btn ghost guide-read" type="button" title="${esc(G.readTitle)}" aria-expanded="false" disabled>${icon('docs')}<span>${esc(G.read)}</span></button>
           <button class="btn ghost guide-items-btn" type="button" title="${esc(G.itemsTitle)}" aria-expanded="false" disabled>${icon('review')}<span class="guide-items-label">${esc(G.itemsNone)}</span></button>
@@ -130,9 +130,12 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
   const next = (): Next | null => guide.data?.next ?? null;
   const field = (n: string): string => (fault.elements.namedItem(n) as HTMLTextAreaElement).value;
 
+  let sayTimer = 0;
   function say(text: string): void {
     setText(said, text);
     setAttr(said, 'title', text || null);
+    window.clearTimeout(sayTimer);
+    if (text) sayTimer = window.setTimeout(() => say(''), SAID_MS);
   }
 
   function open(which: Panel): void {
