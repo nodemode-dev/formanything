@@ -63,12 +63,14 @@ export function paintDetail(box: HTMLElement, r: StepRow | null, now: number): v
   setText(chip, shown === 'found' ? F.state : (B.state[shown] ?? shown));
   setAttr(chip, 'data-tone', TONE[shown] ?? null);
   const line = r ? meta(r, shown, now) : '';
-  setText(qs(box, '.bd-meta'), line || ' ');
+  setText(qs(box, '.bd-meta'), line || BLANK);
   setAttr(qs(box, '.bd-meta'), 'title', line || null);
-  setText(qs(box, '.bd-what'), r?.described || ' ');
-  setText(qs(box, '.bd-command'), r?.command || ' ');
-  setText(qs(box, '.bd-clause'), r ? [r.clause, r.level].filter(Boolean).join(' · ') || ' ' : ' ');
-  const ran = r?.started_at ? (r.duration_ms !== null && shown !== 'running' ? B.ran(ago(r.started_at), B.took(r.duration_ms)) : ago(r.started_at)) : r ? D.never : ' ';
+  setText(qs(box, '.bd-what'), r?.described || BLANK);
+  setText(qs(box, '.bd-command'), r?.command || BLANK);
+  setText(qs(box, '.bd-clause'), r ? [r.clause, r.level].filter(Boolean).join(' · ') || BLANK : BLANK);
+  const ran = r?.started_at ? (r.duration_ms !== null && shown !== 'running' ? B.ran(ago(r.started_at), B.took(r.duration_ms)) : ago(r.started_at)) : r ? D.never : BLANK;
   setText(qs(box, '.bd-last'), ran);
-  setText(qs(box, '.bd-exit'), r && r.exit_code !== null && r.exit_code !== undefined ? String(r.exit_code) : ' ');
+  setText(qs(box, '.bd-exit'), r && r.exit_code !== null && r.exit_code !== undefined ? String(r.exit_code) : BLANK);
 }
+
+const BLANK = ' ';

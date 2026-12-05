@@ -464,6 +464,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   async function start(step: string): Promise<void> {
     if (!shown) return;
     const id = shown.id;
+    ctx.workspace.bottom.show('build');
     try {
       await ctx.engine.post(`/api/projects/${encodeURIComponent(id)}/build`, { steps: step }, START_WAIT_MS);
     } catch (err) {
@@ -472,7 +473,6 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       paintNote();
       return;
     }
-    ctx.workspace.bottom.show('build');
     void refresh();
   }
 
