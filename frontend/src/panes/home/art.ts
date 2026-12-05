@@ -33,13 +33,13 @@ export function familyArt(id: string): string {
   return `<img class="art art-dark" src="${esc(dark)}" alt="" width="128" height="128" draggable="false" decoding="async" /><img class="art art-light" src="${esc(light)}" alt="" width="128" height="128" draggable="false" decoding="async" />`;
 }
 
-const HUES = ['formlit', 'formvfx', 'formmcp', 'formskills', 'formpdf', 'formcut', 'formvis', 'formwav', 'formsculpt', 'formweb'];
+const HUES = 8;
 
-export function kindHue(kind: string | null): string {
-  if (!kind) return 'formtray';
+export function kindHue(kind: string | null): string | null {
+  if (!kind) return null;
   let h = 0;
   for (const ch of kind) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return HUES[h % HUES.length] ?? 'formtray';
+  return String((h % HUES) + 1);
 }
 
 interface IconAnswer {

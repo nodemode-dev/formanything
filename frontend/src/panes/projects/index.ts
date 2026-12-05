@@ -77,7 +77,7 @@ function rowSpec(ctx: ShellContext): KeyedSpec<Project> {
       return tr;
     },
     update: (tr, p) => {
-      setAttr(tr, 'data-product', kindHue(p.kind));
+      setAttr(tr, 'data-kind-hue', kindHue(p.kind));
       setAttr(tr, 'data-missing', p.exists ? null : '');
       setAttr(tr, 'aria-current', ctx.projects.state().currentId === p.id ? 'true' : null);
       paintIcon(qs(tr, '.projects-icon'), ctx, p);

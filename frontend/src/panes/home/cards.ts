@@ -27,7 +27,7 @@ export function cardSpec(ctx: ShellContext): KeyedSpec<Project> {
       return card;
     },
     update: (card, p) => {
-      setAttr(card, 'data-product', kindHue(p.kind));
+      setAttr(card, 'data-kind-hue', kindHue(p.kind));
       setAttr(card, 'data-missing', p.exists ? null : '');
       setAttr(card, 'aria-current', ctx.projects.state().currentId === p.id ? 'true' : null);
       setAttr(card, 'aria-label', HI.cardLabel(p.name, p.kind ?? HI.noKind));
