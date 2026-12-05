@@ -82,14 +82,16 @@ function render(el: HTMLElement, ctx: ShellContext, logRoot: HTMLElement): Colum
         <dl class="ws-kv build-kv">${RUN_ROWS.map((k) => `<dt>${esc(B.rows[k])}</dt><dd data-row="${k}" data-empty>${k === 'address' ? `<a class="build-address" target="_blank" rel="noopener noreferrer">${esc(B.notRunning)}</a>` : esc(S.common.none)}</dd>`).join('')}</dl>
       </section>
     </div>`;
-  logRoot.classList.add('build-log-root');
+  logRoot.classList.add('build-log-bar');
   logRoot.innerHTML = `
-    <div class="build-log-bar">
+      <span class="build-capped"></span>
       <span class="build-log-title">${esc(D.logTitle)}</span>
-      <span class="build-log-count mono">${esc(B.lines(0))}</span><span class="build-took"></span><span class="build-capped"></span>
+      <span class="build-log-count mono">${esc(B.lines(0))}</span><span class="build-took"></span>
       <button class="btn sm ghost build-copy" type="button" disabled>${icon('copy')}<span class="build-copy-label">${esc(B.copy)}</span></button>
-      <button class="btn sm ghost icon build-jump" type="button" title="${esc(B.jump)}" aria-label="${esc(B.jump)}" disabled>${icon('to-end')}</button>
-    </div>
+      <button class="btn sm ghost icon build-jump" type="button" title="${esc(B.jump)}" aria-label="${esc(B.jump)}" disabled>${icon('to-end')}</button>`;
+  const logBody = ctx.workspace.bottom.tab('build');
+  logBody.classList.add('build-log-root');
+  logBody.innerHTML = `
     <div class="list log" data-state="empty" role="log" aria-live="off" tabindex="0" aria-label="${esc(B.log)}">
       <div class="log-lines"></div>
       <div class="list-state"><span class="list-state-text">${esc(B.logNone)}</span></div>
@@ -120,10 +122,10 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 function mount(el: HTMLElement, ctx: ShellContext): () => void {
-  const logRoot = ctx.workspace.bottom.tab('build');
+  const logRoot = ctx.workspace.bottom.acts('build');
   const cols = render(el, ctx, logRoot);
   const list = qs(el, '.steps');
-  const logBox = qs(logRoot, '.log');
+  const logBox = qs(ctx.workspace.bottom.tab('build'), '.log');
   const copyBtn = qs<HTMLButtonElement>(logRoot, '.build-copy');
   const detail = qs(el, '.bd');
   const iconArt = qs(el, '.build-icon-art');

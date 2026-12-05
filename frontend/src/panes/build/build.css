@@ -166,14 +166,13 @@ dd[data-empty] .build-address { color: var(--ink-faint); font-family: var(--font
 .build-copy-area { position: fixed; top: 0; left: 0; width: var(--sp-hair); height: var(--sp-hair); opacity: 0; }
 
 .build-log-root { display: flex; flex-direction: column; min-height: 0; height: 100%; }
-.build-log-bar {
+.build-log-bar:not([hidden]) {
   display: flex;
-  flex: none;
+  flex: 1 1 auto;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--sp-3);
-  height: var(--ctl-lg);
-  padding: 0 var(--sp-2) 0 var(--sp-3);
-  border-bottom: 1px solid var(--edge);
+  min-width: 0;
   color: var(--ink-faint);
   font-size: var(--fs-12);
   font-variant-numeric: tabular-nums;
@@ -182,7 +181,8 @@ dd[data-empty] .build-address { color: var(--ink-faint); font-family: var(--font
 .build-log-title { flex: none; max-width: 32ch; overflow: hidden; color: var(--ink); font-weight: var(--weight-mid); text-overflow: ellipsis; }
 .build-log-count { flex: none; min-width: 11ch; }
 .build-took { flex: none; min-width: 18ch; }
-.build-capped { flex: 1 1 0; min-width: 0; overflow: hidden; font-size: var(--fs-11); text-overflow: ellipsis; }
+.build-capped { flex: 0 1 auto; min-width: 0; max-width: 40ch; overflow: hidden; font-size: var(--fs-11); text-overflow: ellipsis; }
+.build-capped:empty { display: none; }
 .build-copy { flex: none; width: 13ch; justify-content: flex-start; }
 .build-jump { flex: none; }
 .build-log-root .log {
