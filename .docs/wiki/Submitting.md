@@ -41,6 +41,6 @@ Author, contact, the GitHub login of a person, the submitted repository and the 
 
 ## The whole day
 
-`docs/FIRST_SUBMISSION.md` is a runbook for the owners' first submission, screen by screen and command by command, with what each owner does and what to do when a check fails.
+`docs/FIRST_SUBMISSION.md` is a runbook for the owners' first submission, screen by screen and command by command, with what each owner does and what to do when a check fails. `docs/SUBMITTING.md` walks through a submission in general, with the example app FormDemo.
 
 Windows: the commands are bash; run them in Git Bash. Not run on Windows or macOS here.

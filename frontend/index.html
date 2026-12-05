@@ -29,7 +29,7 @@
   var root = document.documentElement;
   root.setAttribute('data-theme', mode);
   root.style.colorScheme = mode;
-  if (window.__TAURI_INTERNALS__ && /Mac/.test(navigator.platform)) root.classList.add('has-overlay-titlebar');
+  if (window.__TAURI_INTERNALS__ && /Mac/.test(navigator.platform)) root.classList.add('has-overlay-titlebar', 'has-native-menus');
   var open = false, h = 300, w = 560, side = 'bottom';
   try {
     var dock = JSON.parse(localStorage.getItem('formanything.dock') || '{}');
@@ -53,30 +53,54 @@
   <a class="fa-skip" href="#/"></a>
   <div id="app">
     <header class="fa-top" data-tauri-drag-region>
-      <button class="fa-brand" type="button" data-action="home" title="Home"><img class="fa-brand-mark" src="/mark.png" width="24" height="24" alt="" decoding="sync"><span>FormAnything</span></button>
-      <div class="fa-top-drag" data-tauri-drag-region><span class="fa-top-note" role="status"></span></div>
+      <div class="fa-top-l" data-tauri-drag-region>
+        <button class="fa-wordmark" type="button" data-action="home" title="Home">FormAnything</button>
+        <nav class="fa-menubar" aria-label="Main menu">
+          <button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="file">File</button>
+          <button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="edit">Edit</button>
+          <button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="view">View</button>
+          <button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="project">Project</button>
+          <button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="build">Build</button>
+          <button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="help">Help</button>
+        </nav>
+      </div>
+      <div class="fa-top-mid" data-tauri-drag-region><span class="fa-top-project" data-tauri-drag-region></span><span class="fa-top-note" role="status"></span></div>
       <div class="fa-top-r">
+        <button class="fa-top-btn" type="button" data-action="home" aria-label="Home"></button>
+        <button class="fa-top-btn" type="button" data-action="palette" aria-label="Search"></button>
+        <button class="fa-top-btn" type="button" data-action="dock" aria-label="Agent dock" aria-pressed="false"></button>
         <button class="fa-top-btn" type="button" data-action="theme" aria-label="Theme"></button>
+        <button class="fa-top-btn" type="button" data-action="prefs" aria-label="Preferences"></button>
       </div>
     </header>
     <aside class="fa-side" aria-label="Panes">
+      <div class="fa-side-brand"><img class="fa-side-mark" src="/mark.png" width="28" height="28" alt="" decoding="sync"><div><b>FormAnything</b><small>by nodemode.ai</small></div></div>
       <div class="fa-side-group" data-group="studio">
-        <div class="fa-side-title" id="fa-side-studio">Studio</div>
-        <nav class="fa-side-nav" aria-labelledby="fa-side-studio"></nav>
+        <nav class="fa-side-nav" aria-label="Studio"></nav>
       </div>
-      <div class="fa-side-group" data-group="steps">
-        <div class="fa-side-title" id="fa-side-steps">Steps</div>
-        <nav class="fa-side-nav" aria-labelledby="fa-side-steps"></nav>
+      <div class="fa-side-group" data-group="learn">
+        <div class="fa-side-title" id="fa-side-learn">Learn</div>
+        <nav class="fa-side-nav" aria-labelledby="fa-side-learn"></nav>
       </div>
       <div class="fa-side-group fa-side-foot" data-group="foot">
-        <nav class="fa-side-nav" aria-label="Manual and preferences"></nav>
+        <nav class="fa-side-nav" aria-label="Preferences and help"></nav>
       </div>
     </aside>
-    <main class="fa-main"></main>
+    <main class="fa-main" data-frame="studio">
+      <div class="fa-ws" aria-label="Project workspace" data-bottom="folded">
+        <div class="fa-ws-bar" role="toolbar" aria-label="Project"></div>
+        <div class="fa-ws-guide"></div>
+        <div class="fa-ws-stage"><div class="fa-ws-empty" hidden></div></div>
+        <div class="fa-ws-bottom"></div>
+      </div>
+    </main>
     <div class="fa-dock-host"></div>
     <footer class="fa-status">
       <button class="item" type="button" data-status="engine" data-state="wait"><span class="led"></span><span class="label">Engine starting</span></button>
-      <span class="item" data-status="address">&nbsp;</span>
+      <span class="item" data-status="address" hidden></span>
+      <button class="item" type="button" data-status="project"><span class="glyph"></span><span class="label">No project</span></button>
+      <span class="item" data-status="place"><span class="glyph"></span><span class="label">&nbsp;</span></span>
+      <button class="item" type="button" data-status="problems" data-tone="none"><span class="glyph"></span><span class="label">Not checked</span></button>
       <span class="item" data-status="version">&nbsp;</span>
       <button class="item" type="button" data-status="dock" aria-pressed="false"><span class="glyph"></span><span class="label">Agents</span></button>
     </footer>

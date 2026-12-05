@@ -8,6 +8,7 @@ import './styles/statusbar.css';
 import './styles/components.css';
 import './styles/controls.css';
 import './styles/lists.css';
+import './styles/ui.css';
 import './styles/palette.css';
 import { boot } from './shell/shell';
 

@@ -1,6 +1,7 @@
+import '../home/studio.css';
 import './idea.css';
 import { errorText, esc, icon, qs, setAttr, setText } from '../../shell';
-import type { PaneDef, ShellContext } from '../../shell';
+import type { PaneDef, Project, ShellContext } from '../../shell';
 import { fillKinds, kinds } from '../new/kinds';
 import { I } from './strings';
 import { model } from './model';
@@ -9,6 +10,7 @@ import { groupsHtml, mountItems } from './items';
 import { mountRounds, proposedHtml, roundsHtml } from './rounds';
 import type { Show } from './rounds';
 import { mountIdeas } from './ideas';
+import { mountProjectBrief } from './project';
 import { openAgent, PROGRAMS } from './agent';
 
 const SAVE_MS = 450;
@@ -16,13 +18,13 @@ const LINES: TextField[] = ['name', 'id', 'kind', 'summary', 'instead_of'];
 const BLOCKS: TextField[] = ['who_for', 'rules'];
 const MAX: Record<TextField, number> = { words: 2000, name: 40, id: 32, kind: 24, summary: 200, instead_of: 120, who_for: 300, rules: 2000 };
 
-function field(key: TextField, wide: boolean): string {
+function field(key: TextField, wide: boolean, p: string): string {
   const f = I.fields[key];
-  const id = `idea-${key}`;
+  const id = `${p}-${key}`;
   const attrs = `id="${id}" name="${key}" maxlength="${MAX[key]}" autocomplete="off" spellcheck="${key === 'who_for' || key === 'rules' || key === 'summary' ? 'true' : 'false'}" aria-describedby="${id}-hint ${id}-error"`;
   const control = BLOCKS.includes(key)
     ? `<textarea class="input idea-area" rows="2" ${attrs}></textarea>`
-    : `<input class="input${key === 'id' || key === 'kind' ? ' mono' : ''}" ${attrs}${key === 'kind' ? ' list="idea-kinds"' : ''} />`;
+    : `<input class="input${key === 'id' || key === 'kind' ? ' mono' : ''}" ${attrs}${key === 'kind' ? ` list="${p}-kinds"` : ''} />`;
   const body = key === 'instead_of'
     ? `<div class="idea-slot"><div class="idea-slot-field">${control}</div><p class="idea-slot-none">${esc(I.original)}</p></div>`
     : control;
@@ -34,67 +36,104 @@ function field(key: TextField, wide: boolean): string {
   </div>`;
 }
 
-function render(el: HTMLElement): void {
-  const programs = PROGRAMS.map((p) => `<option value="${p}">${esc(I.programs[p])}</option>`).join('');
-  el.innerHTML = `
-    <div class="pane-page idea">
-      <header class="pane-head">
-        <span class="pane-head-icon">${icon('idea')}</span>
-        <div class="pane-head-text"><h1>${esc(I.title)}</h1><p class="muted" title="${esc(I.lead)}">${esc(I.lead)}</p></div>
-      </header>
-      <section class="card idea-start">
+export type IdeaMode = 'studio' | 'project';
+
+function startHtml(p: string): string {
+  const programs = PROGRAMS.map((x) => `<option value="${x}">${esc(I.programs[x])}</option>`).join('');
+  return `
+      <section class="idea-sec idea-start" aria-label="${esc(I.ideaTitle)}">
         <div class="field">
-          <label class="idea-words-label" for="idea-words">${esc(I.wordsLabel)}</label>
-          <textarea class="input idea-words" id="idea-words" name="words" rows="4" maxlength="${MAX.words}" spellcheck="true" placeholder="${esc(I.wordsPlaceholder)}" aria-describedby="idea-words-hint idea-words-error"></textarea>
-          <div class="field-hint idea-words-hint" id="idea-words-hint">${esc(I.wordsHint)}</div>
-          <div class="field-error" id="idea-words-error"></div>
+          <label class="idea-words-label" for="${p}-words">${esc(I.wordsLabel)}</label>
+          <textarea class="input idea-words" id="${p}-words" name="words" rows="4" maxlength="${MAX.words}" spellcheck="true" placeholder="${esc(I.wordsPlaceholder)}" aria-describedby="${p}-words-hint ${p}-words-error"></textarea>
+          <div class="field-hint idea-words-hint" id="${p}-words-hint">${esc(I.wordsHint)}</div>
+          <div class="field-error" id="${p}-words-error"></div>
         </div>
         <div class="idea-agent">
           <button class="btn primary lg idea-agent-go" type="button" data-act="agent">${icon('terminal')}<span>${esc(I.agentTitle)}</span></button>
-          <select class="input idea-program" id="idea-program" aria-label="${esc(I.program)}">${programs}</select>
+          <select class="select idea-program" id="${p}-program" aria-label="${esc(I.program)}">${programs}</select>
           <p class="idea-agent-note" role="status">${esc(I.agentHint)}</p>
         </div>
-      </section>
-      <section class="card idea-ideas" aria-labelledby="idea-ideas-title"></section>
-      <section class="card idea-brief" aria-labelledby="idea-brief-title">
-        <div class="card-head">${icon('spec')}<h2 id="idea-brief-title">${esc(I.briefTitle)}</h2>
+      </section>`;
+}
+
+function briefHtml(p: string): string {
+  return `
+      <section class="idea-sec idea-brief" aria-labelledby="${p}-brief-title">
+        <div class="idea-sec-head"><h2 id="${p}-brief-title">${esc(I.briefTitle)}</h2>
           <span class="chip idea-saved">${esc(I.saved.idle)}</span>
           <span class="chip idea-state">${esc(I.state.none)}</span>
         </div>
         <p class="idea-brief-lead">${esc(I.briefLead)}</p>
         <fieldset class="idea-sort">
           <legend>${esc(I.sort)}</legend>
-          <label class="idea-sort-pick"><input type="radio" name="idea-sort" value="like" checked /><span>${esc(I.sortLike)}</span></label>
-          <label class="idea-sort-pick"><input type="radio" name="idea-sort" value="original" /><span>${esc(I.sortOriginal)}</span></label>
+          <label class="idea-sort-pick check"><input type="radio" name="${p}-sort" data-sort value="like" checked /><span>${esc(I.sortLike)}</span></label>
+          <label class="idea-sort-pick check"><input type="radio" name="${p}-sort" data-sort value="original" /><span>${esc(I.sortOriginal)}</span></label>
         </fieldset>
         <div class="idea-grid">
-          ${field('name', false)}${field('id', false)}${field('kind', false)}
-          ${field('summary', true)}${field('instead_of', true)}${field('who_for', true)}${field('rules', true)}
+          ${field('name', false, p)}${field('id', false, p)}${field('kind', false, p)}
+          ${field('summary', true, p)}${field('instead_of', true, p)}${field('who_for', true, p)}${field('rules', true, p)}
         </div>
-        <datalist id="idea-kinds"></datalist>
+        <datalist id="${p}-kinds"></datalist>
         <div class="idea-settle">
-          <button class="btn primary lg idea-settle-go" type="button" data-act="settle" aria-describedby="idea-need">${icon('check')}<span class="idea-settle-label">${esc(I.settle)}</span></button>
+          <button class="btn primary lg idea-settle-go" type="button" data-act="settle" aria-describedby="${p}-need">${icon('check')}<span class="idea-settle-label">${esc(I.settle)}</span></button>
           <button class="btn lg idea-reopen" type="button" data-act="reopen" aria-disabled="true">${esc(I.reopen)}</button>
-          <p class="idea-need" id="idea-need" role="status">${esc(I.empty)}</p>
+          <p class="idea-need" id="${p}-need" role="status">${esc(I.empty)}</p>
         </div>
+      </section>`;
+}
+
+function workHtml(p: string): string {
+  return `
+      <section class="idea-sec idea-work" aria-labelledby="${p}-items-title">
         <div class="idea-items-head">
-          <h3>${esc(I.itemsTitle)}</h3>
+          <h3 id="${p}-items-title">${esc(I.itemsTitle)}</h3>
           <button class="btn idea-add" type="button" data-act="add">${icon('plus')}<span>${esc(I.addOne)}</span></button>
         </div>
         <p class="field-hint idea-items-hint">${esc(I.itemsHint)}</p>
-        ${roundsHtml()}
+        ${roundsHtml(p)}
         ${groupsHtml()}
         <p class="idea-items-empty">${esc(I.itemsEmpty)}</p>
-        ${proposedHtml()}
-      </section>
-    </div>`;
+        ${proposedHtml(p)}
+      </section>`;
 }
 
-function mount(el: HTMLElement, ctx: ShellContext): () => void {
-  render(el);
-  const m = model(ctx);
-  const words = qs<HTMLTextAreaElement>(el, '#idea-words');
-  const input = (key: TextField) => qs<HTMLInputElement | HTMLTextAreaElement>(el, `#idea-${key}`);
+function render(el: HTMLElement, ctx: ShellContext, mode: IdeaMode): void {
+  if (mode === 'studio') {
+    el.innerHTML = `
+    <div class="studio-fill idea" data-mode="studio">
+      <header class="studio-head">
+        <span class="studio-mark">${icon('idea')}</span>
+        <div class="studio-title"><h1>${esc(I.paneTitle)}</h1><p title="${esc(I.paneLead)}">${esc(I.paneLead)}</p></div>
+      </header>
+      <div class="idea-split">
+        <aside class="panel idea-ideas" aria-labelledby="idea-ideas-title"></aside>
+        <div class="idea-detail">${startHtml('idea')}${briefHtml('idea')}${workHtml('idea')}</div>
+      </div>
+    </div>`;
+    return;
+  }
+  const cols = ctx.workspace.columns(el, {
+    key: 'brief',
+    left: { tabs: [{ id: 'brief', title: I.colBrief }] },
+    centre: { title: I.colItems },
+    right: { tabs: [{ id: 'agent', title: I.colAgent }] },
+  });
+  cols.left?.el.classList.add('idea', 'idea-col-brief');
+  cols.centre.el.classList.add('idea', 'idea-col-items');
+  cols.right?.el.classList.add('idea', 'idea-col-agent');
+  const none = `<div class="idea-none" role="status"><p class="idea-none-text">${esc(I.briefNoProject)}</p><button class="btn primary idea-none-go" type="button" data-act="write" hidden>${icon('plus')}<span>${esc(I.briefWrite)}</span></button></div>`;
+  cols.left?.body('brief').insertAdjacentHTML('beforeend', briefHtml('brief'));
+  cols.centre.body().insertAdjacentHTML('beforeend', `<div class="idea-centre">${none}${workHtml('brief')}</div>`);
+  cols.right?.body('agent').insertAdjacentHTML('beforeend', startHtml('brief'));
+  el.classList.add('idea-project');
+}
+
+export function mountIdea(el: HTMLElement, ctx: ShellContext, mode: IdeaMode): () => void {
+  render(el, ctx, mode);
+  const P = mode === 'studio' ? 'idea' : 'brief';
+  const m = model(ctx, mode === 'studio');
+  const words = qs<HTMLTextAreaElement>(el, `#${P}-words`);
+  const input = (key: TextField) => qs<HTMLInputElement | HTMLTextAreaElement>(el, `#${P}-${key}`);
   const all: TextField[] = ['words', ...LINES, ...BLOCKS];
   const dirty = new Set<string>();
   const timers = new Map<string, number>();
@@ -114,14 +153,14 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   }
 
   function fail(key: string, text: string): void {
-    const line = el.querySelector(`#idea-${key}-error`);
+    const line = el.querySelector(`#${P}-${key}-error`);
     setText(line, text);
     setAttr(line, 'title', text || null);
-    setAttr(el.querySelector(`#idea-${key}`), 'aria-invalid', text ? 'true' : null);
+    setAttr(el.querySelector(`#${P}-${key}`), 'aria-invalid', text ? 'true' : null);
   }
 
   function sort(): 'like' | 'original' {
-    return qs<HTMLInputElement>(el, 'input[name="idea-sort"][value="original"]').checked ? 'original' : 'like';
+    return qs<HTMLInputElement>(el, 'input[data-sort][value="original"]').checked ? 'original' : 'like';
   }
 
   function showSort(): void {
@@ -163,8 +202,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     return Promise.all(waiting.map((key) => save(key)));
   }
 
-  const items = mountItems(qs(el, '.idea-brief'), m, () => words.value, { dirty, timers, onSaved: (text) => { failed = !!text; showSaved(); } });
-  const rounds = mountRounds(qs(el, '.idea-brief'), m, (text) => { failed = !!text; showSaved(); });
+  const items = mountItems(qs(el, '.idea-work'), m, () => words.value, { dirty, timers, onSaved: (text) => { failed = !!text; showSaved(); } });
+  const rounds = mountRounds(qs(el, '.idea-work'), m, (text) => { failed = !!text; showSaved(); });
 
   function paint(b: Brief | null): void {
     const locked = b?.state === 'settled';
@@ -175,8 +214,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       const lock = key !== 'words' && (locked || (key === 'id' && !!b?.project));
       if (node.readOnly !== lock) node.readOnly = lock;
     }
-    if (b?.instead_of) qs<HTMLInputElement>(el, 'input[name="idea-sort"][value="like"]').checked = true;
-    for (const radio of el.querySelectorAll<HTMLInputElement>('input[name="idea-sort"]')) if (radio.disabled !== locked) radio.disabled = locked;
+    if (b?.instead_of) qs<HTMLInputElement>(el, 'input[data-sort][value="like"]').checked = true;
+    for (const radio of el.querySelectorAll<HTMLInputElement>('input[data-sort]')) if (radio.disabled !== locked) radio.disabled = locked;
     showSort();
     const tone = !b ? null : b.state === 'settled' ? 'up' : 'accent';
     setAttr(stateChip, 'data-tone', tone);
@@ -196,7 +235,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
 
   el.addEventListener('input', (ev) => {
     const target = ev.target as HTMLElement;
-    if (target instanceof HTMLInputElement && target.name === 'idea-sort') return;
+    if (target instanceof HTMLInputElement && target.hasAttribute('data-sort')) return;
     const key = (target as HTMLInputElement).name as TextField;
     if (!all.includes(key) || (target as HTMLInputElement).readOnly) return;
     schedule(key);
@@ -204,7 +243,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
 
   el.addEventListener('change', (ev) => {
     const target = ev.target as HTMLInputElement;
-    if (target.name !== 'idea-sort') return;
+    if (!target.hasAttribute('data-sort')) return;
     showSort();
     if (sort() === 'original' && input('instead_of').value) {
       input('instead_of').value = '';
@@ -252,7 +291,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   });
 
   const agentNote = qs(el, '.idea-agent-note');
-  const program = qs<HTMLSelectElement>(el, '#idea-program');
+  const program = qs<HTMLSelectElement>(el, `#${P}-program`);
   qs(el, '[data-act="agent"]').addEventListener('click', async () => {
     await flush();
     setText(agentNote, I.agentStarting);
@@ -265,7 +304,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
   });
 
-  const ideas = mountIdeas(qs(el, '.idea-ideas'), ctx, m, async (project) => {
+  async function writeFor(project: Project): Promise<void> {
     await flush();
     const b = await m.startFor(project.id);
     const fields: Partial<Record<TextField, string>> = {};
@@ -274,22 +313,26 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (!b.kind && project.kind && /^[a-z][a-z-]{1,23}$/.test(project.kind)) fields.kind = project.kind;
     if (Object.keys(fields).length) await m.write(fields, '');
     words.focus();
-  }, async () => {
-    await flush();
-    dirty.clear();
-    await m.select(null);
-    for (const key of all) fail(key, '');
-    words.focus();
-  });
+  }
 
-  const kindList = qs<HTMLDataListElement>(el, '#idea-kinds');
+  const ideas = mode === 'studio'
+    ? mountIdeas(qs(el, '.idea-ideas'), ctx, m, writeFor, async () => {
+      await flush();
+      dirty.clear();
+      await m.select(null);
+      for (const key of all) fail(key, '');
+      words.focus();
+    })
+    : mountProjectBrief(el, ctx, m, writeFor);
+
+  const kindList = qs<HTMLDataListElement>(el, `#${P}-kinds`);
   const offModel = m.watch(paint);
   const offLive = ctx.live.on('idea', (event) => {
     const d = event.data as { idea?: unknown } | null;
     if (d && d.idea === m.current()?.idea) void m.reload();
     ideas.refresh();
   });
-  const offOpen = ctx.onOpen('idea', (args) => {
+  const offOpen = ctx.onOpen(mode === 'studio' ? 'idea' : 'brief', (args) => {
     const ready = typeof args.idea === 'string' && args.idea !== m.current()?.idea ? m.select(args.idea) : Promise.resolve();
     const show = ['proposed', 'round', 'found', 'reviews'].includes(String(args.show)) ? (args.show as Show) : null;
     if (show) void ready.then(() => window.requestAnimationFrame(() => rounds.show(show)));
@@ -314,4 +357,4 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   };
 }
 
-export const pane: PaneDef = { id: 'idea', title: I.title, icon: 'idea', order: -10, group: 'studio', mount };
+export const pane: PaneDef = { id: 'idea', title: I.paneTitle, icon: 'idea', order: 1, group: 'studio', mount: (el, ctx) => mountIdea(el, ctx, 'studio') };

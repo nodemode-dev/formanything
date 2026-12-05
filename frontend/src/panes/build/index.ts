@@ -1,12 +1,14 @@
+import './build.css';
 import { ago, errorText, esc, icon, listState, qs, S, setAttr, setHtml, setText } from '../../shell';
-import type { CheckRun, PaneDef, Project, ShellContext } from '../../shell';
+import type { CheckRun, Columns, PaneDef, Project, ShellContext } from '../../shell';
 import { LogView, LOG_SCREEN } from './log';
 import { foundLine, foundOutside, machineLine, ORDER, paintStep, shownState, stepsHtml } from './steps';
 import { F } from './found';
 import type { Overview, Ports, StepRow } from './steps';
 import { gateHtml, gateOf, GONE, paintGate } from './gate';
 import { Desktop, desktopHtml } from './desktop';
-import { guide, guideHtml, handStage, mountGuide } from '../../guide';
+import { D, detailHtml, paintDetail } from './detail';
+import { guide, handStage } from '../../guide';
 import { watchGuide } from '../../guide/store';
 import { G } from '../../guide/strings';
 
@@ -36,49 +38,65 @@ interface LogEvent {
   lines: string[];
 }
 
-function render(el: HTMLElement): void {
-  el.innerHTML = `
-    <div class="pane-page wide build">
-      <header class="pane-head">
-        <span class="pane-head-icon">${icon('build')}</span>
-        <div class="pane-head-text"><h1>${esc(B.title)}</h1><p class="muted build-lead">${esc(B.noProject)}</p></div>
-        <span class="chip mono build-launcher" data-empty>&nbsp;</span>
-      </header>
-      ${guideHtml()}
-      <section class="card build-gate" aria-label="${esc(S.check.title)}">${gateHtml('check', B.toCheck)}</section>
-      <div class="build-split">
-        <section class="card build-steps" aria-labelledby="build-steps-title">
-          <div class="card-head">${icon('build')}<h2 id="build-steps-title">${esc(B.steps)}</h2>
-            <button class="btn build-all" type="button" title="${esc(B.allTitle)}" disabled>${icon('play')}<span>${esc(B.all)}</span></button></div>
-          <p class="muted build-steps-lead">${esc(B.stepsLead)}</p>
-          <ol class="steps" aria-labelledby="build-steps-title">${stepsHtml()}</ol>
-          <p class="note build-machine" data-tone="wait"><span class="note-glyph">${icon('engine')}</span><span class="note-text">${esc(B.machineNone)}</span></p>
-        </section>
-        <section class="card build-log-card" aria-labelledby="build-log-title">
-          <div class="card-head">${icon('terminal')}<h2 id="build-log-title" class="build-log-title">${esc(B.log)}</h2>
-            <button class="btn ghost build-copy" type="button" disabled>${icon('copy')}<span class="build-copy-label">${esc(B.copy)}</span></button>
-            <button class="btn ghost icon build-jump" type="button" title="${esc(B.jump)}" aria-label="${esc(B.jump)}" disabled>${icon('to-end')}</button>
-          </div>
-          <div class="list log" data-state="empty" role="log" aria-live="off" tabindex="0" aria-label="${esc(B.log)}">
-            <div class="log-lines"></div>
-            <div class="list-state"><span class="list-state-text">${esc(B.logNone)}</span></div>
-          </div>
-          <p class="build-log-foot"><span class="build-log-count">${esc(B.lines(0))}</span><span class="build-took"></span><span class="build-capped"></span></p>
-          <p class="note build-said" data-tone="wait"><span class="note-glyph">${icon('review')}</span><span class="note-text"></span></p>
-          <div class="build-hand-row"><button class="btn build-hand" type="button" disabled>${icon('send')}<span class="build-hand-label">${esc(G.hand.build_step_failed(G.programs[guide.agent]))}</span></button><span class="muted build-hand-note">${esc(G.handStepNote)}</span></div>
-        </section>
-      </div>
+function render(el: HTMLElement, ctx: ShellContext, logRoot: HTMLElement): Columns {
+  el.classList.add('bp');
+  const cols = ctx.workspace.columns(el, {
+    key: 'build',
+    left: { tabs: [{ id: 'steps', title: D.stepsTab }] },
+    centre: { tabs: [{ id: 'step', title: D.stepTab }, { id: 'desktop', title: D.desktopTab }, { id: 'run', title: D.runTab }] },
+    right: false,
+  });
+  cols.left!.acts.innerHTML = `<button class="btn sm build-all" type="button" title="${esc(B.allTitle)}" disabled>${icon('play')}<span>${esc(B.all)}</span></button>`;
+  cols.left!.body('steps').innerHTML = `
+    <div class="build-steps">
+      <p class="build-lead sr-only">${esc(B.noProject)}</p>
+      <div class="build-launch-row"><span class="build-launch-label">${esc(B.stepsLead)}</span><span class="chip mono build-launcher" data-empty>&nbsp;</span></div>
+      <ol class="steps" aria-label="${esc(B.steps)}">${stepsHtml()}</ol>
+      <div class="ws-group"><span>${esc(D.readiness)}</span></div>
+      <p class="note build-machine" data-tone="wait"><span class="note-glyph">${icon('engine')}</span><span class="note-text">${esc(B.machineNone)}</span></p>
+    </div>`;
+  cols.centre.body('step').innerHTML = `
+    <div class="build-centre">
+      <section class="build-gate" aria-label="${esc(S.check.title)}">${gateHtml('check', B.toCheck)}</section>
+      ${detailHtml()}
+      <p class="note build-said" data-tone="wait"><span class="note-glyph">${icon('review')}</span><span class="note-text"></span></p>
+      <div class="build-hand-row"><button class="btn build-hand" type="button" disabled>${icon('send')}<span class="build-hand-label">${esc(G.hand.build_step_failed(G.programs[guide.agent]))}</span></button><button class="btn ghost build-show-log" type="button">${icon('terminal')}<span>${esc(D.readLog)}</span></button><span class="muted build-hand-note">${esc(G.handStepNote)}</span></div>
+    </div>`;
+  cols.centre.body('desktop').innerHTML = `
+    <div class="build-centre build-desk">
+      <section class="build-icon" aria-labelledby="build-icon-title">
+        <div class="ws-group"><span id="build-icon-title">${esc(D.icon)}</span></div>
+        <div class="build-icon-row"><span class="build-icon-art" data-state="none"><img alt="" width="40" height="40" hidden></span><span class="build-icon-said">${esc(D.iconLead)}</span><button class="btn sm build-icon-open" type="button">${esc(D.iconOpen)}</button></div>
+      </section>
       ${desktopHtml()}
-      <section class="card build-run" aria-labelledby="build-run-title">
-        <div class="card-head">${icon('play')}<h2 id="build-run-title">${esc(B.runTitle)}</h2>
+    </div>`;
+  cols.centre.body('run').innerHTML = `
+    <div class="build-centre">
+      <section class="build-run" aria-labelledby="build-run-title">
+        <div class="build-run-head"><h2 id="build-run-title">${esc(B.runTitle)}</h2>
           <span class="chip build-run-state">${esc(B.notRunning)}</span>
           <button class="btn ghost build-open" type="button" title="${esc(B.openTitle)}" disabled>${icon('external')}<span>${esc(B.open)}</span></button>
-          <button class="btn build-run-act" type="button" disabled>${icon('play')}<span class="build-run-label">${esc(B.start)}</span></button>
+          <button class="btn primary build-run-act" type="button" disabled>${icon('play')}<span class="build-run-label">${esc(B.start)}</span></button>
         </div>
-        <p class="muted">${esc(B.runLead)}</p>
-        <dl class="kv build-kv">${RUN_ROWS.map((k) => `<dt>${esc(B.rows[k])}</dt><dd data-row="${k}" data-empty>${k === 'address' ? `<a class="build-address" target="_blank" rel="noopener noreferrer">${esc(B.notRunning)}</a>` : esc(S.common.none)}</dd>`).join('')}</dl>
+        <p class="muted build-run-lead">${esc(B.runLead)}</p>
+        <dl class="ws-kv build-kv">${RUN_ROWS.map((k) => `<dt>${esc(B.rows[k])}</dt><dd data-row="${k}" data-empty>${k === 'address' ? `<a class="build-address" target="_blank" rel="noopener noreferrer">${esc(B.notRunning)}</a>` : esc(S.common.none)}</dd>`).join('')}</dl>
       </section>
     </div>`;
+  logRoot.classList.add('build-log-bar');
+  logRoot.innerHTML = `
+      <span class="build-capped"></span>
+      <span class="build-log-title">${esc(D.logTitle)}</span>
+      <span class="build-log-count mono">${esc(B.lines(0))}</span><span class="build-took"></span>
+      <button class="btn sm ghost build-copy" type="button" disabled>${icon('copy')}<span class="build-copy-label">${esc(B.copy)}</span></button>
+      <button class="btn sm ghost icon build-jump" type="button" title="${esc(B.jump)}" aria-label="${esc(B.jump)}" disabled>${icon('to-end')}</button>`;
+  const logBody = ctx.workspace.bottom.tab('build');
+  logBody.classList.add('build-log-root');
+  logBody.innerHTML = `
+    <div class="list log" data-state="empty" role="log" aria-live="off" tabindex="0" aria-label="${esc(B.log)}">
+      <div class="log-lines"></div>
+      <div class="list-state"><span class="list-state-text">${esc(B.logNone)}</span></div>
+    </div>`;
+  return cols;
 }
 
 async function copyText(text: string): Promise<boolean> {
@@ -104,17 +122,21 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 function mount(el: HTMLElement, ctx: ShellContext): () => void {
-  render(el);
+  const logRoot = ctx.workspace.bottom.acts('build');
+  const cols = render(el, ctx, logRoot);
   const list = qs(el, '.steps');
-  const logBox = qs(el, '.log');
-  const copyBtn = qs<HTMLButtonElement>(el, '.build-copy');
+  const logBox = qs(ctx.workspace.bottom.tab('build'), '.log');
+  const copyBtn = qs<HTMLButtonElement>(logRoot, '.build-copy');
+  const detail = qs(el, '.bd');
+  const iconArt = qs(el, '.build-icon-art');
+  let iconToken = 0;
   const handBtn = qs<HTMLButtonElement>(el, '.build-hand');
   let handing = false;
   const runBtn = qs<HTMLButtonElement>(el, '.build-run-act');
   const openBtn = qs<HTMLButtonElement>(el, '.build-open');
   const gate = qs(el, '.gate');
   const gateBtn = qs<HTMLButtonElement>(el, '.gate-act');
-  const log = new LogView(logBox, qs<HTMLButtonElement>(el, '.build-jump'));
+  const log = new LogView(logBox, qs<HTMLButtonElement>(logRoot, '.build-jump'));
   const desktop = new Desktop(el, ctx);
   const rows = new Map<string, StepRow>();
   let shown: Facts | null = null;
@@ -175,18 +197,20 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     } else if (r && r.duration_ms !== null && r.state !== 'none') {
       text = B.tookFor(B.took(r.duration_ms));
     }
-    setText(qs(el, '.build-took'), text);
+    setText(qs(logRoot, '.build-took'), text);
   }
 
   function paintLogHead(): void {
     const r = rows.get(log.step);
-    const title = r ? B.logOf(r.title) : B.log;
-    const head = qs(el, '.build-log-title');
+    const title = r ? B.logOf(r.title) : D.logTitle;
+    const head = qs(logRoot, '.build-log-title');
     setText(head, title);
     setAttr(head, 'title', title);
-    setText(qs(el, '.build-log-count'), B.lines(log.end));
+    setText(qs(logRoot, '.build-log-count'), B.lines(log.end));
     paintTook();
-    setText(qs(el, '.build-capped'), log.behind > 0 ? B.behind(log.behind) : log.start > 0 ? B.capped(log.count, log.end) : '');
+    const capped = log.behind > 0 ? B.behind(log.behind) : log.start > 0 ? B.capped(log.count, log.end) : '';
+    setText(qs(logRoot, '.build-capped'), capped);
+    setAttr(qs(logRoot, '.build-capped'), 'title', capped || null);
     setAttr(logBox, 'aria-label', r ? B.logLabel(r.title) : B.log);
     const can = log.end > 0 && !loading;
     if (copyBtn.disabled === can) copyBtn.disabled = !can;
@@ -244,6 +268,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       const r = rows.get(key);
       if (item && r) paintStep(item, r, held, now);
     }
+    paintDetail(detail, rows.get(log.step) ?? null, now);
     const made = rows.get('desktop-build');
     const own = made?.bundles?.length ? made.bundles : null;
     desktop.bundles(own ?? (made?.state === 'running' ? null : ov?.bundles), made?.state === 'running', !own && !!ov?.bundles?.length);
@@ -256,6 +281,30 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     for (const key of ORDER) {
       const item = li(key);
       if (item) setAttr(item, 'aria-selected', key === log.step ? 'true' : 'false');
+    }
+    paintDetail(detail, rows.get(log.step) ?? null, Date.now());
+  }
+
+  async function readIcon(): Promise<void> {
+    const mine = ++iconToken;
+    const said = qs(el, '.build-icon-said');
+    const img = qs<HTMLImageElement>(iconArt, 'img');
+    if (!shown || !shown.exists) {
+      setAttr(iconArt, 'data-state', 'none');
+      img.hidden = true;
+      setText(said, D.iconLead);
+      return;
+    }
+    setText(said, D.iconReading);
+    try {
+      const got = await ctx.engine.get<{ set: boolean; stand_in: boolean; small: string }>(`/api/projects/${encodeURIComponent(shown.id)}/icon`, READ_WAIT_MS);
+      if (mine !== iconToken) return;
+      setAttr(iconArt, 'data-state', got.set ? (got.stand_in ? 'stand-in' : 'own') : 'none');
+      if (got.small && img.getAttribute('src') !== got.small) img.src = got.small;
+      img.hidden = !got.small;
+      setText(said, got.set ? (got.stand_in ? D.iconStandIn : D.iconOwn) : D.iconNone);
+    } catch (err) {
+      if (mine === iconToken) setText(said, errorText(err));
     }
   }
 
@@ -405,6 +454,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     viewToken++;
     clear();
     paintGateFor(p ? ctx.checks.last(p.id) : null);
+    void readIcon();
     if (p && p.exists) {
       void refresh();
       void ctx.checks.load(p.id);
@@ -414,6 +464,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   async function start(step: string): Promise<void> {
     if (!shown) return;
     const id = shown.id;
+    ctx.workspace.bottom.show('build');
     try {
       await ctx.engine.post(`/api/projects/${encodeURIComponent(id)}/build`, { steps: step }, START_WAIT_MS);
     } catch (err) {
@@ -422,7 +473,6 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       paintNote();
       return;
     }
-    qs(el, '.build-log-card').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     void refresh();
   }
 
@@ -440,7 +490,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (!shown || !log.step) return;
     const id = shown.id;
     const step = log.step;
-    const label = qs(el, '.build-copy-label');
+    const label = qs(logRoot, '.build-copy-label');
     let text = log.text();
     try {
       const parts: string[] = [];
@@ -472,8 +522,12 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       else void start(key);
       return;
     }
-    if (target.closest('.step-main') && log.step !== key) void loadLog(key);
+    if (!target.closest('.step-main')) return;
+    if (cols.centre.selected() !== 'step') cols.centre.select('step');
+    if (log.step !== key) void loadLog(key);
   });
+  qs(el, '.build-show-log').addEventListener('click', () => ctx.workspace.bottom.show('build'));
+  qs(el, '.build-icon-open').addEventListener('click', () => ctx.openPane('project'));
   list.addEventListener('keydown', (ev) => {
     if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
     const mains = Array.from(list.querySelectorAll<HTMLButtonElement>('.step-main'));
@@ -535,6 +589,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       else if (d.step === log.step) noteFor(d.step);
       if (d.state !== 'running' && d.step === log.step) void fill(d.step);
       if (d.state !== 'running') void refresh();
+      if (d.state !== 'running' && d.step === 'install') void readIcon();
       return;
     }
     void refresh();
@@ -556,10 +611,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if ([...rows.values()].some((r) => shownState(r) === 'running')) paintRows();
   }, TICK_MS);
 
-  const offGuide = mountGuide(el, ctx);
   const offAgent = watchGuide(ctx, paintHand);
   return () => {
-    offGuide();
     offAgent();
     offLive();
     offOpened();
@@ -570,4 +623,4 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   };
 }
 
-export const pane: PaneDef = { id: 'build', title: 'Build', icon: 'build', order: 50, group: 'steps', mount };
+export const pane: PaneDef = { id: 'build', title: 'Build', icon: 'build', order: 50, group: 'steps', place: 'step', mount };

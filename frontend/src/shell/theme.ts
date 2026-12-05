@@ -18,7 +18,6 @@ function paintSwitch(): void {
   const label = dark ? S.shell.toLight : S.shell.toDark;
   setAttr(btn, 'title', label);
   setAttr(btn, 'aria-label', label);
-  setAttr(btn, 'aria-pressed', dark ? 'false' : 'true');
 }
 
 export function setTheme(mode: ThemeMode, save = true): void {

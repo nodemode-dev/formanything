@@ -30,6 +30,7 @@ p { margin: 0; }
 code, kbd, pre, .mono { font-family: var(--font-code); font-size: var(--fs-12); }
 svg { flex: none; }
 ::selection { background: var(--accent-dim); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation-duration: 0s !important; } }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 
 .muted { color: var(--ink-soft); }

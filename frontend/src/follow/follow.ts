@@ -52,12 +52,30 @@ interface Fields {
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 
+export interface Activity {
+  id: string;
+  who: string;
+  doing: string;
+  pane: string;
+  project: string;
+  at: number;
+  state: 'working' | 'waiting' | 'done';
+}
+
 export interface Follow {
   commands(): Command[];
+  watch(cb: (rows: Activity[]) => void): () => void;
 }
 
 export function mountFollow(ctx: ShellContext): Follow {
   const calls = new Map<string, Call>();
+  const watchers = new Set<(rows: Activity[]) => void>();
+  const activity = (): Activity[] => {
+    const wall = Date.now() - performance.now();
+    return [...calls.values()]
+      .sort((a, b) => b.started - a.started)
+      .map((c) => ({ id: c.id, who: c.who, doing: c.doing, pane: c.pane, project: c.project, at: wall + c.started, state: c.ended ? 'done' : c.waiting ? 'waiting' : 'working' }));
+  };
   let on = true;
   let typed = -Infinity;
   let chose = -Infinity;
@@ -139,6 +157,10 @@ export function mountFollow(ctx: ShellContext): Follow {
     if (there && mark) setText(note.querySelector('.text'), mark);
     setAttr(note, 'data-shown', there && mark ? '' : null);
     setAttr(note, 'data-active', c && c.ended === 0 ? '' : null);
+    if (watchers.size) {
+      const rows = activity();
+      for (const cb of watchers) cb(rows);
+    }
   };
 
   const plan = (): void => {
@@ -314,6 +336,11 @@ export function mountFollow(ctx: ShellContext): Follow {
   paint();
 
   return {
+    watch: (cb) => {
+      watchers.add(cb);
+      cb(activity());
+      return () => watchers.delete(cb);
+    },
     commands: () => [
       {
         id: 'agents.follow',

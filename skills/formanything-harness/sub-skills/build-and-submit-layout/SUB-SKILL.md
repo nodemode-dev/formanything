@@ -1,6 +1,6 @@
 ---
 name: build-and-submit-layout
-description: "How FormAnything 0.9.0 lays out its Build and Submit features, file by file: the build steps read from a project's launcher (build_steps.py), the one-step-at-a-time runner with kept logs and Run (build.py), the build operations and their precheck, the Submit service split into state, sources, git, dependencies, rules, status, prepare, check and commands, the data folder files each keeps, and the panes that render them. Use before changing a build step, a refusal, how a log is kept, a submission item, what Prepare writes, how Check runs the registry's checker, or the commands Submit gives."
+description: "How FormAnything 0.10.0 lays out its Build and Submit features, file by file: the build steps read from a project's launcher (build_steps.py), the one-step-at-a-time runner with kept logs and Run (build.py), the build operations and their precheck, the Submit service split into state, sources, git, dependencies, rules, status, prepare, check and commands, the data folder files each keeps, and the panes that render them. Use before changing a build step, a refusal, how a log is kept, a submission item, what Prepare writes, how Check runs the registry's checker, or the commands Submit gives."
 ---
 
 # build-and-submit-layout

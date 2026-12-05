@@ -216,7 +216,7 @@ def listing(pid: str) -> dict:
         stages.extend(_stage("item", i["title"], i["state"], i["detail"], number=i["number"], round=i["round"]) for i in _current(items, f["round"]))
         said = found.get("rounds") or {}
         if said.get("all_done"):
-            stages.append(_stage("review", f"Review round {f['round']}", "done" if said.get("reviewed") else "todo", "Reviewed: the agent's notes are in Idea." if said.get("reviewed") else "Every item of this round is ticked: an agent uses the app as a first-time person and proposes the next round."))
+            stages.append(_stage("review", f"Review round {f['round']}", "done" if said.get("reviewed") else "todo", "Reviewed: the agent's notes are in Brief." if said.get("reviewed") else "Every item of this round is ticked: an agent uses the app as a first-time person and proposes the next round."))
     else:
         stages.append(_stage("build", "Build from the specification", "unknown", "With no brief, FormAnything cannot tell which part of the specification works."))
     stages.append(_stage("check", "Check", chk["state"], chk["said"]))
@@ -257,7 +257,7 @@ def _missing_said(rows: list[dict]) -> str:
 def _decide(f: dict, run: dict, desk: dict) -> dict | None:
     found, items, sp, chk = f["brief"], f["items"], f["spec"], f["check"]
     if found is not None and found.get("state") != "settled":
-        return _pane("idea", "The brief is a draft. Read it in Idea, change what is wrong, and settle it.", "idea")
+        return _pane("idea", "The brief is a draft. Read it in Brief, change what is wrong, and settle it.", "idea")
     if sp["state"] != "done":
         if not sp["papers"]:
             return _hand("specification", "Next is the specification: the agent reads public sources and writes spec/SPEC.md, with no code yet.", "specification", offer_brief=found is None)
@@ -267,7 +267,7 @@ def _decide(f: dict, run: dict, desk: dict) -> dict | None:
     if found is None:
         if chk["state"] == "failed":
             return _hand("check_failed", "The last check failed. Hand the failed clauses to the agent.", "check")
-        return _hand("build_item", "There is no brief, so FormAnything cannot lead you item by item. Write one in Idea, or hand the next part of the specification to the agent.", "build", offer_brief=True, also="continue")
+        return _hand("build_item", "There is no brief, so FormAnything cannot lead you item by item. Write one in Brief, or hand the next part of the specification to the agent.", "build", offer_brief=True, also="continue")
     current = f["round"]
     item = _next_item(items, current)
     if item is not None:
@@ -283,9 +283,9 @@ def _decide(f: dict, run: dict, desk: dict) -> dict | None:
         return _hand("review", f"Every item of round {current} is ticked. Next is the review: the agent uses the app as someone who has never seen it and proposes what round {current + 1} should add. You choose what goes in.", "review", also=None if chk["state"] == "done" else "open_check")
     if said.get("proposed"):
         count = said["proposed"]
-        return _pane("idea", f"The agent proposed {count} {'item' if count == 1 else 'items'} for the next round. In Idea, accept what you want, drop the rest, and put them in order.", "accept")
+        return _pane("idea", f"The agent proposed {count} {'item' if count == 1 else 'items'} for the next round. In Brief, accept what you want, drop the rest, and put them in order.", "accept")
     if said.get("can_start"):
-        return _pane("idea", f"Round {current} is done and reviewed, and round {current + 1} has {said.get('next_ready')} {'item' if said.get('next_ready') == 1 else 'items'}. Press Start round {current + 1} in Idea.", "round")
+        return _pane("idea", f"Round {current} is done and reviewed, and round {current + 1} has {said.get('next_ready')} {'item' if said.get('next_ready') == 1 else 'items'}. Press Start round {current + 1} in Brief.", "round")
     if chk["state"] == "failed":
         return _hand("check_failed", "Every item is ticked, but the last contract check (the family's rules every app keeps) failed. Hand the failed rules to the agent.", "check")
     if chk["state"] != "done":
@@ -403,7 +403,7 @@ def _pick(items: list[dict], index: int | None, current: int = 1) -> dict | None
     if not 0 <= index < len(items):
         raise OpError("bad_request", f"item is the place of an item, from 1 to {len(items)}." if items else "This project's brief has no items.", "item")
     if items[index]["state"] == "proposed":
-        raise OpError("bad_request", f"Item {index + 1} is only proposed: the person accepts it in Idea before it is built.", "item")
+        raise OpError("bad_request", f"Item {index + 1} is only proposed: the person accepts it in Brief before it is built.", "item")
     return items[index]
 
 
@@ -535,9 +535,9 @@ def prompt(pid: str, stage: str, did: str | None = None, saw: str | None = None,
 def _review_values(f: dict) -> dict:
     found = f["brief"]
     if found is None:
-        raise OpError("not_found", f"{f['name']} has no brief, so there is no round to review: write a brief in Idea first.", "stage")
+        raise OpError("not_found", f"{f['name']} has no brief, so there is no round to review: write one in Brief first.", "stage")
     if found.get("state") != "settled":
-        raise OpError("bad_request", f"The brief of {f['name']} is a draft: settle it in Idea before a round is reviewed.", "stage")
+        raise OpError("bad_request", f"The brief of {f['name']} is a draft: settle it in Brief before a round is reviewed.", "stage")
     current = f["round"]
     built = [i for i in _current(f["items"], current) if i["state"] == "done"]
     waiting = [i for i in _current(f["items"], current) if i["state"] != "done"]
@@ -579,7 +579,7 @@ def mark(pid: str, index: int, state: str, by_agent: bool) -> dict:
         raise OpError("not_found", "This engine keeps no briefs.", "id") from exc
     found = brief.read_brief(pid)
     if found is None:
-        raise OpError("not_found", f"The project {pid} has no brief yet: write one in the Idea pane.", "id")
+        raise OpError("not_found", f"The project {pid} has no brief yet: write one in Brief.", "id")
     count = len(found.get("items") or [])
     if not 1 <= index <= count:
         raise OpError("bad_request", f"item is the place of an item, from 1 to {count}." if count else "The brief has no items yet.", "item")

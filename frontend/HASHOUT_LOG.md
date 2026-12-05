@@ -2,7 +2,7 @@
 
 Living log for the window: the shell, the shared styles, the engine client, the build files and the panes. Source files stay comment-free; what they would have said lives here. Newest entry first.
 
-Current build version: v0.9.0
+Current build version: v0.10.0
 
 ## Org-navi-map
 
@@ -35,6 +35,45 @@ frontend/
     └── panes/<name>/     one folder per pane, found by the shell (home, new, project, check, build: its style sheet is styles/build.css, its gate line is shared with project and check;
                           docs and prefs at the sidebar's foot)
 ```
+
+---
+
+## Home, New, Ideas, Projects and the Brief step · 0.10.0 (src/panes/home/, new/, idea/, projects/, brief/, src/assets/icons/)
+
+- Home follows form.ext's panes/home. Recent shows at most three cards and Ideas in progress at most three, one row each, so a list that grows never moves the family tiles below; See all opens Projects or Ideas. While the engine answers, skeletons built from the card's own markup hold the row's height, and an empty or failed row keeps one invisible skeleton under its note for the same reason. A card's banner takes the hue of a family app chosen by a hash of the project's kind (`data-product`), so a kind keeps its colour without new tokens. The app's own icon comes from GET /api/projects/{id}/icon only when it is set and is not the plain stand-in square, which FormAnything drew; otherwise a plain glyph. The hero uses FormPortal's neutral hue, not FormAnything's green, which is its identity colour only.
+- 0.9.0's open by path sits behind Open Folder: in the desktop app the folder dialog comes first and the path row only when it cannot open; in a browser the row opens at once. 0.9.0's engine card is one line at the foot of Home; the status bar carries the same facts.
+- Projects keeps cards or table in local storage (`formanything.projects.view`). 0.9.0 had no route that shows a folder in the file manager and this version adds no engine route, so the table offers Copy Path.
+- New's preview is patched from every place a field changes (typing, the folder dialog, the engine's ports, a licence, an idea picked or cleared), never rebuilt. Its idea list offers only settled ideas without an app, the ones the engine takes as `idea`.
+- The Idea pane's code mounts twice: the studio pane `idea` and the step pane `brief`. Element ids carry a prefix (`idea-`, `brief-`) so labels and the home button's `#idea-words` find the right one, and only the studio instance stores its idea under `formanything.idea`. The brief step reads the open project's brief and covers its columns with Write a Brief when there is none, so typing there can never start an idea that is not tied to the app. The ideas list waits for both the ideas and the projects before it paints, so a brief arriving late never pushes the project rows down.
+
+---
+
+## The family tokens and shared controls · 0.10.0 (src/styles/tokens.css, ui.css, controls.css, components.css, approval.css, missed.css, dock-tokens.css, markdown.css, scrollbars.css, base.css)
+
+tokens.css declares the family's Studio Dark and sand sets under the family names (form.ext's tokens.css, checked against the design language's token catalogue); the 0.9.0 names are aliases onto them so every pane changed colour at once, and a restyled pane should move to the family names. Two places differ from the catalogue on purpose. The hint colour: the family's `--text-muted` #717072 is 3.24 to 4.14 against FormAnything's surfaces, below 4.5, so it is kept only for shortcuts, units and key caps, and `--ink-faint` reads `--text-hint`, 0.9.0's checked #8e8d90 (#666357 in light). The accent as text: orange on sand is 2.35, so `--accent` and `--focus` read `--accent-text`, which is `--accent-ink` in dark (8.0 on the ground) and in light the accent mixed 55 percent into the text colour (4.53 at worst on the main area); `--accent-color` itself stays #f97316 for dots, lines and fills of state. The green #8fe147 is only `--app-identity`. FormAnything's z bands are kept and the family z names point into them, so no stacking order moved. `--statusbar-h` is the family's 28 and `--ctl-lg` the family's 36 (it was 34; the dock head follows it). Shared classes in ui.css are named where 0.9.0 already used the family word: the segmented bar is `.segbar` because Preferences owns `.seg`, the state dot `.state-dot` because the status bar uses `.dot` inside its items, and the key cap row `.keycaps` because the palette owns `.keys`.
+
+---
+
+## The project workspace, the sidebar and the slim guide · 0.10.0 (src/workspace/, src/shell/panes.ts, sidebar.ts, types.ts, shell.ts, projects.ts, src/guide/, src/follow/follow.ts, src/panes/project/, src/styles/sidebar.css, index.html)
+
+- A pane has a place. Step panes (the table in `src/workspace/steps.ts`, or `place: 'step'`) are hosted in `.fa-ws-stage`; studio panes stay in `.fa-main`. `showPane` sets `data-frame` on `.fa-main`, and the whole workspace (toolbar, guide line, stage, bottom panel) is one grid that shows only for a step. Switching steps swaps two absolutely placed panes and never moves the toolbar, the guide or a column edge, so a step switch has no layout shift. Every 0.9.0 pane id still opens by id; `project` keeps its id and is titled Overview.
+- The workspace frame is written in `index.html`, so it exists before first paint; the toolbar, the guide and the bottom panel fill it during boot, before the window is revealed.
+- Column widths are the person's, one left and one right width for every step (`formanything.ws.left`, `.right`), set as variables on `.fa-ws`, so a step switch never moves an edge. A step's chosen tab is kept per step and side.
+- The project chip has a fixed width: the steps after it never move when a project opens, closes or changes name. Its icon comes from the 0.9.0 icon read and shows only when the app has one; otherwise a plain glyph.
+- A step's dot reads the guide's stages (Overview: made; Brief: idea and the round's items; Spec; Check; Build: run and desktop; Submit: papers and submit). A pane may override with `workspace.mark`. The dot is always present, transparent when there is nothing to say, so a state never changes a width.
+- The guide line keeps every 0.8.0 and 0.9.0 control in one row of fixed height. The rail shows only the current cell, in a reserved width. What the guide said takes the sentence's place for six seconds instead of a width of its own, so nothing beside it moves. Read, Items and the fault form drop as a sheet over the stage. Its go button is not primary: Submit is the one primary in the workspace.
+- The bottom panel keeps its open state, height and tab (`formanything.ws.bottom`). Opening it shrinks the stage from the bottom only; what moves is under the pointer's own input. Problems is the last check of the open project; Activity is Follow's list of calls, which Follow now hands to watchers each time it paints.
+- `markAgent` of 0.9.0 marks the sidebar row (Projects for any step but Family) and the toolbar step.
+- With no project open the stage shows one cover with Open a Project and New App over every step but Family, which needs no project.
+
+## The title bar, the menus, the search pop and the status bar · 0.10.0 (src/shell/menus.ts, menubar.ts, native-menu.ts, topbar.ts, status.ts, commands.ts, command-sets.ts, keys.ts, src/palette/palette.ts, src/styles/topbar.css, statusbar.css, palette.css, index.html)
+
+- One table, `MENUS` in `menus.ts`, feeds the in-window menus, the native Mac menus and the search pop's menu paths, so a menu item is always a command and runs through `run(id)`, the same path as a key and the palette. Edit's six items are the system's (`document.execCommand` in the window, predefined items in the native menu) and are not commands, because their keys belong to text editing and `register` refuses them.
+- A command may carry `menu()` (its Title Case label), and `hidden()`; `run` refuses a hidden command. Labels the table names win; otherwise `menu()`; otherwise the title in Title Case. `IN_PROJECT` greys the steps in the menu with no project open without blocking the `go.*` commands, which the palette and Alt keys of 0.9.0 still run as before.
+- New commands only call what the window already calls: `recent.1` to `recent.8` (`projects.open`, as Home's Recent card), `project.close` (`projects.close`, as the toolbar chip), `step.brief` (the Idea pane at the project's idea, hidden once a `brief` pane exists), `project.brief` (the guide's Write a Brief), `project.review` (the guide's hand of the review stage, which reads the text in Project first when the agent is not signed in), `build.<step>`, `build.all`, `build.run`, `build.stop` (the Build pane's own POSTs; a refusal shows in the title bar's centre for eight seconds), `help.keys`, `help.contract`, `help.about`, `window.bottom` and `window.menu` (F10). The Build commands read `/build/steps` (an existing read) on project change and on build events so Stop, Run and the steps grey out as the pane's buttons do.
+- The in-window menus are built once per menu, on first open, and patched in place on every open: labels, keys, disabled. Two pops (menu and submenu) live at the end of body at `--z-menu`, positioned from the button's rect, so opening and closing moves nothing in the layout. A mouse opening never takes the focus, so Edit's Cut, Copy and Paste still act on the field the person was in; a keyboard opening (Enter, Space, Down on a menu name, F10) moves the focus into the menu, arrows move, Left and Right walk the menus and the submenu, letters jump, Escape closes back to the menu name, and running an item gives the focus back first.
+- The native menus (`@tauri-apps/api/menu`, form.ext's `shell/native-menu.ts`) are built after boot, in a microtask, so the Follow commands registered later in boot are in them. An item carries an accelerator only for Cmd with or without Shift: an Option chord as a native key equivalent would take Option typing from text fields and terminals, which `keys.ts` deliberately leaves alone, so those keys stay with the page's own handler and show in the in-window menus and the palette only. Labels and enabled states are repainted in the next frame after the project, the pane, the dock, the theme, the guide or the build steps change; Open Recent is rebuilt only when its rows change. `core:default` already grants `core:menu:default` (set-as-app-menu included), so the capability file is unchanged.
+- The status bar's slots keep their DOM order of 0.9.0 (trust and missed are placed after the hidden address span, Follow before the version) and take their place by CSS `order` with fixed widths from tokens, so no module that inserts a slot had to change. The problems slot hides by `visibility` when no project is open so its width stays.
 
 ---
 

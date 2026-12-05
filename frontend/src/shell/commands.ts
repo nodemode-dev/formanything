@@ -16,10 +16,12 @@ export interface Command {
   group: CommandGroup;
   icon: string;
   title(): string;
+  menu?(): string;
   detail?(): string;
   keys?: Keys;
   owner?: 'dock';
   palette?: boolean;
+  hidden?(): boolean;
   blocked?(): string;
   run(): void;
 }
@@ -64,7 +66,7 @@ export function find(id: string): Command | undefined {
 
 export function run(id: string): boolean {
   const cmd = catalogue.get(id);
-  if (!cmd || cmd.blocked?.()) return false;
+  if (!cmd || cmd.hidden?.() || cmd.blocked?.()) return false;
   cmd.run();
   return true;
 }

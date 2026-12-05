@@ -2,40 +2,56 @@
   grid-area: status;
   display: flex;
   align-items: center;
-  gap: var(--sp-4);
-  padding: 0 var(--sp-3);
-  border-top: 1px solid var(--edge);
-  background: var(--bar);
-  color: var(--ink-faint);
+  gap: var(--sp-1);
+  height: var(--statusbar-h);
+  padding: 0 var(--sp-2);
+  border-top: 1px solid var(--line-0);
+  background: var(--surface-1);
+  color: var(--text-secondary);
   font-size: var(--fs-11);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
 }
 
-.fa-status .item { display: inline-flex; align-items: center; gap: var(--sp-2); min-width: 0; white-space: nowrap; }
+.fa-status > .item { flex: none; display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: var(--status-item-h); padding: 0 var(--sp-2); overflow: hidden; white-space: nowrap; }
+.fa-status > .item .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fa-status .glyph { display: inline-grid; flex: none; width: var(--icon-xs); height: var(--icon-xs); color: var(--text-muted); }
+.fa-status .glyph svg { width: var(--icon-xs); height: var(--icon-xs); }
 .fa-status button.item {
-  height: var(--status-item-h);
-  padding: 0 var(--sp-2);
-  margin-left: calc(var(--sp-2) * -1);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
-  font-size: inherit;
+  font: inherit;
   cursor: pointer;
 }
-.fa-status button.item:hover { background: var(--hover); color: var(--ink-soft); }
-.fa-status [data-status="engine"] { width: 22ch; }
-.fa-status [data-status="address"] { min-width: 16ch; font-family: var(--font-code); font-size: var(--fs-11); }
-.fa-status [data-status="version"] { margin-left: auto; min-width: 18ch; justify-content: flex-end; }
+.fa-status button.item:hover { background: var(--bg-hover); color: var(--text-primary); }
+.fa-status button.item:focus-visible { outline: 1px solid var(--accent-color); outline-offset: -1px; }
 
-.fa-status [data-status="dock"] { margin-left: 0; margin-right: calc(var(--sp-2) * -1); }
-.fa-status [data-status="dock"] .label { display: inline-block; min-width: 11ch; }
-.fa-status [data-status="dock"] .glyph { display: inline-grid; width: var(--icon-xs); height: var(--icon-xs); }
-.fa-status [data-status="dock"] .glyph svg { width: var(--icon-xs); height: var(--icon-xs); }
-.fa-status [data-status="dock"][aria-pressed="true"] { color: var(--accent); }
+.fa-status [data-status="engine"] { order: 1; width: var(--status-engine-w); }
+.fa-status [data-status="project"] { order: 2; width: var(--status-project-w); }
+.fa-status [data-status="project"][data-empty] { color: var(--text-muted); }
+.fa-status [data-status="place"] { order: 3; width: var(--status-place-w); }
+.fa-status [data-status="problems"] { order: 4; width: var(--status-problems-w); }
+.fa-status [data-status="problems"][data-off] { visibility: hidden; }
+.fa-status [data-status="problems"][data-tone="up"] .glyph { color: var(--success); }
+.fa-status [data-status="problems"][data-tone="wait"] { color: var(--warning); }
+.fa-status [data-status="problems"][data-tone="wait"] .glyph { color: var(--warning); }
+.fa-status [data-status="problems"][data-tone="down"] { color: var(--error); }
+.fa-status [data-status="problems"][data-tone="down"] .glyph { color: var(--error); }
+.fa-status [data-status="missed"] { order: 5; }
+.fa-status [data-status="trust"] { order: 6; }
+.fa-status [data-status="follow"] { order: 7; }
+.fa-status [data-status="dock"] { order: 8; width: var(--status-dock-w); }
+.fa-status [data-status="version"] { order: 9; width: var(--status-version-w); justify-content: flex-end; color: var(--text-muted); }
+.fa-status [data-status="address"] { display: none; }
 
-.fa-status .led { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-faint); }
+.fa-status [data-status="dock"][aria-pressed="true"], .fa-status [data-status="dock"][aria-pressed="true"] .glyph { color: var(--accent-text); }
+@media (max-width: 1259px) { .fa-status [data-status="place"] { display: none; } }
+
+.fa-status .led { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
 .fa-status [data-state="up"] .led { background: var(--success); }
 .fa-status [data-state="down"] .led { background: var(--error); }
 .fa-status [data-state="wait"] .led { background: var(--warning); }

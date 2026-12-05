@@ -14,9 +14,9 @@ Two builds are named here: the window and engine of FormAnything or of an app yo
 
 `./formanything help` lists every command that works. `FORMANYTHING_PORT` moves the engine's port and `FORMANYTHING_HOME` the data folder. A window build writes `frontend/dist`, which `serve` and the desktop app both read.
 
-## The Build pane
+## The Build step
 
-For an app you made, the Build pane runs the app's own launcher one step at a time, in the order formcompiler takes them, and shows each step's state and log:
+For an app you made, the Build step (the Build button on the project toolbar) runs the app's own launcher one step at a time, in the order formcompiler takes them, and shows each step's state and log:
 
 1. Doctor, `./<app> doctor`
 2. Install, `./<app> install --lite`
@@ -29,7 +29,7 @@ For an app you made, the Build pane runs the app's own launcher one step at a ti
 
 In a run for this page, on a freshly made app, Doctor passed in 2 seconds and read Node 22.23.5, Python 3.13.18, Rust 1.97.0 and web view 4.1. Before Install had run, Engine freeze said "Not ready: PyInstaller is not in the engine's environment; the Desktop toolchain step installs it", Cargo check and Desktop build said the app's icons were missing (the first one named and a count of the rest), and Run said the window's packages were not installed. A step that is not ready cannot be started. Install was started, the window reloaded, and the pane showed it still running with its log and Cancel; Cancel stopped it after 18 seconds with every process it started, and none was left.
 
-An app made from the template starts with no icons, and Cargo check and the desktop build say so before they start. Set the icon in Project, in the Icon card: **Choose an image** takes your own PNG (square, at least 1024 pixels) and the app's own Tauri icon tool makes the set under `src-tauri/icons`; **Use a plain square for now** makes a flat square in the app's accent colour and Submit calls it a stand-in. Run Install first, since the tool is in the app's window packages. FormAnything never draws or borrows art for an icon, and an agent is told to ask you.
+An app made from the template starts with no icons, and Cargo check and the desktop build say so before they start. Set the icon in Overview, in the Icon card: **Choose an image** takes your own PNG (square, at least 1024 pixels) and the app's own Tauri icon tool makes the set under `src-tauri/icons`; **Use a plain square for now** makes a flat square in the app's accent colour and Submit calls it a stand-in. Run Install first, since the tool is in the app's window packages. FormAnything never draws or borrows art for an icon, and an agent is told to ask you.
 
 ## Where tools are found
 

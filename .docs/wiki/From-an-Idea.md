@@ -4,9 +4,9 @@ This page is the short way in for a person who has only an idea. The full walk, 
 
 ## The path
 
-1. **Idea.** Write what you want to make, press **Work it out with an agent** and answer its questions in the dock, or fill the brief in by hand. Read it, change it, press **Settle the brief**. Only you can settle; an agent's call to settle is declined.
+1. **Ideas.** Write what you want to make, press **Work it out with an agent** and answer its questions in the dock, or fill the brief in by hand. Read it, change it, press **Settle the brief**. Only you can settle; an agent's call to settle is declined.
 2. **New.** It is filled in from the settled brief. Choose a folder and press **Create app**. The brief is tied to the app and stays with it, in FormAnything's data folder.
-3. **The guide.** Project and every step pane show nine marks (Idea, Made, Spec, Items, Check, Run, Desktop, Papers, Submit) and the one next thing, with a button that hands that stage to the agent you chose. **Read the text** shows what the agent will be told before anything is sent.
+3. **The guide.** One line under the project toolbar, on every step, says where the app is on the path (Idea, Made, Spec, Items, Check, Run, Desktop, Papers, Submit) and the one next thing, with a button that hands that stage to the agent you chose. **Read the text** shows what the agent will be told before anything is sent.
 4. **Items.** Each item of the brief is built one at a time. You try it in the app and tick it. An agent can say an item is being built or stuck, never done.
 5. **Say what went wrong.** Three boxes, what you did, what you saw and what you expected, go to the agent as they are.
 6. **Check, Build, Submit.** A failed check, a failed build step, the papers and what Submit lacks each have a button that hands FormAnything's text for it to the agent. Submit's own steps, the public repository, the push and your credit stay yours.
@@ -14,7 +14,7 @@ This page is the short way in for a person who has only an idea. The full walk, 
 
 ## An app that already exists
 
-An app made before briefs, or by an earlier FormAnything, has no brief. In Idea, press **Write this project's brief** on its row. The agent reads the app and writes the brief, with a line for each item saying where it saw it work. Read the list, press **Tick what the agent found built** and check the items it shows, then **Tick these**. Settle the brief, then review the round. If the guide shows **Starter fixes**, those are faults of the starter that this app still has; the agent fixes them one at a time.
+An app made before briefs, or by an earlier FormAnything, has no brief. In Ideas, or on Brief in the app's workspace, press **Write this project's brief** on its row. The agent reads the app and writes the brief, with a line for each item saying where it saw it work. Read the list, press **Tick what the agent found built** and check the items it shows, then **Tick these**. Settle the brief, then review the round. If the guide shows **Starter fixes**, those are faults of the starter that this app still has; the agent fixes them one at a time.
 
 ## The brief
 

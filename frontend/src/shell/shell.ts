@@ -1,4 +1,4 @@
-import { buildPaneHost, discoverPanes, hasPane, hashPane, initialPane, mountAll, onPaneChange, showPane } from './panes';
+import { buildPaneHost, discoverPanes, hasPane, hashPane, initialPane, mountAll, onPaneChange, paneIsStep, showPane } from './panes';
 import { buildSidebar, markCurrent } from './sidebar';
 import { mountTopBar } from './topbar';
 import { mountThemeSwitch } from './theme';
@@ -27,6 +27,7 @@ import { qs } from './dom';
 import { CONTRACT_WAIT_MS, loadContract } from './contract';
 import { holdWindow } from './hold';
 import { mountFollow } from '../follow/follow';
+import { mountWorkspace, workspace } from '../workspace';
 
 const REVEAL_WAIT_MS = 600;
 
@@ -80,7 +81,9 @@ function goHome(): void {
 const ctx: ShellContext = {
   engine: { get: engine.get, post: engine.post, del: engine.del, address: engineAddress, watch: watchEngine },
   openPane,
+  hasPane,
   onOpen,
+  workspace,
   projects,
   checks,
   live,
@@ -105,14 +108,17 @@ export function boot(): void {
   commands.register(projectCommands(ctx));
   commands.register(windowCommands(ctx, defs, () => palette.open()));
   buildPaneHost(defs);
-  buildSidebar(defs, openPane);
+  buildSidebar(ctx, openPane);
   palette.mount();
   mountKeys({ paletteOpen: palette.isOpen, togglePalette: palette.open });
   mountTopBar(goHome);
   mountThemeSwitch();
   mountStatusBar();
   onPaneChange(markCurrent);
-  commands.register(mountFollow(ctx).commands());
+  const follow = mountFollow(ctx);
+  commands.register(follow.commands());
+  const framed = mountWorkspace(ctx, follow);
+  onPaneChange((id) => framed(id, paneIsStep(id)));
   const made = windowDock(ctx);
   theDock = made.dock;
   theProgram = made.program;

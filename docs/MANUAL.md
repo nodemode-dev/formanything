@@ -1,15 +1,18 @@
 # The FormAnything manual
 
-FormAnything is the Form family's app studio: you and your agent make a whole Form app in it, from a working template to a submission to formanything-registry. This manual walks through the window as it is at version 0.9.0, pane by pane, in the order the sidebar lists them, then the agent dock. Every pane is also a set of tools an agent can call; `skills/formanything-driving` tells an agent how, and `AGENTS.md` where to start.
+FormAnything is the Form family's app studio: you and your agent make a whole Form app in it, from a working template to a submission to formanything-registry. This manual walks through the window as it looks now: the menu bar, the sidebar, the project workspace with its toolbar, columns and bottom panel, then each pane in the order a person meets them, then the agent dock. Every pane is also a set of tools an agent can call; `skills/formanything-driving` tells an agent how, and `AGENTS.md` where to start.
 
 ## Contents
 
 - [From an idea to an app](#from-an-idea-to-an-app)
 - [The window](#the-window)
-- [Idea](#idea)
+- [Ideas](#ideas)
 - [Home](#home)
+- [Projects](#projects)
 - [New](#new)
-- [Project](#project)
+- [The project workspace](#the-project-workspace)
+- [Overview](#overview)
+- [Brief](#brief)
 - [Family](#family)
 - [Spec](#spec)
 - [Check](#check)
@@ -17,6 +20,8 @@ FormAnything is the Form family's app studio: you and your agent make a whole Fo
 - [Submit](#submit)
 - [Docs](#docs)
 - [Preferences](#preferences)
+- [The menus](#the-menus)
+- [The Form App Contract](#the-form-app-contract)
 - [The command palette and keys](#the-command-palette-and-keys)
 - [The agent dock](#the-agent-dock)
 - [Missed questions](#missed-questions)
@@ -30,18 +35,18 @@ This is a walk for a person who has never built software and has only an idea. Y
 
 ### Before you start
 
-- Start FormAnything with `./formanything` from its folder, or open the desktop app. With no project yet, the window opens on Idea.
+- Start FormAnything with `./formanything` from its folder, or open the desktop app. With no project yet, the window opens on Ideas.
 - Install at least one agent program: Claude Code, Codex, Cursor or Antigravity. Open it once in an ordinary terminal and sign in, as its own instructions say. FormAnything never signs in for you.
-- Press **Agents** at the foot of the window (or Ctrl+J, Cmd+J on a Mac) to see the dock. A button for each installed program shows in its head.
+- Press **Agents** in the status bar at the foot of the window (or Ctrl+J, Cmd+J on a Mac) to see the dock. A button for each installed program shows in its head.
 - A folder for your apps: any folder that already exists, such as `Documents/apps`.
 
 ### 1. Say the idea
 
-Open **Idea**. Under "What do you want to make?" write the idea in your own words, as long or short as you like. "A viewer for tide tables that shows one day on one screen, free and open" is enough to start.
+Open **Ideas** in the sidebar. Under "What do you want to make?" write the idea in your own words, as long or short as you like. "A viewer for tide tables that shows one day on one screen, free and open" is enough to start.
 
 Choose a program beside **Work it out with an agent** and press the button. A tab opens in the dock with FormAnything's own first message, and the agent asks you a few questions, one at a time. Answer them in the tab, in plain words. You can say "I don't know" and ask what it would suggest.
 
-While you answer, the window shows the brief fill in on the Idea page: the name, the kind, a one-line summary, who it is for, what it stands in for, your rules, and a list of what a person must be able to do. You do not have to use an agent: every field can be typed by hand.
+While you answer, the window shows the brief fill in on the Ideas page: the name, the kind, a one-line summary, who it is for, what it stands in for, your rules, and a list of what a person must be able to do. You do not have to use an agent: every field can be typed by hand.
 
 ### 2. Read the brief and settle it
 
@@ -51,11 +56,11 @@ When the line beside **Settle the brief** has nothing left that is needed, press
 
 ### 3. Make the app
 
-**New** is already filled in from your brief. Choose the **Folder**, press **Create app**, and FormAnything writes a working app from its template and opens it in Project. The brief is tied to the app and stays with it. If the agent in the idea's tab offers to make the app and you agree, you answer one question, which always asks, and the app is made the same way. The new folder is not a git repository yet; the Submit step needs one, and it is yours to make.
+**New** is already filled in from your brief. Choose the **Folder**, press **Create app**, and FormAnything writes a working app from its template and opens it in its own workspace, on Overview. The brief is tied to the app and stays with it. If the agent in the idea's tab offers to make the app and you agree, you answer one question, which always asks, and the app is made the same way. The new folder is not a git repository yet; the Submit step needs one, and it is yours to make.
 
 ### 4. Hand each stage to the agent
 
-At the top of Project, and of every step page, the **guide** shows nine marks, Idea, Made, Spec, Items, Check, Run, Desktop, Papers and Submit, and one sentence about what to do next. After a new app, the next thing is the specification.
+Under the toolbar of the project workspace, the **guide** is one line: where the app is on the way (Idea, Made, Spec, Items, Check, Run, Desktop, Papers or Submit), what to do next, and one button for it. The steps on the toolbar carry a small dot that says where each stands. After a new app, the next thing is the specification.
 
 Press **Hand the specification to Claude Code** (or the program you chose in the menu at its right). Press **Read the text** first if you want to see what the agent will be told. A tab opens in the dock in the app's folder and the agent starts. You never copy a prompt: FormAnything writes it from your brief.
 
@@ -63,7 +68,7 @@ The specification is the app's clean-room papers: what it does and where every b
 
 ### 5. Watch the window follow
 
-While the agent works, the window goes to the page its work concerns: Spec while it writes the specification, Family when it reads the family's apps, Check, Build, Submit. The status bar says who is doing what, for example "Claude Code · checking", and the page the agent is on has a dot in the sidebar.
+While the agent works, the window goes to the page its work concerns: Spec while it writes the specification, Family when it reads the family's apps, Check, Build, Submit. The status bar says who is doing what, for example "Claude Code · checking", and the page the agent is on has a dot, on its toolbar button or in the sidebar.
 
 The window never moves while you are typing or just after you chose a page yourself. When the agent asks you a question, the window shows the page the question is about behind it. To stop it moving at all, press **Follow** in the status bar (Alt+Shift+F). The Follow section below says all of it.
 
@@ -81,7 +86,7 @@ If you are away and a question waits two minutes, nothing is run and the agent i
 
 ### 7. Read the specification
 
-When the agent is done, open **Spec**. The checklist "What the registry will ask for" says what is done. Read the Goal, the Non-goals and the Features. If something is wrong, write the section yourself and press **Save**, or say so to the agent in its tab. The specification is yours.
+When the agent is done, press **Spec** on the toolbar. The checklist "What the registry will ask for" says what is done. Read the Goal, the Non-goals and the Features. If something is wrong, write the section yourself and press **Save**, or say so to the agent in its tab. The specification is yours.
 
 ### 8. Try each item and tick it
 
@@ -117,11 +122,11 @@ An agent's calls to Prepare, Check and Choose always ask you first, even if you 
 
 An agent builds exactly the list you gave it, and a list written before the app exists is never the whole of what a person needs. So the work goes in rounds. The items you settled are round 1. When you have ticked every one, the guide's next thing is **Review round 1**: the agent starts the app and uses it as a person who has never seen it, walks each item and says what such a person would trip on, goes through a list of what people expect of any desktop app (undo and redo, copy and paste, keys they can change, settings remembered, recent files, help inside the app and so on), and, if the brief says what the app stands in for, compares what a person can do there, from public descriptions only. It changes nothing and builds nothing. It ends by proposing what round 2 should add.
 
-Open **Idea**. The proposals wait at the foot of the list under "Proposed for round 2", with what the review said. **Accept** takes one into the brief, **Drop** leaves it out, and the arrows move any item. When nothing waits and round 2 has items, **Start round 2** becomes pressable, and the guide offers the first item of round 2. An agent proposes; only you accept, order and start. Each round ends in a review, and you decide when the app is enough: no review is forced on you, and Check, Build and Submit stay open the whole time.
+Press **Brief** on the toolbar. The proposals wait at the foot of the list under "Proposed for round 2", with what the review said. **Accept** takes one into the brief, **Drop** leaves it out, and the arrows move any item. When nothing waits and round 2 has items, **Start round 2** becomes pressable, and the guide offers the first item of round 2. An agent proposes; only you accept, order and start. Each round ends in a review, and you decide when the app is enough: no review is forced on you, and Check, Build and Submit stay open the whole time.
 
 ### 14. Bringing an app that already exists
 
-An app made before FormAnything kept a brief, such as one made with an earlier version, has none. In **Idea**, find it under "Your ideas" as "Made before briefs: no brief yet" and press **Write this project's brief**. The agent reads the README, the specification and the app itself, and writes the brief from what the app is. Each item it finds already working carries a line saying where the agent saw it work, shown as "Found built:". Items it thinks are missing are proposed, not added. Look at what it found, then press **Tick what the agent found built**: a list shows every item first, and pressing **Tick these** marks them all done. Settle the brief, then Review the round as above.
+An app made before FormAnything kept a brief, such as one made with an earlier version, has none. In **Ideas**, find it under "Your ideas" as "Made before briefs: no brief yet" and press **Write this project's brief**; **Write a Brief** is also on **Brief** in the project's own workspace. The agent reads the README, the specification and the app itself, and writes the brief from what the app is. Each item it finds already working carries a line saying where the agent saw it work, shown as "Found built:". Items it thinks are missing are proposed, not added. Look at what it found, then press **Tick what the agent found built**: a list shows every item first, and pressing **Tick these** marks them all done. Settle the brief, then Review the round as above.
 
 Apps made from the starter before some of its faults were fixed show **Starter fixes** with a count in the guide. Press it and the agent is handed those fixes one at a time, with what a person sees when each is missing. The count falls as the fixes land. Section "Bringing an app up to the starter" below says how FormAnything tells.
 
@@ -135,19 +140,20 @@ Apps made from the starter before some of its faults were fixed show **Starter f
 
 Start FormAnything from its folder with `./formanything` (on Windows `formanything.bat`); the window opens on http://localhost:6269 and the engine answers on 127.0.0.1:8269. The desktop app opens the same window. Started a second time on the same data folder, it hands over to the copy already running and exits; started with another `FORMANYTHING_HOME`, it opens its own window and engine. When it cannot start (a data folder that cannot be written, one another copy holds, or the engine missing), a dialog says what to do. It keeps its window's stored state between starts because its engine answers on the port it had last time. Run on Linux only so far; not run on macOS or Windows.
 
-- **The top bar** shows the owner's mark and the name on the left and the theme switch on the right. The window is dark by default; the switch turns it light and back. A sentence appears in the middle of the bar when something needs saying, such as that the window can only read (below).
-- **The sidebar** has two groups. **Studio** holds Idea, Home, New and Project, the places you come back to. **Steps** holds Family, Spec, Check, Build and Submit, in the order an app goes through them. Under a rule at the foot, **Docs** shows this manual and **Preferences** holds the settings. The pane you are on is marked. **Ctrl+K** opens the command palette, and Alt with a number goes to a pane (see below).
-- **The status bar** at the foot shows whether the engine answers and its version, its address, FormAnything's own version, and **Agents**, which opens the agent dock; once tabs are open in the dock it shows how many, as "Agents · 1". When an agent's question timed out unanswered, it also shows "1 missed question" (see Missed questions).
+- **The title bar** is one bar across the top. At the left are the name and the menus **File**, **Edit**, **View**, **Project**, **Build** and **Help** (see "The menus"). In the middle is the open project's name, and a sentence appears there when something needs saying, such as that the window can only read (below). At the right are five square buttons: **Home**, **Search** (the command palette), **the agent dock**, **the theme** and **Preferences**. The window is dark by default; the theme button turns it light and back. In the desktop app on a Mac the menus are the Mac's own, at the top of the screen, and the in-window menu row is not shown.
+- **The sidebar** starts with FormAnything's mark, its name and "by nodemode.ai". Under it are **Home**, **Ideas** and **Projects**, each of the last two with a count, and **Family**. A group called **Learn** holds **Docs**, which shows this manual. At the foot are **Preferences** and **Help**, which opens Docs at the keys. The pane you are on is marked. **Ctrl+K** opens the command palette, and Alt with a number goes to a pane (see below).
+- **The project workspace** is what the main area becomes when you open an app, from Projects, from Home or from the sidebar's Family. It has a toolbar at the top, a one-line guide under it, three columns, and a bottom panel. The steps of the work, Overview, Brief, Family, Spec, Check, Build and Submit, are buttons on the toolbar and no longer rows of the sidebar. "The project workspace" below describes it.
+- **The status bar** at the foot has a fixed place for each thing, so a text that changes never moves the next one. From the left it shows whether the engine answers and its version, the open project, the pane or file you are on, the problems found by the last check, **Follow**, **Agents**, which opens the agent dock (once tabs are open in the dock it shows how many, as "Agents · 1"), and FormAnything's own version. When an agent's question timed out unanswered, it also shows "1 missed question" (see Missed questions), and while a trust is in force it names it.
 
-**From the keyboard.** The first press of Tab on a fresh page lands on **Skip to the pane**, which shows at the top left; Enter takes the focus into the pane you are on, past the top bar and the sidebar. A text box shows a ring where the focus is, as a button does, and the focus stays on **Run the check** while a check runs. Changes the window makes by itself are announced to a screen reader without taking the focus: a finished check ("The check of TideTwo finished: the contract passes."), and a lost or returning engine. The announcements were read from the page's live regions, not heard with a screen reader.
+**From the keyboard.** The first press of Tab on a fresh page lands on **Skip to the pane**, which shows at the top left; Enter takes the focus into the pane you are on, past the title bar and the sidebar. F10 opens the menus from the keyboard. A text box shows a ring where the focus is, as a button does, and the focus stays on **Run the check** while a check runs. Changes the window makes by itself are announced to a screen reader without taking the focus: a finished check ("The check of TideTwo finished: the contract passes."), and a lost or returning engine. The announcements were read from the page's live regions, not heard with a screen reader.
 
-**When the engine stops answering.** If the engine is stopped or crashes while the window is open, the top bar says "The engine stopped answering. What you see stays as it was, and the window picks up again by itself when the engine is back." and the status bar reads "Engine not reachable" (seen a few seconds after the engine was stopped). When the engine is started again on the same address the window reconnects without a reload, and says "The engine answers again."
+**When the engine stops answering.** If the engine is stopped or crashes while the window is open, the title bar says "The engine stopped answering. What you see stays as it was, and the window picks up again by itself when the engine is back." and the status bar reads "Engine not reachable" (seen a few seconds after the engine was stopped). When the engine is started again on the same address the window reconnects without a reload, and says "The engine answers again."
 
 **One window at a time.** The engine works with one window. If FormAnything is already open in another browser tab or window, a second one opens with the sentence "FormAnything is already open in another window. Use that one: this window can look but not change anything." It shows everything but cannot change anything. A few seconds after the first window has closed, the second one takes over on its own: the sentence goes and it works fully. Reloading the window you are using never loses its hold.
 
-## Idea
+## Ideas
 
-Idea is for a person who has only an idea. You say what you want to make in your own words, work out with an agent what the app must do, or write it down yourself, and settle it. Settling takes you to New with every field filled in, and New makes the app. What you settle is called the brief: it stays with the app, and every later stage works from it.
+Ideas is a list at the left, one row for each brief FormAnything keeps, and the chosen one at the right. It is for a person who has only an idea. You say what you want to make in your own words, work out with an agent what the app must do, or write it down yourself, and settle it. Settling takes you to New with every field filled in, and New makes the app. What you settle is called the brief: it stays with the app, and every later stage works from it.
 
 - **What do you want to make?** is a box for the idea in your own words, as long or short as you like. An app like one you know ("a program like the one I use to sort my photos, but free and open") and something new ("a way to plan a garden bed by bed") both work. The brief starts with your first word, and nothing is lost if you stop.
 - **Work it out with an agent** opens the agent you choose beside it (Claude Code, Codex, Cursor or Antigravity) as a tab in the dock, with FormAnything's own first message for it. The agent asks you a few questions, one at a time, and writes your answers into the brief through FormAnything's tools while you read the brief here. It works in a folder of FormAnything's data folder, not in any app, and the tools it uses for the brief write only inside that data folder. Sign in to the program once in a terminal first; FormAnything never signs in for you.
@@ -162,21 +168,28 @@ Idea is for a person who has only an idea. You say what you want to make in your
 - **The agent may make the app.** After you settle, the agent in the idea's tab may offer to make the app from the brief. If you say yes, one question appears, naming the app and where it goes, and it asks every time: allow it once and the app is made with the brief tied to it. New then says "FormMoon was made from this brief by the agent, after you allowed it. It is in Home and Project; the fields are clear for another app." (with your app's name), and Idea shows the brief as tied to the app. You can also make the app yourself in New.
 - **Your ideas** lists every brief FormAnything keeps, newest changed first, each with its state; **Open** shows one in the brief, and **New idea** starts another. A project made before briefs existed is listed too, as "Made before briefs: no brief yet", with **Write this project's brief**, which starts a brief for that app and, with the agent, writes it from the app itself: its README, its specification, its files and its commands, each item with where the agent saw it work. Nothing in the app's folder changes.
 
-You can skip the agent: fill in the brief by hand and settle it. You can also leave Idea out and use New directly; an app made that way has no brief until you write one.
+You can skip the agent: fill in the brief by hand and settle it. You can also leave Ideas out and use New directly; an app made that way has no brief until you write one.
 
 ## Home
 
-Home is the page for coming back. FormAnything opens on the page you were last on; the very first time, with no project yet, that is Idea, and a person who has used it before lands where they left off. Under the large mark and the version are three cards.
+Home is the page for coming back. FormAnything opens on the page you were last on; the very first time, with no project yet, that is Ideas, and a person who has used it before lands where they left off. Home reads from the top down.
 
-- **Start** begins with a line for a person who has only an idea, and **Start from an idea**, which takes you to Idea. **New app** takes you to New with the cursor in the Name field, and **Open folder** shows a **Folder path** field: type the full path of a folder on this computer that already holds a Form app, then **Open**. FormAnything adds it to your projects; nothing in the folder is changed.
-- **Recent projects** lists the projects FormAnything remembers, newest opened first, with each one's version, kind and when it was opened. **Open** makes it the open project and goes to Project. The cross forgets it: the project leaves the list and no file is deleted or moved. With no projects the card says how to make one.
-- **Engine** says whether the engine answers, its address and version, and what it answers as, and whether the window and the engine are the same version.
+- **The greeting** says good morning, afternoon or evening by the time of day, with one line on what FormAnything does.
+- **The hero**, "Make a Form app", has the family's kinds as a small label, a short file tree of an app that was made, the icons of the family's apps, and four ways in. **Start from an Idea** takes you to Ideas. **New App** takes you to New with the cursor in the Name field. **Open Folder** shows a **Folder path** field: type the full path of a folder on this computer that already holds a Form app, then **Open**. FormAnything adds it to your projects; nothing in the folder is changed. **Read the App Contract** opens Docs at the contract.
+- **Recent** is a grid of cards, newest opened first. Each card has a banner tinted by the app's kind, the app's own icon if it has one (a plain glyph if not; FormAnything never draws one), its name, its kind and id, its version, when it was opened, and **Open**, which makes it the open project and goes to its workspace. **See all** goes to Projects.
+- **Ideas in progress** shows the briefs not yet settled as cards, with **See all** to Ideas.
+- **The family** shows the family's apps as tiles; a tile opens Family at that app.
+- **The foot line** says whether the engine answers, its address and version, what it answers as, and whether the window and the engine are the same version.
+
+## Projects
+
+Projects is the full list of the projects FormAnything remembers, the list that Home used to show. **Cards** and **Table** change how it is drawn. Each project has **Open**, which makes it the open project and goes to its workspace, **Copy Path**, and **Forget**: the project leaves the list and no file is deleted or moved. **New App** is beside them. With no projects the page says how to make one. The sidebar's Projects row shows how many there are.
 
 ## New
 
-New writes a working Form app from the template: it boots, and it keeps the Form App Contract from its first minute. Fill the form and press **Create app**.
+New writes a working Form app from the template: it boots, and it keeps the Form App Contract from its first minute. The page has two columns. At the left is the form, in three numbered parts: **Start from** (an idea to start from, or nothing), **The app** and **Where it goes**. At the right is **What will be made**, a live preview of the folder, identifier, kind, licence, ports and the first files, which follows what you type. Fill the form and press **Create App**.
 
-When you come from Idea, New is already filled in from the settled brief: the name, id, kind and summary, and a line under the form says "Filled in from the settled brief of" the app's name. Choose the folder and press **Create app**: the app is made and the brief is tied to it, so it stays with the app and every later stage works from it. You can change any field first. Without a brief the form is empty and works as it always did, and the app has no brief until you write one in Idea.
+When you come from Ideas, New is already filled in from the settled brief: the name, id, kind and summary, and a line under the form says "Filled in from the settled brief of" the app's name. Choose the folder and press **Create app**: the app is made and the brief is tied to it, so it stays with the app and every later stage works from it. You can change any field first. Without a brief the form is empty and works as it always did, and the app has no brief until you write one in Idea.
 
 | Field | What to put |
 | --- | --- |
@@ -197,22 +210,42 @@ The three copyleft choices (MPL-2.0, GPL-3.0-only, GPL-3.0-or-later) are marked 
 
 The new folder has no git repository. Make one, commit and push to a public GitHub repository before the Submit step.
 
-## Project
+## The project workspace
 
-Project is the open app. The step panes all work on the project open here; with none open, Project says so and points to Home and New.
+When an app is open, the main area beside the sidebar becomes its workspace. The same frame holds every step, so you always know where things are.
 
-- **The head** gives the app's name and folder, and its version on the right.
-- **The guide**, the strip under the head, says where the app is on the way from an idea to a submission and hands the next stage to an agent. It is described under "The guide" below, and it is also at the top of Family, Spec, Check, Build and Submit.
-- **The details** list Name, Id, Folder, Version, Identifier, Ports (window, preview and engine, as the app's own files set them), Licence, Kind and when it was opened. If the folder has been moved or deleted, a line says the folder is not there any more.
+- **The toolbar** is at the top. At its left is the **project chip**: the app's own icon if it has one, otherwise a plain glyph, its name, its kind as a small badge, and an arrow that opens a menu to switch to another project, open or make one, or close this one. Then come the steps as buttons: **Overview**, **Brief**, **Family**, **Spec**, **Check** and **Build**. Each has a small dot for where that step stands: a faint dot for nothing yet, a hollow one for to do, orange while it is under way, a tick colour when done, red when it failed or is stuck, and amber when it cannot go yet. At the right is **Submit**, the primary button, in white. With no project open the chip says "No Project Open", and every step but Family says to open one.
+- **The guide** is one slim line of fixed height under the toolbar: where the app is, the next thing, and its button, with **Read the text**, **Items**, the choice of agent program and the rest of what "The guide" below describes. Read the text, Items and the fault form open as a sheet under the line, over the page, and move nothing.
+- **Three columns** fill the middle. The left and right widths are yours: drag the thin splitter between columns, and double-click it to reset. FormAnything keeps the widths, and they stay the same from one step to the next. Each column has a black strip at its head, with tabs where there is more than one thing to show. What each step puts in its columns is in its own section below.
+- **The bottom panel** has three tabs: **Problems** (the findings of the last check, with counts; choose one to open it in Check), **Build Log** (the log of the step Build is running) and **Activity** (what agents are doing in this project, from Follow). It opens and closes from the arrow at its right, from **Bottom Panel** in the View menu, and keeps its height.
+
+Every operation of earlier versions is still here: the steps and the guide were moved, not removed. Where a thing was and where it is now:
+
+| Before | Now |
+| --- | --- |
+| The sidebar rows Idea, Home, New and Project | Ideas, Home and Projects in the sidebar; New from Home, File and the palette; Project is **Overview** on the toolbar |
+| The sidebar rows Family, Spec, Check, Build and Submit | the toolbar buttons of the workspace (Family also stays in the sidebar) |
+| The guide at the top of each step | the one line under the toolbar, on every step |
+| The nine marks of the guide | the dots on the toolbar's step buttons |
+| The theme switch in the top bar | the theme button at the right of the title bar |
+| Docs and Preferences at the foot of the sidebar | Docs under Learn; Preferences and Help at the foot; both also in the title bar and the menus |
+
+## Overview
+
+Overview is the open app. The step panes all work on the project open here; with none open, the workspace says so and points to Open a Project and New App.
+
+- **The left column** has two tabs. **Files** shows the app's folder as a tree, and **Brief** shows its brief in short with **Open Brief**.
+- **The guide**, the line under the toolbar, says where the app is on the way from an idea to a submission and hands the next stage to an agent. It is described under "The guide" below, and it is on every step.
+- **Project**, the first tab at the right, lists Name, Id, Folder, Version, Identifier, Ports (window, preview and engine, as the app's own files set them), Licence, Kind and when it was opened. If the folder has been moved or deleted, a line says the folder is not there any more.
 - **Notes from making the app** appear under the details, in a list, when New had something to say, such as, for a licence outside the eight, that `LICENSE` is a placeholder to replace and that the owners decide on the licence at review.
 - **Icon** shows the app's icon, small, and says whether it is set: "Your own image is set", "A plain square in the app's accent colour, a stand-in until you choose your own image", or that there is none and the desktop steps of Build cannot start without one. It is yours to set, never the agent's, and FormAnything never draws, generates, downloads or borrows art for it. **Choose an image** takes the full path of your own PNG (square, at least 1024 pixels on each side; in the desktop app a file chooser opens) and runs the app's own Tauri icon tool to make every size under `src-tauri/icons`, which takes a few seconds. **Use a plain square for now** makes a flat square in the app's accent colour the same way and marks it as a stand-in (a small file, `formanything-stand-in.json`, beside the icons); Submit's App icon item goes on saying so until you choose an image. Both need the app's window packages: run Build's Install first. An agent that needs an icon is told to ask you for the image.
-- **The band under the details** leads on from the last check: before the app has been checked it asks you to check it first, since the build is for an app that keeps the contract; once it passes it says so. **Open Build** goes to Build.
-- **Files** shows the app's folder as a tree on the left (installs and build output are left out; a link is shown as a link and never followed) and a read-only viewer on the right: choose a file to read it, with line numbers. A file that is not text, or the start of a very large one, is said so. **Refresh** reads the folder again. **Claude Code here** opens Claude Code in the dock, in the app's folder, with FormAnything's tools connected.
-- **The Form App Contract** lists every clause, section by section, each with MUST or SHOULD, whether the checker or an owner's review checks it, and its state from the last check (Not checked, Holds, Fails, Does not hold, At review). **Run the check** checks the app here; **Open Check** goes to the full report.
+- **The Check tab**, the second at the right, leads on from the last check: before the app has been checked it asks you to check it first, since the build is for an app that keeps the contract; once it passes it says so. **Open Build** goes to Build.
+- **Files**, in the left column, shows the app's folder as a tree (installs and build output are left out; a link is shown as a link and never followed), and the centre is a read-only viewer: choose a file to read it, with line numbers. A file that is not text, or the start of a very large one, is said so. **Refresh** reads the folder again. **Claude Code here** opens Claude Code in the dock, in the app's folder, with FormAnything's tools connected.
+- **The Form App Contract**, on the Check tab, lists every clause, section by section, each with MUST or SHOULD, whether the checker or an owner's review checks it, and its state from the last check (Not checked, Holds, Fails, Does not hold, At review). **Run the check** checks the app here; **Open Check** goes to the full report.
 
 ### The guide
 
-The guide is a quiet strip at the top of Project and of every step pane. With no project open it says to open one from Home or to start with an idea in Idea. With a project open it shows the path as nine marks in a row: **Idea**, **Made**, **Spec**, **Items** (with how many are done, such as Items 1/2), **Check**, **Run**, **Desktop**, **Papers** and **Submit**. Each mark says whether that part is done, to do, under way, failed, stuck or cannot run here, the one you are at is marked, and a sentence under the row says the one next thing to do. FormAnything works the path out from the brief and the app's files each time you look, so it is never out of date and never asks you to keep a list.
+The guide is a quiet line under the toolbar, on every step. With no project open it says to open one from Home or to start with an idea in Ideas. With a project open it names where the app is on the path, which has nine places: **Idea**, **Made**, **Spec**, **Items** (with how many are done, such as Items 1/2), **Check**, **Run**, **Desktop**, **Papers** and **Submit**. Whether each part is done, to do, under way, failed, stuck or cannot run here shows as the dots on the toolbar's step buttons (hover a button for the state in words), and the line says the one next thing to do. FormAnything works the path out from the brief and the app's files each time you look, so it is never out of date and never asks you to keep a list.
 
 - **The main button** hands that stage to an agent, and its name says which: **Hand the specification to Claude Code**, **Build the next item** with the item's title, **Hand the next part to** the program, **Hand the failed check to**, **Hand the failed step to**, **Hand the papers to**, **Hand what Submit lacks to**, **Review round N with** the program, or **Hand the starter's fixes to** it. The menu at its right chooses the program: Claude Code, Codex, Cursor or Antigravity. Pressing the button opens that program as a tab in the dock, in the app's folder, with FormAnything's own text for the stage as its first message; if a tab of that program is already open in the app's folder, it shows that tab and puts the text into it. A tab opened elsewhere, such as the one that worked out your idea, is left alone. The guide then says "Handed to" the program and to watch its tab in the dock. Sign in to the program once, in a terminal, first.
 - **Read the text** shows the whole text first. Nothing goes to the agent until you press **Send to** the program, so you can read it, or close it. **Copy the text** copies it. A program that asks you to sign in first may not show the text afterwards: open Read the text and paste it into its tab yourself. What a program does with the text after sign-in was not seen here.
@@ -221,15 +254,21 @@ The guide is a quiet strip at the top of Project and of every step pane. With no
 - **Starter fixes (n)** sits beside the main button when the app lacks fixes the starter has gained since it was made. It is left out while another secondary button is shown, so the strip keeps its height, except Write a brief: an app with no brief that lacks fixes is offered the fixes there, and the sentence still says to write a brief in Idea. When every item of a round is ticked and the check has not passed, the second button is **Open Check**, beside Review round N.
 - **Items** opens the brief's list with a box for each. While an agent builds an item the list says "being built". When the agent stops, try the item in the app and tick its box when it works. Only you tick an item done: an agent can say it is building one or that it is stuck, but not that it is done. Ticking moves the guide to the next item.
 - **Say what went wrong** opens three boxes, **What I did**, **What I saw** and **What I expected**, in your own words. Fill at least the first two and press **Send to** the program: the agent is told what you did, what you saw and what you expected, and finds the cause. **Continue** tells the agent to carry on.
-- **No brief.** An app made before briefs existed has no items: the guide says so and offers **Write a brief**, which goes to Idea. Its stages still work, written from the README and the specification.
+- **No brief.** An app made before briefs existed has no items: the guide says so and offers **Write a brief**, which goes to Brief. Its stages still work, written from the README and the specification.
+
+## Brief
+
+Brief is the brief of the open app, inside its workspace: the Ideas page, narrowed to this project. The brief lives in the data folder and stays with the app, and every field, round, proposal and review described under Ideas works here the same way. It has the brief's items by round in the centre, the brief's fields and the agent's controls beside it, **Proposed for round N** with **What the review said** at the foot of the list, and **Accept**, **Drop**, **Start round N** and **Tick what the agent found built**. An app made before briefs shows **Write a Brief**. The guide's **Review round N**, **Accept what the review proposed** and **Write a brief** open this page.
 
 ## Family
 
-Family is the Form family seen as a source of working parts: which public Form apps there are, what your app may take from each, and their source to read.
+Family is the Form family seen as a source of working parts: which public Form apps there are, what your app may take from each, and their source to read. It opens from the sidebar's Family row or the toolbar, with a project open or without one.
 
-- **Fetch the list** (top right) reads one public file, `family.json`, and keeps a copy on this computer. FormAnything asks first, in a small dialog that names the address: no code is fetched and nothing is sent. **The family list** card then says where the list is read from, when it was fetched, how many public apps there are, how many sources are pulled here, and the folder of local clones when one is set. Without the network the kept copy is used and the card says so.
+In the workspace the left column, **Apps**, lists the apps, with a filter and the button that fetches the list in its head. The centre has two tabs, **App** (the chosen app) and **Search Sources**. The right column has **Rights** (where code may come from, and the family list) and **Sources** (what is pulled here).
+
+- **Fetch the list** (the download button in the head of the Apps column) reads one public file, `family.json`, and keeps a copy on this computer. FormAnything asks first, in a small dialog that names the address: no code is fetched and nothing is sent. **The family list** card then says where the list is read from, when it was fetched, how many public apps there are, how many sources are pulled here, and the folder of local clones when one is set. Without the network the kept copy is used and the card says so.
 - **Where code may come from** gives three counts for the open project, **take**, **read only** and **review**, the project's licence, and the rule in one sentence: an Apache-2.0 app takes code only from Apache-2.0 family repositories; a GPL-3.0-only app may take from any; anything else is for the owners' review. A licence outside the registry's eight is named here too.
-- **Apps** lists every public app with a filter by name, kind or licence: its kind, licence, the verdict for your app (Take, Read only, Review), what it offers (MCP, Skills, Dock, Ext, crossed out where it offers none) and whether its source is here. Choose a row to see the app on the left.
+- **Apps** lists every public app with a filter by name, kind or licence: its kind, licence, the verdict for your app (Take, Read only, Review), what it offers (MCP, Skills, Dock, Ext, crossed out where it offers none) and whether its source is here. Choose a row to see the app in the centre.
 - **The chosen app** shows its summary, repository, licence, newest release, any folder with a licence of its own, and once pulled the tag and commit, where it came from, when, and how many files and how large. **Pull the source** brings the source at the released tag into FormAnything's data folder, read only, never into your project; FormAnything asks first, saying what will be fetched. **Pull again** and **Remove** follow; Remove deletes only that copy.
 - **Pulled source** lists the sources on this computer with their tag and commit, where they came from and when.
 - **Search pulled source** searches every pulled source at once, or one app, for a symbol or phrase, optionally only in files matching a pattern such as `*.py`. Results come by app and file, with the tag and commit read and two lines around each match, and each file carries the verdict for your app. **Record as borrowed** opens the Spec step with that file ready to record as a borrowed part, after you have taken code from it; it needs a project open.
@@ -239,6 +278,8 @@ A part whose verdict is Read only is for reading: describe what it does in your 
 ## Spec
 
 Spec is the app's clean-room specification: what the app does, who it is for, and where every behaviour came from. It lives in the project, in `spec/SPEC.md` and `spec/PROVENANCE.md`, so it travels with the app's repository, and the registry reads it at submission.
+
+The left column has two tabs, **Sections** (the eight sections, each with its state) and **Checklist** (what the registry will ask for). The centre is the specification, one section at a time. The right column has **Sources** and **Borrowed**, each with its count and the form that adds one.
 
 - **Start the spec** writes the two files from FormAnything's templates when the project has none. A file already there is kept as it is.
 - **What the registry will ask for** is a checklist read by the engine from the project's files, the same list an agent sees, with "n of 8 done". The first four carry the mark **Registry**: the instead-of line, the clean-room statement, every borrowed part has its provenance, every cited source is listed. Then the goal, the non-goals, who it is for and the features. Each says Done, To do, Needs a look or Fails, with a sentence, and **Open** takes you to its section.
@@ -253,12 +294,12 @@ If a section was changed elsewhere since you opened it, by an agent or another w
 
 ## Check
 
-Check reads the open app against the Form App Contract, clause by clause, with the contract's own checker, and keeps the report as the project's last check.
+Check reads the open app against the Form App Contract, clause by clause, with the contract's own checker, and keeps the report as the project's last check. The left column lists the **Findings**, with their count, grouped by section. The centre shows the chosen finding: its clause as the contract writes it, what the checker read and what to change. The right column, **Contract**, has the result, the button that runs the check and the contract's sections. The same findings are in **Problems** in the bottom panel, and choosing one there opens it here.
 
-- **Run the check** (top right) checks the app's folder as it is now.
+- **Run the check** (in the right column, and **Run the Check** in the Project menu) checks the app's folder as it is now.
 - **Result** gives the contract's version, the app, its version, how many clauses were checked, how many MUST clauses failed, how many SHOULD clauses do not hold, how many are left to an owner's review, and when it was checked, with a state on the right (Passes, or not). A sentence says what the result means. When the check fails, **Hand the failed check to** the program chosen in the guide (Claude Code to start with) opens that program in the dock with FormAnything's own text for a failed check, which names the findings, to fix them in the app; it is not offered while the check passes.
-- **The band under the result** leads on: "The contract passes: build it." with **Open Build**, or the MUST clauses that block the build, with what to do.
-- **Findings** lists every finding, grouped by section, each with its clause, its rule and the file and line it is about; choose one to open that file at that line in Project. A MUST or SHOULD finding ends in a small arrow: it opens, under the row, the clause as the contract writes it, what the checker read and what to change, the same sentences as `--explain` below. Clauses an owner checks at review are listed as Review, and so are the checker's marked items, the places where it found something it leaves to the owners' decision, such as a licence outside the registry's eight or a `LICENSE` text it does not recognise (on an app under EUPL-1.2 with a real `LICENSE`, the count read "0 found · 29 to review": the 27 clauses and two marked items). A marked item does not fail the check. Under it, every section of the contract with its state.
+- **The line under the result** leads on: "The contract passes: build it." with **Open Build**, or the MUST clauses that block the build, with what to do.
+- **Findings** lists every finding, grouped by section, each with its clause, its rule and the file and line it is about; choose one to open that file at that line in Overview. A MUST or SHOULD finding ends in a small arrow: it opens, under the row, the clause as the contract writes it, what the checker read and what to change, the same sentences as `--explain` below. Clauses an owner checks at review are listed as Review, and so are the checker's marked items, the places where it found something it leaves to the owners' decision, such as a licence outside the registry's eight or a `LICENSE` text it does not recognise (on an app under EUPL-1.2 with a real `LICENSE`, the count read "0 found · 29 to review": the 27 clauses and two marked items). A marked item does not fail the check. Under it, every section of the contract with its state.
 
 **In a terminal**, the contract's own checker says more about a finding than the pane does. From FormAnything's folder, `python3 -I kit/tools/formapp.py validate path/to/app` prints each finding with a line that begins "to change:", one sentence on what to do about it; for example, for a version site that disagrees with the others, to write the version of `tauri.conf.json` at the site the finding names, by hand, in the same commit as the others. `python3 -I kit/tools/formapp.py validate path/to/app --explain 7.2` prints a clause's text, what the checker reads for it, what it found in the folder (or that the clause holds there) and what to change; without a folder it explains the clause alone. The same sentences are in the report an agent receives, under `explain`.
 
@@ -268,7 +309,9 @@ A check of the app's folder is not yet a check of the submission: the Submit ste
 
 Build runs the app's own launcher, step by step, in the app's folder. FormAnything has no build recipe of its own: each step is one command the app's launcher already offers, in the order formcompiler, the family's build pipeline, takes them, plus the `cargo check` it runs on the desktop shell. So a build that passes here is the build that will be asked for later. The launcher's name is shown at the top right.
 
-- **The band at the top** comes from the last check: run the check first, or the contract passes, or which MUST clauses block, with a button to Check.
+The left column, **Steps**, lists the steps in order with **Build all** in its head. The centre has three tabs: **Step** (the chosen step and what it did), **Desktop** (bundles and the Rust build folder) and **Run App**. The step's log is not in the centre: it streams into **Build Log** in the bottom panel, which opens when a step starts, with the line count, Copy and the jump to the end in its head.
+
+- **The line at the top of the centre** comes from the last check: run the check first, or the contract passes, or which MUST clauses block, with a button to Check.
 - **Steps** lists the steps in order, each with its command, the launcher's own words for it, its state (Not run, Running, Passed, Failed, Cancelled, Not ready, Cannot run here) and **Start**:
 
 | Step | Command | What it does |
@@ -284,7 +327,7 @@ Build runs the app's own launcher, step by step, in the app's folder. FormAnythi
 
 - **Where tools are found.** FormAnything finds Node, Python and Cargo the way the agent dock finds programs: in its own path, in the path your shell gives, and in the usual install folders (`/opt/homebrew/bin`, `/usr/local/bin`, the version managers' shims, Cargo's own folder and, on Windows, the standard install places). A program started from the Dock on a Mac has only a short path, and without this the tools in `/usr/local/bin` were never found. Doctor, Install, the window build, the engine freeze, the desktop build and Run all get that same path, and so does the app's own launcher. When a tool is not found, the reason lists every folder looked in, in order; when it is, Doctor's log and the line under the steps say which file each tool is and where it was found. **Where tools are** in Preferences lets you name one yourself.
 - **Found on this computer, made outside FormAnything.** A step you or an agent ran in a terminal, not here, still shows. FormAnything reads the disk and never runs anything to find out: the installs (`backend/venv` and `frontend/node_modules`), the desktop packager, the built window (`frontend/dist/index.html`), the frozen engine, the Rust build and the bundles. A step whose output is there, and which this pane did not run, shows **Found** with "Found on this computer, made outside FormAnything", what was found and when; the bundles card lists them with their sizes and where they are. Its log says FormAnything did not run it, so it has none. Press **Start** to run it here whenever you like: the step's own record then replaces the note. The guide does not offer a step as the next thing when it is found done.
-- **The desktop steps need an icon.** Cargo check and the desktop build cannot start without the app's icon set, so before anything runs the step says **Not ready** and where to set it: Project, the Icon card. FormAnything never makes art for it.
+- **The desktop steps need an icon.** Cargo check and the desktop build cannot start without the app's icon set, so before anything runs the step says **Not ready** and where to set it: Overview, the Icon card. FormAnything never makes art for it.
 - **Run Doctor first.** Until Doctor has read this computer, FormAnything cannot say what it lacks. Then a step this computer cannot run (no Rust, or the platform's web view missing, which a desktop build on Linux needs as WebKitGTK 4.1 and its development files) says **Cannot run here** with the reason, naming the missing tool and where to get it, and a step that needs another first (Install before the freeze and Run, the app's own icons before the desktop build) says **Not ready** with what to do. Neither can be started. A line under the steps says what Doctor last read: the versions of Node, Python and Rust, and whether the web view is there.
 - **`./formanything doctor`** in a terminal is the same check for FormAnything itself. It lists, line by line, Node, npm, Python, the engine's environment and packages, the window's packages, and for a desktop build Rust, a C compiler, `webkit2gtk-4.1`, `javascriptcoregtk-4.1`, `libsoup-3.0`, `gtk+-3.0` and `dbus-1` on Linux, the kit's tool, the agents' files, the desktop icons and PyInstaller, each marked ok, warn or what is missing, and the window and preview ports (6269 and 6270) and the engine's port. PyInstaller warns until `./formanything install-desktop` has run; a warning about a port means a running FormAnything holds it, which is fine.
 - **One step runs at a time.** **Build all** runs every step this computer can run, up to the desktop build, stopping at the first failure; it does not include Run.
@@ -301,10 +344,12 @@ Starting a step asks nothing in the window when you press Start yourself. When a
 
 ## Submit
 
-Submit sends your app to formanything-registry, the place the Form family takes new apps from: it prepares the submission, checks it, and gives you the commands that open the pull request. You run them yourself. FormAnything never pushes, never signs and never opens the pull request, and nothing in this pane sends anything over the network.
+Submit is the white button at the right of the toolbar. It sends your app to formanything-registry, the place the Form family takes new apps from: it prepares the submission, checks it, and gives you the commands that open the pull request. You run them yourself. FormAnything never pushes, never signs and never opens the pull request, and nothing in this pane sends anything over the network.
+
+The left column is the **Checklist**, with its count and **Read again** in its head. The centre has four tabs: **Item** (the chosen item and what fixes it), **Registry** (the clone and the credit), **Checks** (the registry's checks) and **After** (what comes after the commands). The right column has **Files** (the submission files) and **Commands** (the pull request commands), and **Prepare** and **Check** are in its head.
 
 - **The head** has **Read again**, **Prepare** and **Check**, and a sentence saying what is not ready yet, or how the last check went.
-- **What the submission needs** lists twenty-one items, each with a sentence, a value and a state (Ready, Missing, Note, Not known), and a count of what is missing. Choose an item to see what fixes it; where a file and line are named, **Open** shows them in Project. The items, in order, are in the table below.
+- **What the submission needs** lists twenty-one items, each with a sentence, a value and a state (Ready, Missing, Note, Not known), and a count of what is missing. Choose an item to see what fixes it; where a file and line are named, **Open** shows them in Overview. The items, in order, are in the table below.
 
 | Item | What it asks |
 | --- | --- |
@@ -350,15 +395,15 @@ When an agent asks to change the registry clone or the credit, to Prepare or to 
 Docs shows this manual, `docs/MANUAL.md`, inside the window, so you can read about a pane without leaving FormAnything. The engine reads the file and the window draws it; nothing is fetched from the network.
 
 - **The head** names the file, its size and when it was last changed; in the desktop app, whose manual is built in, it names the version it was built into instead. The button beside it, **Read the manual again**, reads the file again and redraws only the sections whose text changed, so a section you are reading stays where it is.
-- **Contents** is a column listing the manual's sections. Choose one to read it; the sections open in place, one at a time, with no page jump. With the focus in the column, the Up and Down arrow keys move through the sections, and Home and End go to the first and the last.
+- **The page has three columns.** The head and **Contents** are at the left, the text in the middle, and **On this page** at the right, which lists the headings of the section you are reading; choose one to go to it. Contents is a column listing the manual's sections. Choose one to read it; the sections open in place, one at a time, with no page jump. With the focus in the column, the Up and Down arrow keys move through the sections, and Home and End go to the first and the last.
 - **The text** is the manual as written: headings, paragraphs, lists, code, tables and links. A link to another section of the manual opens that section in place. A link to a web address opens outside the app: in a new browser tab, or with the system in the desktop window.
-- **From any pane**, **Alt+Shift+H** opens Docs at the section of the pane you are on (Home, New, Project, Family, Spec, Check, Build or Submit).
+- **From any pane**, **Alt+Shift+H** opens Docs at the section of the pane you are on (Home, Ideas, Projects, New, Overview, Brief, Family, Spec, Check, Build, Submit or Preferences). **Help**, in the sidebar and in the Help menu, opens it at the keys.
 
 ## Preferences
 
-Preferences is the last item of the sidebar. It has no Save button: each change is saved at once.
+Preferences is at the foot of the sidebar, and a button at the right of the title bar opens it too. It lists its sections at the left, one for each of the items below, and shows the chosen one at the right, as rows of a label, a control and a hint. FormAnything remembers the section you were on. It has no Save button: each change is saved at once.
 
-- **Appearance** has **Theme** (Dark or Light), the same setting as the switch in the top bar, and **Agent dock** (At the bottom or At the right), the side the dock opens on, the same as the dock's own button. The engine keeps the theme.
+- **Appearance** has **Theme** (Dark or Light), the same setting as the theme button in the title bar, and **Agent dock** (At the bottom or At the right), the side the dock opens on, the same as the dock's own button. The engine keeps the theme.
 - **New apps** has **Default licence**, a menu of the eight licences the registry accepts and a box for any other SPDX id. An agent that makes an app without naming a licence gets this one, and the New pane opens on it, after a reload too, until you choose another licence there.
 - **Data folder** shows where FormAnything keeps its settings, the projects list, pulled sources, check reports, build logs and submissions (a project itself stays in its own folder), with **Copy path**, the size in total, the largest parts listed, and **Measure again**.
 - **Where tools are** has a box for Node and one for Python: the folder that holds the program, or the program's own file. Empty means FormAnything finds it, as Build's "Where tools are found" says. Under the boxes is what it found for each (the version, the file and where it looked) and the folders it looks in, in order. **Save** checks what you typed: a path that is not there, a file that will not run, Node older than 22.12 or Python older than 3.12 is refused with a sentence and nothing is changed. A change counts at once for Build and for the app's own launcher, with no restart. If you name a Python file and a newer `python3.x` sits in the same folder, the launcher may pick the newer one, and the card says so. Only you change it, here: an agent or the command line may read it, and is refused if it tries to change it.
@@ -366,15 +411,34 @@ Preferences is the last item of the sidebar. It has no Save button: each change 
 - **Keys** lists every key the window answers, from the same list as the command palette (below).
 - **Trusted agents** lists each agent program you answered Always allow in this project for, with the project, when it was given, and **Take back**. A trust whose folder was moved or replaced says it is not in force. With none, it says that no agent is trusted and every step that changes something asks you first.
 
+## The menus
+
+The menu row in the title bar holds **File**, **Edit**, **View**, **Project**, **Build** and **Help**. Every item in a menu is a command: it runs the same way as from the palette and with the same key, and the key is written beside it. An item that does not apply is greyed, with the reason, such as "Open a project first". F10 opens the menus from the keyboard, the arrow keys move between and within them, Enter runs, and Escape closes.
+
+- **File** has Home, Projects, New App, Start from an Idea, Open Folder, **Open Recent** (the last eight projects), Close Project and Preferences.
+- **Edit** has Undo, Redo, Cut, Copy, Paste and Select All, which work on the box you are in.
+- **View** has Search, the theme, **Bottom Panel**, the agent dock and its side, Follow and Go Where the Agent Is, and Ask the Engine Again.
+- **Project** has the steps (Overview, Brief, Family, Spec, Check, Build, Submit), then Write the Brief, Review, Run the Check and Claude Code in the Project.
+- **Build** has each of the launcher's steps (Doctor, Install, Desktop Toolchain, Window Build, Engine Freeze, Cargo Check, Desktop Build), **Build All**, **Run** and **Stop**.
+- **Help** has Docs, Keys, The App Contract, Help for This Pane and About FormAnything.
+
+In the desktop app on a Mac, the same menus are the Mac's own at the top of the screen, with FormAnything's application menu (About, Hide, Quit) at the left, and the in-window menu row is not shown. Only the keys with Cmd are native shortcuts there. This was written from the code and from a Linux run with a stand-in for the Mac's menu: it was not run on a Mac.
+
+## The Form App Contract
+
+The Form App Contract is the family's rule for what a Form app is, in clauses marked MUST or SHOULD, each checked by the checker or left to the owners' review. FormAnything keeps every MUST clause of its own contract, and an app made from its template passes with no MUST failure. **Read the App Contract** on Home opens Docs at this section, **The App Contract** in the Help menu opens Check, and the clauses with their state are listed on Overview and Check. The full text is `kit/CONTRACT.md`, and `python3 -I kit/tools/formapp.py validate path/to/app --explain 7.2` says what one clause wants.
+
 ## The command palette and keys
 
-**Ctrl+K** opens the command palette (**Cmd+K** on a Mac): a box that lists every command the window has, with the key of each. Type to narrow the list (when nothing matches it says so), Up and Down choose, Enter runs the command, Escape closes the palette. Every command has a key but three, which are in the palette only: Claude Code in the open project, asking the engine again, and going where the agent is working.
+**Ctrl+K** opens the command palette (**Cmd+K** on a Mac), the **Search** button at the right of the title bar does the same: a box that lists every command the window has, each with the menu it is in and its key. Type to narrow the list (when nothing matches it says so), Up and Down choose, Enter runs the command, Escape closes the palette. Every command has a key but a few, which are in the palette and the menus only: Claude Code in the open project, asking the engine again, going where the agent is working, and the steps of Build.
 
 | Key | What it does |
 | --- | --- |
-| Alt+0 | go to Idea |
-| Alt+1 to Alt+9 | go to Home, New, Project, Family, Spec, Check, Build, Submit and Docs |
+| Alt+1 | go to Home |
+| Alt+0 | go to Ideas |
+| Alt+2 to Alt+9 | go to Projects, New, Overview, Brief, Family, Spec, Check and Build |
 | Ctrl+, | go to Preferences |
+| F10 | open the menus from the keyboard |
 | Alt+Shift+N | make a new app |
 | Alt+Shift+O | open a folder that holds a Form app |
 | Alt+Shift+C | run the check on the open project |
@@ -445,12 +509,14 @@ FormAnything's kit carries a list of faults of the starter that have been fixed 
 
 An app made by this version has none missing. A fix is never forced into an app: the count only says what is not there.
 
+## Follow
+
 While an agent works through FormAnything's tools, the window can go to the page its work concerns, so you see each stage as it happens instead of a window that stays on one page. This is called following. It is on to begin with.
 
 - **The sign** is in the middle of the status bar, an eye and the word **Follow**. While an agent works it adds who and what, such as "Claude Code · checking". It turns amber, "Claude Code · waits for you to allow adding a source", while a question waits for your answer. Pressing it goes to the page the agent is working on.
 - **The switch** is the same sign: press **Follow** to stop following, and again to follow. The window remembers the choice, after a restart too. The palette has **Follow the agent** and **Stop following the agent**, and the key is **Alt+Shift+F**, **Option+Shift+F** on a Mac.
-- **Which page.** An agent's step goes to the page of its kind: the brief's steps to Idea, a project's steps to Project (or to New while an app is made), the family's and source's steps to Family, the spec's to Spec, the check and the contract to Check, the build's to Build and Submit's to Submit. The stage texts and the guide's own reads go nowhere. The page shows the change in place: a section changed by the agent appears in its box, a result in the report, a step in the list.
-- **What you see.** A dot appears beside the page in the sidebar while the agent is there, and the page says "Claude Code is working here: checking", then "Claude Code was just here". A burst of steps settles on one page, and each page is kept at least two and a half seconds, so the window does not flick.
+- **Which page.** An agent's step goes to the page of its kind: the brief's steps to Ideas, a project's steps to Overview (or to New while an app is made), the family's and source's steps to Family, the spec's to Spec, the check and the contract to Check, the build's to Build and Submit's to Submit. The stage texts and the guide's own reads go nowhere. The page shows the change in place: a section changed by the agent appears in its box, a result in the report, a step in the list.
+- **What you see.** A dot appears beside the page, on its toolbar button or in the sidebar, while the agent is there, and the page says "Claude Code is working here: checking", then "Claude Code was just here". A burst of steps settles on one page, and each page is kept at least two and a half seconds, so the window does not flick.
 - **When it holds still.** The window does not move while a field on the page has the focus or you typed in one or in the dock's terminal in the last four seconds, while the guide tour or the command palette is open, for five seconds after you chose a page yourself, while Follow is off, or when the agent works in another project than the one open here. Then the sign says why it did not move ("Not moved while you type", "Not moved, because you just chose a page yourself", "Not moved, because the agent works in another project"), and pressing it takes you there, opening that project first if need be. The agent's changes still appear in their pages while you are elsewhere.
 - **Agents outside the window.** An agent started from the command line or by another program that calls FormAnything's tools is followed in the same way.
 

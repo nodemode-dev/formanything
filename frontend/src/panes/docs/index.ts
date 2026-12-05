@@ -10,6 +10,8 @@ import { split } from './sections';
 const D = S.docs;
 const LAST = 'formanything.docs.section';
 const INTRO = 'intro';
+const ON_PAGE = 'On this page';
+const CONTRACT = 'the-form-app-contract';
 
 interface Manual {
   found: boolean;
@@ -47,6 +49,10 @@ function layout(el: HTMLElement): void {
           <p class="docs-wait">${esc(D.waiting)}</p>
         </div>
       </article>
+      <aside class="docs-on" aria-label="${esc(ON_PAGE)}">
+        <div class="docs-toc-label">${esc(ON_PAGE)}</div>
+        <ol class="docs-on-list"></ol>
+      </aside>
     </div>`;
 }
 
@@ -79,6 +85,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const toc = qs(el, '.docs-toc-list');
   const read = qs(el, '.docs-read');
   const page = qs(el, '.docs-page');
+  const on = qs(el, '.docs-on-list');
+  const subsOf = new Map<string, Heading[]>();
   const state = qs(el, '.docs-state');
   const wait = qs(el, '.docs-wait');
   const texts = new WeakMap<HTMLElement, string>();
@@ -105,6 +113,23 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     return true;
   }
 
+  function paintOn(): void {
+    patchList(on, subsOf.get(current) ?? [], {
+      key: (h) => h.id,
+      create: () => {
+        const li = document.createElement('li');
+        li.innerHTML = '<button class="docs-on-item" type="button"></button>';
+        return li;
+      },
+      update: (li, h) => {
+        const b = qs(li, '.docs-on-item');
+        b.dataset.target = h.id;
+        setText(b, h.text);
+        setAttr(b, 'title', h.text);
+      },
+    });
+  }
+
   function show(key: string): void {
     if (!keys.includes(key)) return;
     for (const sec of page.querySelectorAll<HTMLElement>('.docs-section')) setAttr(sec, 'hidden', sec.dataset.key === key ? null : '');
@@ -115,6 +140,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
     if (current !== key) read.scrollTop = 0;
     current = key;
+    paintOn();
     storage.set(LAST, key);
   }
 
@@ -147,7 +173,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       key: (p) => p.key,
       create: () => {
         const li = document.createElement('li');
-        li.innerHTML = `<button class="docs-toc-item" type="button"></button><ol class="docs-toc-sub"></ol>`;
+        li.innerHTML = `<button class="docs-toc-item" type="button"></button>`;
         return li;
       },
       update: (li, p) => {
@@ -155,21 +181,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
         btn.dataset.target = p.key;
         setText(btn, p.title);
         setAttr(btn, 'title', p.title);
-        patchList(qs(li, '.docs-toc-sub'), p.subs, {
-          key: (h) => h.id,
-          create: () => {
-            const sub = document.createElement('li');
-            sub.innerHTML = `<button class="docs-toc-item sub" type="button"></button>`;
-            return sub;
-          },
-          update: (sub, h) => {
-            const b = qs(sub, '.docs-toc-item');
-            b.dataset.target = h.id;
-            b.dataset.section = p.key;
-            setText(b, h.text);
-            setAttr(b, 'title', h.text);
-          },
-        });
+        subsOf.set(p.key, p.subs);
       },
     });
     setAttr(wait, 'hidden', list.length ? '' : null);
@@ -216,16 +228,19 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   });
 
   const offOpen = ctx.onOpen('docs', (args) => {
-    const want = typeof args.section === 'string' ? args.section : '';
+    const want = args.doc === 'contract' ? CONTRACT : typeof args.section === 'string' ? args.section : '';
     if (!want) return;
     if (!reveal(want) && !keys.length) pending = want;
   });
 
   toc.addEventListener('click', (ev) => {
     const btn = (ev.target as Element).closest<HTMLElement>('.docs-toc-item');
-    if (!btn?.dataset.target) return;
-    if (btn.dataset.section) reveal(btn.dataset.target);
-    else show(btn.dataset.target);
+    if (btn?.dataset.target) show(btn.dataset.target);
+  });
+
+  on.addEventListener('click', (ev) => {
+    const btn = (ev.target as Element).closest<HTMLElement>('.docs-on-item');
+    if (btn?.dataset.target) reveal(btn.dataset.target);
   });
 
   page.addEventListener('click', (ev) => {

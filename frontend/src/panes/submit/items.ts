@@ -36,6 +36,14 @@ export function paintItem(li: HTMLElement, it: StatusItem | null, waiting: boole
   setAttr(value, 'title', it?.value || null);
 }
 
+export function pickGlyph(state: string): string {
+  return GLYPH[state] ?? 'review';
+}
+
+export function pickTone(state: string): string | null {
+  return TONE[state] ?? null;
+}
+
 export function fixLabel(it: StatusItem | null): string {
   if (!it) return T().fixNone;
   const { pane, file } = it.fix;

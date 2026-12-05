@@ -1,4 +1,4 @@
-import '../../styles/build.css';
+import './build.css';
 import { esc, icon, qs, S, setAttr, setHtml, setText } from '../../shell';
 import type { CheckRun } from '../../shell';
 

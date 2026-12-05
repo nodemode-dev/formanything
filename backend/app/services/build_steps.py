@@ -337,7 +337,7 @@ def facts() -> dict:
 
 def remember(found: dict) -> None:
     target = _machine_file()
-    tmp = target.with_name(f"machine.{os.getpid()}.tmp")
+    tmp = target.with_name(f"machine.{os.getpid()}.{os.urandom(6).hex()}.tmp")
     tmp.write_text(json.dumps(found, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, target)
 
@@ -454,7 +454,7 @@ def set_rust(target_dir: str | None, jobs: int | None) -> dict:
         else:
             kept["jobs"] = jobs
     target = paths.sub("builds") / RUST_FILE
-    tmp = target.with_name(f"rust.{os.getpid()}.tmp")
+    tmp = target.with_name(f"rust.{os.getpid()}.{os.urandom(6).hex()}.tmp")
     tmp.write_text(json.dumps(kept, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, target)
     return rust_options()

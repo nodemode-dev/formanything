@@ -1,6 +1,7 @@
-import { ago, esc, qs, S, setAttr, setText } from '../../shell';
+import { ago, qs, S, setAttr, setText } from '../../shell';
 import type { KeyedSpec } from '../../shell';
 import type { FamilyApp, Offers, RightRow, Source } from './types';
+import { paintArt } from './art';
 
 const F = S.family;
 
@@ -42,11 +43,9 @@ export const appRow: KeyedSpec<AppItem> = {
     const li = document.createElement('li');
     li.className = 'fam-row';
     li.innerHTML = `<button class="fam-row-main" type="button">
+      <span class="fam-art"></span>
       <span class="fam-row-name"><span class="fam-name"></span><span class="fam-summary"></span></span>
-      <span class="fam-kind"></span>
-      <span class="fam-licence"></span>
-      <span class="chip fam-verdict"></span>
-      ${offersHtml}
+      <span class="fam-verdict"></span>
       <span class="fam-pulled"></span>
     </button>`;
     return li;
@@ -56,16 +55,16 @@ export const appRow: KeyedSpec<AppItem> = {
     const btn = qs<HTMLButtonElement>(li, '.fam-row-main');
     setAttr(btn, 'aria-pressed', item.selected ? 'true' : 'false');
     setAttr(li, 'data-selected', item.selected ? '' : null);
+    setAttr(li, 'aria-selected', item.selected ? 'true' : 'false');
+    paintArt(qs(li, '.fam-art'), app.id, app.name || '');
     setText(qs(li, '.fam-name'), app.name || app.id);
-    setText(qs(li, '.fam-summary'), app.summary || '');
+    const line = [app.kind, app.licence || F.noLicence].filter(Boolean).join(' · ');
+    setText(qs(li, '.fam-summary'), line);
     setAttr(qs(li, '.fam-summary'), 'title', app.summary || null);
-    setText(qs(li, '.fam-kind'), app.kind || '');
-    setText(qs(li, '.fam-licence'), app.licence || F.noLicence);
     const verdict = qs(li, '.fam-verdict');
     setText(verdict, right ? F.verdict[right.verdict] : F.verdictNone);
     setAttr(verdict, 'data-verdict', right ? right.verdict : null);
     setAttr(verdict, 'title', right ? right.reason : F.verdictNoneTitle);
-    paintOffers(li, app.offers);
     const pulled = qs(li, '.fam-pulled');
     setText(pulled, app.source ? app.source.tag : F.notPulled);
     setAttr(pulled, 'data-on', app.source ? 'yes' : null);
@@ -95,7 +94,3 @@ export const sourceRow: KeyedSpec<Source> = {
     setAttr(li, 'data-missing', s.present ? null : '');
   },
 };
-
-export function headHtml(): string {
-  return `<div class="fam-cols" aria-hidden="true"><span>${esc(F.colApp)}</span><span>${esc(F.colKind)}</span><span>${esc(F.colLicence)}</span><span>${esc(F.colVerdict)}</span><span>${esc(F.colOffers)}</span><span>${esc(F.colSource)}</span></div>`;
-}

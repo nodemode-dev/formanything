@@ -36,8 +36,8 @@ function folderOf(path: string): string {
 
 export function desktopHtml(): string {
   return `
-    <section class="card build-bundles" aria-labelledby="build-bundles-title">
-      <div class="card-head">${icon('download')}<h2 id="build-bundles-title">${esc(B.bundles)}</h2>
+    <section class="build-bundles" aria-labelledby="build-bundles-title">
+      <div class="ws-group"><span id="build-bundles-title">${esc(B.bundles)}</span>
         <span class="chip build-bundles-count">${esc(B.bundlesNone)}</span></div>
       <p class="muted build-bundles-lead">${esc(B.bundlesLead)}</p>
       <div class="build-bundle-head" aria-hidden="true"><span>${esc(B.bundleCols.name)}</span><span>${esc(B.bundleCols.kind)}</span><span>${esc(B.bundleCols.size)}</span></div>
@@ -54,8 +54,8 @@ export function desktopHtml(): string {
         <p class="note build-rust-said" data-tone="wait"><span class="note-glyph">${icon('folder')}</span><span class="note-text">${esc(B.rustNone)}</span></p>
       </form>
     </section>
-    <section class="card build-limits" aria-labelledby="build-limits-title">
-      <div class="card-head">${icon('shield')}<h2 id="build-limits-title">${esc(B.limitsTitle)}</h2></div>
+    <section class="build-limits" aria-labelledby="build-limits-title">
+      <div class="ws-group"><span id="build-limits-title">${esc(B.limitsTitle)}</span></div>
       <ul class="build-limit-list">${Array.from({ length: LIMIT_ROWS }, () => '<li class="build-limit"></li>').join('')}</ul>
     </section>`;
 }

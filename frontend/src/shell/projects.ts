@@ -111,6 +111,10 @@ async function forget(id: string): Promise<void> {
   await refresh();
 }
 
+function close(): void {
+  if (st.currentId) setCurrent('');
+}
+
 function current(): Project | null {
   return st.list.find((p) => p.id === st.currentId) ?? null;
 }
@@ -136,5 +140,5 @@ function start(): void {
   live.on(live.opened, () => void refresh());
 }
 
-export const projects = { refresh, open, create, forget, current, watch, start, notes, state: () => st };
+export const projects = { refresh, open, create, forget, close, current, watch, start, notes, state: () => st };
 export type ProjectsApi = typeof projects;

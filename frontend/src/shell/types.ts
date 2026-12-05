@@ -5,8 +5,10 @@ import type { ChecksApi } from './checks';
 import type { LiveApi } from './live';
 import type { SettingsApi } from './settings';
 import type { CommandsApi } from './commands';
+import type { WorkspaceApi } from '../workspace/api';
 
 export type PaneGroup = 'studio' | 'steps' | 'foot';
+export type PanePlace = 'studio' | 'step';
 
 export interface PaneDef {
   id: string;
@@ -14,6 +16,7 @@ export interface PaneDef {
   icon: string;
   order: number;
   group?: PaneGroup;
+  place?: PanePlace;
   mount(el: HTMLElement, ctx: ShellContext): void | (() => void);
 }
 
@@ -42,7 +45,9 @@ export interface ShellContext {
     watch(cb: (s: EngineStatus) => void): () => void;
   };
   openPane(id: string, args?: PaneArgs): void;
+  hasPane(id: string): boolean;
   onOpen(id: string, cb: (args: PaneArgs) => void): () => void;
+  workspace: WorkspaceApi;
   projects: ProjectsApi;
   checks: ChecksApi;
   live: LiveApi;

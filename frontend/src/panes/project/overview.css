@@ -1,0 +1,54 @@
+.project .project-tree-box { height: 100%; min-height: 0; overflow: auto; border-right: 0; }
+.project .ws-centre .ws-pb { display: flex; flex-direction: column; overflow: hidden; }
+.project .ws-centre .viewer { flex: 1 1 auto; grid-template-rows: var(--panel-head-h) minmax(0, 1fr) var(--ctl-md); background: var(--main); }
+.project .ws-centre .viewer-head { border-bottom-color: var(--line-0); background: var(--group-head); color: var(--text-secondary); font-size: var(--fs-13); }
+.project .ws-centre .viewer-foot { border-top-color: var(--line-0); }
+.project .tree-row[aria-selected="true"] { background: var(--surface-raised); box-shadow: inset 2px 0 0 var(--accent-color); }
+.project .tree-row[data-dir] .tree-icon svg { color: var(--accent-text); }
+
+.ov-head { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4) var(--sp-3); border-bottom: 1px solid var(--line-1); }
+.ov-head-text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; line-height: 1.3; }
+.ov-head-text b { overflow: hidden; color: var(--text-primary); font-size: var(--fs-14); font-weight: var(--weight-strong); text-overflow: ellipsis; white-space: nowrap; }
+.ov-head-text small { overflow: hidden; color: var(--text-hint); font-family: var(--font-mono); font-size: var(--fs-11); text-overflow: ellipsis; white-space: nowrap; }
+.ov-head .project-version { flex: none; min-width: 7ch; justify-content: center; font-family: var(--font-mono); }
+.ov-head .project-version[data-empty] { visibility: hidden; }
+
+.project .project-identity { padding: var(--sp-2) var(--sp-3) var(--sp-3); border-bottom: 1px solid var(--line-1); }
+.project .project-kv { grid-template-columns: 9ch minmax(0, 1fr); row-gap: var(--sp-1); font-size: var(--fs-13); }
+.project .project-kv dt { color: var(--text-secondary); }
+.project .project-kv dd { overflow: hidden; color: var(--text-primary); text-overflow: ellipsis; white-space: nowrap; }
+.project .project-kv dd[data-empty] { color: var(--text-hint); }
+.project .project-made { margin-top: var(--sp-2); }
+
+.project .project-icon { margin: 0; padding: var(--sp-3); border: 0; border-bottom: 1px solid var(--line-1); border-radius: 0; background: transparent; }
+.project .project-icon .card-head { margin-bottom: var(--sp-1); }
+.project .project-icon .card-head h2 { font-size: var(--fs-13); }
+.project .project-icon-lead { font-size: var(--fs-12); }
+.project .project-icon-body { grid-template-columns: 64px minmax(0, 1fr); gap: var(--sp-3); }
+.project .project-icon-acts { flex-wrap: wrap; }
+.project .project-icon-path { flex: 1 1 100%; }
+
+.ov-fixes { padding: 0 0 var(--sp-3); }
+.ov-fixes-said { margin: 0; padding: 0 var(--sp-3); min-height: calc(3 * var(--fs-12) * var(--line)); color: var(--text-secondary); font-size: var(--fs-12); }
+.ov-fixes-acts { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3) 0; }
+.ov-fixes-note { min-width: 0; overflow: hidden; color: var(--text-hint); font-size: var(--fs-12); text-overflow: ellipsis; white-space: nowrap; }
+
+.project .project-contract { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); }
+.ov-check-acts { display: flex; gap: var(--sp-2); }
+.project .project-contract .gate { flex-wrap: wrap; align-items: flex-start; }
+.project .project-contract .gate-text { flex: 1 1 0; min-width: 0; overflow: visible; white-space: normal; }
+.project .project-contract .gate-act { flex: none; }
+.project .project-summary { margin: 0; color: var(--text-secondary); font-size: var(--fs-12); }
+.project .clauses { gap: var(--sp-3); }
+.project .clause-sec h3 { font-size: var(--fs-12); }
+.project .clause { grid-template-columns: 5ch minmax(0, 1fr) 11ch; column-gap: var(--sp-2); height: var(--row); font-size: var(--fs-12); }
+.project .clause-level, .project .clause-how { display: none; }
+.project .clause-state { width: 11ch; }
+
+.ov-brief { display: flex; flex-direction: column; min-height: 0; }
+.ov-brief-head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line-1); }
+.ov-brief-said { flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--text-hint); font-size: var(--fs-12); text-overflow: ellipsis; white-space: nowrap; }
+.ov-brief-item { display: grid; grid-template-columns: 3ch minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2); min-height: var(--row); padding: 0 var(--sp-3); font-size: var(--fs-13); }
+.ov-brief-n { color: var(--text-hint); font-variant-numeric: tabular-nums; }
+.ov-brief-title { overflow: hidden; color: var(--text-primary); text-overflow: ellipsis; white-space: nowrap; }
+.ov-brief-state { min-width: 9ch; justify-content: center; }

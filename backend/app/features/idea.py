@@ -13,7 +13,7 @@ TEXT = {
     "rules": "What every stage must respect, such as a licence rule, at most 2000 characters.",
     "words": "The idea in the person's own words, at most 2000 characters.",
 }
-PERSON = "Settling a brief is the person's own step, in the Idea pane of the FormAnything window: an agent cannot settle or reopen one. Read the brief back to the person and ask them to press Settle."
+PERSON = "Settling a brief is the person's own step, in Ideas or the project's Brief in the FormAnything window: an agent cannot settle or reopen one. Read the brief back to the person and ask them to press Settle."
 
 
 def start(words: str = "", project: str | None = None) -> dict:
@@ -87,7 +87,7 @@ reopen_op = Op("idea_reopen", "Reopen the brief", "Make a settled brief a draft 
 settle_op.person_only = PERSON
 reopen_op.person_only = PERSON
 P_INDEX = Param("index", "integer", "The item's place in the brief, from 0.", required=True, minimum=0, maximum=39)
-ROUNDS = "Accepting, dropping and ordering proposed items, starting a round and ticking what was found built are the person's own steps, in the Idea pane of the FormAnything window: an agent cannot take them. Tell the person what you proposed or found and ask them to look in Idea."
+ROUNDS = "Accepting, dropping and ordering proposed items, starting a round and ticking what was found built are the person's own steps, in the project's Brief in the FormAnything window: an agent cannot take them. Tell the person what you proposed or found and ask them to look in Brief."
 person_ops = [
     Op("idea_accept", "Accept a proposed item", "The person takes a proposed item into the brief: it becomes todo in the round it was proposed for. The window's own.", accept, [P_IDEA, P_INDEX], read_only=False, route=("POST", "/api/ideas/{idea}/accept")),
     Op("idea_drop", "Drop a proposed item", "The person leaves a proposed item out of the brief. Only a proposed item can be dropped here. The window's own.", drop, [P_IDEA, P_INDEX], read_only=False, route=("POST", "/api/ideas/{idea}/drop")),

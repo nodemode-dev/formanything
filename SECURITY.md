@@ -25,7 +25,7 @@ can be held or declined.
 
 ## What counts
 
-FormAnything runs on your own machine. At 0.9.0 it is a window (ports 6269 and 6270) with the agent dock, an engine
+FormAnything runs on your own machine. At 0.10.0 it is a window (ports 6269 and 6270) with the agent dock, an engine
 on 8269 that keeps a list of projects, makes new apps from the kit's template, checks and builds them, reads the
 family's public apps, keeps their clean-room papers and prepares and checks a submission, a command line and an MCP
 server over the same engine, and the contract kit. The things that matter most are the ways something outside the
@@ -158,6 +158,12 @@ machine, or a page that is not FormAnything's window, could get further than it 
   `src-tauri/icons` (the plain square's own source PNG is kept in the data folder's `icons/`). That tool is the app's installed code, so choosing an icon runs what `npm ci` installed in that
   app's folder. FormAnything draws, borrows and downloads no art. A write outside `src-tauri/icons`, an agent
   setting an icon, or art that FormAnything fetched, is a vulnerability.
+- **The menus** (0.10.0): the menu row of the window and, in the desktop app on a Mac, the native menus are built
+  from the window's own command table, so a menu item runs the same command, through the same code and the same
+  approval questions, as the palette and its key. A menu item adds no route, no tool and no way around a question
+  that always asks, and the desktop shell is not given a permission beyond the menus the window builds. A menu item
+  that runs a step without the person's answer where the palette would ask, or a native menu that does something
+  the window's command does not, is a vulnerability.
 - **Agent registration** (0.3.0): `./formanything agents install` writes only the four agent programs' own MCP files
   in your home folder (`~/.codex/config.toml`, `~/.cursor/mcp.json`, `~/.gemini/config/mcp_config.json`, and Claude
   Code's through its own `claude mcp add`) and copies two packs into `~/.claude/skills` and `~/.agents/skills`; it backs
@@ -170,7 +176,7 @@ bugs: please open an issue for those.
 
 ## What FormAnything sends over the network
 
-FormAnything 0.9.0 collects nothing about you and has no account, no telemetry and no update check. It sends
+FormAnything 0.10.0 collects nothing about you and has no account, no telemetry and no update check. It sends
 nothing about you or your projects anywhere. It makes these requests, each only when you or your agent ask for it:
 
 - **The family list** (`formanything_family`, `./formanything cli family`): one GET of the public
@@ -187,4 +193,4 @@ nothing about you or your projects anywhere. It makes these requests, each only 
 The Submit step reads the project and git on this computer and writes only its own state and the prepared folder; it
 sends nothing, and it never pushes, signs, runs `gh` or opens a pull request.
 
-Any other request from FormAnything 0.9.0, or any of these sending something of yours, is a vulnerability.
+Any other request from FormAnything 0.10.0, or any of these sending something of yours, is a vulnerability.

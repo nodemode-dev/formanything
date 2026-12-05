@@ -1,9 +1,39 @@
 .docs {
   display: grid;
-  grid-template-columns: var(--docs-toc-w) minmax(0, 1fr);
+  --docs-on-w: 220px;
+  grid-template-columns: var(--docs-toc-w) minmax(0, 1fr) var(--docs-on-w);
   height: 100%;
   min-height: 0;
 }
+
+.docs-on {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--sp-5) var(--sp-3) var(--sp-4);
+  border-left: 1px solid var(--line-0);
+  background: var(--bg-secondary);
+  overflow-y: auto;
+}
+.docs-on-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.docs-on-item {
+  display: block;
+  width: 100%;
+  padding: var(--sp-1) var(--sp-2);
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: var(--fs-12);
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+.docs-on-item:hover { background: var(--hover); color: var(--ink); }
 
 .docs-toc {
   display: flex;
@@ -11,8 +41,8 @@
   min-width: 0;
   min-height: 0;
   padding: var(--sp-5) var(--sp-3) var(--sp-4);
-  border-right: 1px solid var(--edge);
-  background: var(--ground);
+  border-right: 1px solid var(--line-0);
+  background: var(--bg-secondary);
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
@@ -68,7 +98,7 @@
   cursor: pointer;
 }
 .docs-toc-item:hover { background: var(--hover); color: var(--ink); }
-.docs-toc-item[aria-current="true"] { border-color: var(--edge-strong); background: var(--raise); color: var(--ink); font-weight: var(--weight-mid); }
+.docs-toc-item[aria-current="true"] { border-color: var(--line-3); background: var(--surface-raised); color: var(--text-primary); font-weight: var(--weight-mid); }
 .docs-toc-item.sub { height: var(--docs-sub-row-h); padding-left: var(--sp-5); font-size: var(--fs-12); color: var(--ink-faint); }
 
 .docs-read {
@@ -94,5 +124,6 @@
 
 @container main (max-width: 760px) {
   .docs { grid-template-columns: var(--docs-toc-narrow-w) minmax(0, 1fr); }
+  .docs-on { display: none; }
   .docs-page { padding: var(--sp-5) var(--sp-4) var(--sp-7); }
 }

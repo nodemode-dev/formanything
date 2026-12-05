@@ -1,5 +1,8 @@
+import '../home/studio.css';
 import './new.css';
 import { chooseFolder, errorField, errorText, esc, icon, inDesktop, qs, setAttr, setText, S } from '../../shell';
+import { paintPreview, previewHtml } from './preview';
+import { ideaPickHtml, mountIdeaPick, pickName } from './ideas';
 import type { NewProject, PaneDef, ShellContext } from '../../shell';
 import { FIELDS, identifierFrom, idFrom, problems } from './rules';
 import type { FieldName } from './rules';
@@ -67,7 +70,7 @@ function fieldHtml(name: FieldName, v: FieldView): string {
     .filter(Boolean)
     .join(' ');
   const input = `<input ${attrs} />`;
-  const pick = `<select class="input new-licence-pick" aria-label="${esc(N.licencePick)}" aria-controls="${id}"><option value="${esc(N.licenceValue)}" selected>${esc(N.licenceValue)}</option><option value="">${esc(N.licenceOther)}</option></select>`;
+  const pick = `<select class="select new-licence-pick" aria-label="${esc(N.licencePick)}" aria-controls="${id}"><option value="${esc(N.licenceValue)}" selected>${esc(N.licenceValue)}</option><option value="">${esc(N.licenceOther)}</option></select>`;
   const control = v.choose
     ? `<div class="field-line">${input}<button class="btn" type="button" data-act="choose">${icon('folder-open')}<span>${esc(N.choose)}</span></button></div>`
     : v.licence
@@ -84,20 +87,28 @@ function fieldHtml(name: FieldName, v: FieldView): string {
 function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const desktop = inDesktop();
   const v = views(desktop);
+  const group = (fs: FieldName[]) => fs.map((f) => fieldHtml(f, v[f])).join('');
   el.innerHTML = `
-    <div class="pane-page new">
-      <header class="pane-head">
-        <span class="pane-head-icon">${icon('new')}</span>
-        <div class="pane-head-text"><h1>${esc(N.title)}</h1><p class="muted" title="${esc(N.lead)}">${esc(N.lead)}</p></div>
+    <div class="studio-fill new">
+      <header class="studio-head">
+        <span class="studio-mark">${icon('new')}</span>
+        <div class="studio-title"><h1>${esc(NB.title)}</h1><p title="${esc(N.lead)}">${esc(N.lead)}</p></div>
       </header>
-      <form class="card new-form" novalidate>
-        <div class="new-grid">${FIELDS.map((f) => fieldHtml(f, v[f])).join('')}</div>
-        <datalist id="new-kinds"></datalist>
-        <div class="new-actions">
-          <button class="btn primary lg new-create" type="submit">${icon('plus')}<span class="new-create-label">${esc(N.create)}</span></button>
-          <span class="new-status" role="status"></span>
-        </div>
-      </form>
+      <div class="studio-body new-body">
+        <form class="new-form" novalidate>
+          <div class="new-fields">
+            <section class="studio-step"><div class="section-title"><span class="studio-num">1</span>${esc(NB.stepIdea)}</div>${ideaPickHtml()}</section>
+            <section class="studio-step"><div class="section-title"><span class="studio-num">2</span>${esc(NB.stepApp)}</div><div class="new-grid">${group(['name', 'id', 'kind', 'identifier', 'summary', 'licence'])}</div></section>
+            <section class="studio-step"><div class="section-title"><span class="studio-num">3</span>${esc(NB.stepWhere)}</div><div class="new-grid">${group(['folder', 'window_port', 'engine_port'])}</div></section>
+            <datalist id="new-kinds"></datalist>
+            <div class="new-actions">
+              <button class="btn primary lg new-create" type="submit">${icon('plus')}<span class="new-create-label">${esc(NB.create)}</span></button>
+              <span class="new-status" role="status"></span>
+            </div>
+          </div>
+          ${previewHtml()}
+        </form>
+      </div>
     </div>`;
 
   const form = qs<HTMLFormElement>(el, '.new-form');
@@ -131,6 +142,37 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   }
 
   let fromIdea = '';
+  let fromName = '';
+  const preview = qs(el, '.new-preview');
+
+  function refresh(): void {
+    paintPreview(preview, values(), fromIdea ? fromName || fromIdea : '');
+  }
+
+  function fillFrom(brief: Partial<Record<'name' | 'id' | 'kind' | 'summary', string>> & { idea: string }): void {
+    fromIdea = brief.idea;
+    fromName = brief.name || '';
+    for (const f of ['name', 'id', 'kind', 'summary'] as const) input(f).value = typeof brief[f] === 'string' ? brief[f] : '';
+    touched.id = input('id').value.trim() !== '';
+    touched.identifier = false;
+    derive();
+    if (tried) showErrors(problems(values()));
+    refresh();
+  }
+
+  const ideaPick = mountIdeaPick(el, ctx, (b) => {
+    if (!b) {
+      fromIdea = '';
+      fromName = '';
+      setText(status, '');
+      refresh();
+      return;
+    }
+    fillFrom(b);
+    fromName = pickName(b);
+    refresh();
+    setText(status, NB.ideaPicked(fromName));
+  });
 
   function body(vals: Record<FieldName, string>): NewProject {
     const out: NewProject & { idea?: string } = { name: vals.name, id: vals.id, folder: vals.folder, licence: vals.licence };
@@ -149,7 +191,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setAttr(create, 'aria-disabled', on ? 'true' : null);
     window.clearTimeout(late);
     if (on) late = window.setTimeout(() => setText(qs(el, '.new-create-label'), N.creating), LATE_MS);
-    else setText(qs(el, '.new-create-label'), N.create);
+    else setText(qs(el, '.new-create-label'), NB.create);
   }
 
   const pick = qs<HTMLSelectElement>(el, '.new-licence-pick');
@@ -229,6 +271,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
     if (field.value !== licence) field.value = licence;
     showNote();
+    refresh();
   }
 
   async function loadLicences(): Promise<void> {
@@ -254,6 +297,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     derive();
     if (tried) showErrors(problems(values()));
     if (status.textContent) setText(status, '');
+    refresh();
   });
 
   if (desktop) {
@@ -262,6 +306,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       if (choice.kind === 'chosen') {
         input('folder').value = choice.path;
         if (tried) showErrors(problems(values()));
+        refresh();
       } else if (choice.kind === 'unavailable') {
         input('folder').focus();
       }
@@ -291,6 +336,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       touched.identifier = false;
       tried = false;
       fromIdea = '';
+      ideaPick.set('');
+      refresh();
       void propose();
       ctx.openPane('project', { from: 'new', id: made.id });
     } catch (err) {
@@ -319,6 +366,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       if (input('window_port').value !== String(block.window)) input('window_port').value = String(block.window);
       if (input('engine_port').value !== String(block.engine)) input('engine_port').value = String(block.engine);
       proposed = portsNow();
+      refresh();
     } catch {
       return;
     }
@@ -334,6 +382,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     touched.identifier = false;
     tried = false;
     showErrors({});
+    ideaPick.set('');
+    refresh();
     setText(status, NB.madeElsewhere(made));
   });
 
@@ -346,12 +396,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const offOpen = ctx.onOpen('new', (args) => {
     const brief = args.brief as Partial<Record<'idea' | 'name' | 'id' | 'kind' | 'summary', string>> | undefined;
     if (args.from === 'idea' && brief && typeof brief.idea === 'string') {
-      fromIdea = brief.idea;
-      for (const f of ['name', 'id', 'kind', 'summary'] as const) input(f).value = typeof brief[f] === 'string' ? brief[f] : '';
-      touched.id = input('id').value.trim() !== '';
-      touched.identifier = false;
-      derive();
-      if (tried) showErrors(problems(values()));
+      fillFrom(brief as Partial<Record<'name' | 'id' | 'kind' | 'summary', string>> & { idea: string });
+      ideaPick.set(brief.idea);
       setText(status, NB.fromBrief(input('name').value));
       input('folder').focus();
     } else {
@@ -368,6 +414,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     preferred = st.values?.licence ?? '';
     startOn(preferred);
   });
+  refresh();
   return () => {
     window.clearTimeout(judgeTimer);
     offSettings();
@@ -375,6 +422,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     offOpen();
     offProjects();
     offTied();
+    ideaPick.stop();
   };
 }
 
