@@ -187,7 +187,15 @@
   --ctl: 32px;
   --title-h: 38px;
   --traffic-w: 78px;
+  --top-side-w: 440px;
+  --top-side-native-w: 220px;
   --statusbar-h: 28px;
+  --status-engine-w: 17ch;
+  --status-project-w: 22ch;
+  --status-place-w: 16ch;
+  --status-problems-w: 22ch;
+  --status-dock-w: 14ch;
+  --status-version-w: 21ch;
   --sidebar-w: 216px;
   --main-min-w: 560px;
   --dock-side-min-w: 320px;
