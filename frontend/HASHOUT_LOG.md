@@ -38,6 +38,12 @@ frontend/
 
 ---
 
+## The family tokens and shared controls · 0.10.0 (src/styles/tokens.css, ui.css, controls.css, components.css, approval.css, missed.css, dock-tokens.css, markdown.css, scrollbars.css, base.css)
+
+tokens.css declares the family's Studio Dark and sand sets under the family names (form.ext's tokens.css, checked against the design language's token catalogue); the 0.9.0 names are aliases onto them so every pane changed colour at once, and a restyled pane should move to the family names. Two places differ from the catalogue on purpose. The hint colour: the family's `--text-muted` #717072 is 3.24 to 4.14 against FormAnything's surfaces, below 4.5, so it is kept only for shortcuts, units and key caps, and `--ink-faint` reads `--text-hint`, 0.9.0's checked #8e8d90 (#666357 in light). The accent as text: orange on sand is 2.35, so `--accent` and `--focus` read `--accent-text`, which is `--accent-ink` in dark (8.0 on the ground) and in light the accent mixed 55 percent into the text colour (4.53 at worst on the main area); `--accent-color` itself stays #f97316 for dots, lines and fills of state. The green #8fe147 is only `--app-identity`. FormAnything's z bands are kept and the family z names point into them, so no stacking order moved. `--statusbar-h` is the family's 28 and `--ctl-lg` the family's 36 (it was 34; the dock head follows it). Shared classes in ui.css are named where 0.9.0 already used the family word: the segmented bar is `.segbar` because Preferences owns `.seg`, the state dot `.state-dot` because the status bar uses `.dot` inside its items, and the key cap row `.keycaps` because the palette owns `.keys`.
+
+---
+
 ## The title bar, the menus, the search pop and the status bar · 0.10.0 (src/shell/menus.ts, menubar.ts, native-menu.ts, topbar.ts, status.ts, commands.ts, command-sets.ts, keys.ts, src/palette/palette.ts, src/styles/topbar.css, statusbar.css, palette.css, index.html)
 
 - One table, `MENUS` in `menus.ts`, feeds the in-window menus, the native Mac menus and the search pop's menu paths, so a menu item is always a command and runs through `run(id)`, the same path as a key and the palette. Edit's six items are the system's (`document.execCommand` in the window, predefined items in the native menu) and are not commands, because their keys belong to text editing and `register` refuses them.
