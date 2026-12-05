@@ -1,13 +1,14 @@
-import '../../styles/submit.css';
-import { ago, errorField, errorText, esc, icon, qs, S, setAttr, setText } from '../../shell';
-import type { PaneDef, Project, ShellContext } from '../../shell';
-import { fixLabel, itemsHtml, paintItem } from './items';
+import './submit.css';
+import { ago, errorField, errorText, esc, icon, qs, S, setAttr, setHtml, setText } from '../../shell';
+import type { Columns, PaneDef, Project, ShellContext } from '../../shell';
+import { fixLabel, itemsHtml, paintItem, pickGlyph, pickTone } from './items';
+import { U } from './strings';
 import { checksHtml, outcome, paintCheck, sentences } from './checks';
 import type { Sentence } from './checks';
 import { commandsHtml, copyText, paintCommand } from './commands';
 import { AFTER_TABS, CHECK_NUMBERS, FILE_NAMES, FILE_TABS, ITEM_KEYS } from './types';
 import type { CheckResult, StatusItem, SubmitCommands, SubmitFiles, SubmitStatus } from './types';
-import { guide, guideHtml, handStage, mountGuide } from '../../guide';
+import { guide, handStage } from '../../guide';
 import { watchGuide } from '../../guide/store';
 import { G } from '../../guide/strings';
 
@@ -21,32 +22,44 @@ const COPIED_MS = 1600;
 const CREDIT = ['author', 'contact', 'login'] as const;
 const PLACES = ['repository', 'origin'] as const;
 
-function render(el: HTMLElement): void {
+function render(el: HTMLElement, ctx: ShellContext): Columns {
   const t = T();
-  el.innerHTML = `
-    <div class="pane-page wide submit">
-      <header class="pane-head">
-        <span class="pane-head-icon">${icon('send')}</span>
-        <div class="pane-head-text"><h1>${esc(t.title)}</h1><p class="muted sub-lead">${esc(t.noProject)}</p></div>
-        <div class="btn-row sub-actions">
-          <button class="btn ghost sub-reread" type="button" disabled>${icon('review')}<span>${esc(t.reread)}</span></button>
-          <button class="btn sub-prepare" type="button" disabled>${icon('file')}<span class="sub-prepare-label">${esc(t.prepare)}</span></button>
-          <button class="btn primary sub-check-run" type="button" disabled>${icon('shield')}<span class="sub-check-label">${esc(t.check)}</span></button>
-        </div>
-      </header>
-      ${guideHtml()}
+  el.classList.add('sb');
+  const cols = ctx.workspace.columns(el, {
+    key: 'submit',
+    left: { tabs: [{ id: 'items', title: U.itemsTab, count: true }] },
+    centre: { tabs: [{ id: 'item', title: U.itemTab }, { id: 'where', title: U.whereTab }, { id: 'checks', title: U.checksTab }, { id: 'after', title: U.afterTab }] },
+    right: { tabs: [{ id: 'files', title: U.filesTab }, { id: 'commands', title: U.commandsTab }] },
+  });
+  cols.left!.acts.innerHTML = `<button class="btn sm ghost sub-reread" type="button" title="${esc(t.reread)}" disabled>${icon('review')}<span>${esc(t.reread)}</span></button>`;
+  cols.left!.body('items').innerHTML = `
+    <section class="sub-needs" aria-labelledby="sub-needs">
+      <div class="ws-group"><span id="sub-needs">${esc(t.needs)}</span><span class="chip sub-ready">${esc(t.states.wait)}</span></div>
+      <ol class="sub-items">${itemsHtml()}</ol>
+    </section>`;
+  cols.centre.acts.innerHTML = `
+    <button class="btn sm sub-prepare" type="button" title="${esc(t.prepare)}" disabled>${icon('file')}<span class="sub-prepare-label">${esc(t.prepare)}</span></button>
+    <button class="btn sm primary sub-check-run" type="button" title="${esc(t.check)}" disabled>${icon('shield')}<span class="sub-check-label">${esc(t.check)}</span></button>`;
+  cols.centre.body('item').innerHTML = `
+    <div class="sub-centre">
+      <p class="sr-only sub-lead">${esc(t.noProject)}</p>
       <p class="note sub-note" data-tone="wait"><span class="note-glyph">${icon('wait')}</span><span class="note-text">${esc(t.idleNote)}</span></p>
-      <section class="card sub-needs" aria-labelledby="sub-needs">
-        <div class="card-head">${icon('contract')}<h2 id="sub-needs">${esc(t.needs)}</h2><span class="chip sub-ready">${esc(t.states.wait)}</span></div>
-        <ol class="sub-items">${itemsHtml()}</ol>
-        <div class="sub-focus">
-          <p class="sub-focus-text">${esc(t.focusIdle)}</p>
+      <div class="sub-pick" data-state="idle">
+        <div class="sub-pick-head"><span class="sub-pick-glyph">${icon('idle')}</span><h2 class="sub-pick-title">${esc(U.pickNone)}</h2><span class="chip sub-pick-state">&nbsp;</span></div>
+        <dl class="ws-kv sub-pick-kv"><dt>${esc(U.value)}</dt><dd class="sub-pick-value mono">&nbsp;</dd><dt>${esc(U.detail)}</dt><dd class="sub-pick-detail">&nbsp;</dd></dl>
+      </div>
+      <div class="sub-focus">
+        <p class="sub-focus-text">${esc(t.focusIdle)}</p>
+        <div class="sub-focus-acts">
           <button class="btn sub-fix" type="button" disabled>${icon('arrow')}<span class="sub-fix-label">${esc(t.fixNone)}</span></button>
           <button class="btn ghost sub-hand" type="button" disabled>${icon('send')}<span class="sub-hand-label">${esc(G.hand.submit_blocked(G.programs[guide.agent]))}</span></button>
         </div>
-      </section>
-      <section class="card sub-where" aria-labelledby="sub-where">
-        <div class="card-head">${icon('folder')}<h2 id="sub-where">${esc(t.registryTitle)}</h2><span class="chip sub-where-chip">${esc(t.noClone)}</span></div>
+      </div>
+    </div>`;
+  cols.centre.body('where').innerHTML = `
+    <div class="sub-centre">
+      <section class="sub-where" aria-labelledby="sub-where">
+        <div class="sub-sec-head"><h2 id="sub-where">${esc(t.registryTitle)}</h2><span class="chip sub-where-chip">${esc(t.noClone)}</span></div>
         <p class="sub-where-text">${esc(t.registryText)}</p>
         <div class="field">
           <label for="sub-registry">${esc(t.registryLabel)}</label>
@@ -65,39 +78,49 @@ function render(el: HTMLElement): void {
           <div class="field"><label for="sub-fork">${esc(t.credit.fork)}</label><input id="sub-fork" class="input mono sub-fork" type="text" readonly><div class="field-hint sub-credit-source" data-source="fork"></div></div>
         </div>
         <div class="btn-row"><button class="btn sub-save" type="button" disabled>${esc(t.saveCredit)}</button></div>
-        <dl class="kv sub-kv">
+        <dl class="ws-kv sub-kv">
           <dt>${esc(t.rows.target)}</dt><dd data-row="target" data-empty>${esc(S.common.none)}</dd>
           <dt>${esc(t.rows.prepared)}</dt><dd data-row="prepared" data-empty>${esc(S.common.none)}</dd>
           <dt>${esc(t.rows.missing)}</dt><dd data-row="missing" data-empty>${esc(S.common.none)}</dd>
           <dt>${esc(t.rows.checker)}</dt><dd data-row="checker" data-empty>${esc(S.common.none)}</dd>
         </dl>
       </section>
-      <section class="card sub-checks" aria-labelledby="sub-checks">
-        <div class="card-head">${icon('shield')}<h2 id="sub-checks">${esc(t.checksTitle)}</h2><span class="chip sub-checks-chip">${esc(t.checkStatus.idle)}</span></div>
+    </div>`;
+  cols.centre.body('checks').innerHTML = `
+    <div class="sub-centre">
+      <section class="sub-checks" aria-labelledby="sub-checks">
+        <div class="sub-sec-head"><h2 id="sub-checks">${esc(t.checksTitle)}</h2><span class="chip sub-checks-chip">${esc(t.checkStatus.idle)}</span></div>
         <ol class="sub-check-rows">${checksHtml()}</ol>
         <ul class="sub-sentences" aria-label="${esc(t.sentencesLabel)}"></ul>
       </section>
-      <section class="card sub-files" aria-labelledby="sub-files">
-        <div class="card-head">${icon('file')}<h2 id="sub-files">${esc(t.filesTitle)}</h2><span class="sub-files-where"></span></div>
-        <div class="sub-tabs" role="tablist">${FILE_TABS.map((n, i) => `<button class="sub-tab" type="button" role="tab" data-file="${n}" aria-selected="${i === 0}">${esc(n === 'body' ? t.bodyTab : n)}</button>`).join('')}</div>
-        <pre class="sub-preview" tabindex="0"><code class="sub-preview-code">${esc(t.notPrepared)}</code></pre>
-      </section>
-      <section class="card sub-pr" aria-labelledby="sub-pr">
-        <div class="card-head">${icon('branch')}<h2 id="sub-pr">${esc(t.prTitle)}</h2><span class="chip sub-gh">${esc(t.ghAbsent)}</span></div>
-        <p class="note sub-never" data-tone="wait"><span class="note-glyph">${icon('warn')}</span><span class="note-text">${esc(t.never)}</span></p>
-        <ol class="sub-cmds">${commandsHtml()}</ol>
-      </section>
-      <section class="card sub-after" aria-labelledby="sub-after">
-        <div class="card-head">${icon('family')}<h2 id="sub-after">${esc(t.afterTitle)}</h2><span class="chip sub-after-chip">${esc(t.afterChip.idle)}</span></div>
+    </div>`;
+  cols.centre.body('after').innerHTML = `
+    <div class="sub-centre sub-fill">
+      <section class="sub-after" aria-labelledby="sub-after">
+        <div class="sub-sec-head"><h2 id="sub-after">${esc(t.afterTitle)}</h2><span class="chip sub-after-chip">${esc(t.afterChip.idle)}</span></div>
         <p class="sub-after-said">${esc(t.afterLead)}</p>
-        <div class="sub-tabs sub-after-tabs" role="tablist">${AFTER_TABS.map((n, i) => `<button class="sub-tab" type="button" role="tab" data-after="${n}" aria-selected="${i === 0}">${esc(t.afterTabs[n])}</button>`).join('')}</div>
-        <pre class="sub-preview" tabindex="0"><code class="sub-preview-code sub-after-code">${esc(t.afterNone)}</code></pre>
+        <div class="sub-tab-row sub-after-tabs" role="tablist">${AFTER_TABS.map((n, i) => `<button class="sub-tab" type="button" role="tab" data-after="${n}" aria-selected="${i === 0}">${esc(t.afterTabs[n])}</button>`).join('')}</div>
+        <pre class="sub-preview" tabindex="0"><code class="sub-after-code">${esc(t.afterNone)}</code></pre>
       </section>
     </div>`;
+  cols.right!.body('files').innerHTML = `
+    <section class="sub-files" aria-labelledby="sub-files">
+      <div class="ws-group"><span id="sub-files">${esc(t.filesTitle)}</span></div>
+      <p class="sub-files-where mono"></p>
+      <div class="sub-tab-row sub-tabs" role="tablist">${FILE_TABS.map((n, i) => `<button class="sub-tab" type="button" role="tab" data-file="${n}" aria-selected="${i === 0}">${esc(n === 'body' ? t.bodyTab : n)}</button>`).join('')}</div>
+      <pre class="sub-preview" tabindex="0"><code class="sub-preview-code">${esc(t.notPrepared)}</code></pre>
+    </section>`;
+  cols.right!.body('commands').innerHTML = `
+    <section class="sub-pr" aria-labelledby="sub-pr">
+      <div class="ws-group"><span id="sub-pr">${esc(t.prTitle)}</span><span class="chip sub-gh">${esc(t.ghAbsent)}</span></div>
+      <p class="note sub-never" data-tone="wait"><span class="note-glyph">${icon('warn')}</span><span class="note-text">${esc(t.never)}</span></p>
+      <ol class="sub-cmds">${commandsHtml()}</ol>
+    </section>`;
+  return cols;
 }
 
 function mount(el: HTMLElement, ctx: ShellContext): () => void {
-  render(el);
+  const cols = render(el, ctx);
   const t = T();
   const $ = <E extends HTMLElement = HTMLElement>(sel: string) => qs<E>(el, sel);
   const prepareBtn = $<HTMLButtonElement>('.sub-prepare');
@@ -176,6 +199,20 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setAttr($('.sub-focus-text'), 'title', it ? said : null);
     setText($('.sub-fix-label'), fixLabel(it));
     fixBtn.disabled = !it || (!it.fix.pane && !it.fix.file);
+    for (const [key, li] of itemRows) setAttr(li, 'aria-selected', key === focusKey ? 'true' : 'false');
+    const pick = $('.sub-pick');
+    const st = it?.state ?? (focusKey && shown ? 'wait' : 'idle');
+    if (pick.dataset.state !== st) {
+      pick.dataset.state = st;
+      setHtml($('.sub-pick-glyph'), icon(pickGlyph(st)));
+    }
+    setText($('.sub-pick-title'), focusKey ? t.items[focusKey as keyof typeof t.items] : status ? U.pickOne : U.pickNone);
+    const chip = $('.sub-pick-state');
+    setText(chip, it ? (t.states[it.state as keyof typeof t.states] ?? it.state) : ' ');
+    setAttr(chip, 'data-tone', it ? pickTone(it.state) : null);
+    setText($('.sub-pick-value'), it?.value || ' ');
+    setText($('.sub-pick-detail'), it?.detail || ' ');
+    cols.left?.count('items', status ? status.blocking.length : null);
     paintHand();
   }
 
@@ -460,7 +497,18 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const li = (ev.target as HTMLElement).closest<HTMLElement>('.sub-item');
     if (!li?.dataset.key) return;
     focusKey = li.dataset.key;
+    if (cols.centre.selected() !== 'item') cols.centre.select('item');
     paintFocus();
+  });
+  $('.sub-items').addEventListener('keydown', (ev) => {
+    if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+    const at = (ITEM_KEYS as readonly string[]).indexOf(focusKey);
+    const next = ITEM_KEYS[Math.min(ITEM_KEYS.length - 1, Math.max(0, at + (ev.key === 'ArrowDown' ? 1 : -1)))];
+    const btn = itemRows.get(next)?.querySelector<HTMLButtonElement>('.sub-item-main');
+    if (!btn) return;
+    ev.preventDefault();
+    btn.focus();
+    btn.click();
   });
   fixBtn.addEventListener('click', () => {
     const it = itemOf(focusKey);
@@ -548,16 +596,14 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
         paintHand();
       });
   });
-  const offGuide = mountGuide(el, ctx);
   const offAgent = watchGuide(ctx, paintHand);
   return () => {
     offProjects();
     offLive();
     offChecked();
     offOpen();
-    offGuide();
     offAgent();
   };
 }
 
-export const pane: PaneDef = { id: 'submit', title: 'Submit', icon: 'send', order: 60, group: 'steps', mount };
+export const pane: PaneDef = { id: 'submit', title: 'Submit', icon: 'send', order: 60, group: 'steps', place: 'step', mount };
