@@ -14,7 +14,7 @@ What round {{round}} built, ticked done by me:
 2. Walk every item above, one by one. For each, say what a first-time person would trip on: a step that is hard to find, a message that does not say what to do, a change that cannot be undone, something that works only one way.
 3. Go through the basics below, one by one, and say which hold, which hold only in part and which are missing.
 {{compare}}5. Choose what the next round should add: what a person needs most first, at most 20 items, each something a person must be able to do, in a few words, with one or two sentences of detail. Leave out what is already planned. Fold the basics that are missing into items a person would name (such as "Undo and redo every change").
-6. Propose them with formanything_idea_propose, with project {{id}}, items as a list of {"title": ..., "detail": ...} in the order that matters, and notes: what a first-time person tripped on, which basics are missing, and why each item is proposed. Each item waits as proposed until I accept or drop it in FormAnything's Idea pane. You never accept an item, start a round or mark an item done: those are mine.
+6. Propose them with formanything_idea_propose, with project {{id}}, items as a list of {"title": ..., "detail": ...} in the order that matters, and notes: what a first-time person tripped on, which basics are missing, and why each item is proposed. Each item waits as proposed until I accept or drop it in the project's Brief in FormAnything. You never accept an item, start a round or mark an item done: those are mine.
 7. Stop and tell me in at most 200 words what you ran and saw, what you could not run, and the items you proposed. Then wait.
 
 {{basics}}
