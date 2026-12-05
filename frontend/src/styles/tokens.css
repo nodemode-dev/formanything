@@ -458,8 +458,28 @@
 [data-product="formai"] { --hue: var(--hue-hub); }
 [data-product="formext"] { --hue: var(--hue-ext); }
 
+:root {
+  --kind-hue-1: #5cb8ff;
+  --kind-hue-2: #ff6fae;
+  --kind-hue-3: #ffae2b;
+  --kind-hue-4: #a98bf0;
+  --kind-hue-5: #1fe5c0;
+  --kind-hue-6: #f2545b;
+  --kind-hue-7: #c8ee4f;
+  --kind-hue-8: #8794ff;
+}
+[data-kind-hue="1"] { --hue: color-mix(in oklab, var(--kind-hue-1) calc(100% - var(--hue-depth)), #000); }
+[data-kind-hue="2"] { --hue: color-mix(in oklab, var(--kind-hue-2) calc(100% - var(--hue-depth)), #000); }
+[data-kind-hue="3"] { --hue: color-mix(in oklab, var(--kind-hue-3) calc(100% - var(--hue-depth)), #000); }
+[data-kind-hue="4"] { --hue: color-mix(in oklab, var(--kind-hue-4) calc(100% - var(--hue-depth)), #000); }
+[data-kind-hue="5"] { --hue: color-mix(in oklab, var(--kind-hue-5) calc(100% - var(--hue-depth)), #000); }
+[data-kind-hue="6"] { --hue: color-mix(in oklab, var(--kind-hue-6) calc(100% - var(--hue-depth)), #000); }
+[data-kind-hue="7"] { --hue: color-mix(in oklab, var(--kind-hue-7) calc(100% - var(--hue-depth)), #000); }
+[data-kind-hue="8"] { --hue: color-mix(in oklab, var(--kind-hue-8) calc(100% - var(--hue-depth)), #000); }
+
 :root,
-[data-product] {
+[data-product],
+[data-kind-hue] {
   --hue-wash: color-mix(in srgb, var(--hue) 14%, transparent);
   --hue-line: color-mix(in srgb, var(--hue) 42%, transparent);
 }
