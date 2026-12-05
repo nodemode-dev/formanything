@@ -1,6 +1,8 @@
 import './project.css';
+import './overview.css';
 import { ago, errorText, esc, icon, listState, qs, setAttr, setHtml, setText, S, watchContract } from '../../shell';
-import type { CheckRun, PaneDef, Project, ShellContext } from '../../shell';
+import type { CheckRun, Columns, PaneDef, Panel, Project, ShellContext } from '../../shell';
+import { O, briefHtml, fixesHtml, mountOverviewParts } from './overview';
 import { FileTree } from './tree';
 import type { Entry } from './tree';
 import { Viewer } from './viewer';
@@ -8,7 +10,7 @@ import { mountIconCard } from './icon';
 import { clausesHtml, paintClauses } from './clauses';
 import { gateHtml, gateOf, paintGate } from '../build/gate';
 import { Late } from '../../shell/late';
-import { guideHtml, mountGuide, pathLead } from '../../guide';
+import { pathLead } from '../../guide';
 
 const P = S.project;
 const TREE_WAIT_MS = 10000;
@@ -19,48 +21,52 @@ const LABELS: Record<(typeof ROWS)[number], string> = { ...P.rows, ...S.build.fa
 
 type Facts = Project & { identifier?: string | null; ports?: { window: number | null; preview: number | null; engine: number | null } | null };
 
-function render(el: HTMLElement): void {
-  el.innerHTML = `
-    <div class="pane-page wide project">
-      <header class="pane-head">
-        <span class="pane-head-icon">${icon('project')}</span>
-        <div class="pane-head-text"><h1 class="project-title">${esc(P.noneTitle)}</h1><p class="muted project-lead">${esc(P.noneLead)}</p></div>
-        <span class="chip project-version" data-tone="accent" data-empty>&nbsp;</span>
-      </header>
-      ${guideHtml()}
-      <section class="card project-identity" aria-label="${esc(P.title)}">
-        <dl class="kv project-kv">${ROWS.map((key) => `<dt>${esc(LABELS[key])}</dt><dd data-row="${key}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
-        <div class="note project-made" data-tone="wait" hidden><span class="note-glyph">${icon('review')}</span><ul class="note-text"></ul></div>
-        ${gateHtml('build', S.build.toBuild)}
-      </section>
-      <section class="card project-browser" aria-labelledby="project-files">
-        <div class="card-head">${icon('folder')}<h2 id="project-files">${esc(P.files)}</h2>
-          <button class="btn ghost" type="button" data-act="agent" title="${esc(P.agentTitle)}" disabled>${icon('terminal')}<span>${esc(P.agent)}</span></button>
-          <button class="btn ghost" type="button" data-act="refresh">${esc(P.refresh)}</button>
-        </div>
-        <div class="project-split">
-          <div class="list project-tree-box" data-state="empty">
-            <div class="project-tree" role="tree" aria-label="${esc(P.treeLabel)}"></div>
-            <p class="muted project-tree-more" hidden></p>
-            <div class="list-state"><span class="list-state-text">${esc(P.treeNone)}</span></div>
-          </div>
-          <div class="viewer"></div>
-        </div>
-      </section>
-      <section class="card project-contract" aria-labelledby="project-contract">
-        <div class="card-head">${icon('contract')}<h2 id="project-contract">${esc(P.contract)}</h2>
-          <button class="btn" type="button" data-act="check">${icon('play')}<span>${esc(P.runCheck)}</span></button>
-          <button class="btn ghost" type="button" data-act="open-check">${esc(P.openCheck)}</button>
-        </div>
-        <p class="muted">${esc(P.contractLead)}</p>
-        <p class="project-summary">${esc(P.summaryNone)}</p>
-        <div class="clauses">${clausesHtml()}</div>
-      </section>
+function render(el: HTMLElement, ctx: ShellContext): Columns {
+  const cols = ctx.workspace.columns(el, {
+    key: 'overview',
+    left: { tabs: [{ id: 'files', title: O.files }, { id: 'brief', title: O.brief }] },
+    centre: {},
+    right: { tabs: [{ id: 'project', title: O.project }, { id: 'check', title: O.check }] },
+  });
+  el.classList.add('project');
+  const left = cols.left as Panel;
+  const right = cols.right as Panel;
+  left.acts.innerHTML = `
+    <button class="ibtn bare" type="button" data-act="agent" title="${esc(P.agentTitle)}" aria-label="${esc(P.agent)}" disabled>${icon('terminal')}</button>
+    <button class="ibtn bare" type="button" data-act="refresh" title="${esc(O.refresh)}" aria-label="${esc(O.refresh)}">${icon('undo')}</button>`;
+  left.body('files').innerHTML = `
+    <div class="list project-tree-box" data-state="empty">
+      <div class="project-tree" role="tree" aria-label="${esc(P.treeLabel)}"></div>
+      <p class="muted project-tree-more" hidden></p>
+      <div class="list-state"><span class="list-state-text">${esc(P.treeNone)}</span></div>
     </div>`;
+  left.body('brief').innerHTML = briefHtml();
+  cols.centre.body().innerHTML = '<div class="viewer"></div>';
+  right.body('project').innerHTML = `
+    <header class="ov-head">
+      <div class="ov-head-text"><b class="project-title">${esc(P.noneTitle)}</b><small class="project-lead">${esc(P.noneLead)}</small></div>
+      <span class="chip project-version" data-empty>&nbsp;</span>
+    </header>
+    <section class="project-identity" aria-label="${esc(P.title)}">
+      <dl class="kv project-kv">${ROWS.map((key) => `<dt>${esc(LABELS[key])}</dt><dd data-row="${key}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
+      <div class="note project-made" data-tone="wait" hidden><span class="note-glyph">${icon('review')}</span><ul class="note-text"></ul></div>
+    </section>
+    ${fixesHtml()}`;
+  right.body('check').innerHTML = `
+    <section class="project-contract" aria-label="${esc(P.contract)}">
+      <div class="ov-check-acts">
+        <button class="btn sm" type="button" data-act="check">${icon('play')}<span>${esc(P.runCheck)}</span></button>
+        <button class="btn sm ghost" type="button" data-act="open-check">${esc(P.openCheck)}</button>
+      </div>
+      ${gateHtml('build', S.build.toBuild)}
+      <p class="project-summary">${esc(P.summaryNone)}</p>
+      <div class="clauses">${clausesHtml()}</div>
+    </section>`;
+  return cols;
 }
 
 function mount(el: HTMLElement, ctx: ShellContext): () => void {
-  render(el);
+  const cols = render(el, ctx);
   mountIconCard(el, ctx);
   const treeBox = qs(el, '.project-tree-box');
   const tree = new FileTree(qs(el, '.project-tree'), (path) => void openFile(path, 0));
@@ -238,10 +244,12 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const offOpen = ctx.onOpen('project', (args) => {
     const path = typeof args.path === 'string' ? args.path : '';
     const line = typeof args.line === 'number' ? args.line : 0;
-    if (path) reveal(path, line);
+    if (!path) return;
+    cols.left?.select('files');
+    reveal(path, line);
   });
 
-  const offGuide = mountGuide(el, ctx);
+  const offGuide = mountOverviewParts(el, ctx);
   const offPath = pathLead(qs(el, '.project-lead'));
   return () => {
     offProjects();
@@ -253,4 +261,4 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   };
 }
 
-export const pane: PaneDef = { id: 'project', title: 'Project', icon: 'project', order: 20, mount };
+export const pane: PaneDef = { id: 'project', title: 'Overview', icon: 'project', order: 20, place: 'step', mount };
