@@ -19,5 +19,6 @@
 .studio-title p { overflow: hidden; color: var(--text-secondary); font-size: var(--fs-12); text-overflow: ellipsis; white-space: nowrap; }
 .studio-acts { display: flex; flex: none; align-items: center; gap: var(--sp-2); margin-left: auto; }
 .studio-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--sp-5); width: 100%; max-width: var(--page-wide); padding: var(--sp-5); }
+.studio-body .field, .studio-body .studio-step { scroll-margin-top: calc(var(--panel-head-h) + var(--sp-7)); }
 .studio-step { display: flex; flex-direction: column; gap: var(--sp-3); }
 .studio-num { display: inline-grid; place-items: center; width: var(--fs-18); height: var(--fs-18); margin-right: var(--sp-2); border: 1px solid var(--line-3); border-radius: 50%; background: var(--surface-1); color: var(--text-secondary); font-size: var(--fs-11); letter-spacing: 0; }
