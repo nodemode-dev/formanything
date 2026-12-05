@@ -1,0 +1,15 @@
+export const PS = {
+  title: 'Projects',
+  lead: 'Every app FormAnything knows: the ones you made with New and the folders you opened. Forget takes one off this list; no file is deleted.',
+  view: 'Show projects as',
+  cards: 'Cards',
+  table: 'Table',
+  newApp: 'New App',
+  loading: 'Asking the engine for its projects.',
+  empty: 'No projects yet. Start from an Idea, make one with New App, or open a folder from Home.',
+  cols: { name: 'Name', kind: 'Kind', id: 'Id', version: 'Version', path: 'Folder', opened: 'Opened', acts: 'Actions' },
+  copy: 'Copy Path',
+  copied: 'Copied',
+  copyLabel: (name: string) => `Copy the folder path of ${name}`,
+  count: (n: number) => (n === 1 ? '1 project' : `${n} projects`),
+};
