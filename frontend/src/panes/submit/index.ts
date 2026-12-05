@@ -208,10 +208,11 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
     setText($('.sub-pick-title'), focusKey ? t.items[focusKey as keyof typeof t.items] : status ? U.pickOne : U.pickNone);
     const chip = $('.sub-pick-state');
-    setText(chip, it ? (t.states[it.state as keyof typeof t.states] ?? it.state) : ' ');
+    setText(chip, it ? (t.states[it.state as keyof typeof t.states] ?? it.state) : ' ');
     setAttr(chip, 'data-tone', it ? pickTone(it.state) : null);
-    setText($('.sub-pick-value'), it?.value || ' ');
-    setText($('.sub-pick-detail'), it?.detail || ' ');
+    setText($('.sub-pick-value'), it?.value || ' ');
+    setAttr($('.sub-pick-value'), 'title', it?.value || null);
+    setText($('.sub-pick-detail'), it?.detail || ' ');
     cols.left?.count('items', status ? status.blocking.length : null);
     paintHand();
   }
