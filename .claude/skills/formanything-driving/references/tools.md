@@ -63,8 +63,8 @@ start, which always ask. Leave that choice to the person: never ask them to trus
   (set), whether it is still FormAnything's plain square stand-in (stand_in), the sentence to show
   when it is not ready (said), the app's accent colour, and whether the app's window packages, which
   hold its Tauri icon tool, are installed. The desktop steps need an icon. An agent never sets an
-  app's icon. Ask the person to choose an image of their own in Project, in the Icon card, or to use
-  the plain square for now. Never take, draw or download art for it.
+  app's icon. Ask the person to choose an image of their own in Overview, in the Icon card, or to
+  use the plain square for now. Never take, draw or download art for it.
 - `formanything_build_steps` (reads only): The build steps for the project, in the order
   formcompiler builds an app (doctor, install, install-desktop, build, freeze, cargo-check,
   desktop-build, then run), read from the launcher against the contract's command list: each with
@@ -445,7 +445,7 @@ Whether the app has its icon set under src-tauri/icons (set), whether it is stil
 plain square stand-in (stand_in), the sentence to show when it is not ready (said), the app's accent
 colour, and whether the app's window packages, which hold its Tauri icon tool, are installed. The
 desktop steps need an icon. An agent never sets an app's icon. Ask the person to choose an image of
-their own in Project, in the Icon card, or to use the plain square for now. Never take, draw or
+their own in Overview, in the Icon card, or to use the plain square for now. Never take, draw or
 download art for it.
 
 This tool reads only, the same call twice has the effect of one.
