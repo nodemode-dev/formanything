@@ -81,21 +81,24 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const r = rows.find((x) => x.key === selected) ?? null;
     setAttr(detail, 'data-empty', r ? null : '');
     const level = qs(detail, '.ck-d-level');
-    setText(level, r ? K.groups[r.level] : ' ');
+    const blank = ' ';
+    setText(level, r ? K.groups[r.level] : blank);
     setAttr(level, 'data-level', r?.level ?? '');
-    setText(qs(detail, '.ck-d-clause'), r ? r.clause : ' ');
+    setText(qs(detail, '.ck-d-clause'), r ? r.clause : blank);
     setText(qs(detail, '.ck-d-rule'), r ? r.rule : K.detailTitle);
+    setAttr(qs(detail, '.ck-d-rule'), 'title', r ? r.rule : null);
     setText(qs(detail, '.ck-d-message'), r ? r.message : rows.length ? K.pick : K.pickNone);
     const at = r ? where(r) : '';
-    setText(whereBtn, at || ' ');
+    setText(whereBtn, at || blank);
     setAttr(whereBtn, 'title', r?.file ? C.openAt(r.file, r.line) : null);
     whereBtn.disabled = !r?.file;
     openBtn.disabled = !r?.file;
     setAttr(openBtn, 'title', r?.file ? C.openAt(r.file, r.line) : null);
     const told = r && r.level !== 'REVIEW' ? (r.explain ?? null) : null;
-    setText(qs(detail, '.ck-d-text'), told?.text || (r ? K.noExplain : ' '));
-    setText(qs(detail, '.ck-d-looked'), told?.looked_at || ' ');
-    setText(qs(detail, '.ck-d-change'), told?.change || ' ');
+    setText(qs(detail, '.ck-d-text'), told?.text || (r ? K.noExplain : blank));
+    setText(qs(detail, '.ck-d-looked'), told?.looked_at || blank);
+    setText(qs(detail, '.ck-d-change'), told?.change || blank);
+    for (const dd of Array.from(detail.querySelectorAll<HTMLElement>('.ck-d-kv dd, .ck-d-message'))) dd.scrollTop = 0;
   }
 
   function paintList(report: ContractReport | null): void {

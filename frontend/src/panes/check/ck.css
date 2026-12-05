@@ -63,11 +63,15 @@
 .ck-d-level[data-level="REVIEW"] { border-color: color-mix(in srgb, var(--info) 50%, transparent); color: var(--info); }
 .ck-d-clause { color: var(--ink-soft); font-size: var(--fs-12); }
 .ck-d-rule { display: -webkit-box; height: calc(2 * var(--fs-20) * 1.25); overflow: hidden; font-size: var(--fs-20); font-weight: var(--weight-strong); letter-spacing: var(--track-tight); line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.ck-d-message { min-height: calc(2 * var(--fs-14) * var(--line)); color: var(--ink-soft); font-size: var(--fs-14); line-height: var(--line); overflow-wrap: anywhere; }
-.ck-d-kv { margin: 0; }
-.ck-d-kv dd { overflow-wrap: anywhere; white-space: normal; }
+.ck-d-message { height: calc(3 * var(--fs-14) * var(--line)); overflow-y: auto; color: var(--ink-soft); font-size: var(--fs-14); line-height: var(--line); overflow-wrap: anywhere; overscroll-behavior: contain; }
+.ck-d-kv { align-items: start; margin: 0; padding: 0; }
+.ck-d-kv dd { overflow-x: hidden; overflow-y: auto; overflow-wrap: anywhere; white-space: normal; text-overflow: clip; line-height: var(--line); overscroll-behavior: contain; }
+.ck-d-kv dt { line-height: var(--line); }
+.ck-d-kv .ck-d-where-row { height: calc(var(--fs-13) * var(--line)); overflow: hidden; }
+.ck-d-kv .ck-d-text, .ck-d-kv .ck-d-change { height: calc(5 * var(--fs-13) * var(--line)); }
+.ck-d-kv .ck-d-looked { height: calc(3 * var(--fs-13) * var(--line)); }
 .ck-detail[data-empty] .ck-d-kv, .ck-detail[data-empty] .ck-d-acts { visibility: hidden; }
-.ck-d-where { padding: 0; border: 0; background: transparent; color: var(--accent); font-size: var(--fs-12); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.ck-d-where { padding: 0; border: 0; background: transparent; color: var(--accent); font-size: var(--fs-12); text-align: left; cursor: pointer; display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ck-d-where:disabled { color: var(--ink-faint); cursor: default; }
 .ck-d-where:not(:disabled):hover { text-decoration: underline; }
 .ck-d-acts { display: flex; gap: var(--sp-2); }
