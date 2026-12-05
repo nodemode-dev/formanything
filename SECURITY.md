@@ -158,6 +158,12 @@ machine, or a page that is not FormAnything's window, could get further than it 
   `src-tauri/icons` (the plain square's own source PNG is kept in the data folder's `icons/`). That tool is the app's installed code, so choosing an icon runs what `npm ci` installed in that
   app's folder. FormAnything draws, borrows and downloads no art. A write outside `src-tauri/icons`, an agent
   setting an icon, or art that FormAnything fetched, is a vulnerability.
+- **The menus** (0.10.0): the menu row of the window and, in the desktop app on a Mac, the native menus are built
+  from the window's own command table, so a menu item runs the same command, through the same code and the same
+  approval questions, as the palette and its key. A menu item adds no route, no tool and no way around a question
+  that always asks, and the desktop shell is not given a permission beyond the menus the window builds. A menu item
+  that runs a step without the person's answer where the palette would ask, or a native menu that does something
+  the window's command does not, is a vulnerability.
 - **Agent registration** (0.3.0): `./formanything agents install` writes only the four agent programs' own MCP files
   in your home folder (`~/.codex/config.toml`, `~/.cursor/mcp.json`, `~/.gemini/config/mcp_config.json`, and Claude
   Code's through its own `claude mcp add`) and copies two packs into `~/.claude/skills` and `~/.agents/skills`; it backs
