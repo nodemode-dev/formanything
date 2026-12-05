@@ -11,6 +11,7 @@ const D = S.docs;
 const LAST = 'formanything.docs.section';
 const INTRO = 'intro';
 const ON_PAGE = 'On this page';
+const CONTRACT = 'the-form-app-contract';
 
 interface Manual {
   found: boolean;
@@ -227,7 +228,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   });
 
   const offOpen = ctx.onOpen('docs', (args) => {
-    const want = typeof args.section === 'string' ? args.section : '';
+    const want = args.doc === 'contract' ? CONTRACT : typeof args.section === 'string' ? args.section : '';
     if (!want) return;
     if (!reveal(want) && !keys.length) pending = want;
   });
