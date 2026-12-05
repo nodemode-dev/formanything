@@ -56,7 +56,7 @@
 
 .ck-detail { display: flex; flex-direction: column; gap: var(--sp-3); max-width: calc(var(--prose-max) + 2 * var(--sp-5)); padding: var(--sp-5) var(--sp-5) var(--sp-6); }
 .ck-d-head { display: flex; align-items: center; gap: var(--sp-2); height: var(--chip-h); }
-.ck-d-level { display: inline-flex; align-items: center; min-width: 9ch; height: var(--chip-h); padding: 0 var(--sp-2); border: 1px solid var(--edge-strong); border-radius: var(--radius-pill); color: var(--ink-soft); font-size: var(--fs-11); font-weight: var(--weight-strong); letter-spacing: 0.06em; text-transform: uppercase; }
+.ck-d-level { display: inline-flex; align-items: center; min-width: 10ch; height: var(--chip-h); padding: 0 var(--sp-2); border: 1px solid var(--edge-strong); border-radius: var(--radius-pill); color: var(--ink-soft); font-size: var(--fs-11); font-weight: var(--weight-strong); letter-spacing: 0.06em; text-transform: uppercase; }
 .ck-detail[data-empty] .ck-d-level { visibility: hidden; }
 .ck-d-level[data-level="MUST"] { border-color: color-mix(in srgb, var(--error) 50%, transparent); color: var(--error); }
 .ck-d-level[data-level="SHOULD"] { border-color: color-mix(in srgb, var(--warning) 50%, transparent); color: var(--warning); }
