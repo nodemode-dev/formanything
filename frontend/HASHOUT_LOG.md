@@ -44,6 +44,18 @@ tokens.css declares the family's Studio Dark and sand sets under the family name
 
 ---
 
+## The project workspace, the sidebar and the slim guide · 0.10.0 (src/workspace/, src/shell/panes.ts, sidebar.ts, types.ts, shell.ts, projects.ts, src/guide/, src/follow/follow.ts, src/panes/project/, src/styles/sidebar.css, index.html)
+
+- A pane has a place. Step panes (the table in `src/workspace/steps.ts`, or `place: 'step'`) are hosted in `.fa-ws-stage`; studio panes stay in `.fa-main`. `showPane` sets `data-frame` on `.fa-main`, and the whole workspace (toolbar, guide line, stage, bottom panel) is one grid that shows only for a step. Switching steps swaps two absolutely placed panes and never moves the toolbar, the guide or a column edge, so a step switch has no layout shift. Every 0.9.0 pane id still opens by id; `project` keeps its id and is titled Overview.
+- The workspace frame is written in `index.html`, so it exists before first paint; the toolbar, the guide and the bottom panel fill it during boot, before the window is revealed.
+- Column widths are the person's, one left and one right width for every step (`formanything.ws.left`, `.right`), set as variables on `.fa-ws`, so a step switch never moves an edge. A step's chosen tab is kept per step and side.
+- The project chip has a fixed width: the steps after it never move when a project opens, closes or changes name. Its icon comes from the 0.9.0 icon read and shows only when the app has one; otherwise a plain glyph.
+- A step's dot reads the guide's stages (Overview: made; Brief: idea and the round's items; Spec; Check; Build: run and desktop; Submit: papers and submit). A pane may override with `workspace.mark`. The dot is always present, transparent when there is nothing to say, so a state never changes a width.
+- The guide line keeps every 0.8.0 and 0.9.0 control in one row of fixed height. The rail shows only the current cell, in a reserved width. What the guide said takes the sentence's place for six seconds instead of a width of its own, so nothing beside it moves. Read, Items and the fault form drop as a sheet over the stage. Its go button is not primary: Submit is the one primary in the workspace.
+- The bottom panel keeps its open state, height and tab (`formanything.ws.bottom`). Opening it shrinks the stage from the bottom only; what moves is under the pointer's own input. Problems is the last check of the open project; Activity is Follow's list of calls, which Follow now hands to watchers each time it paints.
+- `markAgent` of 0.9.0 marks the sidebar row (Projects for any step but Family) and the toolbar step.
+- With no project open the stage shows one cover with Open a Project and New App over every step but Family, which needs no project.
+
 ## The title bar, the menus, the search pop and the status bar · 0.10.0 (src/shell/menus.ts, menubar.ts, native-menu.ts, topbar.ts, status.ts, commands.ts, command-sets.ts, keys.ts, src/palette/palette.ts, src/styles/topbar.css, statusbar.css, palette.css, index.html)
 
 - One table, `MENUS` in `menus.ts`, feeds the in-window menus, the native Mac menus and the search pop's menu paths, so a menu item is always a command and runs through `run(id)`, the same path as a key and the palette. Edit's six items are the system's (`document.execCommand` in the window, predefined items in the native menu) and are not commands, because their keys belong to text editing and `register` refuses them.
