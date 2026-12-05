@@ -643,7 +643,7 @@ export const S = {
     lookTitle: 'Appearance',
     theme: 'Theme',
     themes: { dark: 'Dark', light: 'Light' } as Record<string, string>,
-    themeHint: 'Dark is the default. The top bar switch changes the same setting.',
+    themeHint: 'Dark is the default. The theme button in the title bar changes the same setting.',
     dock: 'Agent dock',
     sides: { bottom: 'At the bottom', right: 'At the right' } as Record<string, string>,
     dockHint: (chord: string) => `Where the dock opens. ${chord} opens and closes it.`,
