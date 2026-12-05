@@ -1,4 +1,5 @@
-export type { DockSide, PaneDef, PaneGroup, ShellContext } from './types';
+export type { DockSide, PaneDef, PaneGroup, PanePlace, ShellContext } from './types';
+export type { BottomApi, BottomTab, Columns, ColumnsSpec, Panel, StepId, StepState, TabSpec, WorkspaceApi } from '../workspace/api';
 export type { PaneArgs } from './bus';
 export type { Project, NewProject, ProjectsState, ProjectsApi } from './projects';
 export { S } from '../strings';

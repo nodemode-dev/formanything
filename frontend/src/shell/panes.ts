@@ -3,6 +3,7 @@ import { storage } from './storage';
 import { icon } from '../icons';
 import { S } from '../strings';
 import type { PaneDef, ShellContext } from './types';
+import { STEP_PANES } from '../workspace/steps';
 
 const LAST_PANE = 'formanything.pane';
 
@@ -35,15 +36,21 @@ export function discoverPanes(): PaneDef[] {
   return found.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
 }
 
+export function isStep(def: PaneDef): boolean {
+  return (def.place ?? (STEP_PANES.has(def.id) ? 'step' : 'studio')) === 'step';
+}
+
 export function buildPaneHost(defs: PaneDef[]): void {
   const host = qs(document, '.fa-main');
+  const stage = qs(document, '.fa-ws-stage');
   for (const def of defs) {
     const el = document.createElement('section');
     el.className = 'fa-pane';
     el.dataset.pane = def.id;
     el.setAttribute('aria-label', def.title);
     el.tabIndex = -1;
-    host.append(el);
+    if (isStep(def)) stage.insertBefore(el, stage.querySelector('.fa-ws-empty'));
+    else host.insertBefore(el, host.querySelector('.fa-ws'));
     slots.set(def.id, { def, el, mounted: false });
   }
   if (!defs.length) {
@@ -75,6 +82,7 @@ export function showPane(id: string): boolean {
   const prev = slots.get(activeId);
   if (prev) setAttr(prev.el, 'data-active', null);
   setAttr(slot.el, 'data-active', '');
+  setAttr(qs(document, '.fa-main'), 'data-frame', isStep(slot.def) ? 'project' : 'studio');
   activeId = id;
   storage.set(LAST_PANE, id);
   const hash = `#/${id}`;
@@ -112,4 +120,9 @@ export function paneTitle(id: string): string {
 
 export function hasPane(id: string): boolean {
   return slots.has(id);
+}
+
+export function paneIsStep(id: string): boolean {
+  const slot = slots.get(id);
+  return slot ? isStep(slot.def) : false;
 }

@@ -60,19 +60,26 @@
       </div>
     </header>
     <aside class="fa-side" aria-label="Panes">
+      <div class="fa-side-brand"><img class="fa-side-mark" src="/mark.png" width="28" height="28" alt="" decoding="sync"><div><b>FormAnything</b><small>by nodemode.ai</small></div></div>
       <div class="fa-side-group" data-group="studio">
-        <div class="fa-side-title" id="fa-side-studio">Studio</div>
-        <nav class="fa-side-nav" aria-labelledby="fa-side-studio"></nav>
+        <nav class="fa-side-nav" aria-label="Studio"></nav>
       </div>
-      <div class="fa-side-group" data-group="steps">
-        <div class="fa-side-title" id="fa-side-steps">Steps</div>
-        <nav class="fa-side-nav" aria-labelledby="fa-side-steps"></nav>
+      <div class="fa-side-group" data-group="learn">
+        <div class="fa-side-title" id="fa-side-learn">Learn</div>
+        <nav class="fa-side-nav" aria-labelledby="fa-side-learn"></nav>
       </div>
       <div class="fa-side-group fa-side-foot" data-group="foot">
-        <nav class="fa-side-nav" aria-label="Manual and preferences"></nav>
+        <nav class="fa-side-nav" aria-label="Preferences and help"></nav>
       </div>
     </aside>
-    <main class="fa-main"></main>
+    <main class="fa-main" data-frame="studio">
+      <div class="fa-ws" aria-label="Project workspace" data-bottom="folded">
+        <div class="fa-ws-bar" role="toolbar" aria-label="Project"></div>
+        <div class="fa-ws-guide"></div>
+        <div class="fa-ws-stage"><div class="fa-ws-empty" hidden></div></div>
+        <div class="fa-ws-bottom"></div>
+      </div>
+    </main>
     <div class="fa-dock-host"></div>
     <footer class="fa-status">
       <button class="item" type="button" data-status="engine" data-state="wait"><span class="led"></span><span class="label">Engine starting</span></button>

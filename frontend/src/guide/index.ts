@@ -344,7 +344,7 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
     }
     const idea = guide.data?.brief?.idea;
     if ((n.key === 'accept' || n.key === 'round') && idea) {
-      ctx.openPane('idea', { from: 'guide', idea, show: n.key === 'accept' ? 'proposed' : 'round' });
+      ctx.openPane(ctx.hasPane('brief') ? 'brief' : 'idea', { from: 'guide', idea, show: n.key === 'accept' ? 'proposed' : 'round' });
       return;
     }
     if (n.action === 'pane' || n.action === 'done') {
@@ -360,7 +360,7 @@ export function mountGuide(root: HTMLElement, ctx: ShellContext): () => void {
     const n = next();
     const also = alsoKey(n);
     if (!n || !also) return;
-    if (also === 'brief') ctx.openPane('idea');
+    if (also === 'brief') ctx.openPane(ctx.hasPane('brief') ? 'brief' : 'idea');
     else if (also === 'open_build') ctx.openPane('build');
     else if (also === 'open_check') ctx.openPane('check');
     else if (signed === false) void read({ stage: also, item: also === 'build_item' ? n.item : null });
