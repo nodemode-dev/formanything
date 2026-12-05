@@ -1,10 +1,11 @@
-import '../../styles/family.css';
+import './family.css';
 import { ago, errorText, esc, icon, listState, patchList, qs, S, setAttr, setHtml, setText } from '../../shell';
-import type { PaneDef, Project, ShellContext } from '../../shell';
-import { appRow, headHtml, offersHtml, paintOffers, shortCommit, size, sourceRow } from './rows';
+import type { Columns, PaneDef, Project, ShellContext } from '../../shell';
+import { appRow, offersHtml, paintOffers, shortCommit, size, sourceRow } from './rows';
 import type { AppItem } from './rows';
 import { hitsHtml } from './search';
-import { guideHtml, mountGuide } from '../../guide';
+import { paintArt } from './art';
+import { Y } from './strings';
 import type { FamilyApp, FamilyList, Rights, RightRow, SearchAll, Source, Sources, Verdict } from './types';
 
 const F = S.family;
@@ -18,72 +19,77 @@ const STATUS_ROWS = ['from', 'fetched', 'apps', 'pulled', 'clones'] as const;
 const DETAIL_ROWS = ['repository', 'licence', 'release', 'folders', 'pulled', 'by', 'when', 'size'] as const;
 const VERDICTS: Verdict[] = ['take', 'read', 'review'];
 
-function render(el: HTMLElement): void {
-  el.innerHTML = `
-    <div class="pane-page wide family">
-      <header class="pane-head">
-        <span class="pane-head-icon">${icon('family')}</span>
-        <div class="pane-head-text"><h1>${esc(F.title)}</h1><p class="muted">${esc(F.lead)}</p></div>
-        <button class="btn lg fam-fetch" type="button" disabled>${icon('download')}<span>${esc(F.fetch)}</span></button>
-      </header>
-      ${guideHtml()}
-      <section class="card fam-status" aria-labelledby="fam-status">
-        <div class="card-head">${icon('family')}<h2 id="fam-status">${esc(F.listTitle)}</h2><span class="chip fam-from">${esc(F.from.loading)}</span></div>
-        <dl class="kv fam-kv">${STATUS_ROWS.map((k) => `<dt>${esc(F.rows[k])}</dt><dd data-row="${k}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
-        <p class="note fam-note" data-tone="wait"><span class="note-glyph">${icon('wait')}</span><span class="note-text">${esc(F.loading)}</span></p>
-      </section>
-      <section class="card fam-rights" aria-labelledby="fam-rights">
-        <div class="card-head">${icon('shield')}<h2 id="fam-rights">${esc(F.rightsTitle)}</h2>
-          ${VERDICTS.map((v) => `<span class="chip fam-count" data-verdict="${v}" title="${esc(F.verdictMeaning[v])}">${esc(F.countOf(v, 0))}</span>`).join('')}
-        </div>
-        <p class="fam-rights-lead">${esc(F.rightsNoProject)}</p>
-        <p class="muted fam-rule">${esc(F.rule)}</p>
-      </section>
-      <section class="card fam-apps" aria-labelledby="fam-apps">
-        <div class="card-head">${icon('panes')}<h2 id="fam-apps">${esc(F.appsTitle)}</h2>
-          <label class="fam-filter"><span class="sr-only">${esc(F.filterLabel)}</span>${icon('search')}<input class="input fam-filter-input" type="search" placeholder="${esc(F.filterPlaceholder)}" aria-label="${esc(F.filterLabel)}" autocomplete="off" spellcheck="false"></label>
-          <span class="chip fam-shown">${esc(F.shown(0, 0))}</span>
-        </div>
-        ${headHtml()}
-        <div class="list fixed fam-list" data-state="loading" aria-busy="true">
-          <ul class="list-rows fam-rows" aria-label="${esc(F.appsTitle)}"></ul>
-          <div class="list-state"><span class="list-state-text">${esc(F.loading)}</span></div>
-        </div>
-      </section>
-      <div class="fam-split">
-        <section class="card fam-detail" aria-labelledby="fam-detail" data-empty>
-          <div class="card-head">${icon('file')}<h2 id="fam-detail" class="fam-detail-name">${esc(F.detailNone)}</h2><span class="chip fam-detail-verdict">&nbsp;</span></div>
-          <p class="fam-detail-summary muted">${esc(F.detailNoneText)}</p>
-          ${offersHtml}
-          <dl class="kv fam-detail-kv">${DETAIL_ROWS.map((k) => `<dt>${esc(F.detail[k])}</dt><dd data-row="${k}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
-          <p class="note fam-detail-note" data-tone="wait"><span class="note-glyph">${icon('review')}</span><span class="note-text">&nbsp;</span></p>
-          <div class="btn-row">
-            <button class="btn primary fam-pull" type="button" disabled>${icon('download')}<span class="fam-pull-label">${esc(F.pull)}</span></button>
-            <button class="btn ghost fam-remove" type="button" disabled>${icon('close')}<span>${esc(F.remove)}</span></button>
-          </div>
-        </section>
-        <section class="card fam-pulled-card" aria-labelledby="fam-pulled">
-          <div class="card-head">${icon('folder')}<h2 id="fam-pulled">${esc(F.pulledTitle)}</h2><span class="chip fam-pulled-count">${esc(F.pulledCount(0))}</span></div>
-          <p class="muted fam-root">${esc(F.pulledLead)}</p>
-          <div class="list fixed fam-src-list" data-state="loading" aria-busy="true">
-            <ul class="list-rows fam-srcs" aria-label="${esc(F.pulledTitle)}"></ul>
-            <div class="list-state"><span class="list-state-text">${esc(F.loading)}</span></div>
-          </div>
-        </section>
+function render(el: HTMLElement, ctx: ShellContext): Columns {
+  el.classList.add('fm');
+  const cols = ctx.workspace.columns(el, {
+    key: 'family',
+    left: { tabs: [{ id: 'apps', title: Y.appsTab, count: true }] },
+    centre: { tabs: [{ id: 'app', title: Y.appTab }, { id: 'search', title: Y.searchTab }] },
+    right: { tabs: [{ id: 'rights', title: Y.rightsTab }, { id: 'sources', title: Y.sourcesTab, count: true }] },
+  });
+  cols.left!.acts.innerHTML = `<button class="btn sm ghost icon fam-fetch" type="button" title="${esc(F.fetch)}" aria-label="${esc(F.fetch)}" disabled>${icon('download')}</button>`;
+  cols.left!.body('apps').innerHTML = `
+    <div class="fam-apps">
+      <label class="fam-filter"><span class="sr-only">${esc(F.filterLabel)}</span>${icon('search')}<input class="fam-filter-input" type="search" placeholder="${esc(F.filterPlaceholder)}" aria-label="${esc(F.filterLabel)}" autocomplete="off" spellcheck="false"><span class="fam-shown mono">${esc(F.shown(0, 0))}</span></label>
+      <div class="list fam-list" data-state="loading" aria-busy="true">
+        <ul class="list-rows fam-rows" aria-label="${esc(F.appsTitle)}"></ul>
+        <div class="list-state"><span class="list-state-text">${esc(F.loading)}</span></div>
       </div>
-      <section class="card fam-search" aria-labelledby="fam-search">
-        <div class="card-head">${icon('search')}<h2 id="fam-search">${esc(F.searchTitle)}</h2><span class="chip fam-search-count">${esc(F.searchIdle)}</span></div>
+    </div>`;
+  cols.centre.body('app').innerHTML = `
+    <div class="fam-centre">
+      <p class="fam-lead">${esc(F.lead)}</p>
+      <section class="fam-detail" aria-labelledby="fam-detail" data-empty>
+        <div class="fam-detail-head"><span class="fam-detail-art"></span><div class="fam-detail-names"><h2 id="fam-detail" class="fam-detail-name">${esc(F.detailNone)}</h2><p class="fam-detail-summary muted">${esc(F.detailNoneText)}</p></div><span class="chip fam-detail-verdict">&nbsp;</span></div>
+        ${offersHtml}
+        <dl class="ws-kv fam-detail-kv">${DETAIL_ROWS.map((k) => `<dt>${esc(F.detail[k])}</dt><dd data-row="${k}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
+        <p class="note fam-detail-note" data-tone="wait"><span class="note-glyph">${icon('review')}</span><span class="note-text">&nbsp;</span></p>
+        <div class="btn-row">
+          <button class="btn primary fam-pull" type="button" disabled>${icon('download')}<span class="fam-pull-label">${esc(F.pull)}</span></button>
+          <button class="btn ghost fam-remove" type="button" disabled>${icon('close')}<span>${esc(F.remove)}</span></button>
+        </div>
+      </section>
+    </div>`;
+  cols.centre.body('search').innerHTML = `
+    <div class="fam-centre fam-fill">
+      <section class="fam-search" aria-labelledby="fam-search">
+        <div class="fam-sec-head"><h2 id="fam-search">${esc(F.searchTitle)}</h2><span class="chip fam-search-count">${esc(F.searchIdle)}</span></div>
         <form class="fam-search-form" autocomplete="off">
           <input class="input mono fam-q" type="search" name="q" placeholder="${esc(F.searchPlaceholder)}" aria-label="${esc(F.searchLabel)}" spellcheck="false">
           <input class="input mono fam-glob" type="text" name="glob" placeholder="${esc(F.globPlaceholder)}" aria-label="${esc(F.globLabel)}" spellcheck="false">
           <select class="input fam-in" name="in" aria-label="${esc(F.inLabel)}"><option value="">${esc(F.inAll)}</option></select>
           <button class="btn fam-go" type="submit" disabled>${icon('search')}<span>${esc(F.search)}</span></button>
         </form>
-        <div class="list fixed fam-results" data-state="empty">
+        <div class="list fam-results" data-state="empty">
           <div class="fam-hits"></div>
           <div class="list-state"><span class="list-state-text">${esc(F.searchNone)}</span></div>
         </div>
       </section>
+    </div>`;
+  cols.right!.body('rights').innerHTML = `
+    <section class="fam-rights" aria-labelledby="fam-rights">
+      <div class="ws-group"><span id="fam-rights">${esc(F.rightsTitle)}</span></div>
+      <div class="fam-counts">${VERDICTS.map((v) => `<span class="chip fam-count" data-verdict="${v}" title="${esc(F.verdictMeaning[v])}">${esc(F.countOf(v, 0))}</span>`).join('')}</div>
+      <p class="fam-rights-lead">${esc(F.rightsNoProject)}</p>
+      <p class="muted fam-rule">${esc(F.rule)}</p>
+    </section>
+    <section class="fam-status" aria-labelledby="fam-status">
+      <div class="ws-group"><span id="fam-status">${esc(F.listTitle)}</span><span class="chip fam-from">${esc(F.from.loading)}</span></div>
+      <dl class="ws-kv fam-kv">${STATUS_ROWS.map((k) => `<dt>${esc(F.rows[k])}</dt><dd data-row="${k}" data-empty>${esc(S.common.none)}</dd>`).join('')}</dl>
+      <p class="note fam-note" data-tone="wait"><span class="note-glyph">${icon('wait')}</span><span class="note-text">${esc(F.loading)}</span></p>
+    </section>`;
+  cols.right!.body('sources').innerHTML = `
+    <section class="fam-pulled-card" aria-labelledby="fam-pulled">
+      <div class="ws-group"><span id="fam-pulled">${esc(F.pulledTitle)}</span><span class="chip fam-pulled-count">${esc(F.pulledCount(0))}</span></div>
+      <p class="muted fam-root">${esc(F.pulledLead)}</p>
+      <div class="list fam-src-list" data-state="loading" aria-busy="true">
+        <ul class="list-rows fam-srcs" aria-label="${esc(F.pulledTitle)}"></ul>
+        <div class="list-state"><span class="list-state-text">${esc(F.loading)}</span></div>
+      </div>
+    </section>`;
+  const ask = document.createElement('div');
+  ask.className = 'fam-ask-host';
+  ask.innerHTML = `
       <dialog class="fam-ask" aria-labelledby="fam-ask-title">
         <form method="dialog" class="fam-ask-form">
           <h2 id="fam-ask-title" class="fam-ask-title"></h2>
@@ -94,12 +100,13 @@ function render(el: HTMLElement): void {
             <button class="btn primary fam-ask-yes" type="submit" value="yes"></button>
           </div>
         </form>
-      </dialog>
-    </div>`;
+      </dialog>`;
+  el.append(ask);
+  return cols;
 }
 
 function mount(el: HTMLElement, ctx: ShellContext): () => void {
-  render(el);
+  const cols = render(el, ctx);
   const fetchBtn = qs<HTMLButtonElement>(el, '.fam-fetch');
   const list = qs(el, '.fam-list');
   const rows = qs(el, '.fam-rows');
@@ -158,12 +165,13 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const from = family ? family.from : 'loading';
     setText(chip, F.from[from]);
     setAttr(chip, 'data-tone', from === 'network' || from === 'cache' ? 'up' : from === 'none' && family?.reachable === false ? 'down' : null);
-    row('from', family?.url ?? '');
-    row('fetched', family?.fetched_at ? `${ago(family.fetched_at)} · ${new Date(family.fetched_at).toLocaleString()}` : '');
-    row('apps', family && family.from !== 'none' ? String(family.count) : '');
+    const kv = qs(el, '.fam-kv');
+    row('from', family?.url ?? '', kv);
+    row('fetched', family?.fetched_at ? `${ago(family.fetched_at)} · ${new Date(family.fetched_at).toLocaleString()}` : '', kv);
+    row('apps', family && family.from !== 'none' ? String(family.count) : '', kv);
     const pulled = held?.sources.filter((s) => s.present).length ?? 0;
-    row('pulled', held ? F.pulledCount(pulled) : '');
-    row('clones', held?.clones ?? '', el, held?.clones ? F.clonesTitle : F.clonesNone);
+    row('pulled', held ? F.pulledCount(pulled) : '', kv);
+    row('clones', held?.clones ?? '', kv, held?.clones ? F.clonesTitle : F.clonesNone);
     const box = qs(el, '.fam-note');
     if (fetching) note(box, 'wait', 'wait', F.fetching);
     else if (!family) note(box, 'wait', 'wait', F.loading);
@@ -195,6 +203,11 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
 
   function paintApps(): void {
     const apps = shownApps();
+    if (family?.apps.length && !family.apps.some((a) => a.id === selected)) {
+      const named = family.apps.find((a) => (a.name ?? '').toLowerCase().replace(/[^a-z0-9]/g, '') === selected);
+      selected = named ? named.id : family.apps[0].id;
+    }
+    cols.left?.count('apps', family ? family.apps.length : null);
     const items: AppItem[] = apps.map((app) => ({ app, right: rightOf(app.id), selected: app.id === selected }));
     patchList(rows, items, appRow);
     setText(qs(el, '.fam-shown'), F.shown(apps.length, family?.apps.length ?? 0));
@@ -210,6 +223,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const present = fresh.sort((a, b) => listed.indexOf(a.app) - listed.indexOf(b.app));
     patchList(srcRows, present, sourceRow);
     setText(qs(el, '.fam-pulled-count'), F.pulledCount(present.length));
+    cols.right?.count('sources', held ? present.length : null);
     const root = qs(el, '.fam-root');
     setText(root, held ? F.pulledRoot(held.root) : F.pulledLead);
     setAttr(root, 'title', held?.root ?? null);
@@ -226,6 +240,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   function paintDetail(): void {
     const app = family?.apps.find((a) => a.id === selected) ?? null;
     setAttr(detail, 'data-empty', app ? null : '');
+    paintArt(qs(detail, '.fam-detail-art'), app ? app.id : '', app?.name ?? '');
     setText(qs(detail, '.fam-detail-name'), app ? app.name || app.id : F.detailNone);
     setText(qs(detail, '.fam-detail-summary'), app ? app.summary || '' : F.detailNoneText);
     const right = app ? rightOf(app.id) : null;
@@ -336,6 +351,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const li = (ev.target as HTMLElement).closest<HTMLElement>('.fam-row');
     if (!li?.dataset.key) return;
     selected = li.dataset.key;
+    if (cols.centre.selected() !== 'app') cols.centre.select('app');
     paintApps();
     paintDetail();
   });
@@ -449,14 +465,24 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }),
   ];
 
+  const offOpen = ctx.onOpen('family', (args) => {
+    if (typeof args.app !== 'string') return;
+    const want = args.app;
+    const app = family?.apps.find((a) => a.id === want || (a.name ?? '').toLowerCase().replace(/[^a-z0-9]/g, '') === want);
+    selected = app ? app.id : want;
+    if (cols.centre.selected() !== 'app') cols.centre.select('app');
+    paintApps();
+    paintDetail();
+    rows.querySelector<HTMLElement>(`.fam-row[data-key="${CSS.escape(selected)}"]`)?.scrollIntoView({ block: 'nearest' });
+  });
+
   paint();
-  const offGuide = mountGuide(el, ctx);
   return () => {
     offProjects();
     offEngine();
+    offOpen();
     for (const off of offLive) off();
-    offGuide();
   };
 }
 
-export const pane: PaneDef = { id: 'family', title: 'Family', icon: 'family', order: 30, group: 'steps', mount };
+export const pane: PaneDef = { id: 'family', title: 'Family', icon: 'family', order: 30, group: 'steps', place: 'step', mount };
