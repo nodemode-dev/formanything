@@ -29,7 +29,7 @@
   var root = document.documentElement;
   root.setAttribute('data-theme', mode);
   root.style.colorScheme = mode;
-  if (window.__TAURI_INTERNALS__ && /Mac/.test(navigator.platform)) root.classList.add('has-overlay-titlebar');
+  if (window.__TAURI_INTERNALS__ && /Mac/.test(navigator.platform)) root.classList.add('has-overlay-titlebar', 'has-native-menus');
   var open = false, h = 300, w = 560, side = 'bottom';
   try {
     var dock = JSON.parse(localStorage.getItem('formanything.dock') || '{}');
@@ -53,10 +53,24 @@
   <a class="fa-skip" href="#/"></a>
   <div id="app">
     <header class="fa-top" data-tauri-drag-region>
-      <button class="fa-brand" type="button" data-action="home" title="Home"><img class="fa-brand-mark" src="/mark.png" width="24" height="24" alt="" decoding="sync"><span>FormAnything</span></button>
-      <div class="fa-top-drag" data-tauri-drag-region><span class="fa-top-note" role="status"></span></div>
+      <div class="fa-top-l" data-tauri-drag-region>
+        <button class="fa-wordmark" type="button" data-action="home" title="Home">FormAnything</button>
+        <nav class="fa-menubar" aria-label="Main menu">
+          <button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="file">File</button>
+          <button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="edit">Edit</button>
+          <button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="view">View</button>
+          <button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="project">Project</button>
+          <button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="build">Build</button>
+          <button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="help">Help</button>
+        </nav>
+      </div>
+      <div class="fa-top-mid" data-tauri-drag-region><span class="fa-top-project" data-tauri-drag-region></span><span class="fa-top-note" role="status"></span></div>
       <div class="fa-top-r">
+        <button class="fa-top-btn" type="button" data-action="home" aria-label="Home"></button>
+        <button class="fa-top-btn" type="button" data-action="palette" aria-label="Search"></button>
+        <button class="fa-top-btn" type="button" data-action="dock" aria-label="Agent dock" aria-pressed="false"></button>
         <button class="fa-top-btn" type="button" data-action="theme" aria-label="Theme"></button>
+        <button class="fa-top-btn" type="button" data-action="prefs" aria-label="Preferences"></button>
       </div>
     </header>
     <aside class="fa-side" aria-label="Panes">
@@ -83,7 +97,10 @@
     <div class="fa-dock-host"></div>
     <footer class="fa-status">
       <button class="item" type="button" data-status="engine" data-state="wait"><span class="led"></span><span class="label">Engine starting</span></button>
-      <span class="item" data-status="address">&nbsp;</span>
+      <span class="item" data-status="address" hidden></span>
+      <button class="item" type="button" data-status="project"><span class="glyph"></span><span class="label">No project</span></button>
+      <span class="item" data-status="place"><span class="glyph"></span><span class="label">&nbsp;</span></span>
+      <button class="item" type="button" data-status="problems" data-tone="none"><span class="glyph"></span><span class="label">Not checked</span></button>
       <span class="item" data-status="version">&nbsp;</span>
       <button class="item" type="button" data-status="dock" aria-pressed="false"><span class="glyph"></span><span class="label">Agents</span></button>
     </footer>
