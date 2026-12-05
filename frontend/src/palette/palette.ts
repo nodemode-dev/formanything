@@ -1,8 +1,9 @@
 import { icon } from '../icons';
 import { S } from '../strings';
 import { qs, setAttr, setHtml, setText } from '../shell/dom';
-import { all, keyText, run } from '../shell/commands';
+import { all, keyParts, keyText, run } from '../shell/commands';
 import type { Command } from '../shell/commands';
+import { menuPath } from '../shell/menus';
 
 const P = S.palette;
 
@@ -24,7 +25,7 @@ let mounted = false;
 function score(cmd: Command, q: string): number {
   if (!q) return 1;
   const title = cmd.title().toLowerCase();
-  const hay = `${title} ${cmd.detail?.() ?? ''} ${S.commands.groups[cmd.group] ?? ''}`.toLowerCase();
+  const hay = `${title} ${menuPath(cmd.id)} ${cmd.detail?.() ?? ''} ${S.commands.groups[cmd.group] ?? ''}`.toLowerCase();
   if (title.startsWith(q)) return 4;
   if (title.includes(q)) return 3;
   if (hay.includes(q)) return 2;
@@ -50,15 +51,19 @@ function slot(): HTMLElement {
 }
 
 function paintKeys(box: HTMLElement, cmd: Command): void {
-  const kbd = qs(box, 'kbd');
-  setText(kbd, cmd.keys ? keyText(cmd.keys) : '');
-  setAttr(kbd, 'hidden', cmd.keys ? null : '');
+  const parts = cmd.keys ? keyParts(cmd.keys) : [];
+  while (box.children.length > Math.max(1, parts.length)) box.lastElementChild?.remove();
+  while (box.children.length < parts.length) box.append(document.createElement('kbd'));
+  const first = qs(box, 'kbd');
+  setAttr(first, 'hidden', parts.length ? null : '');
+  parts.forEach((p, i) => setText(box.children[i], p));
+  setAttr(box, 'aria-label', cmd.keys ? keyText(cmd.keys) : null);
 }
 
 function paint(): void {
   const q = input.value.trim().toLowerCase();
   shown = all()
-    .filter((c) => c.palette !== false)
+    .filter((c) => c.palette !== false && !c.hidden?.())
     .map((cmd, i) => ({ cmd, s: score(cmd, q), i }))
     .filter((r) => r.s > 0)
     .sort((a, b) => b.s - a.s || a.i - b.i)
@@ -73,7 +78,8 @@ function paint(): void {
     const glyph = cmd.icon.startsWith('<svg') ? cmd.icon : icon(cmd.icon);
     setHtml(qs(li, '.glyph'), glyph);
     setText(qs(li, '.title'), cmd.title());
-    setText(qs(li, '.detail'), why || cmd.detail?.() || S.commands.groups[cmd.group] || '');
+    setText(qs(li, '.detail'), why || menuPath(cmd.id) || cmd.detail?.() || S.commands.groups[cmd.group] || '');
+    setAttr(li, 'title', why ? null : cmd.detail?.() || null);
     setAttr(li, 'aria-disabled', why ? 'true' : null);
     paintKeys(qs(li, '.keys'), cmd);
   });
@@ -139,7 +145,7 @@ export function mountPalette(): void {
   input = qs<HTMLInputElement>(root, '.fa-palette-input input');
   list = qs(root, '.fa-palette-list');
   count = qs(root, '.fa-palette-count');
-  setHtml(qs(root, '.fa-palette-input .glyph'), icon('command'));
+  setHtml(qs(root, '.fa-palette-input .glyph'), icon('search'));
   input.placeholder = P.placeholder;
   setAttr(input, 'aria-label', P.label);
   setAttr(qs(root, '.fa-palette'), 'aria-label', P.label);
