@@ -1,8 +1,10 @@
-import '../../styles/spec.css';
-import { errorField, errorText, esc, icon, qs, S, setAttr, setHtml, setText } from '../../shell';
-import type { PaneDef, Project, ShellContext } from '../../shell';
+import './spec.css';
+import { errorField, errorText, esc, icon, listState, patchList, qs, S, setAttr, setHtml, setText } from '../../shell';
+import type { Columns, PaneDef, Project, ShellContext } from '../../shell';
 import { onMac } from '../../shell/platform';
-import { guideHtml, mountGuide, pathLead } from '../../guide';
+import { pathLead } from '../../guide';
+import { Q } from './strings';
+import { citedRow, takenRow } from './lists';
 import { G } from '../../guide/strings';
 import { markdown } from './markdown';
 import { PLAIN } from './plain';
@@ -45,21 +47,25 @@ function sectionHtml(key: SectionKey): string {
          <textarea class="spec-field" aria-labelledby="spec-h-${key}" ${about} spellcheck="true" disabled></textarea>
          <div class="spec-preview" ${shows} tabindex="0"></div>
        </div>`;
-  const extra = key === 'sources' ? citeHtml() : key === 'borrowed' ? borrowHtml() : '';
   return `
-    <section class="card spec-section" data-section="${key}" aria-labelledby="spec-h-${key}">
-      <div class="card-head">
+    <section class="spec-section" data-section="${key}" aria-labelledby="spec-h-${key}"${key === SECTION_KEYS[0] ? '' : ' hidden'}>
+      <div class="spec-sec-head">
         <h2 id="spec-h-${key}">${esc(P.titles[key])}</h2>
-        <span class="chip mono spec-path">${esc(P.paths[key])}</span>
         <span class="chip spec-state">${esc(P.state.none)}</span>
-        <button class="btn ghost spec-revert" type="button" disabled>${esc(P.revert)}</button>
-        <button class="btn spec-save" type="button" disabled>${icon('save')}<span>${esc(P.save)}</span></button>
+        <button class="btn sm ghost spec-revert" type="button" disabled>${esc(P.revert)}</button>
+        <button class="btn sm spec-save" type="button" disabled>${icon('save')}<span>${esc(P.save)}</span></button>
       </div>
+      <p class="spec-sec-path mono">${esc(P.paths[key])}</p>
       <p class="muted spec-hint" id="spec-hint-${key}" title="${esc(P.hints[key])}">${esc(P.hints[key])}</p>
       ${editor}
       <div class="field-error spec-error" id="spec-error-${key}" role="status"></div>
-      ${extra}
     </section>`;
+}
+
+function navHtml(key: SectionKey): string {
+  return `<li class="spec-nav" data-nav="${key}" aria-selected="${key === SECTION_KEYS[0]}">
+    <button class="spec-nav-main" type="button" aria-controls="spec-h-${key}"><span class="spec-nav-title">${esc(P.titles[key])}</span><span class="spec-nav-state">${esc(P.state.none)}</span></button>
+  </li>`;
 }
 
 function citeHtml(): string {
@@ -91,21 +97,36 @@ function borrowHtml(): string {
     </form>`;
 }
 
-function render(el: HTMLElement): void {
-  el.innerHTML = `
-    <div class="pane-page wide spec">
-      <header class="pane-head">
-        <span class="pane-head-icon">${icon('spec')}</span>
-        <div class="pane-head-text"><h1>${esc(P.title)}</h1><p class="muted spec-lead">${esc(P.noProject)}</p></div>
-        <div class="btn-row">
-          <button class="btn spec-undo" type="button" disabled>${icon('undo')}<span class="spec-undo-label">${esc(P.undo(0))}</span></button>
-          <button class="btn lg spec-init" type="button" disabled>${icon('plus')}<span>${esc(P.init)}</span></button>
-        </div>
-      </header>
-      ${guideHtml()}
-      <section class="card spec-check" aria-labelledby="spec-check">
-        <div class="card-head">${icon('shield')}<h2 id="spec-check">${esc(P.checkTitle)}</h2><span class="chip spec-check-count">${esc(P.checkNone)}</span></div>
-        <p class="muted">${esc(P.checkLead)}</p>
+function render(el: HTMLElement, ctx: ShellContext): Columns {
+  el.classList.add('sp');
+  const cols = ctx.workspace.columns(el, {
+    key: 'spec',
+    left: { tabs: [{ id: 'sections', title: Q.sections }, { id: 'checklist', title: Q.checklist }] },
+    centre: { title: Q.centre },
+    right: { tabs: [{ id: 'sources', title: Q.sources, count: true }, { id: 'borrowed', title: Q.borrowed, count: true }] },
+  });
+  cols.left!.body('sections').innerHTML = `<ol class="spec-navs" aria-label="${esc(Q.sections)}">${SECTION_KEYS.map(navHtml).join('')}</ol>`;
+  cols.centre.acts.innerHTML = `
+    <button class="btn sm spec-undo" type="button" disabled>${icon('undo')}<span class="spec-undo-label">${esc(P.undo(0))}</span></button>
+    <button class="btn sm spec-init" type="button" disabled>${icon('plus')}<span>${esc(P.init)}</span></button>`;
+  cols.centre.body().innerHTML = `
+    <div class="spec-centre">
+      <p class="spec-lead">${esc(P.noProject)}</p>
+      <p class="note spec-note" data-tone="wait"><span class="note-glyph">${icon('wait')}</span><span class="note-text">${esc(P.noProjectNote)}</span></p>
+      ${SECTION_KEYS.map(sectionHtml).join('')}
+    </div>`;
+  cols.right!.body('sources').innerHTML = `
+    <div class="ws-group"><span>${esc(Q.cited)}</span></div>
+    <div class="list spec-list spec-cited-list" data-state="empty"><ul class="spec-cited"></ul><div class="list-state"><span class="list-state-text">${esc(Q.citedNone)}</span></div></div>
+    ${citeHtml()}`;
+  cols.right!.body('borrowed').innerHTML = `
+    <div class="ws-group"><span>${esc(Q.taken)}</span></div>
+    <div class="list spec-list spec-taken-list" data-state="empty"><ul class="spec-taken"></ul><div class="list-state"><span class="list-state-text">${esc(Q.takenNone)}</span></div></div>
+    ${borrowHtml()}`;
+  cols.left!.body('checklist').innerHTML = `
+      <section class="spec-check" aria-labelledby="spec-check">
+        <div class="ws-group"><span id="spec-check">${esc(P.checkTitle)}</span><span class="chip spec-check-count">${esc(P.checkNone)}</span></div>
+        <p class="spec-check-lead">${esc(P.checkLead)}</p>
         <ol class="spec-items">${CHECK_KEYS.map(
           (k) => `<li class="spec-item" data-item="${k}" data-state="none">
             <span class="spec-item-glyph">${icon('wait')}</span>
@@ -115,14 +136,26 @@ function render(el: HTMLElement): void {
             <button class="btn ghost spec-item-go" type="button" id="spec-go-${k}" aria-labelledby="spec-go-${k} spec-item-${k}" data-go="${k}" disabled>${esc(P.open)}</button>
           </li>`,
         ).join('')}</ol>
-        <p class="note spec-note" data-tone="wait"><span class="note-glyph">${icon('wait')}</span><span class="note-text">${esc(P.noProjectNote)}</span></p>
-      </section>
-      ${SECTION_KEYS.map(sectionHtml).join('')}
-    </div>`;
+      </section>`;
+  return cols;
 }
 
 function mount(el: HTMLElement, ctx: ShellContext): () => void {
-  render(el);
+  const cols = render(el, ctx);
+  let picked: SectionKey = SECTION_KEYS[0];
+  function pick(key: SectionKey, focus = false): void {
+    cols.centre.body().scrollTop = 0;
+    if (key !== picked) {
+      picked = key;
+      for (const k of SECTION_KEYS) {
+        const card = slots.get(k)?.card;
+        if (card && card.hidden !== (k !== key)) card.hidden = k !== key;
+        setAttr(qs(el, `[data-nav="${k}"]`), 'aria-selected', k === key ? 'true' : 'false');
+      }
+    }
+    const slot = slots.get(key);
+    if (focus && slot && !slot.field.disabled) slot.field.focus({ preventScroll: true });
+  }
   const titled = new MutationObserver((changes) => {
     for (const c of changes) {
       const line = (c.target instanceof Element ? c.target : c.target.parentElement)?.closest('.field-error');
@@ -221,6 +254,9 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
     setText(slot.chip, label);
     setAttr(slot.chip, 'data-tone', tone);
+    const nav = qs(el, `[data-nav="${slot.key}"]`);
+    setText(qs(nav, '.spec-nav-state'), label);
+    setAttr(nav, 'data-tone', tone);
     slot.save.disabled = !editable || !fileOk || !dirty;
     slot.revert.disabled = !editable || !dirty;
     setAttr(slot.card, 'data-dirty', dirty ? '' : null);
@@ -268,9 +304,22 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
   }
 
+  function paintRefs(): void {
+    const ready = state === 'ready' && !!data;
+    const cited = ready ? data!.sources : [];
+    const taken = ready ? data!.borrowed : [];
+    patchList(qs(el, '.spec-cited'), cited, citedRow);
+    patchList(qs(el, '.spec-taken'), taken, takenRow);
+    listState(qs(el, '.spec-cited-list'), cited.length ? 'ready' : 'empty', Q.citedNone);
+    listState(qs(el, '.spec-taken-list'), taken.length ? 'ready' : 'empty', Q.takenNone);
+    cols.right?.count('sources', ready ? cited.length : null);
+    cols.right?.count('borrowed', ready ? taken.length : null);
+  }
+
   function paintAll(): void {
     paintHead();
     paintChecklist();
+    paintRefs();
     for (const slot of slots.values()) paintSlot(slot);
   }
 
@@ -315,7 +364,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     select.value = pendingBorrow.app;
     qs<HTMLInputElement>(borrow, '[name="path"]').value = pendingBorrow.path;
     pendingBorrow = null;
-    borrow.scrollIntoView({ block: 'center' });
+    cols.right?.select('borrowed');
+    borrow.scrollIntoView({ block: 'nearest' });
     const used = qs<HTMLInputElement>(borrow, '[name="used_for"]');
     if (!used.disabled) used.focus({ preventScroll: true });
   }
@@ -494,8 +544,20 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const item = data?.checklist.find((i) => i.key === key);
     const slot = item?.section ? slots.get(item.section) : undefined;
     if (!slot) return;
-    slot.card.scrollIntoView({ block: 'start' });
-    if (!slot.field.disabled) slot.field.focus({ preventScroll: true });
+    pick(slot.key, true);
+  });
+
+  qs(el, '.spec-navs').addEventListener('click', (ev) => {
+    const li = (ev.target as HTMLElement).closest<HTMLElement>('.spec-nav');
+    if (li?.dataset.nav) pick(li.dataset.nav as SectionKey);
+  });
+  qs(el, '.spec-navs').addEventListener('keydown', (ev) => {
+    if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+    ev.preventDefault();
+    const at = SECTION_KEYS.indexOf(picked);
+    const next = SECTION_KEYS[Math.min(SECTION_KEYS.length - 1, Math.max(0, at + (ev.key === 'ArrowDown' ? 1 : -1)))];
+    pick(next);
+    qs<HTMLButtonElement>(el, `[data-nav="${next}"] .spec-nav-main`).focus();
   });
 
   const offProjects = ctx.projects.watch((s) => {
@@ -522,7 +584,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       return;
     }
     const slot = typeof args.section === 'string' ? slots.get(args.section as SectionKey) : undefined;
-    if (slot) slot.card.scrollIntoView({ block: 'start' });
+    if (slot) pick(slot.key);
   });
 
   const guard = (ev: BeforeUnloadEvent) => {
@@ -532,10 +594,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
 
   for (const slot of slots.values()) paintPreview(slot);
   paintAll();
-  const offGuide = mountGuide(el, ctx);
   const offPath = pathLead(qs(el, '.spec-lead'));
   return () => {
-    offGuide();
     offPath();
     window.removeEventListener('beforeunload', guard);
     offProjects();
@@ -544,4 +604,4 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   };
 }
 
-export const pane: PaneDef = { id: 'spec', title: 'Spec', icon: 'spec', order: 35, group: 'steps', mount };
+export const pane: PaneDef = { id: 'spec', title: 'Spec', icon: 'spec', order: 35, group: 'steps', place: 'step', mount };

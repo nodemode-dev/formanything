@@ -1,0 +1,15 @@
+export const Q = {
+  sections: 'Sections',
+  checklist: 'Checklist',
+  centre: 'Specification',
+  sources: 'Sources',
+  borrowed: 'Borrowed',
+  cited: 'Cited in the Specification',
+  citedNone: 'No source cited yet.',
+  taken: 'Parts Taken From Other Apps',
+  takenNone: 'No part borrowed yet.',
+  read: (when: string) => `read ${when}`,
+  established: (what: string) => `establishes ${what}`,
+  from: (repo: string, path: string) => [repo, path].filter(Boolean).join(' · '),
+  usedFor: (what: string) => `used for ${what}`,
+};
