@@ -8,11 +8,11 @@ Each entry below is a message or a state seen while running FormAnything for the
 
 ## "FormAnything is already open in another window"
 
-The top bar says: "FormAnything is already open in another window. Use that one: this window can look but not change anything." The engine works with one window. The second window shows everything and changes nothing. A few seconds after the first has closed, the second takes over by itself. Reloading the window you are using never loses its hold.
+The title bar says: "FormAnything is already open in another window. Use that one: this window can look but not change anything." The engine works with one window. The second window shows everything and changes nothing. A few seconds after the first has closed, the second takes over by itself. Reloading the window you are using never loses its hold.
 
 ## The engine is not reachable
 
-- If the engine stops while the window is open, the top bar says "The engine stopped answering. What you see stays as it was, and the window picks up again by itself when the engine is back." and the status bar reads "Engine not reachable". Start the engine again on the same address and the window reconnects without a reload and says "The engine answers again." (stopping and starting a scratch engine with the window open showed both).
+- If the engine stops while the window is open, the title bar says "The engine stopped answering. What you see stays as it was, and the window picks up again by itself when the engine is back." and the status bar reads "Engine not reachable". Start the engine again on the same address and the window reconnects without a reload and says "The engine answers again." (stopping and starting a scratch engine with the window open showed both).
 - A status that says so in the dock's chat line for the first seconds after the dock opens clears when the dock has read the engine; wait a few seconds.
 - If it stays, the engine is not running, or the window was opened for another port. `./formanything` starts both; `curl http://127.0.0.1:8269/api/health` answers `{"ok":true,...}` when the engine is up (use your own port if you set `FORMANYTHING_PORT`).
 - `[Errno 98] Address already in use` when starting means another process holds the port. Another FormAnything is the likely one: use it, or start this one with `FORMANYTHING_PORT=<free port>`.
@@ -27,7 +27,7 @@ The form names each problem under its field before anything is written. Seen: un
 
 ## An agent is told "Settling a brief is the person's own step"
 
-`declined`, from `idea_settle` or `idea_reopen`: "Settling a brief is the person's own step, in the Idea pane of the FormAnything window: an agent cannot settle or reopen one. Read the brief back to the person and ask them to press Settle." Ticking an item done is also only the window's: `stage_item` accepts `doing` or `stuck` and answers "state is one of doing, stuck" for anything else. Press **Settle the brief** or tick the box in the window yourself.
+`declined`, from `idea_settle` or `idea_reopen`: "Settling a brief is the person's own step, in the Ideas or Brief page of the FormAnything window: an agent cannot settle or reopen one. Read the brief back to the person and ask them to press Settle." Ticking an item done is also only the window's: `stage_item` accepts `doing` or `stuck` and answers "state is one of doing, stuck" for anything else. Press **Settle the brief** or tick the box in the window yourself.
 
 ## Settle the brief says what is still needed
 
@@ -55,7 +55,7 @@ The reason ends with where FormAnything looked, for example "Node 22.12 or newer
 
 ## The desktop steps say they need an icon
 
-Cargo check and Desktop build say "Not ready" until the app has an icon set under `src-tauri/icons`. Set it in Project, in the Icon card, with your own PNG or the plain square. If the card says the window packages are not installed, run Build's Install first. An agent cannot do this for you.
+Cargo check and Desktop build say "Not ready" until the app has an icon set under `src-tauri/icons`. Set it in Overview, in the Icon card, with your own PNG or the plain square. If the card says the window packages are not installed, run Build's Install first. An agent cannot do this for you.
 
 ## The status bar says "1 missed question"
 
