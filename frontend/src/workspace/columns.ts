@@ -43,14 +43,14 @@ function setWidth(side: Side, w: number, keep: boolean): void {
 function panelHtml(where: string, spec: ColumnSpec): string {
   const tabs = spec.tabs ?? [];
   const head = tabs.length
-    ? `<div class="ws-tabs" role="tablist">${tabs.map((t) => `<button type="button" role="tab" class="ws-tab" data-tab="${esc(t.id)}" aria-selected="false">${esc(t.title)}${t.count ? '<em class="ws-cnt"></em>' : ''}</button>`).join('')}</div>`
-    : `<div class="ws-ptitle">${esc(spec.title ?? '')}</div>`;
+    ? `<div class="tabs ws-tabs" role="tablist">${tabs.map((t) => `<button type="button" role="tab" class="tab ws-tab" data-tab="${esc(t.id)}" aria-selected="false">${esc(t.title)}${t.count ? '<em class="ws-cnt"></em>' : ''}</button>`).join('')}</div>`
+    : `<div class="panel-title title ws-ptitle">${esc(spec.title ?? '')}</div>`;
   const bodies = tabs.length ? tabs.map((t) => `<div class="ws-pb" role="tabpanel" data-tab="${esc(t.id)}" hidden></div>`).join('') : '<div class="ws-pb" data-tab="main"></div>';
-  return `<section class="ws-panel ws-${where}" data-where="${where}"><div class="ws-ph"${tabs.length || spec.title ? '' : ' data-bare'}>${head}<div class="ws-ph-acts"></div></div>${bodies}</section>`;
+  return `<section class="panel ws-panel ws-${where}" data-where="${where}"><div class="panel-head ws-ph"${tabs.length || spec.title ? '' : ' data-bare'}>${head}<div class="panel-acts ws-ph-acts"></div></div>${bodies}</section>`;
 }
 
 function splitHtml(side: Side): string {
-  return `<div class="ws-split" data-side="${side}" role="separator" aria-orientation="vertical" tabindex="0" title="${esc(W.resize)}" aria-valuemin="${LIMITS[side].min}" aria-valuemax="${LIMITS[side].max}"></div>`;
+  return `<div class="splitter ws-split" data-side="${side}" role="separator" aria-orientation="vertical" tabindex="0" title="${esc(W.resize)}" aria-valuemin="${LIMITS[side].min}" aria-valuemax="${LIMITS[side].max}"></div>`;
 }
 
 function makePanel(el: HTMLElement, key: string, where: string): Panel {
@@ -99,7 +99,7 @@ function wireSplit(split: HTMLElement): void {
     split.setPointerCapture(e.pointerId);
     const x0 = e.clientX;
     const w0 = widths[side];
-    setAttr(split, 'data-drag', '');
+    split.classList.add('is-dragging');
     const move = (m: PointerEvent): void => {
       setWidth(side, w0 + sign * (m.clientX - x0), false);
       say();
@@ -108,7 +108,7 @@ function wireSplit(split: HTMLElement): void {
       split.removeEventListener('pointermove', move);
       split.removeEventListener('pointerup', up);
       split.removeEventListener('pointercancel', up);
-      setAttr(split, 'data-drag', null);
+      split.classList.remove('is-dragging');
       setWidth(side, widths[side], true);
     };
     split.addEventListener('pointermove', move);

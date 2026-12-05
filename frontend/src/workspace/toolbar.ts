@@ -60,9 +60,11 @@ function stepState(step: Step, data: Path | null): StepState {
 }
 
 function stepHtml(s: Step): string {
-  const cls = s.id === 'submit' ? 'btn primary ws-submit' : 'ws-tbtn';
-  return `<button type="button" class="${cls}" data-step="${s.id}" data-pane="${s.pane}" aria-pressed="false">${s.id === 'submit' ? glyph('upload') : icon(s.icon)}<span class="label">${esc(s.title)}</span><span class="ws-dot" data-state="none" aria-hidden="true"></span></button>`;
+  const cls = s.id === 'submit' ? 'btn primary lg ws-submit' : 'tbtn ws-tbtn';
+  return `<button type="button" class="${cls}" data-step="${s.id}" data-pane="${s.pane}" aria-pressed="false">${s.id === 'submit' ? glyph('upload') : icon(s.icon)}<span class="label">${esc(s.title)}</span><span class="state-dot ws-dot" data-state="none" aria-hidden="true"></span></button>`;
 }
+
+const TONE: Record<StepState, string | null> = { none: null, todo: null, doing: 'accent', done: 'up', failed: 'down', stuck: 'down', blocked: 'wait' };
 
 export function mountToolbar(bar: HTMLElement, ctx: ShellContext, open: (step: Step) => void): (pane: string) => void {
   const steps = STEPS.filter((s) => s.id !== 'submit');
@@ -72,17 +74,17 @@ export function mountToolbar(bar: HTMLElement, ctx: ShellContext, open: (step: S
       <button type="button" class="ws-chip" aria-haspopup="menu" aria-expanded="false" title="${esc(W.chipTitle)}">
         <span class="ws-chip-icon"><img alt="" width="22" height="22" decoding="sync" hidden>${glyph('app')}</span>
         <span class="ws-chip-name">${esc(W.noProject)}</span>
-        <span class="ws-kind" data-empty></span>
+        <span class="kind ws-kind" data-empty></span>
         ${glyph('chevron-down')}
       </button>
-      <div class="ws-menu" role="menu" hidden>
-        <div class="ws-menu-group" role="group" aria-label="${esc(W.switchTo)}"><div class="ws-menu-title">${esc(W.switchTo)}</div><div class="ws-menu-list"></div><p class="ws-menu-none">${esc(W.noOthers)}</p></div>
-        <div class="ws-menu-sep"></div>
-        <button type="button" role="menuitem" class="ws-menu-item" data-act="all">${glyph('projects')}<span>${esc(W.allProjects)}</span></button>
-        <button type="button" role="menuitem" class="ws-menu-item" data-act="open">${icon('folder-open')}<span>${esc(W.openFolder)}</span></button>
-        <button type="button" role="menuitem" class="ws-menu-item" data-act="new">${icon('new')}<span>${esc(W.newApp)}</span></button>
-        <div class="ws-menu-sep"></div>
-        <button type="button" role="menuitem" class="ws-menu-item" data-act="close">${glyph('close')}<span>${esc(W.close)}</span></button>
+      <div class="menu ws-menu" role="menu" hidden>
+        <div class="ws-menu-group" role="group" aria-label="${esc(W.switchTo)}"><div class="menu-head">${esc(W.switchTo)}</div><div class="ws-menu-list"></div><p class="ws-menu-none">${esc(W.noOthers)}</p></div>
+        <div class="menu-sep"></div>
+        <button type="button" role="menuitem" class="menu-item ws-menu-item" data-act="all">${glyph('projects')}<span class="menu-label">${esc(W.allProjects)}</span></button>
+        <button type="button" role="menuitem" class="menu-item ws-menu-item" data-act="open">${icon('folder-open')}<span class="menu-label">${esc(W.openFolder)}</span></button>
+        <button type="button" role="menuitem" class="menu-item ws-menu-item" data-act="new">${icon('new')}<span class="menu-label">${esc(W.newApp)}</span></button>
+        <div class="menu-sep"></div>
+        <button type="button" role="menuitem" class="menu-item ws-menu-item" data-act="close">${glyph('close')}<span class="menu-label">${esc(W.close)}</span></button>
       </div>
     </div>
     <span class="ws-vsep" aria-hidden="true"></span>
@@ -175,13 +177,13 @@ export function mountToolbar(bar: HTMLElement, ctx: ShellContext, open: (step: S
       list.replaceChildren(...others.map((x) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'ws-menu-item';
+        b.className = 'menu-item ws-menu-item';
         b.setAttribute('role', 'menuitem');
         b.dataset.act = 'switch';
         b.dataset.id = x.id;
-        b.innerHTML = `${glyph('app')}<span></span><em></em>`;
-        setText(qs(b, 'span'), x.name);
-        setText(qs(b, 'em'), x.exists ? x.kind ?? '' : W.missing);
+        b.innerHTML = `${glyph('app')}<span class="menu-label"></span><span class="menu-keys"></span>`;
+        setText(qs(b, '.menu-label'), x.name);
+        setText(qs(b, '.menu-keys'), x.exists ? x.kind ?? '' : W.missing);
         b.disabled = !x.exists;
         return b;
       }));
@@ -198,7 +200,9 @@ export function mountToolbar(bar: HTMLElement, ctx: ShellContext, open: (step: S
       const s = STEPS.find((x) => x.id === b.dataset.step);
       if (!s) continue;
       const state = stepState(s, data);
-      setAttr(qs(b, '.ws-dot'), 'data-state', state);
+      const dot = qs(b, '.ws-dot');
+      setAttr(dot, 'data-state', state);
+      setAttr(dot, 'data-tone', TONE[state]);
       const mark = agentText.get(s.pane) ?? '';
       setAttr(b, 'data-agent', mark ? '' : null);
       const said = W.stepTitle(s.title, W.states[state] ?? '');

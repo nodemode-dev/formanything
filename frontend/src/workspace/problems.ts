@@ -34,7 +34,7 @@ export function mountProblems(ctx: ShellContext, bottom: BottomApi): void {
   const box = bottom.tab('problems');
   box.innerHTML = `
     <div class="ws-pr-bar">
-      <div class="ws-pr-filters" role="group">${FILTERS.map((f) => `<button type="button" class="ws-pr-filter" data-filter="${f}" aria-pressed="${f === 'all'}">${esc(LABEL[f])}<em>0</em></button>`).join('')}</div>
+      <div class="segbar sm ws-pr-filters" role="group">${FILTERS.map((f) => `<button type="button" class="ws-pr-filter" data-filter="${f}" aria-pressed="${f === 'all'}">${esc(LABEL[f])}<em>0</em></button>`).join('')}</div>
       <span class="ws-pr-when"></span>
     </div>
     <ul class="ws-rows ws-pr-rows" role="list"></ul>

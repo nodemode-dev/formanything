@@ -32,11 +32,10 @@ function readKept(): Kept {
 export function mountBottom(box: HTMLElement, ws: HTMLElement): BottomApi {
   const kept = readKept();
   box.innerHTML = `
-    <div class="ws-bsize" role="separator" aria-orientation="horizontal" title="${esc(W.resize)}"></div>
-    <div class="ws-bh">
-      <div class="ws-tabs" role="tablist" aria-label="${esc(W.bottom.label)}">${TABS.map((t) => `<button type="button" role="tab" class="ws-tab" data-tab="${t}" aria-selected="false">${esc(W.bottom[t])}<em class="ws-cnt"></em></button>`).join('')}</div>
-      <span class="ws-bh-note" aria-live="polite"></span>
-      <button type="button" class="ws-fold" aria-expanded="false" title="${esc(W.bottom.open)}">${glyph('chevron-up')}</button>
+    <div class="splitter h ws-bsize" role="separator" aria-orientation="horizontal" title="${esc(W.resize)}"></div>
+    <div class="panel-head ws-bh">
+      <div class="tabs ws-tabs" role="tablist" aria-label="${esc(W.bottom.label)}">${TABS.map((t) => `<button type="button" role="tab" class="tab ws-tab" data-tab="${t}" aria-selected="false">${esc(W.bottom[t])}<em class="ws-cnt"></em></button>`).join('')}</div>
+      <div class="panel-acts"><button type="button" class="ibtn bare ws-fold" aria-expanded="false" title="${esc(W.bottom.open)}">${glyph('chevron-up')}</button></div>
     </div>
     ${TABS.map((t) => `<div class="ws-bb" role="tabpanel" data-tab="${t}" hidden></div>`).join('')}`;
   const fold = qs<HTMLButtonElement>(box, '.ws-fold');
@@ -93,7 +92,7 @@ export function mountBottom(box: HTMLElement, ws: HTMLElement): BottomApi {
     size.setPointerCapture(e.pointerId);
     const y0 = e.clientY;
     const h0 = height;
-    setAttr(size, 'data-drag', '');
+    size.classList.add('is-dragging');
     const move = (m: PointerEvent): void => {
       height = limit(h0 - (m.clientY - y0));
       ws.style.setProperty('--ws-bottom-h', `${height}px`);
@@ -102,7 +101,7 @@ export function mountBottom(box: HTMLElement, ws: HTMLElement): BottomApi {
       size.removeEventListener('pointermove', move);
       size.removeEventListener('pointerup', up);
       size.removeEventListener('pointercancel', up);
-      setAttr(size, 'data-drag', null);
+      size.classList.remove('is-dragging');
       save();
     };
     size.addEventListener('pointermove', move);

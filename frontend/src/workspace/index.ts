@@ -31,11 +31,11 @@ export function isStepPane(id: string): boolean {
 export function mountWorkspace(ctx: ShellContext, follow: Follow): (pane: string, step: boolean) => void {
   const empty = qs(root, '.fa-ws-empty');
   empty.innerHTML = `
-    <div class="fa-empty ws-none">
+    <div class="empty ws-none">
       ${icon('project')}
       <h3>${esc(W.emptyTitle)}</h3>
       <p>${esc(W.emptyText)}</p>
-      <div class="ws-none-acts">
+      <div class="btn-row">
         <button type="button" class="btn primary" data-act="open">${icon('folder-open')}<span>${esc(W.openFolder)}</span></button>
         <button type="button" class="btn" data-act="new">${icon('new')}<span>${esc(W.newApp)}</span></button>
       </div>
