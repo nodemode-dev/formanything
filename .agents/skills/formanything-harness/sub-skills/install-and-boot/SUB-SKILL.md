@@ -73,7 +73,7 @@ The Vite window's port cannot move, so only one development window runs per mach
 
 ## The window key
 
-Every write to the engine (anything but GET, HEAD and OPTIONS) needs the header `x-formanything-window-key`. The window claims the key once from `/api/window/key`, the only open path; a write without it is refused with 403 and the code `window_key`. Do not try to read the key from outside: check writes through the command line, whose in-process calls carry their own access, or through the window itself. Requests from another origin or host name are refused with the code `origin`.
+Every write to the engine (anything but GET, HEAD and OPTIONS) needs the header `x-formanything-window-key`. The window claims the key once per engine start from `/api/window/key`, and only with the one-time code the launcher puts after `#claim=` in the address it prints (`FORMANYTHING_WINDOW_CLAIM`, held by the launcher and the engine only); a write without the key is refused with 403 and the code `window_key`. Do not try to read the key from outside: check writes through the command line, whose in-process calls carry their own access, or through the window itself. Requests from another origin or host name are refused with the code `origin`.
 
 ## Common issues
 

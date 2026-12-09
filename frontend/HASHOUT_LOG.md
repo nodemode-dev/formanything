@@ -38,6 +38,12 @@ frontend/
 
 ---
 
+## The window claims its key with the launcher's code · after 0.10.0 (src/engine.ts)
+
+`claim()` sends the code from `#claim=` in the address (the fragment never reaches a server or a log) as `X-FormAnything-Claim`, and takes the fragment out of the address at once; with no code it does not ask. A tab opened without the launcher's address has no key and can only read.
+
+---
+
 ## Waiting questions and agent calls are read with the window key · after 0.10.0 (src/shell/approval.ts, src/follow/follow.ts)
 
 The engine now answers `GET /api/consent/pending` and `GET /api/mcp/calls` to the window alone, so both are read with `engine.read`, which sends the window key, in place of `engine.get`. The key is claimed once per engine run; a second window in the same run is told to use the first or restart FormAnything.

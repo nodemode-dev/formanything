@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## boot_all and serve hand the window its key through the printed address · kit fix window-authority (boot_all, serve, their .bat twins)
+
+Each makes a one-time code (`od` on `/dev/urandom`; two GUIDs in PowerShell, or Python's `secrets` once the venv is active, on Windows), gives it to the engine alone as `FORMSTARTER_WINDOW_CLAIM`, and prints the window's address ending in `#claim=<code>`. Open that address once; the window keeps its key on reload. `boot_all.bat` clears the variable before it starts the frontend window. Not run here: Windows.
+
 ## The doctor says when the running engine is older than its code · 0.9.0 (doctor, doctor.bat)
 
 When something answers on the engine's port, the doctor asks its `/api/health` with the engine venv's Python and says `ok` when the engine runs the code on disk, or warns that it started before its code last changed and should be restarted (see `backend/HASHOUT_LOG.md`). It is a warning, not a failure: the app works, only with the old code. Nothing is said when no engine answers or the answer is another app's. Checked: `./formdemo doctor` in an app made by `new`, with its engine running on a lane port and one engine file touched, printed the warning and still ended "ready". The `.bat` twin does the same through `for /f`; not run, as no Windows is available here.

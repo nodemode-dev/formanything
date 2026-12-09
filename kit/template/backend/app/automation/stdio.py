@@ -12,6 +12,14 @@ PROBE = 1.5
 LOOPBACK = ("127.0.0.1", "localhost", "::1")
 
 
+class _Stay(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _Stay())
+
+
 def _emit(out, text: str) -> None:
     out.write(text + "\n")
     out.flush()
@@ -114,7 +122,7 @@ def forward(url: str, token: str, text: str, version: str = "", agent: str = "")
     if version:
         req.add_header("MCP-Protocol-Version", version)
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as res:
+        with _OPENER.open(req, timeout=TIMEOUT) as res:
             body = res.read().decode("utf-8")
             return (body or None), True
     except urllib.error.HTTPError as err:

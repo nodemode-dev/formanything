@@ -85,9 +85,23 @@ export function watchHeld(cb: (held: boolean) => void): () => void {
   return () => heldListeners.delete(cb);
 }
 
+const CLAIM = /(?:^#|&)claim=([A-Za-z0-9_-]{16,128})(?:&|$)/;
+let claimCode = '';
+
+function takeClaimCode(): string {
+  const found = CLAIM.exec(location.hash);
+  if (found) {
+    claimCode = found[1];
+    history.replaceState(history.state, '', location.pathname + location.search);
+  }
+  return claimCode;
+}
+
 async function claim(): Promise<string> {
+  const code = takeClaimCode();
+  if (!code) return '';
   try {
-    const res = await fetch(url('/api/window/key'), { method: 'POST', signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const res = await fetch(url('/api/window/key'), { method: 'POST', headers: { 'X-FormAnything-Claim': code }, signal: AbortSignal.timeout(TIMEOUT_MS) });
     const body = res.ok ? ((await res.json()) as { key?: unknown }) : {};
     if (res.status === 409) setHeld(true);
     else if (typeof body.key === 'string' && body.key) setHeld(false);

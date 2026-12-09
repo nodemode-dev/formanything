@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## The window key goes only to the holder of the launcher's code · kit fix window-authority (app/core/guard.py, app/main.py, app/routers/system.py, app/services/terminal.py, app/automation/stdio.py)
+
+`POST /api/window/key` was on the guard's open list and the engine wrote the key into the first page it served, so whichever local program asked first after a start held the window's authority. The route is off the open list now: the guard lets it through only with `x-formstarter-claim` equal to `FORMSTARTER_WINDOW_CLAIM` (constant-time) and no token header, and the route still gives the key once per run. The code is made by `setup/boot_all` or `setup/serve`, passed to the engine only, popped from the engine's environment at import and kept out of dock terminals (`ENGINE_SECRETS`). With no code (an engine started by `boot_backend` alone) no browser window can take the key; the desktop shell's standard output handoff is unchanged. The engine no longer writes the key into a page it serves. The stdio bridge sends the agent key through an opener with no proxy and no redirects, so a proxy setting cannot carry the key off this computer.
+
 ## The log hides keys, and the window's answer never waits behind agents · kit fix window-authority (app/core/runtime.py, app/routers/agents.py, app/services/consent.py)
 
 The window's websockets send the key as `?token=`, and the server logs a websocket's path with its query at INFO, which went into the engine log in the data folder, where a program holding the agent key could read it. The log's file handler now has a filter that writes `token=[hidden]`. An outside change waits for the person on a worker thread, and the window's answer route was a plain function needing one too, so enough waiting calls could keep the person from answering: choice, blocked and result are `async` now, and a question is refused at once when four already wait.

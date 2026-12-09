@@ -11,7 +11,10 @@ HEADER = "x-formstarter-token"
 AGENT_FILE = "agent.token"
 OLD_FILE = "session.token"
 CLAIM_PATH = "/api/window/key"
-OPEN_PATHS = {"/api/health", CLAIM_PATH}
+CLAIM_ENV = "FORMSTARTER_WINDOW_CLAIM"
+CLAIM_HEADER = "x-formstarter-claim"
+CLAIM_SECRET = os.environ.pop(CLAIM_ENV, "")
+OPEN_PATHS = {"/api/health"}
 WINDOW_KEY = secrets.token_urlsafe(32)
 AGENT_KEY = secrets.token_urlsafe(32)
 AGENT_SCOPE = ("/mcp",)
@@ -132,9 +135,11 @@ class Guard:
     def token_ok(self, scope, headers: dict[str, str]) -> bool:
         if scope["type"] == "http" and scope.get("method") == "OPTIONS":
             return True
+        path = scope.get("path", "")
+        if path == CLAIM_PATH:
+            return scope["type"] == "http" and not headers.get(HEADER) and bool(CLAIM_SECRET) and _same(headers.get(CLAIM_HEADER), CLAIM_SECRET)
         if _same(headers.get(HEADER)):
             return True
-        path = scope.get("path", "")
         if scope["type"] == "http" and _same(headers.get(HEADER), AGENT_KEY):
             if _within(path, AGENT_SCOPE):
                 scope["formstarter_caller"] = AGENT_CALLER

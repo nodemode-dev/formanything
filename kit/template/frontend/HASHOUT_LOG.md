@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The page takes the window key with the launcher's code; Vite carries no key · kit fix window-authority (src/io/api.ts, src/main.ts, vite.config.ts)
+
+Claiming the key in Vite's page transform gave it to whatever asked the development server first, and any local program can ask. The launcher now makes a one-time code, hands it to the engine only, and prints the window's address with `#claim=<code>`. `claimKey()` in `io/api.ts` reads the code from the address fragment (which the browser never sends to a server or a log), removes it from the address, sends it as `X-FormStarter-Claim` to `POST /api/window/key`, and keeps the key in session storage for a reload; `main.ts` runs it before `startApp`, so nothing calls the engine without the key. The Vite key plugin is gone. A page opened without the code has no key and can only read what is open.
+
 ## The development window claims the key once; the proxy no longer stamps it · kit fix window-authority (vite.config.ts, src/io/outside-agents.ts)
 
 The Vite proxy used to read the window key from `session.token` and stamp it on every request, so any program on this computer could send a request through the development server with the window's authority. The engine no longer writes the window key to disk. When Vite serves `index.html` (and the preview serves the built one) it claims the key once per engine run with `POST /api/window/key` and puts it in the `formstarter-token` meta tag; a reload of the same tab keeps it in session storage, as before. The proxy forwards requests unchanged. A consent question's standing yes is `always: 'all'`, since the engine no longer trusts an agent by its name.

@@ -149,7 +149,7 @@ Start FormAnything from its folder with `./formanything` (on Windows `formanythi
 
 **When the engine stops answering.** If the engine is stopped or crashes while the window is open, the title bar says "The engine stopped answering. What you see stays as it was, and the window picks up again by itself when the engine is back." and the status bar reads "Engine not reachable" (seen a few seconds after the engine was stopped). When the engine is started again on the same address the window reconnects without a reload, and says "The engine answers again."
 
-**One window at a time.** The engine works with one window. If FormAnything is already open in another browser tab or window, a second one opens with the sentence "FormAnything is already open in another window. Use that one: this window can look but not change anything." It shows everything but cannot change anything. A few seconds after the first window has closed, the second one takes over on its own: the sentence goes and it works fully. Reloading the window you are using never loses its hold.
+**One window at a time.** The engine works with one window. If FormAnything is already open in another browser tab or window, a second one opens with the sentence "FormAnything is already open in another window. Use that one: this window can look but not change anything." It shows everything but cannot change anything. In a browser the window takes its key from the address `./formanything serve` or `./formanything` prints at start (it ends in `#claim=` and a code), once per start; to work in another tab, quit FormAnything and start it again. Reloading the window you are using never loses its hold.
 
 ## Ideas
 

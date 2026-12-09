@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## The window key only with the launcher's code · after 0.10.0 (app/services/window_key.py, app/routers/window.py, app/services/terminal.py)
+
+Giving the key once per run still gave it to whichever local program asked first after a start. `POST /api/window/key` now answers 403 unless the request carries `x-formanything-claim` equal to `FORMANYTHING_WINDOW_CLAIM` (constant-time) and no window key or bearer token. The code is made by `setup/boot_all` or `setup/serve`, passed to the engine only, popped from its environment at import, dropped from dock terminals, and reaches the window in the fragment of the address the launcher prints; `frontend/src/engine.ts` sends it and removes it from the address. The desktop shell's standard output handoff is unchanged.
+
+---
+
 ## The window key once per run, window-only reads, refusing hints · after 0.10.0 (app/services/window_key.py, app/routers/window.py, app/routers/consent.py, app/routers/mcp.py, app/services/consent.py, app/mcp.py, app/operations.py, app/features/check.py, app/features/source.py, app/features/projects.py, app/features/build.py, app/features/submit.py)
 
 In the browser and development windows `POST /api/window/key` gave a new key whenever no window had been seen for a while, so any local program could wait for the window to close, claim the key and answer a question it had asked itself. The key is now given once per engine run; a later claim is 409 and says to use that window or restart FormAnything. A reload of the same tab keeps its key in session storage. The desktop app is unchanged: its key comes over standard output and the claim route is 404 there.

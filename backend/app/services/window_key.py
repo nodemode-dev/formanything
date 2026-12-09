@@ -20,7 +20,10 @@ OPEN = ("/mcp", "/api/window/key")
 HOLD = 15.0
 GRACE = 2.5
 KEY = secrets.token_urlsafe(32)
-STATE = {"claimed": False, "secondClaim": False, "live": 0, "seen": 0.0, "holders": 0}
+CLAIM_ENV = "FORMANYTHING_WINDOW_CLAIM"
+CLAIM_HEADER = "x-formanything-claim"
+CLAIM_SECRET = os.environ.pop(CLAIM_ENV, "")
+STATE ={"claimed": False, "secondClaim": False, "live": 0, "seen": 0.0, "holders": 0}
 _lock = threading.Lock()
 
 
@@ -69,6 +72,13 @@ def closed() -> None:
 def require(request: Request) -> None:
     if not (request.scope.get(INPROCESS) is True or valid(request.headers.get(HEADER))):
         raise HTTPException(403, REFUSED)
+
+
+def may_claim(request: Request) -> bool:
+    if request.headers.get(HEADER) or request.headers.get("authorization") or not CLAIM_SECRET:
+        return False
+    given = request.headers.get(CLAIM_HEADER) or ""
+    return bool(given) and hmac.compare_digest(given.encode("utf-8"), CLAIM_SECRET.encode("utf-8"))
 
 
 def claim() -> str | None:

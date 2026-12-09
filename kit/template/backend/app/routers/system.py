@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException
 from app.core import config, guard, runtime
 
 router = APIRouter(tags=["system"])
-CLAIMED = "The window key of this engine run was already given to a window. Use that window, or restart FormStarter to open it here."
+CLAIMED = "The window key of this engine run was already given to a window. Use that window, or restart FormStarter and open the address it prints."
 
 
 @router.post("/window/key")
