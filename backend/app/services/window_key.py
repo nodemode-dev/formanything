@@ -72,17 +72,13 @@ def require(request: Request) -> None:
 
 
 def claim() -> str | None:
-    global KEY
     with _lock:
-        now = time.monotonic()
-        if STATE["claimed"] and _present(now):
+        if STATE["claimed"]:
             STATE["secondClaim"] = True
             return None
-        if STATE["claimed"]:
-            KEY = secrets.token_urlsafe(32)
         STATE["claimed"] = True
         STATE["holders"] += 1
-        STATE["seen"] = now
+        STATE["seen"] = time.monotonic()
         return KEY
 
 

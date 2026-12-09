@@ -49,6 +49,7 @@ class Op:
     precheck: Callable[..., Any] | None = None
     asks: Callable[..., bool] | None = None
     destructive: bool = False
+    idempotent: bool | None = None
     target: Callable[..., str] | None = None
     feature: str = ""
 
@@ -78,6 +79,8 @@ def register(feature: str, *ops: Op) -> None:
         for p in op.params:
             if p.type not in TYPES:
                 raise ValueError(f"{op.name}.{p.name} has the unknown type {p.type}")
+        if op.read_only and (op.destructive or (op.approval and op.asks is None) or (op.route and op.route[0] == "DELETE")):
+            raise ValueError(f"the operation {op.name} is marked read only but looks like a change (destructive, always asks, or a DELETE route): declare read_only=False")
         op.feature = feature
         _table[op.name] = op
 

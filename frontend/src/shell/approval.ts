@@ -236,7 +236,7 @@ export function mountApprovals(ctx: ShellContext): void {
     }
     reading = true;
     try {
-      const got = await ctx.engine.get<Pending>('/api/consent/pending');
+      const got = await ctx.engine.read<Pending>('/api/consent/pending');
       q.set(Array.isArray(got?.pending) ? got.pending : []);
     } catch {
       return;

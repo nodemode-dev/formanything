@@ -1,14 +1,15 @@
 from fastapi import APIRouter, Request
 
 from app.op_routes import body_of
-from app.services import consent
+from app.services import consent, window_key
 from app.services.errors import OpError, answer
 
 router = APIRouter(prefix="/api/consent", tags=["consent"])
 
 
 @router.get("/pending")
-def pending():
+def pending(request: Request):
+    window_key.require(request)
     return consent.pending()
 
 

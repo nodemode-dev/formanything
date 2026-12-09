@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The development window claims the key once; the proxy no longer stamps it · kit fix window-authority (vite.config.ts, src/io/outside-agents.ts)
+
+The Vite proxy used to read the window key from `session.token` and stamp it on every request, so any program on this computer could send a request through the development server with the window's authority. The engine no longer writes the window key to disk. When Vite serves `index.html` (and the preview serves the built one) it claims the key once per engine run with `POST /api/window/key` and puts it in the `formstarter-token` meta tag; a reload of the same tab keeps it in session storage, as before. The proxy forwards requests unchanged. A consent question's standing yes is `always: 'all'`, since the engine no longer trusts an agent by its name.
+
 ## A command that only reads shows its answer · 0.9.0 (src/ui/answer.ts, src/ui/run.ts, src/styles/dialogs.css)
 
 Run from the palette or the commands column, a read-only command went to the engine and its answer was dropped: nothing changed in the window, so the person saw nothing at all, as a made app's overlap check showed. `runCommand` now hands the reply of a command the catalogue marks `readOnly` to `showAnswer`, which opens one dialog, made once and kept, titled with the command, its sentence, and the result written as plain indented lines (`count: 1`, a list numbered), up to 400 lines in a box that scrolls; it opens on the next task so a parameter form closes first and focus returns where it was. A command that changes something is untouched: the document shows its effect. Checked in an app made by `new` with a stand-in read-only command in its scratch copy, under a 4x slower processor and a slow network: typing its name in the palette and Enter opened "Count Notes" with `count: 1`, `first: hello` and the ids; no layout shift without input (screenshot read).

@@ -38,6 +38,12 @@ frontend/
 
 ---
 
+## Waiting questions and agent calls are read with the window key · after 0.10.0 (src/shell/approval.ts, src/follow/follow.ts)
+
+The engine now answers `GET /api/consent/pending` and `GET /api/mcp/calls` to the window alone, so both are read with `engine.read`, which sends the window key, in place of `engine.get`. The key is claimed once per engine run; a second window in the same run is told to use the first or restart FormAnything.
+
+---
+
 ## Home, New, Ideas, Projects and the Brief step · 0.10.0 (src/panes/home/, new/, idea/, projects/, brief/, src/assets/icons/)
 
 - Home follows form.ext's panes/home. Recent shows at most three cards and Ideas in progress at most three, one row each, so a list that grows never moves the family tiles below; See all opens Projects or Ideas. While the engine answers, skeletons built from the card's own markup hold the row's height, and an empty or failed row keeps one invisible skeleton under its note for the same reason. A card's banner takes the hue of a family app chosen by a hash of the project's kind (`data-product`), so a kind keeps its colour without new tokens. The app's own icon comes from GET /api/projects/{id}/icon only when it is set and is not the plain stand-in square, which FormAnything drew; otherwise a plain glyph. The hero uses FormPortal's neutral hue, not FormAnything's green, which is its identity colour only.

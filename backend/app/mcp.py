@@ -67,6 +67,31 @@ def _schema(op) -> dict:
     return out
 
 
+def hints(*, title: str, read_only: bool, destructive: bool, idempotent: bool, open_world: bool) -> dict:
+    given = {"readOnlyHint": read_only, "destructiveHint": destructive, "idempotentHint": idempotent, "openWorldHint": open_world}
+    for name, value in given.items():
+        if not isinstance(value, bool):
+            raise TypeError(f"the tool {title!r} declares {name} as {value!r}; every hint is true or false")
+    if not isinstance(title, str) or not title.strip():
+        raise ValueError("every tool needs a human title")
+    if read_only and destructive:
+        raise ValueError(f"the tool {title!r} is declared read only and destructive; it cannot be both")
+    return {"title": title, **given}
+
+
+def op_hints(op) -> dict:
+    idempotent = op.read_only if op.idempotent is None else op.idempotent
+    return hints(title=op.title, read_only=op.read_only, destructive=op.destructive, idempotent=idempotent, open_world=op.open_world)
+
+
+def takes(op) -> str:
+    names = [p.name for p in op.params]
+    required = [p.name for p in op.params if p.required]
+    if not names:
+        return f"{tool_name(op)} takes no arguments"
+    return f"{tool_name(op)} takes {', '.join(names)}" + (f" (required: {', '.join(required)})" if required else "")
+
+
 def tools() -> list[dict]:
     out = []
     for op in operations.table():
@@ -78,13 +103,7 @@ def tools() -> list[dict]:
             "title": op.title,
             "description": description,
             "inputSchema": _schema(op),
-            "annotations": {
-                "title": op.title,
-                "readOnlyHint": op.read_only,
-                "destructiveHint": (not op.read_only) and op.destructive,
-                "idempotentHint": op.read_only,
-                "openWorldHint": op.open_world,
-            },
+            "annotations": op_hints(op),
             "_meta": {"formanything/operation": op.name, "formanything/approval": op.approval},
         })
     return out
@@ -177,7 +196,10 @@ class Server:
             raise LookupError(name)
         args = params.get("arguments") or {}
         if not isinstance(args, dict):
-            return _refusal({"error": {"code": "bad_request", "message": "arguments must be one JSON object", "field": None}})
+            return _refusal({"error": {"code": "bad_request", "message": f"arguments must be one JSON object; {takes(op)}", "field": None}})
+        unknown = sorted(set(args) - {p.name for p in op.params})
+        if unknown:
+            return _refusal({"error": {"code": "bad_request", "message": f"unknown argument {', '.join(unknown)}: {takes(op)}", "field": unknown[0]}})
         if self.forward is not None and self.forward.url():
             return self.forward.call(name, args, agent)
         try:

@@ -11,7 +11,7 @@ def claim_window_key() -> dict:
         raise HTTPException(404, "Not Found")
     key = window_key.claim()
     if key is None:
-        raise HTTPException(409, "FormAnything is already open in another window; use that window, or close it and this one takes over")
+        raise HTTPException(409, "FormAnything gave its window key to another window in this run; use that window, or restart FormAnything to open it here")
     return {"key": key, "header": window_key.HEADER, "hold": window_key.HOLD}
 
 

@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## fixes.json: window-authority · 0.11.0 (fixes.json, template/backend, template/frontend)
+
+The template's window and its stdio bridge shared one key on disk, so an outside agent held the window's authority. The template now keeps the window key in memory and gives outside agents their own key, good only for `/mcp`; consent no longer trusts a self-reported name, and the MCP hints come from a helper that refuses a missing or contradictory hint. Apps made before carry the old guard, so the fix has an entry; its probe looks for the agent key in the guard and the bridge, and for the old key file name.
+
 ## fixes.json: the template's fixes, for apps made before them · 0.9.0 (fixes.json, README.md)
 
 An app copies the template once; a fault fixed in the template later stays in every app made before, and nothing told their authors. `fixes.json` lists each such fix: its id, the kit version that brought it, what a person sees without it, the template files that do it, `how` (plain words for an agent that has only the app and the entry, saying what to achieve and where the template does it, since the app's code has moved on and a patch would not apply), and a `probe` that a reader runs on the app's files without running the app: the files to look at, patterns that must all be found, patterns that must not be.

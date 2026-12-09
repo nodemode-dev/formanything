@@ -91,5 +91,5 @@ register(
         Param("path", help="The app's folder, an absolute path.", required=True, positional=True, local_path=True),
     ], read_only=False, approval=True, precheck=open_ready, asks=open_asks, checks=False, route=("POST", "/api/projects/open")),
     Op("projects_show", "Project", "One project's row: id, name, folder, version, licence, kind, bundle identifier, the window, preview and engine ports its files set, when it was opened and whether its folder is still there.", show, [P_ID], route=("GET", "/api/projects/{id}")),
-    Op("projects_forget", "Forget project", "Remove a project from the list. No file is deleted or moved.", forget, [P_ID], read_only=False, route=("DELETE", "/api/projects/{id}")),
+    Op("projects_forget", "Forget project", "Remove a project from the list. No file is deleted or moved.", forget, [P_ID], read_only=False, approval=True, destructive=True, route=("DELETE", "/api/projects/{id}")),
 )

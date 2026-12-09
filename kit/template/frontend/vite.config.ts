@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -11,20 +10,20 @@ if (BACKEND_PORT === FRONTEND_PORT || BACKEND_PORT === FRONTEND_PORT + 1) {
   process.exit(1);
 }
 
-function dataDir(): string {
-  const override = process.env.FORMSTARTER_DATA_DIR;
-  if (override) return override;
-  if (process.platform === 'darwin') return join(homedir(), 'Library', 'Application Support', 'FormStarter');
-  if (process.platform === 'win32') return join(process.env.APPDATA || join(homedir(), 'AppData', 'Roaming'), 'FormStarter');
-  return join(process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'FormStarter');
-}
-
-function readToken(): string {
+async function claimKey(): Promise<string> {
   try {
-    return readFileSync(join(dataDir(), 'session.token'), 'utf8').trim();
+    const res = await fetch(`http://127.0.0.1:${BACKEND_PORT}/api/window/key`, { method: 'POST', signal: AbortSignal.timeout(3000) });
+    if (!res.ok) return '';
+    const body = (await res.json()) as { key?: unknown };
+    return typeof body.key === 'string' && /^[A-Za-z0-9_-]+$/.test(body.key) ? body.key : '';
   } catch {
     return '';
   }
+}
+
+async function withKey(html: string): Promise<string> {
+  const key = await claimKey();
+  return key ? html.replace('</head>', `  <meta name="formstarter-token" content="${key}">\n</head>`) : html;
 }
 
 const tokenMeta = (): Plugin => ({
@@ -32,28 +31,36 @@ const tokenMeta = (): Plugin => ({
   apply: 'serve',
   transformIndexHtml: {
     order: 'pre',
-    handler: (html) => {
-      const token = readToken();
-      return token ? html.replace('</head>', `  <meta name="formstarter-token" content="${token}">\n</head>`) : html;
-    },
+    handler: (html) => withKey(html),
+  },
+  configurePreviewServer(server) {
+    server.middlewares.use((req, res, next) => {
+      const path = (req.url ?? '').split('?')[0];
+      if (req.method !== 'GET' || (path !== '/' && path !== '/index.html')) {
+        next();
+        return;
+      }
+      let html: string;
+      try {
+        html = readFileSync(join(server.config.root, server.config.build.outDir, 'index.html'), 'utf8');
+      } catch {
+        next();
+        return;
+      }
+      void withKey(html).then((page) => {
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(page);
+      });
+    });
   },
 });
-
-type ProxyRequest = { setHeader: (name: string, value: string) => void };
 
 const proxy = {
   '/api': {
     target: `http://127.0.0.1:${BACKEND_PORT}`,
     changeOrigin: true,
     ws: true,
-    configure: (node: { on: (event: string, fn: (req: ProxyRequest) => void) => void }) => {
-      const stamp = (req: ProxyRequest): void => {
-        const token = readToken();
-        if (token) req.setHeader('X-FormStarter-Token', token);
-      };
-      node.on('proxyReq', stamp);
-      node.on('proxyReqWs', stamp);
-    },
   },
 };
 
