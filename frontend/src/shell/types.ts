@@ -39,6 +39,7 @@ export interface DockApi {
 export interface ShellContext {
   engine: {
     get<T>(path: string, timeoutMs?: number): Promise<T>;
+    read<T>(path: string, timeoutMs?: number): Promise<T>;
     post<T>(path: string, body?: unknown, timeoutMs?: number): Promise<T>;
     del<T>(path: string): Promise<T>;
     address(): string;

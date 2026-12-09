@@ -56,7 +56,7 @@ register(
         Param("login", help="The GitHub login of the person made a maintainer of the fork after approval; for an organisation's app, a person who speaks for it (nodemode-dev itself is refused).", flag="--login"),
         Param("repository", help="The public repository the app is submitted from, https://github.com/<owner>/<repo>, when it is not the app's git remote; empty uses the remote.", flag="--repository"),
         Param("origin", help="The original repository to credit, https://github.com/<owner>/<repo>, when the submitted repository is a fork of it; empty credits the submitted repository.", flag="--origin"),
-    ], read_only=False, approval=True, precheck=ready, route=("POST", "/api/projects/{id}/submit/choose"), cli=("submit", "choose")),
+    ], read_only=False, approval=True, precheck=ready, destructive=True, route=("POST", "/api/projects/{id}/submit/choose"), cli=("submit", "choose")),
     Op("submit_prepare", "Prepare submission", "Write the submission folder: submission.json, README.md, PROVENANCE.md and CHANGELOG.md and the app's screenshot, into submissions/<id>/ of the chosen registry clone, or into the project's own dist/submission/<id>/ when none is chosen. "
        "Every word comes from the project's own files (its registry entry, tauri.conf.json, README, spec/PROVENANCE.md, NOTICE.md and CHANGELOG.md); a part with no source is left out and listed in missing with the file that would hold it, never made up. "
        "It is refused while a file it reads is changed in the app's folder and not committed, since the files would then say what the commit does not. "

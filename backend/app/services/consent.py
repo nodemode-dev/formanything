@@ -1,3 +1,4 @@
+import json
 import secrets
 import threading
 import time
@@ -6,7 +7,12 @@ from app.services import missed, trust, window_key
 from app.services.bus import bus
 from app.services.errors import OpError
 
-WAIT = 120.0
+WAIT = 90.0
+MAX_WAITING = 4
+SHOW_MAX = 2000
+BLANK = frozenset((0x115F, 0x1160, 0x2800, 0x3164, 0xFFA0))
+TOO_LONG = "An argument of this call is too long to show the person in full, so it was not asked and nothing was run. Send shorter arguments."
+BUSY = "{count} questions are already waiting for the person in the FormAnything window, so {title} was not asked. Wait for an answer, then try again."
 ANSWERS = ("allow", "deny", "always")
 SHOWN = ("id", "tool", "operation", "title", "target", "summary", "agent", "project", "arguments", "at", "expires",
          "who", "program", "project_name", "ask", "why", "offers", "fixed")
@@ -16,7 +22,7 @@ TARGET_PART_MAX = 80
 NO_WINDOW = "FormAnything asks the person before an agent runs {title}, and no FormAnything window is open to ask. Ask them to open FormAnything, then try again."
 DENIED = "The person did not allow {title} in the FormAnything window, so it was not run. Do not try again unless they ask you to."
 CLOSED = "The FormAnything window closed before the person answered, so {title} was not run. Ask them to open FormAnything, then try again."
-UNANSWERED = ("Nobody answered in the FormAnything window within two minutes, so {title} was not run: the person did not answer. "
+UNANSWERED = ("Nobody answered in the FormAnything window within 90 seconds, so {title} was not run: the person did not answer. "
               "They can see what you asked under missed questions in the window's status bar. Ask again once, with the same call, and tell them you did; "
               "do not work around it with another tool, file or command.")
 
@@ -96,11 +102,12 @@ def clean_name(value) -> str:
 
 
 def _shown(value):
-    if isinstance(value, str):
-        return value if len(value) <= VALUE_MAX else value[:VALUE_MAX] + "..."
     if isinstance(value, (int, float, bool)) or value is None:
         return value
-    return "(an object)"
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, sort_keys=True)
+    if len(text) > SHOW_MAX:
+        raise OpError("bad_request", TOO_LONG)
+    return "".join(c if c.isprintable() and ord(c) not in BLANK else "\\u%04x" % ord(c) for c in text)
 
 
 def target(op, args: dict) -> str:
@@ -219,6 +226,8 @@ def ask(op, args: dict, agent: str) -> None:
         "done": threading.Event(),
     }
     with _lock:
+        if len(_pending) >= MAX_WAITING:
+            raise OpError("no_window", BUSY.format(title=title, count=MAX_WAITING))
         _pending[item["id"]] = item
     bus.emit("consent.asked", {k: item[k] for k in SHOWN})
     try:

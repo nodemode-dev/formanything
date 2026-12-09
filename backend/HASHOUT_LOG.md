@@ -43,6 +43,28 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Arguments shown in full, and the checks in CI · after 0.10.0 (app/services/consent.py, tests/, requirements-dev.txt)
+
+A question showed a long string cut at 200 characters and an object as "(an object)", so the person could allow what they could not see. `_shown` now gives strings whole and objects as JSON, and a call with an argument longer than 2000 characters is refused before anything is asked. A character that draws nothing or reorders the line (a control, a direction mark, a zero-width or blank filler, the `BLANK` set) is shown as its `\uXXXX` escape. The window authority and MCP checks live in `backend/tests` (and the template's in `kit/template/backend/tests`) and run in `ci.yml` with pytest and httpx from `requirements-dev.txt`, which never reach a build. Always allow in this project stays as it was: it is kept by the engine for a dock program, which the engine knows from the tab's token, in one project, never by a name an agent gives.
+
+---
+
+## The window key only with the launcher's code · after 0.10.0 (app/services/window_key.py, app/routers/window.py, app/services/terminal.py)
+
+Giving the key once per run still gave it to whichever local program asked first after a start. `POST /api/window/key` now answers 403 unless the request carries `x-formanything-claim` equal to `FORMANYTHING_WINDOW_CLAIM` (constant-time) and no window key or bearer token. The code is made by `setup/boot_all` or `setup/serve`, passed to the engine only, popped from its environment at import, dropped from dock terminals, and reaches the window in the fragment of the address the launcher prints; `frontend/src/engine.ts` sends it and removes it from the address. The desktop shell's standard output handoff is unchanged.
+
+---
+
+## The window key once per run, window-only reads, refusing hints · after 0.10.0 (app/services/window_key.py, app/routers/window.py, app/routers/consent.py, app/routers/mcp.py, app/services/consent.py, app/mcp.py, app/operations.py, app/features/check.py, app/features/source.py, app/features/projects.py, app/features/build.py, app/features/submit.py)
+
+In the browser and development windows `POST /api/window/key` gave a new key whenever no window had been seen for a while, so any local program could wait for the window to close, claim the key and answer a question it had asked itself. The key is now given once per engine run; a later claim is 409 and says to use that window or restart FormAnything. A reload of the same tab keeps its key in session storage. The desktop app is unchanged: its key comes over standard output and the claim route is 404 there.
+
+Reads skipped the key, so any local program could read the questions waiting in the window (`GET /api/consent/pending`) and the feed of agent calls (`GET /api/mcp/calls`), with their arguments. Both now need the window key; the window reads them keyed.
+
+A question waits 90 seconds, the family's time. Tools take their hints from `mcp.hints`, which needs a title and four booleans and refuses read-only with destructive; an `Op` may declare `idempotent`. `register` refuses an operation marked read only that is destructive, always asks, or has a DELETE route, because `read_only=True` is the dataclass default and a forgotten flag would make a change look like a read and skip the question. An unknown argument is a tool error naming what the tool takes. Removing pulled source and forgetting a project now ask an agent first and are destructive, as are build options, where tools are, cancelling a build and choosing the registry clone (settings and stops nothing can undo). `check_folder` reads any folder and quotes its files, so for a folder outside the listed projects an agent's call asks the person first. A question is refused at once when four already wait (`MAX_WAITING`), so a flood of agent calls cannot hold every worker thread while the person is meant to answer.
+
+---
+
 ## Integration review: guards removed, the person's own choices kept the person's · 0.9.0 (app/services/stages.py, app/services/app_icon.py, app/routers/kit_fixes.py, app/features/build.py, app/services/consent.py, app/services/missed.py, app/mcp.py, app/operations.py)
 
 The guide and the icon tool were written while `build_evidence`, `kit_fixes` and `tool_paths` were unfinished, so they imported them inside guards that caught ImportError and AttributeError. With all three in place a guard could only hide a fault, so they are called directly; the guide still answers when a project's folder is gone. `kit_fixes` declared a GET route that no router built: a router module like every other feature's now builds it.

@@ -79,7 +79,7 @@ function goHome(): void {
 }
 
 const ctx: ShellContext = {
-  engine: { get: engine.get, post: engine.post, del: engine.del, address: engineAddress, watch: watchEngine },
+  engine: { get: engine.get, read: engine.read, post: engine.post, del: engine.del, address: engineAddress, watch: watchEngine },
   openPane,
   hasPane,
   onOpen,

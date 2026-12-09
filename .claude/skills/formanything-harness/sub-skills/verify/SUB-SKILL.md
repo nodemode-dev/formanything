@@ -70,7 +70,7 @@ python3 skills/formanything-harness/scripts/look_window.py --url http://127.0.0.
 
 It opens the page headless with 4x CPU throttling and a slowed network through the DevTools protocol, hard-reloads it, records layout shift with a `PerformanceObserver` on `layout-shift` (on load and after each `--click`), collects console errors, and writes a screenshot. Read the screenshot with the image reader; say what you looked at. A shift above 0 on load or on any interaction you built is a defect to fix, as is any console error. `--light` looks at the light theme. The script launches Chrome with software WebGL (`--use-angle=swiftshader`), so a WebGL context works headless.
 
-Look against a freshly started engine. The window claims its key once; a second page on the same engine is refused the key (409 on `/api/window/key`, two console errors) and shows its notice, which moves the layout slightly. That is the second-window refusal working, not your change: restart your engine (by its own process id) and look again.
+Look against a freshly started engine, opening the address with `#claim=` that the launcher printed (without it the window gets no key). The window claims its key once; a second page on the same engine is refused the key (409 on `/api/window/key`, two console errors) and shows its notice, which moves the layout slightly. That is the second-window refusal working, not your change: restart your engine (by its own process id) and look again.
 
 Scripts and screenshots stay under `/tmp`, never in the repository.
 

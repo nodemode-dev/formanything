@@ -38,6 +38,22 @@ frontend/
 
 ---
 
+## Every argument in view · after 0.10.0 (src/shell/approval.ts, src/shell/missed.ts, src/styles/missed.css)
+
+The question's details, with every argument, opened only behind "more", and a missed question's card showed four arguments on one cut line while its Allow lets that exact call through. The details now start open (the person may still close them), and the card lists every argument, wrapped.
+
+## The window claims its key with the launcher's code · after 0.10.0 (src/engine.ts)
+
+`claim()` sends the code from `#claim=` in the address (the fragment never reaches a server or a log) as `X-FormAnything-Claim`, and takes the fragment out of the address at once; with no code it does not ask. A tab opened without the launcher's address has no key and can only read.
+
+---
+
+## Waiting questions and agent calls are read with the window key · after 0.10.0 (src/shell/approval.ts, src/follow/follow.ts)
+
+The engine now answers `GET /api/consent/pending` and `GET /api/mcp/calls` to the window alone, so both are read with `engine.read`, which sends the window key, in place of `engine.get`. The key is claimed once per engine run; a second window in the same run is told to use the first or restart FormAnything.
+
+---
+
 ## Home, New, Ideas, Projects and the Brief step · 0.10.0 (src/panes/home/, new/, idea/, projects/, brief/, src/assets/icons/)
 
 - Home follows form.ext's panes/home. Recent shows at most three cards and Ideas in progress at most three, one row each, so a list that grows never moves the family tiles below; See all opens Projects or Ideas. While the engine answers, skeletons built from the card's own markup hold the row's height, and an empty or failed row keeps one invisible skeleton under its note for the same reason. A card's banner takes the hue of a family app chosen by a hash of the project's kind (`data-product`), so a kind keeps its colour without new tokens. The app's own icon comes from GET /api/projects/{id}/icon only when it is set and is not the plain stand-in square, which FormAnything drew; otherwise a plain glyph. The hero uses FormPortal's neutral hue, not FormAnything's green, which is its identity colour only.

@@ -82,7 +82,7 @@ When the agent wants to change your files, FormAnything asks in a box in the mid
 
 Choose Always allow when you are happy with what the agent is doing. Three kinds of step still ask every time, and the box shows no Always button for them: making a new app, anything in Submit, and stopping a build that agent did not start. It is only for an agent in the dock, only for this project, and only you can give it.
 
-If you are away and a question waits two minutes, nothing is run and the agent is told you did not answer, that you can see what it asked, and that it may ask again once. The status bar then shows "1 missed question". Open it to read what was asked and press **Allow when it asks again** to let that one exact step run once, or **Dismiss**. The section "Missed questions" below says all of it.
+If you are away and a question waits 90 seconds, nothing is run and the agent is told you did not answer, that you can see what it asked, and that it may ask again once. The status bar then shows "1 missed question". Open it to read what was asked and press **Allow when it asks again** to let that one exact step run once, or **Dismiss**. The section "Missed questions" below says all of it.
 
 ### 7. Read the specification
 
@@ -149,7 +149,7 @@ Start FormAnything from its folder with `./formanything` (on Windows `formanythi
 
 **When the engine stops answering.** If the engine is stopped or crashes while the window is open, the title bar says "The engine stopped answering. What you see stays as it was, and the window picks up again by itself when the engine is back." and the status bar reads "Engine not reachable" (seen a few seconds after the engine was stopped). When the engine is started again on the same address the window reconnects without a reload, and says "The engine answers again."
 
-**One window at a time.** The engine works with one window. If FormAnything is already open in another browser tab or window, a second one opens with the sentence "FormAnything is already open in another window. Use that one: this window can look but not change anything." It shows everything but cannot change anything. A few seconds after the first window has closed, the second one takes over on its own: the sentence goes and it works fully. Reloading the window you are using never loses its hold.
+**One window at a time.** The engine works with one window. If FormAnything is already open in another browser tab or window, a second one opens with the sentence "FormAnything is already open in another window. Use that one: this window can look but not change anything." It shows everything but cannot change anything. In a browser the window takes its key from the address `./formanything serve` or `./formanything` prints at start (it ends in `#claim=` and a code), once per start; to work in another tab, quit FormAnything and start it again. Reloading the window you are using never loses its hold.
 
 ## Ideas
 
@@ -476,7 +476,7 @@ The dock is the panel where you work with agents. Open it with **Agents** in the
 - **Always allow in this project** runs this program's steps in this project without asking, from now on (below).
 - **More about this** opens the step's name, the tool, what it was asked to act on, the tool's own description and every argument, for when you want to be sure.
 
-A question nobody answers within two minutes is refused and kept as a missed question (see below), and one whose agent hung up goes away by itself.
+A question nobody answers within 90 seconds is refused and kept as a missed question (see below), and one whose agent hung up goes away by itself.
 **Always allow in this project.** The third answer is for the steps of one agent program, in one project. Say you trust Claude Code in FormTide: its later steps in FormTide run with no question, and each is still listed in Agent calls, marked "done, allowed by trust". The answer is kept by the engine, for the project's folder and that program. It survives closing the tab, opening another tab of the same program, and restarting FormAnything; it ends if the folder is moved or replaced by another copy, and then FormAnything asks again. One Always answer also answers every question of that program and project that was waiting, so a person in the middle of many questions answers once. The status bar says "Claude Code trusted in FormTide" while a trust is in force, and Preferences lists each under **Trusted agents** with **Take back**, which takes effect at once: the next step asks again, in a tab that is already open too.
 
 **What Always allow never does.**
@@ -490,7 +490,7 @@ A question nobody answers within two minutes is refused and kept as a missed que
 
 ## Missed questions
 
-A question waits two minutes for you. If nobody answers, nothing is run, and FormAnything keeps what was asked, in the engine's memory, until the engine stops or you dismiss it. The agent is told that the person did not answer, that they can see what it asked, and that it should ask once more and not work around it.
+A question waits 90 seconds for you. If nobody answers, nothing is run, and FormAnything keeps what was asked, in the engine's memory, until the engine stops or you dismiss it. The agent is told that the person did not answer, that they can see what it asked, and that it should ask once more and not work around it.
 
 - **The sign** "1 missed question" (or "3 missed questions") appears in the status bar once one is kept. Press it to open the card **Missed questions**. When a question arrives while the window is in the background, the title of the window starts with "A question is waiting" until you look; nothing else is added for it.
 - **Each row** says who asked and in which project, what was asked in the words the question used, the step's arguments and when it was asked. **Allow when it asks again** lets that same step, with exactly the same arguments, from the same agent program in the same project, run once without a question if it comes within 30 minutes. It is used once and then gone; it allows nothing broader, and it does not run the step by itself. **Dismiss** forgets the row and any allowance on it.

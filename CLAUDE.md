@@ -30,7 +30,7 @@ The window has the shape of the Form family's apps: a title bar with menus built
 6. Versions are `x.yy.z` (one digit, 0 to 99, one digit), bumped together by hand at every version site: `frontend/src/version.ts`, `frontend/package.json`, `backend/app/__init__.py`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`.
 7. Clean room: write from functional specs and public sources only. Never open, fetch, quote or copy the source of another vendor's product, and never name one in code, identifiers, commands or interface text.
 8. Licences: permissive dependencies only (MIT, BSD, ISC, Apache-2.0, zlib; fonts OFL-1.1), pinned exactly; MPL unedited; GPL and AGPL never in a distributed build. Every new dependency gets a `NOTICE.md` row before it lands.
-9. No tests until the owner asks in words. `ci.yml` runs type checks, builds and the repository's own consistency checks; it does not test behaviour.
+9. No tests until the owner asks in words. The owner asked for the window authority and MCP checks: `backend/tests` and `kit/template/backend/tests`, run by `ci.yml` beside its type checks, builds and the repository's own consistency checks.
 10. Planning documents (DEV_PLAN, BUILD_NOTES, TEST_PLAN, the root HASHOUT_LOG) live in the planning sidecar zip, not in this tree.
 
 ## Licence split

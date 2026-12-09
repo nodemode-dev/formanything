@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 
 from app.services import window_key
 
@@ -6,12 +6,14 @@ router = APIRouter(prefix="/api/window", tags=["window"])
 
 
 @router.post("/key")
-def claim_window_key() -> dict:
+def claim_window_key(request: Request) -> dict:
     if window_key.stdout_mode():
         raise HTTPException(404, "Not Found")
+    if not window_key.may_claim(request):
+        raise HTTPException(403, "Only the window opened from the address FormAnything printed at start can take its key")
     key = window_key.claim()
     if key is None:
-        raise HTTPException(409, "FormAnything is already open in another window; use that window, or close it and this one takes over")
+        raise HTTPException(409, "FormAnything gave its window key to another window in this run; use that window, or restart FormAnything and open the address it prints")
     return {"key": key, "header": window_key.HEADER, "hold": window_key.HOLD}
 
 

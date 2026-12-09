@@ -10,7 +10,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.mcp import PROTOCOLS, SERVER, Server
 from app.mcp import tools as mcp_tools
-from app.services import agent_feed, agent_token, consent
+from app.services import agent_feed, agent_token, consent, window_key
 from app.services.bus import bus
 
 router = APIRouter(tags=["mcp"])
@@ -135,7 +135,8 @@ def status() -> dict:
 
 
 @router.get("/api/mcp/calls")
-def calls() -> dict:
+def calls(request: Request) -> dict:
+    window_key.require(request)
     return {"calls": agent_feed.backlog()}
 
 

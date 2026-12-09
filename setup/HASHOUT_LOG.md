@@ -6,6 +6,12 @@ Current build version: v0.10.0
 
 ---
 
+## boot_all and serve hand the window its key through the printed address · after 0.10.0 (boot_all, serve, their .bat twins)
+
+The engine gives its window key only to a claim carrying the launcher's one-time code (`FORMANYTHING_WINDOW_CLAIM`, see `backend/HASHOUT_LOG.md`). Each launcher makes the code (`od` on `/dev/urandom`; two GUIDs in PowerShell on Windows), gives it to the engine alone, and prints the window's address ending in `#claim=<code>`. When `boot_all` reuses an engine that is already running it has no code to print, and says so. Not run here: Windows.
+
+---
+
 ## Doctor says where Build finds Node and Python · 0.9.0 (setup/doctor)
 
 Doctor's own node and python lines check the terminal's path, which is what the launcher itself needs. Build runs with the engine's search instead (backend/app/services/tool_paths.py), which can differ when FormAnything is opened from the Dock, so Doctor adds one line per tool from that search through the engine's venv, and a warning with where it looked when it finds none. It is skipped when the venv is not installed. doctor.bat does not have the lines yet: it could not be run here.

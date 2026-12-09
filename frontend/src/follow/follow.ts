@@ -271,7 +271,7 @@ export function mountFollow(ctx: ShellContext): Follow {
   const backlog = async (): Promise<void> => {
     let got: { calls?: Fields[] };
     try {
-      got = await engine.get<{ calls?: Fields[] }>('/api/mcp/calls');
+      got = await engine.read<{ calls?: Fields[] }>('/api/mcp/calls');
     } catch {
       return;
     }

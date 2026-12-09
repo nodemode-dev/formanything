@@ -85,8 +85,8 @@ class Question {
           <div class="fa-ask-choice" data-slot="always"><button class="btn lg" type="button" data-choice="always">${esc(A.always)}</button><span class="fa-ask-says" data-says="always"></span></div>
         </div>
         <p class="fa-ask-error" role="alert"></p>
-        <button class="fa-ask-toggle" type="button" aria-expanded="false" aria-controls="fa-ask-more">${esc(A.more)}</button>
-        <div class="fa-ask-more" id="fa-ask-more" hidden>
+        <button class="fa-ask-toggle" type="button" aria-expanded="true" aria-controls="fa-ask-more">${esc(A.less)}</button>
+        <div class="fa-ask-more" id="fa-ask-more">
           <dl class="fa-ask-facts"><dt>${esc(A.step)}</dt><dd data-fact="title"></dd><dt>${esc(A.tool)}</dt><dd data-fact="tool"></dd><dt>${esc(A.on)}</dt><dd data-fact="target"></dd></dl>
           <p class="fa-ask-summary"></p>
           <dl class="fa-ask-args"></dl>
@@ -236,7 +236,7 @@ export function mountApprovals(ctx: ShellContext): void {
     }
     reading = true;
     try {
-      const got = await ctx.engine.get<Pending>('/api/consent/pending');
+      const got = await ctx.engine.read<Pending>('/api/consent/pending');
       q.set(Array.isArray(got?.pending) ? got.pending : []);
     } catch {
       return;

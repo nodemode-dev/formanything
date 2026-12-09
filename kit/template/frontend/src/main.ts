@@ -6,5 +6,6 @@ import './ui/side-panel';
 import './ui/notes-view';
 import './ui/status';
 import './dock-adapter';
+import { claimKey } from './io/api';
 
-startApp();
+void claimKey().finally(startApp);

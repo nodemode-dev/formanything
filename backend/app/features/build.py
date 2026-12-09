@@ -110,13 +110,13 @@ register(
        "Kept in the data folder; nothing is built. A change decides where later builds write, so an agent's change waits for the person's approval in the window; reading does not.", options, [
         Param("target_dir", help="The Rust target folder, a full path; an empty string goes back to each app's own.", flag="--target-dir"),
         Param("jobs", "integer", "Compile jobs, 1 to 256; 0 for cargo's own choice.", minimum=0, maximum=build.build_steps.JOBS_MAX, flag="--jobs"),
-    ], read_only=False, approval=True, asks=options_change, target=options_asked, route=("POST", "/api/build/options"), cli=("build", "options")),
+    ], read_only=False, approval=True, destructive=True, asks=options_change, target=options_asked, route=("POST", "/api/build/options"), cli=("build", "options")),
     Op("build_tools", "Where tools are", "Where Build finds Node and Python, for every project: a folder that holds the program, or the program's file; empty means FormAnything finds it, in its own path, the person's shell path and the usual install folders. "
        "With neither, reads them and says where FormAnything looks. A wrong value is refused with a sentence (not there, not runnable, or older than Node 22.12 or Python 3.12). A change takes effect at once, for Build's readiness, its steps and the app's own launcher. "
        "Kept in the data folder; nothing is built. A change decides which programs later builds run, so only the person changes it, in Preferences; an agent and the command line may read it.", tools, [
         Param("node", help="Node's folder or file, a full path; an empty string lets FormAnything find it.", flag="--node"),
         Param("python", help="Python's folder or file, a full path; an empty string lets FormAnything find it.", flag="--python"),
-    ], read_only=False, approval=True, asks=tools_change, target=tools_asked, route=("POST", "/api/build/tools"), cli=("build", "tools")),
+    ], read_only=False, approval=True, destructive=True, asks=tools_change, target=tools_asked, route=("POST", "/api/build/tools"), cli=("build", "tools")),
     Op("build_status", "Build status", "One step's log and its last run: the running step, or the step named, or the one that ran last. The engine keeps each step's last log, so this also reads a step that ended before the engine restarted. Lines from since on (at most 5000 at a time; next is where to continue; total is how many there are).", status, [
         P_ID,
         Param("step", help="The step to read (default: the running one, else the last one run).", enum=list(build.build_steps.NAMES), flag="--step"),
@@ -124,5 +124,5 @@ register(
         Param("lines", "integer", "At most this many lines (default and most 5000).", minimum=1, maximum=build.READ_MAX),
     ], route=("GET", "/api/projects/{id}/build"), cli=("build", "status")),
     Op("build_cancel", "Cancel build", "Stop the project's running step, or stop the app that run is serving: the step's whole process group is asked to stop, then ended after five seconds, and any steps after it are skipped. "
-       "An agent's stop waits for the person's approval in the window; with nothing running it answers at once.", cancel, [P_ID], read_only=False, approval=True, asks=cancel_asks, target=cancel_asked, route=("POST", "/api/projects/{id}/build/cancel"), cli=("build", "cancel")),
+       "An agent's stop waits for the person's approval in the window; with nothing running it answers at once.", cancel, [P_ID], read_only=False, approval=True, destructive=True, asks=cancel_asks, target=cancel_asked, route=("POST", "/api/projects/{id}/build/cancel"), cli=("build", "cancel")),
 )

@@ -37,7 +37,7 @@ register(
        "When that tag is already here nothing is fetched. Answers where it is, the tag, the commit, how and from where it was pulled, when, its file count and size, and the licence; source_files, source_read and source_search then read it. "
        "A pull that fetches needs the person's approval in the FormAnything window, because it brings code from the network onto this computer.", pull, [P_APP], read_only=False, approval=True, precheck=pull_ready, asks=pull_fetches, open_world=True, route=("POST", "/api/sources/{app}")),
     Op("source_list", "Sources", "The family apps whose source is on this computer, with tag, commit, licence and folder.", listing, route=("GET", "/api/sources")),
-    Op("source_remove", "Remove source", "Delete the copy of a family app's source from the data folder. Nothing outside the data folder's sources/ is touched.", remove, [P_APP], read_only=False, destructive=True, route=("DELETE", "/api/sources/{app}")),
+    Op("source_remove", "Remove source", "Delete the copy of a family app's source from the data folder. Nothing outside the data folder's sources/ is touched.", remove, [P_APP], read_only=False, approval=True, destructive=True, route=("DELETE", "/api/sources/{app}")),
     Op("source_files", "Source files", "The files of a pulled source with their sizes: all of them, one folder (under) or those matching a glob such as *.py or backend/app/*.", source_read.files, [
         P_APP,
         Param("under", help="Only this folder of the source, such as backend/app."),

@@ -2,6 +2,18 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The consent question's arguments scroll · kit fix window-authority (src/styles/dock-tokens.css)
+
+The question lists every argument as its notes, up to sixteen lines of 400 characters, and the dock's own style lets the box grow past the window, which hid the buttons. `dock-tokens.css`, outside the hashed dock, caps the notes at half the window's height and scrolls them.
+
+## The page takes the window key with the launcher's code; Vite carries no key · kit fix window-authority (src/io/api.ts, src/main.ts, vite.config.ts)
+
+Claiming the key in Vite's page transform gave it to whatever asked the development server first, and any local program can ask. The launcher now makes a one-time code, hands it to the engine only, and prints the window's address with `#claim=<code>`. `claimKey()` in `io/api.ts` reads the code from the address fragment (which the browser never sends to a server or a log), removes it from the address, sends it as `X-FormStarter-Claim` to `POST /api/window/key`, and keeps the key in session storage for a reload; `main.ts` runs it before `startApp`, so nothing calls the engine without the key. The Vite key plugin is gone. A page opened without the code has no key and can only read what is open.
+
+## The development window claims the key once; the proxy no longer stamps it · kit fix window-authority (vite.config.ts, src/io/outside-agents.ts)
+
+The Vite proxy used to read the window key from `session.token` and stamp it on every request, so any program on this computer could send a request through the development server with the window's authority. The engine no longer writes the window key to disk. When Vite serves `index.html` (and the preview serves the built one) it claims the key once per engine run with `POST /api/window/key` and puts it in the `formstarter-token` meta tag; a reload of the same tab keeps it in session storage, as before. The proxy forwards requests unchanged. A consent question's standing yes is `always: 'all'`, since the engine no longer trusts an agent by its name.
+
 ## A command that only reads shows its answer · 0.9.0 (src/ui/answer.ts, src/ui/run.ts, src/styles/dialogs.css)
 
 Run from the palette or the commands column, a read-only command went to the engine and its answer was dropped: nothing changed in the window, so the person saw nothing at all, as a made app's overlap check showed. `runCommand` now hands the reply of a command the catalogue marks `readOnly` to `showAnswer`, which opens one dialog, made once and kept, titled with the command, its sentence, and the result written as plain indented lines (`count: 1`, a list numbered), up to 400 lines in a box that scrolls; it opens on the next task so a parameter form closes first and focus returns where it was. A command that changes something is untouched: the document shows its effect. Checked in an app made by `new` with a stand-in read-only command in its scratch copy, under a 4x slower processor and a slow network: typing its name in the palette and Enter opened "Count Notes" with `count: 1`, `first: hello` and the ids; no layout shift without input (screenshot read).

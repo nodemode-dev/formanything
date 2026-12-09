@@ -4,7 +4,7 @@ Written by `./formanything agents sync` from the answer of FormAnything's own MC
 (`./formanything mcp`, `tools/list`). Never edit it by hand: change the engine, then run the sync;
 `./formanything agents check` fails while this file and the server differ.
 
-60 tools: 35 only read, 25 can change something, 15 of which wait for the person's approval in the
+60 tools: 35 only read, 25 can change something, 18 of which wait for the person's approval in the
 window.
 
 ## What the server tells an agent first
@@ -58,7 +58,7 @@ start, which always ask. Leave that choice to the person: never ask them to trus
   kind, bundle identifier, the window, preview and engine ports its files set, when it was opened
   and whether its folder is still there.
 - `formanything_projects_forget` (can change something): Remove a project from the list. No file is
-  deleted or moved.
+  deleted or moved. Needs the person's approval in the FormAnything window.
 - `formanything_icon_state` (reads only): Whether the app has its icon set under src-tauri/icons
   (set), whether it is still FormAnything's plain square stand-in (stand_in), the sentence to show
   when it is not ready (said), the app's accent colour, and whether the app's window packages, which
@@ -120,7 +120,8 @@ start, which always ask. Leave that choice to the person: never ask them to trus
 - `formanything_check_last` (reads only): A project's last check as the engine kept it: {id,
   checked_at, report}, with report null when it was never checked.
 - `formanything_check_folder` (reads only): Check any app folder against the Form App Contract
-  without adding it to the projects. Nothing is kept.
+  without adding it to the projects. Nothing is kept. A folder that is not inside a listed project
+  waits for the person's approval in the window, because the report quotes its files.
 - `formanything_contract` (reads only): The kit's Form App Contract as data: its title and version,
   each section with its clauses, and per clause its number, MUST or SHOULD, whether the kit's tool
   or an owner's review checks it, and its text. clause gives one clause, such as 6.4; section, level
@@ -195,7 +196,8 @@ start, which always ask. Leave that choice to the person: never ask them to trus
 - `formanything_source_list` (reads only): The family apps whose source is on this computer, with
   tag, commit, licence and folder.
 - `formanything_source_remove` (can change something): Delete the copy of a family app's source from
-  the data folder. Nothing outside the data folder's sources/ is touched.
+  the data folder. Nothing outside the data folder's sources/ is touched. Needs the person's
+  approval in the FormAnything window.
 - `formanything_source_files` (reads only): The files of a pulled source with their sizes: all of
   them, one folder (under) or those matching a glob such as *.py or backend/app/*.
 - `formanything_source_read` (reads only): Read one text file of a pulled source by lines, 400 at a
@@ -429,9 +431,11 @@ Arguments:
 
 **Forget project**
 
-Remove a project from the list. No file is deleted or moved.
+Remove a project from the list. No file is deleted or moved. Needs the person's approval in the
+FormAnything window.
 
-This tool can change something.
+This tool can change something, may remove or replace something, waits for the person's approval in
+the window.
 
 Arguments:
 
@@ -515,7 +519,8 @@ engine's environment. The folder reaches the app's own scripts as [APP]_CARGO_TA
 the data folder; nothing is built. A change decides where later builds write, so an agent's change
 waits for the person's approval in the window; reading does not.
 
-This tool can change something, waits for the person's approval in the window.
+This tool can change something, may remove or replace something, waits for the person's approval in
+the window.
 
 Arguments:
 
@@ -535,7 +540,8 @@ takes effect at once, for Build's readiness, its steps and the app's own launche
 folder; nothing is built. A change decides which programs later builds run, so only the person
 changes it, in Preferences; an agent and the command line may read it.
 
-This tool can change something, waits for the person's approval in the window.
+This tool can change something, may remove or replace something, waits for the person's approval in
+the window.
 
 Arguments:
 
@@ -572,7 +578,8 @@ Stop the project's running step, or stop the app that run is serving: the step's
 is asked to stop, then ended after five seconds, and any steps after it are skipped. An agent's stop
 waits for the person's approval in the window; with nothing running it answers at once.
 
-This tool can change something, waits for the person's approval in the window.
+This tool can change something, may remove or replace something, waits for the person's approval in
+the window.
 
 Arguments:
 
@@ -611,9 +618,11 @@ Arguments:
 **Check folder**
 
 Check any app folder against the Form App Contract without adding it to the projects. Nothing is
-kept.
+kept. A folder that is not inside a listed project waits for the person's approval in the window,
+because the report quotes its files.
 
-This tool reads only, the same call twice has the effect of one.
+This tool reads only, the same call twice has the effect of one, waits for the person's approval in
+the window.
 
 Arguments:
 
@@ -950,9 +959,10 @@ No arguments.
 **Remove source**
 
 Delete the copy of a family app's source from the data folder. Nothing outside the data folder's
-sources/ is touched.
+sources/ is touched. Needs the person's approval in the FormAnything window.
 
-This tool can change something, may remove or replace something.
+This tool can change something, may remove or replace something, waits for the person's approval in
+the window.
 
 Arguments:
 
@@ -1269,7 +1279,8 @@ writes into the project's own dist/submission/[id]/; an empty value forgets what
 left out stay as they are. All of it is kept in the data folder's submission state. Answers the new
 status. Needs the person's approval in the FormAnything window.
 
-This tool can change something, waits for the person's approval in the window.
+This tool can change something, may remove or replace something, waits for the person's approval in
+the window.
 
 Arguments:
 
