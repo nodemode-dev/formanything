@@ -38,6 +38,10 @@ frontend/
 
 ---
 
+## Every argument in view · after 0.10.0 (src/shell/approval.ts, src/shell/missed.ts, src/styles/missed.css)
+
+The question's details, with every argument, opened only behind "more", and a missed question's card showed four arguments on one cut line while its Allow lets that exact call through. The details now start open (the person may still close them), and the card lists every argument, wrapped.
+
 ## The window claims its key with the launcher's code · after 0.10.0 (src/engine.ts)
 
 `claim()` sends the code from `#claim=` in the address (the fragment never reaches a server or a log) as `X-FormAnything-Claim`, and takes the fragment out of the address at once; with no code it does not ask. A tab opened without the launcher's address has no key and can only read.

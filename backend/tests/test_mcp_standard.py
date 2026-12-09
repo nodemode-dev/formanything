@@ -121,3 +121,8 @@ def test_arguments_that_cannot_be_shown_in_full_are_refused():
     with pytest.raises(OpError):
         consent._shown("x" * 5000)
     assert consent._shown({"a": "y" * 300}) == json.dumps({"a": "y" * 300})
+
+
+def test_hidden_and_blank_characters_are_shown_as_escapes():
+    shown = consent._shown("report‮fdp.exe​ㅤ")
+    assert shown == "report\\u202efdp.exe\\u200b\\u3164"

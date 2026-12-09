@@ -10,6 +10,7 @@ from app.services.errors import OpError
 WAIT = 90.0
 MAX_WAITING = 4
 SHOW_MAX = 2000
+BLANK = frozenset((0x115F, 0x1160, 0x2800, 0x3164, 0xFFA0))
 TOO_LONG = "An argument of this call is too long to show the person in full, so it was not asked and nothing was run. Send shorter arguments."
 BUSY = "{count} questions are already waiting for the person in the FormAnything window, so {title} was not asked. Wait for an answer, then try again."
 ANSWERS = ("allow", "deny", "always")
@@ -106,7 +107,7 @@ def _shown(value):
     text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, sort_keys=True)
     if len(text) > SHOW_MAX:
         raise OpError("bad_request", TOO_LONG)
-    return text
+    return "".join(c if c.isprintable() and ord(c) not in BLANK else "\\u%04x" % ord(c) for c in text)
 
 
 def target(op, args: dict) -> str:

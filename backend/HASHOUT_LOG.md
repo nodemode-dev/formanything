@@ -45,7 +45,7 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ## Arguments shown in full, and the checks in CI · after 0.10.0 (app/services/consent.py, tests/, requirements-dev.txt)
 
-A question showed a long string cut at 200 characters and an object as "(an object)", so the person could allow what they could not see. `_shown` now gives strings whole and objects as JSON, and a call with an argument longer than 2000 characters is refused before anything is asked. The window authority and MCP checks live in `backend/tests` (and the template's in `kit/template/backend/tests`) and run in `ci.yml` with pytest and httpx from `requirements-dev.txt`, which never reach a build. Always allow in this project stays as it was: it is kept by the engine for a dock program, which the engine knows from the tab's token, in one project, never by a name an agent gives.
+A question showed a long string cut at 200 characters and an object as "(an object)", so the person could allow what they could not see. `_shown` now gives strings whole and objects as JSON, and a call with an argument longer than 2000 characters is refused before anything is asked. A character that draws nothing or reorders the line (a control, a direction mark, a zero-width or blank filler, the `BLANK` set) is shown as its `\uXXXX` escape. The window authority and MCP checks live in `backend/tests` (and the template's in `kit/template/backend/tests`) and run in `ci.yml` with pytest and httpx from `requirements-dev.txt`, which never reach a build. Always allow in this project stays as it was: it is kept by the engine for a dock program, which the engine knows from the tab's token, in one project, never by a name an agent gives.
 
 ---
 

@@ -41,14 +41,12 @@ const M = {
   failed: 'FormAnything could not send that. Try again.',
   attention: (n: number) => (n === 1 ? 'A question is waiting' : `${n} questions are waiting`),
 };
-const ARGS_SHOWN = 4;
-
 function clock(seconds: number): string {
   return new Date(seconds * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
 function argsLine(args: Record<string, unknown> | undefined): string {
-  const rows = Object.entries(args ?? {}).slice(0, ARGS_SHOWN);
+  const rows = Object.entries(args ?? {});
   return rows.map(([k, v]) => `${k} ${typeof v === 'string' ? v : JSON.stringify(v)}`).join(' · ');
 }
 

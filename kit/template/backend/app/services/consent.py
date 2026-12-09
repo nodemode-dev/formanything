@@ -26,6 +26,7 @@ class Refused(PermissionError):
 LINE_MAX = 400
 LINES_MAX = 16
 NO_ALWAYS = ("execute", "run", "terminal", "shell", "exec")
+BLANK = frozenset((0x115F, 0x1160, 0x2800, 0x3164, 0xFFA0))
 TOO_LONG = "The arguments of this call are too long to show the person in full, so it was not asked and nothing was changed. Send fewer or shorter arguments."
 
 
@@ -39,7 +40,7 @@ def plain_arguments(params: dict) -> tuple:
     lines = []
     for key, value in params.items():
         shown = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
-        line = "%s: %s" % (key, "".join(c if c.isprintable() else " " for c in str(shown)))
+        line = "%s: %s" % (key, "".join(c if c.isprintable() and ord(c) not in BLANK else "\\u%04x" % ord(c) for c in str(shown)))
         if len(line) > LINE_MAX:
             raise Refused(TOO_LONG)
         lines.append(line)

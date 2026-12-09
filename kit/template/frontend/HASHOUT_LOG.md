@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The consent question's arguments scroll · kit fix window-authority (src/styles/dock-tokens.css)
+
+The question lists every argument as its notes, up to sixteen lines of 400 characters, and the dock's own style lets the box grow past the window, which hid the buttons. `dock-tokens.css`, outside the hashed dock, caps the notes at half the window's height and scrolls them.
+
 ## The page takes the window key with the launcher's code; Vite carries no key · kit fix window-authority (src/io/api.ts, src/main.ts, vite.config.ts)
 
 Claiming the key in Vite's page transform gave it to whatever asked the development server first, and any local program can ask. The launcher now makes a one-time code, hands it to the engine only, and prints the window's address with `#claim=<code>`. `claimKey()` in `io/api.ts` reads the code from the address fragment (which the browser never sends to a server or a log), removes it from the address, sends it as `X-FormStarter-Claim` to `POST /api/window/key`, and keeps the key in session storage for a reload; `main.ts` runs it before `startApp`, so nothing calls the engine without the key. The Vite key plugin is gone. A page opened without the code has no key and can only read what is open.

@@ -34,7 +34,7 @@
 .fa-missed-state { flex: none; min-width: 14ch; justify-content: center; }
 .fa-missed-ask { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
 .fa-missed-why { margin: 0; color: var(--ink-faint); font-size: var(--fs-12); }
-.fa-missed-args { margin: 0; overflow: hidden; color: var(--ink-faint); font-family: var(--font-code); font-size: var(--fs-11); text-overflow: ellipsis; white-space: nowrap; }
+.fa-missed-args { margin: 0; color: var(--ink-faint); font-family: var(--font-code); font-size: var(--fs-11); white-space: pre-wrap; overflow-wrap: anywhere; }
 .fa-missed-acts { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-1); }
 .fa-missed-says { flex: 1; min-width: 0; height: calc(2 * var(--fs-12) * var(--line)); overflow: hidden; color: var(--ink-faint); font-size: var(--fs-12); }
 .fa-missed-error { margin: 0; min-height: calc(var(--fs-12) * var(--line)); color: var(--error); font-size: var(--fs-12); }
