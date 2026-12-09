@@ -2,6 +2,10 @@
 
 Why the install, boot, build and check scripts are the way they are, newest first. Read before editing a script, and add an entry in the same commit as the change.
 
+## The check workflow runs the window authority tests · kit fix window-authority (.github/workflows/ci.yml)
+
+The backend job installs `backend/requirements-dev.txt` (pytest and httpx, tests only, never in a build) and runs `python -m pytest -q tests` in `backend/`, so a change that hands the window key to anyone but the window, or widens what an outside agent's key opens, fails the check.
+
 ## boot_all and serve hand the window its key through the printed address · kit fix window-authority (boot_all, serve, their .bat twins)
 
 Each makes a one-time code (`od` on `/dev/urandom`; two GUIDs in PowerShell, or Python's `secrets` once the venv is active, on Windows), gives it to the engine alone as `FORMSTARTER_WINDOW_CLAIM`, and prints the window's address ending in `#claim=<code>`. Open that address once; the window keeps its key on reload. `boot_all.bat` clears the variable before it starts the frontend window. Not run here: Windows.

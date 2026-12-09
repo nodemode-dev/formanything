@@ -148,11 +148,11 @@ class Server:
 
     def gate(self, tool: str, what: str = "", lines: tuple = ()) -> None:
         if self.who == TAB:
-            if consent.allowed_without_asking() is False:
+            if consent.allowed_without_asking(tool) is False:
                 raise consent.Refused("The person has blocked agents in FormStarter. Nothing was changed.")
             return
         if self.who == HEADLESS:
-            standing = consent.allowed_without_asking()
+            standing = consent.allowed_without_asking(tool)
             if standing is True:
                 return
             if standing is False:
@@ -168,7 +168,7 @@ class Server:
             return _result({"ok": False, "error": entry.window_only_refusal(), "refused": True, "window_only": True}, True)
         if not entry.read_only:
             clean = entry.clean(params)
-            self.gate(tool, consent.plain_command(entry.title, entry.name), consent.plain_arguments(clean))
+            self.gate(tool, consent.plain_command(entry.title, entry.name), consent.plain_arguments(clean) if self.who == OUTSIDE else ())
         r = runner.run(name, params)
         return _result(r, not r["ok"])
 

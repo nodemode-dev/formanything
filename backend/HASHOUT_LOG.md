@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Arguments shown in full, and the checks in CI · after 0.10.0 (app/services/consent.py, tests/, requirements-dev.txt)
+
+A question showed a long string cut at 200 characters and an object as "(an object)", so the person could allow what they could not see. `_shown` now gives strings whole and objects as JSON, and a call with an argument longer than 2000 characters is refused before anything is asked. The window authority and MCP checks live in `backend/tests` (and the template's in `kit/template/backend/tests`) and run in `ci.yml` with pytest and httpx from `requirements-dev.txt`, which never reach a build. Always allow in this project stays as it was: it is kept by the engine for a dock program, which the engine knows from the tab's token, in one project, never by a name an agent gives.
+
+---
+
 ## The window key only with the launcher's code · after 0.10.0 (app/services/window_key.py, app/routers/window.py, app/services/terminal.py)
 
 Giving the key once per run still gave it to whichever local program asked first after a start. `POST /api/window/key` now answers 403 unless the request carries `x-formanything-claim` equal to `FORMANYTHING_WINDOW_CLAIM` (constant-time) and no window key or bearer token. The code is made by `setup/boot_all` or `setup/serve`, passed to the engine only, popped from its environment at import, dropped from dock terminals, and reaches the window in the fragment of the address the launcher prints; `frontend/src/engine.ts` sends it and removes it from the address. The desktop shell's standard output handoff is unchanged.

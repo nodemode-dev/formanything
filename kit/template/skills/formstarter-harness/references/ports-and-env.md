@@ -43,5 +43,5 @@ Set them in the shell. A `backend/.env` file is read with `setdefault`, so a rea
 | `agent.token` | The outside agents' key of this start, mode 0600, sent as the header `x-formstarter-token` by the stdio bridge and `cli`. It is good only for `/mcp`; the window key is never written to disk. |
 | `engine.lock` | The pid of the engine that holds the folder, so a second engine on the same folder refuses to start. |
 | `engine.port` | The running engine's pid and port; the stdio MCP server and `cli` read it to bridge to that engine. |
-| `agents.json`, `agents.key` | The person's standing choice for outside agents (ask, allowed, blocked, and the programs always allowed), sealed with the key so a hand edit is noticed and falls back to asking. No agent is ever trusted by the name it gives. |
+| `agents.json`, `agents.key` | The person's standing choice for outside agents (ask, allowed, blocked, and the tools always allowed), sealed with the key so a hand edit is noticed and falls back to asking. No agent is ever trusted by the name it gives. |
 | `Logs/formstarter-engine.log` | The engine's log, rotated by size. |

@@ -1,3 +1,4 @@
+import json
 import secrets
 import threading
 import time
@@ -8,6 +9,8 @@ from app.services.errors import OpError
 
 WAIT = 90.0
 MAX_WAITING = 4
+SHOW_MAX = 2000
+TOO_LONG = "An argument of this call is too long to show the person in full, so it was not asked and nothing was run. Send shorter arguments."
 BUSY = "{count} questions are already waiting for the person in the FormAnything window, so {title} was not asked. Wait for an answer, then try again."
 ANSWERS = ("allow", "deny", "always")
 SHOWN = ("id", "tool", "operation", "title", "target", "summary", "agent", "project", "arguments", "at", "expires",
@@ -98,11 +101,12 @@ def clean_name(value) -> str:
 
 
 def _shown(value):
-    if isinstance(value, str):
-        return value if len(value) <= VALUE_MAX else value[:VALUE_MAX] + "..."
     if isinstance(value, (int, float, bool)) or value is None:
         return value
-    return "(an object)"
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, sort_keys=True)
+    if len(text) > SHOW_MAX:
+        raise OpError("bad_request", TOO_LONG)
+    return text
 
 
 def target(op, args: dict) -> str:

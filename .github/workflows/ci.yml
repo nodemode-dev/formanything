@@ -49,11 +49,21 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - name: Install
-        run: python -m pip install -r backend/requirements.txt
+        run: python -m pip install -r backend/requirements.txt -r backend/requirements-dev.txt
       - name: Compile every module
         run: python -m compileall -q backend/app backend/formanything_engine.py setup/agents.py
       - name: Self check (every router imports)
         run: python backend/formanything_engine.py --selfcheck
+      - name: Window authority and MCP tests
+        env:
+          PYTHON_KEYRING_BACKEND: keyring.backends.fail.Keyring
+        run: python -m pytest -q -p no:cacheprovider backend/tests
+      - name: The template's window authority and MCP tests
+        env:
+          PYTHON_KEYRING_BACKEND: keyring.backends.fail.Keyring
+        run: |
+          python -m pip install -r kit/template/backend/requirements.txt -r kit/template/backend/requirements-dev.txt
+          python -m pytest -q -p no:cacheprovider kit/template/backend/tests
 
   scripts:
     runs-on: ubuntu-24.04
