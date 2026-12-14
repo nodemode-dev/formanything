@@ -642,6 +642,10 @@ export const S = {
   prefs: {
     title: 'Preferences',
     lead: 'Each change is saved at once. The engine keeps the theme and the licence; this window keeps the dock.',
+    sections: 'Preference sections',
+    done: 'Done',
+    foldTabs: 'Collapse the tabs',
+    unfoldTabs: 'Expand the tabs',
     saved: 'Saved.',
     saving: 'Saving.',
     lookTitle: 'Appearance',

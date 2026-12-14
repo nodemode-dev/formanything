@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.12.0 · 2026-12-14
+
+Preferences as the family's apps have it, and README pictures of a garden planner.
+
+- Preferences opens over the page you are on as two floating panels joined by a wire, after FormDeck: the section tabs float at the left, every section is a card in one panel at the right, and a wire runs from the chosen tab to that panel. A tab scrolls to its section and scrolling marks the one you are reading; the tabs fold to their icons. Done, Escape or a click outside closes it and puts the focus back where it was. The title bar's Preferences button and the sidebar row show it open, and every way in (the sidebar, the title bar, File, the palette, Ctrl+, and the approval's link to Trusted agents) still opens it.
+- The window: a pane can now open as a popout, in an overlay of its own over the active page, which stays active underneath.
+- README: the pictures show FormGarden in place of FormTide, a garden planner made from a settled brief (the layout to scale, what to plant when for the frost dates, the supplies list, and the nurseries and garden supply shops nearby), and Preferences as the new popout.
+- The manual says how the new Preferences works.
+
 ## v0.11.1 · 2026-12-14
 
 The owner's final icon, a README in the family's structure, and fixes for apps made with the new kit.

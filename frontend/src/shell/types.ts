@@ -8,7 +8,7 @@ import type { CommandsApi } from './commands';
 import type { WorkspaceApi } from '../workspace/api';
 
 export type PaneGroup = 'studio' | 'steps' | 'foot';
-export type PanePlace = 'studio' | 'step';
+export type PanePlace = 'studio' | 'step' | 'popout';
 
 export interface PaneDef {
   id: string;

@@ -3,6 +3,7 @@ import { icon } from '../icons';
 import { glyph } from '../workspace/glyphs';
 import { markStepAgent, STEP_PANES } from '../workspace';
 import type { PaneDef, PaneGroup, ShellContext } from './types';
+import { onPopout } from './panes';
 
 interface Row {
   id: string;
@@ -64,6 +65,7 @@ export function buildSidebar(ctx: ShellContext, open: (id: string, args?: Record
     navs.set(row.id, btn);
     nav.append(btn);
   }
+  onPopout((id, open) => setAttr(navs.get(id) ?? null, 'aria-expanded', open ? 'true' : null));
   countProjects(ctx);
   countIdeas(ctx);
 }
