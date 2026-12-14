@@ -3,6 +3,7 @@ import { buildSidebar, markCurrent } from './sidebar';
 import { mountTopBar } from './topbar';
 import { mountThemeSwitch } from './theme';
 import { mountStatusBar } from './status';
+import { mountDesktopEntry } from './desktop-entry';
 import { checkEngine, engine, engineAddress, loadWindowKey, startEngineWatch, watchEngine } from '../engine';
 import { VERSION } from '../version';
 import type { ShellContext } from './types';
@@ -120,6 +121,7 @@ export function boot(): void {
   mountTopBar(goHome);
   mountThemeSwitch();
   mountStatusBar();
+  mountDesktopEntry();
   onPaneChange(markCurrent);
   const follow = mountFollow(ctx);
   commands.register(follow.commands());

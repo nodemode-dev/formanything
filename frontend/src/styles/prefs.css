@@ -83,6 +83,9 @@
 .prefs-label { grid-area: label; color: var(--ink-soft); }
 .prefs-row > .seg, .prefs-row > .prefs-control { grid-area: control; justify-self: start; min-width: 0; }
 .prefs-row > .prefs-control { width: 100%; }
+.prefs-row > .prefs-check { grid-area: control; display: inline-flex; align-items: center; gap: var(--sp-2); justify-self: start; min-width: 0; color: var(--ink); cursor: pointer; }
+.prefs-check input { margin: 0; accent-color: var(--accent-color); }
+.prefs-row[hidden] { display: none; }
 .prefs-hint {
   grid-area: hint;
   min-height: calc(var(--fs-12) * var(--line));

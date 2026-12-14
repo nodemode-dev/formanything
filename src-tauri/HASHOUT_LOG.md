@@ -29,6 +29,12 @@ Icons: the owner's, in `icons/` since 0.4.0. The first desktop build, its times 
 
 ---
 
+## The AppImage adds itself to the applications menu · 0.11.0 (src/desktop_entry.rs, src/lib.rs, build.rs, capabilities/default.json, Cargo.toml)
+
+`desktop_entry.rs` is the family's file, unchanged. On Linux, `setup` calls `desktop_entry::sync` with FormAnything's `Spec` (id `ai.nodemode.formanything`, the catalogue line as the comment, categories `Development;IDE;`): when the shell runs as an AppImage it writes `~/.local/share/applications/ai.nodemode.formanything.desktop` with `Exec` and `TryExec` at the AppImage, the hicolor icons copied out of it and `StartupWMClass`, rewrites the entry when the AppImage moves, and does nothing when the file `desktop-entry-off` is in the config folder. `desktop_entry_status` and `desktop_entry_set(on)` are commands, listed in `build.rs` and allowed in the capability; on macOS and Windows they are stand-ins that answer outcome `none`. The `DesktopEntry` state is managed only on Linux. `serde` with `derive` becomes a direct dependency for the file's `Serialize` types; the lock file gains only that line. deb and rpm get their entry from the package, as before.
+
+---
+
 ## The AppImage starts with the system's Wayland libraries · 0.11.0 (src/system_wayland.rs, src/lib.rs)
 
 On newer Mesa (Arch, CachyOS, Fedora) the AppImage stopped at start with "Could not create default EGL display: EGL_BAD_PARAMETER": the libwayland copies it carries do not match the system's EGL. `system_wayland.rs` is FormVis 2.10.1's file with the variable and the message prefix renamed: when `APPDIR` is set and the AppImage carries libwayland, the shell starts itself again once with the system's libwayland-client, -cursor, -egl and -server in `LD_PRELOAD`, and the engine sidecar inherits it. `FORMANYTHING_BUNDLED_WAYLAND=1` keeps the AppImage's own copies. It runs first in `run()` after `packaged::command_line()`, which answers a command-line call and exits before any window exists. deb, rpm and Flatpak are not affected. Checked with `cargo check` on Linux.

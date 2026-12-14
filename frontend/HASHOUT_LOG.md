@@ -38,6 +38,10 @@ frontend/
 
 ---
 
+## The applications menu notice and its switch · 0.11.0 (src/shell/desktop-entry.ts, src/shell/shell.ts, src/panes/prefs/look.ts, src/styles/topbar.css, src/styles/prefs.css, src/strings.ts)
+
+In the desktop app the window asks `desktop_entry_status` once at boot. When the AppImage has just added its entry (`added`), one card shows at the bottom right, on the `--z-toast` layer and outside every layout, so nothing moves: "FormAnything was added to your applications menu", Remove (`desktop_entry_set(false)`) and Dismiss; it is a `role="status"` region, reachable by assistive technology, and goes when either is pressed. Preferences, Appearance has "Add to the applications menu (AppImage)" as the last row of the card, hidden until the shell says it runs as an AppImage, so revealing it moves nothing above it; it reads and sets the same state, and the card's saved note reports the change. In a browser tab neither is asked for.
+
 ## Install buttons and Install commands · 0.11.0 (src/dock-adapter.ts, src/shell/shell.ts, src/shell/types.ts, src/shell/command-sets.ts, src/strings.ts)
 
 The adapter's `install(kind, {cols, rows})` posts `/api/agents/install` and records the tab it gets, so the dock shows its Install buttons (2.3) on every More agents row and in Claude Code's note. The window's dock API gains `install(kind)`, which opens the dock and calls the module's own `install`, and the palette has Install Claude Code, Codex, Cursor, Antigravity and Grok in the Agents group, each with the line of what it does.

@@ -4,6 +4,8 @@ import { onSeg, pick, seg } from './section';
 import type { PrefsSection } from './section';
 import { flash, soon } from './saved';
 import { DOCK_RIGHT_MIN as RIGHT_MIN } from '../../dock-adapter';
+import { desktopEntry, setDesktopEntry, watchDesktopEntry } from '../../shell/desktop-entry';
+import type { DesktopEntryStatus } from '../../shell/desktop-entry';
 
 const P = S.prefs;
 
@@ -20,6 +22,11 @@ export const look: PrefsSection = {
       <span class="prefs-label">${esc(P.dock)}</span>
       ${seg('dock', P.dock, P.sides, 'prefs-dock-hint')}
       <p class="prefs-hint" id="prefs-dock-hint" data-field="dock-hint"></p>
+    </div>
+    <div class="prefs-row" data-field="entry-row" hidden>
+      <span class="prefs-label">${esc(S.desktopEntry.label)}</span>
+      <label class="prefs-check"><input type="checkbox" data-field="entry" aria-describedby="prefs-entry-hint"> ${esc(S.desktopEntry.toggle)}</label>
+      <p class="prefs-hint" id="prefs-entry-hint">${esc(S.desktopEntry.hint)}</p>
     </div>`,
   mount(box, ctx) {
     const saved = qs(box, '.prefs-saved');
@@ -53,6 +60,22 @@ export const look: PrefsSection = {
       flash(saved, P.saved, 2500);
     });
 
+    const entryRow = qs(box, '[data-field="entry-row"]');
+    const entry = qs<HTMLInputElement>(box, '[data-field="entry"]');
+    const paintEntry = (s: DesktopEntryStatus) => {
+      if (entryRow.hidden === s.appimage) entryRow.hidden = !s.appimage;
+      if (entry.checked !== s.enabled) entry.checked = s.enabled;
+    };
+    entry.addEventListener('change', () => {
+      soon(saved, P.saving);
+      setDesktopEntry(entry.checked).then(
+        () => flash(saved, P.saved, 2500),
+        (err: unknown) => flash(saved, errorText(err), 6000, true),
+      );
+    });
+    const offEntry = watchDesktopEntry(paintEntry);
+    paintEntry(desktopEntry());
+
     const watcher = new MutationObserver(paintTheme);
     watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     const offDock = ctx.dock.watch(paintDock);
@@ -61,6 +84,7 @@ export const look: PrefsSection = {
     paintDock();
     return () => {
       watcher.disconnect();
+      offEntry();
       offDock();
       window.removeEventListener('resize', paintDock);
     };

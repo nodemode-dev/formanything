@@ -738,6 +738,14 @@ export const S = {
     dead: (href: string) => `${href} is not part of this manual`,
     size: (bytes: number) => (bytes < 1024 ? `${bytes} bytes` : `${Math.round(bytes / 1024)} kB`),
   },
+  desktopEntry: {
+    added: 'FormAnything was added to your applications menu. You can remove it now or turn this off at any time in Preferences.',
+    remove: 'Remove',
+    dismiss: 'Dismiss',
+    label: 'Applications menu',
+    toggle: 'Add to the applications menu (AppImage)',
+    hint: 'The AppImage writes an entry with its icon to your applications menu each time it starts, and rewrites it when the AppImage moves.',
+  },
   dock: {
     app: 'FormAnything',
     noun: 'app',
