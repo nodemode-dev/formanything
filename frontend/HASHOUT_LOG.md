@@ -38,6 +38,22 @@ frontend/
 
 ---
 
+## A project's three panels fit the smallest window, and Submit names its two buttons · 0.12.1 (src/workspace/workspace.css, src/panes/submit/submit.css)
+
+A project's steps are three panels: 240 pixels at the left, 300 at the right and a middle of at least 320, which is 862 with the rules between. The window goes down to 960, where the side panel leaves the page 748. So at the smallest window every step with three panels ran past the right edge: on Submit the file chips and the file's text were cut off, and the last tab, After, lay under the buttons. The removed rules:
+
+`.ws-cols[data-cols="lcr"] { grid-template-columns: var(--ws-left) 1px minmax(var(--ws-centre-min), 1fr) 1px var(--ws-right); }`
+`.ws-cols[data-cols="lc"] { grid-template-columns: var(--ws-left) 1px minmax(var(--ws-centre-min), 1fr); }`
+`.ws-cols[data-cols="cr"] { grid-template-columns: minmax(var(--ws-centre-min), 1fr) 1px var(--ws-right); }`
+
+The side columns are now `minmax(var(--ws-left-least), var(--ws-left))` and `minmax(var(--ws-right-least), var(--ws-right))`, 168 and 200 at the least. The grid gives the side columns their chosen widths first and takes from them only when the middle would fall under 320, so nothing changes at 1100 and wider, and a width set by dragging a splitter is still the most a column takes. At 960 the panels are 195, 320 and 227.
+
+A panel head's buttons give way before its title or tabs (`.ws-ph-acts` shrinks a thousand times as readily, and a button's label ends in an ellipsis), where Check's title was cut to "F" by the button beside it.
+
+Submit: Prepare and Check, the two buttons the step is for, were icons alone under 560 pixels of middle panel, and the window's starting size gives it 522. They keep their names down to 500. Under 380 the four tabs draw closer so After is in view, and when the list at the left is 230 pixels or less its Read again button is its icon and each row's state word is kept for screen readers only (`clip-path`, not `display: none`), since the row's glyph and colour already say it and the words were cutting every title short ("Form Ap", "Commit").
+
+Measured in the built window for all seven steps at 1280, 1100 and 960 wide: no panel past the page, no head button over another or past its head; before, Submit failed at 1100 and 960 and every three-panel step at 960. No layout shift on any step with the processor slowed four times and a slow network.
+
 ## Follow is whole in the status bar at every width · 0.12.1 (src/styles/statusbar.css)
 
 The status bar kept room for two notices that are seldom there: the missed-questions line (153 pixels) and the Always allow line (250), each invisible while empty but still in the row. Follow came after them and took what was left: 52 pixels at 1280, the window's starting width, where it needs 101, so it read "Follo"; at 960, the smallest window, it had 16 pixels and was not to be seen. The removed lines:
