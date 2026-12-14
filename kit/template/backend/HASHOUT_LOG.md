@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## On Windows the engine ends with its window, and a leftover engine no longer blocks the next start · kit fix engine-lifetime-windows (app/core/runtime.py, formstarter_engine.py)
+
+The template carried the family's older engine lock: close the app on Windows, start it again, and it refused with "already running ... (engine process N)", because `_alive` counted any process `OpenProcess` could open as running (an exited process still referenced, a reused id), `engine.lock` held only the id, and `watch_parent` returned at once on Windows. Ported from the family's fix (FormVFX's `startup.py`): `_alive` waits on a `SYNCHRONIZE` handle and only `WAIT_TIMEOUT` means running; `engine.lock` records `pid`, `started`, `born` (the process's creation time), `shell` (`FORMSTARTER_SHELL_PID`, which the shell passes) and `shellBorn`; `claim` treats a gone engine or a creation-time mismatch as free, refuses an engine whose shell still runs, and ends one whose shell has ended (`taskkill /PID <pid> /T /F` on Windows, TERM then KILL elsewhere) and takes the folder; an older lock without `shell` is a leftover when a window starts the new engine; the lock is written to a temporary name and moved into place. On Windows `watch_parent` waits on the shell's handle in a daemon thread (`leave_with_shell`). The shell's job object stays the first line. The redaction of `token=` in the log (kit fix window-authority) is kept as it was.
+
 ## A Windows shell tab starts the person's shell · kit fix windows-shell-tab (app/services/terminal.py)
 
 A shell tab on Windows starts `COMSPEC` only when it names a file that exists, else PowerShell (`-NoLogo`) on the path, else `cmd.exe`, in the tab's folder as the process's working folder.

@@ -364,6 +364,51 @@
         "look": ["backend/app/services/terminal.py"],
         "present": ["powershell\\.exe"]
       }
+    },
+    {
+      "id": "installer-engine-stop",
+      "since": "0.11.0",
+      "title": "The Windows installer stops on an engine that is still running",
+      "sees": "Installing a new version over a running copy on Windows, or uninstalling it, stops with Error opening file for writing on <app>-engine.exe.",
+      "files": ["src-tauri/windows/hooks.nsh", "src-tauri/tauri.conf.json"],
+      "how": [
+        "Add src-tauri/windows/hooks.nsh with NSIS_HOOK_PREINSTALL and NSIS_HOOK_PREUNINSTALL macros that run nsExec::Exec '\"$SYSDIR\\taskkill.exe\" /F /T /IM <app>-engine.exe', then Pop $0 and Sleep 800 (the template's file, with the app's id), and name it in tauri.conf.json as bundle.windows.nsis.installerHooks: \"windows/hooks.nsh\".",
+        "Log it in src-tauri/HASHOUT_LOG.md. Not testable off Windows: say so in the pull request."
+      ],
+      "probe": {
+        "look": ["src-tauri/tauri.conf.json"],
+        "present": ["\"installerHooks\""]
+      }
+    },
+    {
+      "id": "engine-lifetime-windows",
+      "since": "0.11.0",
+      "title": "On Windows a closed window can leave its engine running, which blocks the next start",
+      "sees": "On Windows, closing the app and starting it again is refused with already running (engine process N), and the engine of a closed window keeps running.",
+      "files": ["backend/app/core/runtime.py", "backend/<app>_engine.py"],
+      "how": [
+        "Take the template's engine lock whole (backend/app/core/runtime.py's _alive, born, claim, write_lock and leave_with_shell, and the engine's call to them): a process is running only when a wait on its SYNCHRONIZE handle times out; engine.lock records pid, started, born, shell (<APP>_SHELL_PID, which the shell passes) and shellBorn; claim treats a gone engine or a creation time that differs as free, refuses an engine whose shell still runs, ends one whose shell has ended and takes the folder; the lock is written to a temporary name and moved into place; on Windows the engine waits on the shell's handle in a daemon thread and leaves with it.",
+        "Check on any system: no lock, a live engine with a live shell (refused), the same with the shell gone (ended and taken over), a reused id (free). Log it in backend/HASHOUT_LOG.md."
+      ],
+      "probe": {
+        "look": ["backend/app/core/runtime.py"],
+        "present": ["SYNCHRONIZE", "shellBorn"]
+      }
+    },
+    {
+      "id": "wayland-appimage",
+      "since": "0.11.0",
+      "title": "The Linux AppImage does not open on a newer Wayland desktop",
+      "sees": "On a newer Linux desktop the AppImage stops before its window shows, with Could not create default EGL display: EGL_BAD_PARAMETER in its output.",
+      "files": ["src-tauri/src/system_wayland.rs", "src-tauri/src/main.rs"],
+      "how": [
+        "Copy the template's src-tauri/src/system_wayland.rs with the app's names (the <APP>_BUNDLED_WAYLAND switch and the app's prefix in its messages), add mod system_wayland; to main.rs and call system_wayland::use_system_wayland() first in main() on Linux, before anything else runs: inside an AppImage it starts the shell once more with the system's libwayland copies in LD_PRELOAD.",
+        "Log it in src-tauri/HASHOUT_LOG.md. The deb and rpm are not affected."
+      ],
+      "probe": {
+        "look": ["src-tauri/src/*.rs"],
+        "present": ["BUNDLED_WAYLAND"]
+      }
     }
   ]
 }
