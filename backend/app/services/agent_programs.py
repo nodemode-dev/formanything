@@ -423,14 +423,14 @@ def give_back(path: Path, name: str, entry: dict) -> None:
             return
 
 
-def codex_args(note: str) -> list[str]:
+def codex_args(note: str | None) -> list[str]:
     from app.services import claude_code
 
     own = claude_code.own_command()
     key = f"mcp_servers.{claude_code.TAB_SERVER}"
     return ["-c", f"{key}.command={json.dumps(own[0])}", "-c", f"{key}.args={json.dumps(own[1:])}",
             "-c", f"{key}.env_vars={json.dumps(list(claude_code.TAB_VARS))}", "-c", f"{key}.startup_timeout_sec=90",
-            "-c", f"{key}.tool_timeout_sec=600", "-c", f"developer_instructions={json.dumps(note)}"]
+            "-c", f"{key}.tool_timeout_sec=600", *(["-c", f"developer_instructions={json.dumps(note)}"] if note else [])]
 
 
 def with_message(kind: str, args: list[str], message: str | None) -> list[str]:
@@ -462,9 +462,14 @@ def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int, pr
         try:
             argv = start_argv([path, *with_message(kind, extra, prompt)], env)
         except Unsafe:
-            if not prompt:
-                raise
-            argv, typed = start_argv([path, *extra], env), prompt
+            if kind == "codex":
+                extra = codex_args(None)
+            try:
+                argv = start_argv([path, *with_message(kind, extra, prompt)], env)
+            except Unsafe:
+                if not prompt:
+                    raise
+                argv, typed = start_argv([path, *extra], env), prompt
     except Unsafe as exc:
         terminal.revoke_token(token)
         raise terminal.Refusal("start_failed", f"{PROGRAMS[kind]['title']} was not started: {exc}.")

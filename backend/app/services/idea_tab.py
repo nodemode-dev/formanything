@@ -14,11 +14,11 @@ def _place(idea: str) -> tuple[str, str]:
     return str(folder), text
 
 
-def _argv(path: str, mcp_file: str, folder: str, text: str | None, env: dict) -> list[str]:
+def _argv(path: str, mcp_file: str, folder: str, text: str | None, env: dict, noted: str | None = None) -> list[str]:
     allowed = [*claude_code.read_only_tools(), *(f"mcp__{claude_code.TAB_SERVER}__formanything_{name}" for name in WRITES)]
     skills = claude_code.skills_plugin()
-    flags = ["--mcp-config", mcp_file, "--allowedTools", *allowed, *(["--plugin-dir", str(skills)] if skills else []),
-             "--append-system-prompt", claude_code.note(folder, None)]
+    told = ["--append-system-prompt-file", noted] if noted else ["--append-system-prompt", claude_code.note(folder, None)]
+    flags = ["--mcp-config", mcp_file, "--allowedTools", *allowed, *(["--plugin-dir", str(skills)] if skills else []), *told]
     return agent_programs.start_argv([path, *agent_programs.with_message("claude", flags, text)], env)
 
 
@@ -29,20 +29,27 @@ def _claude(port: int, folder: str, text: str, cols: int, rows: int) -> dict:
     mcp_file = claude_code.token_file(port, token)
     env = claude_code.child_env(port, path)
     typed = None
+    noted = None
     try:
         try:
             cmd = _argv(path, mcp_file, folder, text, env)
         except agent_programs.Unsafe:
-            cmd, typed = _argv(path, mcp_file, folder, None, env), text
+            noted = claude_code.note_file(claude_code.note(folder, None))
+            try:
+                cmd = _argv(path, mcp_file, folder, text, env, noted)
+            except agent_programs.Unsafe:
+                cmd, typed = _argv(path, mcp_file, folder, None, env, noted), text
         session = terminal.open_session(folder, cols, rows, "Claude Code · idea", cmd, env, "claude", sid)
     except BaseException as exc:
         terminal.revoke_token(token)
         claude_code.drop_file(mcp_file)
+        claude_code.drop_file(noted)
         if isinstance(exc, agent_programs.Unsafe):
             raise terminal.Refusal("start_failed", f"Claude Code was not started: {exc}.")
         raise
     session.on_close.append(lambda: terminal.revoke_token(token))
     session.on_close.append(lambda: claude_code.drop_file(mcp_file))
+    session.on_close.append(lambda: claude_code.drop_file(noted))
     if typed:
         terminal.type_when_ready(session, typed.replace("\r\n", "\n").replace("\r", "\n") + "\r")
     return session.describe()

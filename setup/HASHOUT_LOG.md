@@ -6,6 +6,12 @@ Current build version: v0.10.0
 
 ---
 
+## The Claude Code arm passes its settings and note in private files · 0.11.0 (agents.py)
+
+`./formanything claude --in <folder>` (and `launch claude`) gave Claude Code the server as inline JSON in `--mcp-config` and the note in `--append-system-prompt`, words that `cmd.exe` would read on Windows when Claude Code is a batch file. Both now go in a private folder from `tempfile.mkdtemp` (0700) as `mcp.json` and `note.txt` (0600, made exclusively), passed as `--mcp-config <file>` and `--append-system-prompt-file <file>`; the folder is removed when Claude Code ends, or at once if the start is refused. Run here in a folder with a space in its name: Claude Code started with both files.
+
+---
+
 ## Grok: the arm, agents install and status · 0.11.0 (agents.py, grok, grok.bat, ../formanything, ../formanything.bat)
 
 `./formanything grok [--in <folder or project id>]` (and `formanything.bat grok`, dispatched by its own `"%CMD%"=="grok"` test) starts Grok in the folder with the formanything server lent into the folder's `.mcp.json`, which Grok reads in Claude Code's format, and given back when Grok ends, as Cursor's arm lends into `.cursor/mcp.json`. A first message is not passed to Grok: the arm says so and Grok starts without it. `agents install grok` (and a bare `agents install`) writes `[mcp_servers.formanything]` (and formmcp's, when it is installed) into `~/.grok/config.toml` with `command` and `args`, with Codex's rules: the file is backed up before it changes, a block already the same is left as it is, another block of the same name is replaced in place, and the rest of the file is kept; the packs go to `~/.agents/skills`, which Grok reads. `agents status` has a Grok section.

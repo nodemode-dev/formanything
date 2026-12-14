@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Every program start keeps its note and settings off a refused command line · 0.11.0 (app/services/claude_code.py, app/services/idea_tab.py, app/services/chat.py, app/services/agent_programs.py)
+
+The family's Windows launch rules. Connection settings already went to Claude Code in a private 0600 file (`token_file`), and Chat already sends every message on standard input as stream-JSON. What changes: when the finder refuses the words (`cmd_safe`, a batch-file start), Claude Code's note moves from `--append-system-prompt <text>` to `--append-system-prompt-file` with a 0600 `note-<hex>.txt` beside the settings file, in the dock's Claude Code tab, the idea tab and Chat, and only when that is still refused is a first message typed into the tab once it is ready. A Codex tab whose `developer_instructions` would be refused starts without them rather than not at all. Note files go when their tab closes or Chat stops, and the first token file of a run sweeps any left by a crash. A restarted tab keeps its files, which are removed only on close, so a restart never names a deleted file.
+
+---
+
 ## Install buttons run the maker's install command in a dock tab · 0.11.0 (app/routers/agents.py, app/services/agent_programs.py, app/services/terminal.py)
 
 `POST /api/agents/install {kind, cols, rows}`, window key only, opens a shell-kind tab titled "Install <Program>" in the home folder running `agent_lookup.install_argv(kind)`: PowerShell `-Command` with the maker's line on Windows, the login shell `-l -c` elsewhere, in the person's view. A second click while that tab still runs answers the running tab; a kind with no line for this system is refused as `no_install` (404). When the tab ends, the finder's memory and the kept status are dropped, so the dock's next `agentStatus()` sees the program and opens it. Nothing here runs an installer on its own.

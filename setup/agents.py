@@ -41,6 +41,7 @@ import signal
 import stat
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -1024,6 +1025,7 @@ def launch(rest: list[str]) -> int:
         return 1
     passed = [n for n in PASSED if os.environ.get(n)]
     extra: list[str] = []
+    made: list[Path] = []
     lent = None
     command, command_args = own_server()
     entry = {"command": command, "args": command_args}
@@ -1035,8 +1037,14 @@ def launch(rest: list[str]) -> int:
         note = (f"FormAnything, the Form family's app studio, started you in {folder}. Its tools are connected as the {APP} MCP server: "
                 "read the Form App Contract with them before changing an app, and check the app with them before saying it is done."
                 + (f" Its skill packs are in {skills / 'skills'}: read formanything-driving/SKILL.md before using the tools." if skills else ""))
-        extra = ["--mcp-config", json.dumps({"mcpServers": {APP: {"type": "stdio", **entry}}}), *(["--allowedTools", *reads] if reads else []),
-                 *(["--plugin-dir", str(skills)] if skills else []), "--append-system-prompt", note]
+        private = Path(tempfile.mkdtemp(prefix="formanything-claude-"))
+        made.append(private)
+        settings, noted = private / "mcp.json", private / "note.txt"
+        for path, text in ((settings, json.dumps({"mcpServers": {APP: {"type": "stdio", **entry}}})), (noted, note)):
+            with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as handle:
+                handle.write(text)
+        extra = ["--mcp-config", str(settings), *(["--allowedTools", *reads] if reads else []),
+                 *(["--plugin-dir", str(skills)] if skills else []), "--append-system-prompt-file", str(noted)]
     elif kind == "codex":
         key = f"mcp_servers.{APP}"
         extra = ["-c", f"{key}.command={json.dumps(command)}", "-c", f"{key}.args={json.dumps(command_args)}", "-c", f"{key}.env_vars={json.dumps(passed)}",
@@ -1048,6 +1056,7 @@ def launch(rest: list[str]) -> int:
         words = [found.path, *extra, *with_message(kind, args, message)]
         argv = programs.windows_argv(words, env) if os.name == "nt" else words
     except programs.Unsafe as err:
+        tidy(made)
         print(f"agents: {err}. Put a first message in {MESSAGE_FILE_VAR} instead, or start {found.title} from its own folder.", file=sys.stderr)
         return 1
     if kind not in ("claude", "codex"):
@@ -1077,7 +1086,13 @@ def launch(rest: list[str]) -> int:
             signal.signal(sig, handler)
         if lent:
             programs.give_back(lent, APP, entry)
+        tidy(made)
     return 128 - code if code < 0 else code
+
+
+def tidy(made: list[Path]) -> None:
+    for folder in made:
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def main(argv: list[str]) -> int:
