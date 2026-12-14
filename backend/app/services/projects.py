@@ -21,6 +21,7 @@ NEW_ID_RE = re.compile(r"^[a-z][a-z0-9]{1,31}\Z")
 NEW_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{1,39}\Z")
 IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*){2,}\Z")
 KIND_RE = re.compile(r"^[a-z][a-z-]{1,23}\Z")
+HUE_RE = re.compile(r"^#[0-9a-fA-F]{6}\Z")
 CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 NAME_MAX = 64
 SUMMARY_MAX = 200
@@ -272,17 +273,28 @@ def _plain(body: dict, key: str, code: str, limit: int, required: bool) -> str |
     return value.strip()
 
 
-FAMILY_PORTS = frozenset({
-    6269, 6270, 8269, 5330, 5331, 8330, 6280, 6281, 8280, 5640, 5641, 8640, 5290, 5291, 8290, 5620, 5197, 5297, 8197,
-    3250, 5260, 5261, 8260, 5630, 5650, 5655, 5190, 5191, 8190,
-})
+FAMILY_FILE = "family.json"
 FIRST_WINDOW, FIRST_ENGINE, PORT_STEP, PORT_TRIES = 6300, 8300, 10, 160
+
+
+def family_ports() -> set[int]:
+    try:
+        data = json.loads((paths.kit_dir() / FAMILY_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    if not isinstance(data, dict):
+        return set()
+    found = {p for a in data.get("apps") or [] if isinstance(a, dict) for p in a.get("ports") or [] if isinstance(p, int)}
+    reserved = data.get("reserved_ports")
+    if isinstance(reserved, dict):
+        found |= {p for p in reserved.get("ports") or [] if isinstance(p, int)}
+    return found
 
 
 def propose_ports() -> dict:
     from app.services import build_steps
 
-    taken = set(FAMILY_PORTS)
+    taken = family_ports()
     for row in listing():
         for value in (row.get("ports") or {}).values():
             if isinstance(value, int):
@@ -332,6 +344,9 @@ def validate_new(body) -> dict:
     if kind not in (None, "") and (not isinstance(kind, str) or not KIND_RE.match(kind)):
         raise OpError("invalid_kind", "Write the kind as 2 to 24 lower-case letters and hyphens, such as viewer, or leave it empty.", "kind")
     summary = _plain(body, "summary", "invalid_summary", SUMMARY_MAX, False)
+    hue = body.get("hue")
+    if hue not in (None, "") and (not isinstance(hue, str) or not HUE_RE.match(hue)):
+        raise OpError("invalid_hue", "Write the hue as a colour #rrggbb, such as #5fd1b0, or leave it empty and the kit picks one no family app uses.", "hue")
     given = body.get("licence")
     licence = (licences.spelled(given) if isinstance(given, str) else given) or settings.get().get("licence") or licences.DEFAULT
     if not licences.well_formed(licence):
@@ -352,7 +367,7 @@ def validate_new(body) -> dict:
             raise OpError("id_taken", f"The brief {idea} already belongs to the project {held['project']}: start a new idea for another app.", "idea")
         if held["state"] != "settled":
             raise OpError("bad_request", f"The brief {idea} is not settled yet: settle it in Ideas first, or make the app without it.", "idea")
-    return {"name": name, "id": pid, "parent": parent.resolve(), "identifier": identifier or None, "kind": kind or None, "summary": summary, "licence": licence, "window_port": window_port, "engine_port": engine_port, "idea": idea}
+    return {"name": name, "id": pid, "parent": parent.resolve(), "identifier": identifier or None, "kind": kind or None, "summary": summary, "licence": licence, "hue": hue.lower() if hue else None, "window_port": window_port, "engine_port": engine_port, "idea": idea}
 
 
 def create(body) -> dict:
@@ -366,7 +381,7 @@ def create(body) -> dict:
     if dest.is_symlink() or (dest.exists() and (not dest.is_dir() or any(dest.iterdir()))):
         raise OpError("folder_exists", f"{dest} already exists and is not an empty folder: choose another folder or id.", "folder")
     args = ["new", str(dest), f"--id={pid}", f"--name={spec['name']}"]
-    for flag, key in (("--identifier", "identifier"), ("--kind", "kind"), ("--summary", "summary"), ("--licence", "licence"), ("--window-port", "window_port"), ("--engine-port", "engine_port")):
+    for flag, key in (("--identifier", "identifier"), ("--kind", "kind"), ("--summary", "summary"), ("--licence", "licence"), ("--hue", "hue"), ("--window-port", "window_port"), ("--engine-port", "engine_port")):
         if spec[key] is not None:
             args.append(f"{flag}={spec[key]}")
     code, made, err = kit_tool.run([*args, "--json"])

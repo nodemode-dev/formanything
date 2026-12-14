@@ -2,12 +2,12 @@
 
 ## Supported versions
 
-Security fixes go into the newest version. FormAnything has no release yet; until the first one, the supported
-version is the newest commit on `main`.
+Security fixes go into the newest version. FormAnything's first release is 0.11.0; the supported version is the newest
+release, which FormPortal updates to, and the newest commit on `main`.
 
 | Version | Supported |
 | --- | --- |
-| The newest version, which is the newest commit on `main` | Yes |
+| The newest release (0.11.0 and later) and the newest commit on `main` | Yes |
 | Anything older | No |
 
 ## Reporting a vulnerability
@@ -25,7 +25,7 @@ can be held or declined.
 
 ## What counts
 
-FormAnything runs on your own machine. At 0.10.0 it is a window (ports 6269 and 6270) with the agent dock, an engine
+FormAnything runs on your own machine. At 0.11.0 it is a window (ports 6269 and 6270) with the agent dock, an engine
 on 8269 that keeps a list of projects, makes new apps from the kit's template, checks and builds them, reads the
 family's public apps, keeps their clean-room papers and prepares and checks a submission, a command line and an MCP
 server over the same engine, and the contract kit. The things that matter most are the ways something outside the
@@ -164,8 +164,8 @@ machine, or a page that is not FormAnything's window, could get further than it 
   that always asks, and the desktop shell is not given a permission beyond the menus the window builds. A menu item
   that runs a step without the person's answer where the palette would ask, or a native menu that does something
   the window's command does not, is a vulnerability.
-- **Agent registration** (0.3.0): `./formanything agents install` writes only the four agent programs' own MCP files
-  in your home folder (`~/.codex/config.toml`, `~/.cursor/mcp.json`, `~/.gemini/config/mcp_config.json`, and Claude
+- **Agent registration** (0.3.0, Grok since 0.11.0): `./formanything agents install` writes only the five agent programs' own MCP files
+  in your home folder (`~/.codex/config.toml`, `~/.cursor/mcp.json`, `~/.gemini/config/mcp_config.json`, `~/.grok/config.toml`, and Claude
   Code's through its own `claude mcp add`) and copies two packs into `~/.claude/skills` and `~/.agents/skills`; it backs
   a file up before changing it, leaves a server of the same name it did not write alone in Antigravity's file, and
   writes nothing with `--dry-run`. A write anywhere else, or a lost setting in one of those files, is a bug to report
@@ -176,7 +176,7 @@ bugs: please open an issue for those.
 
 ## What FormAnything sends over the network
 
-FormAnything 0.10.0 collects nothing about you and has no account, no telemetry and no update check. It sends
+FormAnything 0.11.0 collects nothing about you and has no account, no telemetry and no update check. It sends
 nothing about you or your projects anywhere. It makes these requests, each only when you or your agent ask for it:
 
 - **The family list** (`formanything_family`, `./formanything cli family`): one GET of the public
@@ -187,10 +187,12 @@ nothing about you or your projects anywhere. It makes these requests, each only 
   that tag's archive from `https://codeload.github.com/`, into the data folder's `sources/`, read only.
 - **A build** (`formanything_build_start`, after your approval): the project's own launcher, whose install reaches the
   package registries its own files name, as it would if you ran it yourself.
-- **The agent dock** runs the agent programs you installed (Claude Code, Codex, Cursor, Antigravity) in your project's
-  folder; what they send is theirs, under their own terms.
+- **The agent dock** runs the agent programs you installed (Claude Code, Codex, Cursor, Antigravity, Grok) in your project's
+  folder; what they send is theirs, under their own terms. Its Install button (0.11.0) runs, only when you press it, the
+  maker's own published install line for that program in a visible tab (for Grok, `curl -fsSL https://x.ai/cli/install.sh | bash`),
+  which downloads from the maker; FormAnything adds nothing to the line and never runs one on its own.
 
 The Submit step reads the project and git on this computer and writes only its own state and the prepared folder; it
 sends nothing, and it never pushes, signs, runs `gh` or opens a pull request.
 
-Any other request from FormAnything 0.10.0, or any of these sending something of yours, is a vulnerability.
+Any other request from FormAnything 0.11.0, or any of these sending something of yours, is a vulnerability.

@@ -210,7 +210,7 @@ kbd, .kbd {
 .state-dot[data-tone="up"] { background: var(--ok); }
 .state-dot[data-tone="down"] { background: var(--danger); }
 .state-dot[data-tone="wait"] { background: var(--warn); }
-.state-dot[data-tone="accent"] { background: var(--accent-color); }
+.state-dot[data-tone="accent"] { background: var(--accent-mark); }
 
 .tabs { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; }
 .tab {

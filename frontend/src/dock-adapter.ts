@@ -9,7 +9,7 @@ import { passes } from './shell/keys';
 import { DOCK_CHORD, keyText, matches } from './shell/commands';
 import { mountApprovals } from './shell/approval';
 
-type Extra = 'antigravity';
+type Extra = 'antigravity' | 'grok';
 type Kind = Exclude<PtyKind, 'agent'> | Extra;
 type Program = 'claude' | 'codex' | 'cursor' | Extra;
 
@@ -24,9 +24,9 @@ export const DOCK_KEY = 'formanything.dock';
 export const DOCK_SIZES = { minHeight: 140, maxHeightShare: 0.7, defaultHeight: 300, minWidth: 320, maxWidthShare: 0.6, defaultWidth: 560 };
 export const DOCK_RIGHT_MIN = 960;
 const CONTRACT_MAJOR = '2.';
-const KINDS: Kind[] = ['shell', 'claude', 'codex', 'cursor', 'antigravity'];
-const PROGRAMS: Program[] = ['claude', 'codex', 'cursor', 'antigravity'];
-const ALL_TABS: Array<DockKind | Extra> = ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity'];
+const KINDS: Kind[] = ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'];
+const PROGRAMS: Program[] = ['claude', 'codex', 'cursor', 'antigravity', 'grok'];
+const ALL_TABS: Array<DockKind | Extra> = ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'];
 const REFUSED = new Set(['window_key', 'origin', 'refused']);
 export const dockChord = (): string => keyText(DOCK_CHORD);
 
@@ -246,6 +246,7 @@ export function windowDock(ctx: ShellContext): WindowDock {
       channel,
       scrollback: 5000,
     },
+    install: async (kind, o) => record(await engine.post<Row>('/api/agents/install', { kind, cols: o.cols, rows: o.rows })),
     agentStatus: async (): Promise<DockAgentStatus<Extra> | null> => {
       let got: Status;
       try {

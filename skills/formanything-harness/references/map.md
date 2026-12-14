@@ -22,7 +22,7 @@ Where each part lives and which sub-skill covers changing it. The tree wins over
 | `frontend/src/shell/` | boot, pane discovery, the top bar, the sidebar with its Studio and Steps groups, status bar, theme, the window's hold on the key, DOM helpers, keyed lists | GPL | `add-a-pane` |
 | `frontend/src/panes/[name]/` | one folder per pane: idea, home, new, project (Studio); family, spec, check, build, submit (Steps) | GPL | `add-a-pane` |
 | `frontend/src/follow/`, `frontend/src/guide/`, `frontend/src/shell/approval.ts` | the window following an agent, the guide strip every step pane carries, and the one approval question with Always allow | GPL | `add-a-pane` |
-| `frontend/src/dock-adapter.ts` | the dock's adapter: the four programs, placement at the bottom or right, the Agent calls tab | GPL | `add-a-pane` |
+| `frontend/src/dock-adapter.ts` | the dock's adapter: the five programs and their Install buttons, placement at the bottom or right, the Agent calls tab | GPL | `add-a-pane` |
 | `frontend/public/` | the owner's icon files (`favicon.png`, `favicon.ico`, `apple-touch-icon.png`, `mark.png`) and the splash page; never redrawn | the owner's art | `freeze-and-ship` |
 | `frontend/src/styles/tokens.css` | every colour, space, size and layer | GPL | `add-a-pane` |
 | `frontend/src/strings.ts`, `icons.ts`, `engine.ts` | every sentence, every icon, the one engine client | GPL | `add-a-pane` |

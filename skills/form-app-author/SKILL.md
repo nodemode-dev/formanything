@@ -4,7 +4,7 @@ description: "Turns an idea into a new Form family desktop app that keeps the Fo
 license: Apache-2.0
 metadata:
   product: FormAnything
-  pack-version: "0.10.0"
+  pack-version: "0.11.0"
   audience: app author and their agent
 ---
 
@@ -31,7 +31,7 @@ form-app-author/
     engine-and-commands/           the engine, adding a command, replacing the document (references/)
     window-and-tokens/             panes, tokens, icons, zero flash (references/throttle-check.md)
     dock-port/                     the shared dock unedited, the template's dock files, a new module version
-    dock-contract/                 the sixteen clauses in plain words, and what each of the four programs needs
+    dock-contract/                 the sixteen clauses in plain words, and what each of the five programs needs
     mcp-and-manifest/              generated tools, approval, agents sync and check, the manifest
     skill-packs/                   the app's harness and driving packs (checklists/pack-gate.md)
     extension-host/                hosting form.ext extensions, and when not to yet
@@ -54,7 +54,7 @@ Paths inside a `SUB-SKILL.md` resolve against that sub-skill's own folder (`refe
 | A new command, the document, undo, typed parameters, the live channel, a route, replacing the notes | `sub-skills/engine-and-commands/SUB-SKILL.md` |
 | A pane, a panel, a key, a token, an icon, a flash or a layout shift | `sub-skills/window-and-tokens/SUB-SKILL.md` |
 | The agent dock folder, the dock check failing, where the template serves the dock, a new dock version | `sub-skills/dock-port/SUB-SKILL.md` |
-| What a dock clause asks, the adapter's members, what Claude Code, Codex, Cursor or Antigravity needs from the engine, clause 6.16 at review | `sub-skills/dock-contract/SUB-SKILL.md` |
+| What a dock clause asks, the adapter's members, what Claude Code, Codex, Cursor, Antigravity or Grok needs from the engine, the Install buttons, clause 6.16 at review | `sub-skills/dock-contract/SUB-SKILL.md` |
 | MCP tools, `tools/list`, approval of outside agents, `agents sync` or `agents check`, `agents/manifest.json` | `sub-skills/mcp-and-manifest/SUB-SKILL.md` |
 | The app's own harness or driving pack, a sub-skill, a pack problem | `sub-skills/skill-packs/SUB-SKILL.md` |
 | Plugins or extensions in the app | `sub-skills/extension-host/SUB-SKILL.md` |

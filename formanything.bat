@@ -10,6 +10,7 @@ if /i "%CMD%"=="claude" goto :agents
 if /i "%CMD%"=="codex" goto :agents
 if /i "%CMD%"=="cursor" goto :agents
 if /i "%CMD%"=="antigravity" goto :agents
+if /i "%CMD%"=="grok" goto :agents
 set "ARG=%~2"
 if "%CMD%"=="" set "CMD=boot"
 if /i "%CMD%"=="boot" ( call setup\boot_all.bat & goto :done )
@@ -54,6 +55,6 @@ exit /b 0
 echo formanything.bat [command]
 echo   boot ^| install [--lite] ^| install-desktop ^| backend ^| frontend ^| build ^| serve ^| freeze
 echo   desktop dev ^| desktop build [--config FILE] ^| cli ... ^| mcp ^| agents sync^|check^|install^|status ^| doctor ^| clean [--all] ^| version ^| help
-echo   claude^|codex^|cursor^|antigravity [--in ^<folder or project id^>] [args]
+echo   claude^|codex^|cursor^|antigravity^|grok [--in ^<folder or project id^>] [args]
 echo   a first message for that program: put it in FORMANYTHING_MESSAGE, or in a file named by FORMANYTHING_MESSAGE_FILE, not on this line
 exit /b 0

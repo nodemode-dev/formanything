@@ -59,7 +59,7 @@ def _sweep(folder: Path) -> None:
     if _swept["done"]:
         return
     _swept["done"] = True
-    for old in folder.glob("mcp-*.json"):
+    for old in [*folder.glob("mcp-*.json"), *folder.glob("note-*.txt")]:
         drop_file(str(old))
 
 
@@ -71,6 +71,16 @@ def token_file(port: int, token: str) -> str:
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(json.dumps({"mcpServers": mcp_servers(port, token)}))
+    return str(path)
+
+
+def note_file(text: str) -> str:
+    folder = paths.home() / TOKEN_FOLDER
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    path = folder / f"note-{secrets.token_hex(8)}.txt"
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(text)
     return str(path)
 
 
@@ -136,11 +146,12 @@ def read_only_tools() -> list[str]:
         return []
 
 
-def argv(path: str, mcp_file: str, folder: str, project: str | None, prompt: str | None, resume: str | None, env: dict | None = None) -> list[str]:
+def argv(path: str, mcp_file: str, folder: str, project: str | None, prompt: str | None, resume: str | None, env: dict | None = None,
+         noted: str | None = None) -> list[str]:
     allowed = read_only_tools()
     skills = skills_plugin()
-    cmd = [path, "--mcp-config", mcp_file, *(["--allowedTools", *allowed] if allowed else []), *(["--plugin-dir", str(skills)] if skills else []),
-           "--append-system-prompt", note(folder, project)]
+    told = ["--append-system-prompt-file", noted] if noted else ["--append-system-prompt", note(folder, project)]
+    cmd = [path, "--mcp-config", mcp_file, *(["--allowedTools", *allowed] if allowed else []), *(["--plugin-dir", str(skills)] if skills else []), *told]
     if resume:
         cmd += ["--resume", resume]
     return agent_programs.start_argv(agent_programs.with_message("claude", cmd, prompt), env)
@@ -172,22 +183,29 @@ def open_tab(port: int, project: str | None, cols: int, rows: int, prompt: str |
         title = "Claude Code (from Chat)" if resume else "Claude Code"
         env = child_env(port, path)
         typed = None
+        noted = None
         try:
             try:
                 cmd = argv(path, mcp_file, folder, project, prompt, resume, env)
             except agent_programs.Unsafe:
-                if not prompt:
-                    raise
-                cmd, typed = argv(path, mcp_file, folder, project, None, resume, env), prompt
+                noted = note_file(note(folder, project))
+                try:
+                    cmd = argv(path, mcp_file, folder, project, prompt, resume, env, noted)
+                except agent_programs.Unsafe:
+                    if not prompt:
+                        raise
+                    cmd, typed = argv(path, mcp_file, folder, project, None, resume, env, noted), prompt
             session = terminal.open_session(folder, cols, rows, title, cmd, env, "claude", sid)
         except BaseException as exc:
             terminal.revoke_token(token)
             drop_file(mcp_file)
+            drop_file(noted)
             if isinstance(exc, agent_programs.Unsafe):
                 raise terminal.Refusal("start_failed", f"Claude Code was not started: {exc}.")
             raise
         session.on_close.append(lambda: terminal.revoke_token(token))
         session.on_close.append(lambda: drop_file(mcp_file))
+        session.on_close.append(lambda: drop_file(noted))
         if typed:
             terminal.type_when_ready(session, typed.replace("\r\n", "\n").replace("\r", "\n") + "\r")
         return session.describe()

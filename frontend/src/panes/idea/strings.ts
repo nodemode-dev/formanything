@@ -7,7 +7,7 @@ export const I = {
   agentTitle: 'Work it out with an agent',
   agentHint: 'The agent asks you a few questions, one at a time, and fills in the brief below as you answer. You can change anything it writes.',
   program: 'Agent program',
-  programs: { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity' } as Record<string, string>,
+  programs: { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity', grok: 'Grok' } as Record<string, string>,
   agentStarting: 'Opening the agent in the dock.',
   agentOpened: (program: string) => `${program} is open in the dock with FormAnything's questions. Answer it there; the brief fills in here.`,
   agentRefused: 'The dock could not open the agent: it says why. You can fill in the brief by hand meanwhile.',

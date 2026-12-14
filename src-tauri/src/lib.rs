@@ -1,7 +1,12 @@
+#[cfg(target_os = "linux")]
+mod desktop_entry;
 mod engine_start;
 mod packaged;
 mod reveal;
+#[cfg(target_os = "linux")]
+mod system_wayland;
 mod traffic_lights;
+mod ui_scale;
 #[cfg(windows)]
 mod win_job;
 
@@ -142,6 +147,7 @@ fn open_main(handle: &tauri::AppHandle, url: &str, key: Option<&str>) -> bool {
     let built = built.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
     let built = built
         .on_page_load(|window, payload| {
+            ui_scale::apply(window.as_ref());
             if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
                 traffic_lights::place(&window.as_ref().window());
             }
@@ -289,6 +295,39 @@ fn single_instance() -> tauri::plugin::TauriPlugin<tauri::Wry> {
     plugin.build()
 }
 
+#[cfg(target_os = "linux")]
+const DESKTOP: desktop_entry::Spec = desktop_entry::Spec {
+    id: "ai.nodemode.formanything",
+    name: "FormAnything",
+    comment: "The Form family's app studio: say what you want, settle it as a brief, and be led with an agent to a working Form app.",
+    categories: "Development;IDE;",
+};
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn desktop_entry_status(app: tauri::AppHandle, state: tauri::State<'_, desktop_entry::DesktopEntry>) -> desktop_entry::Status {
+    desktop_entry::status(&app, &state, &DESKTOP)
+}
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn desktop_entry_set(app: tauri::AppHandle, on: bool) -> Result<desktop_entry::Outcome, String> {
+    desktop_entry::set_enabled(&app, &DESKTOP, on)
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn desktop_entry_status() -> serde_json::Value {
+    serde_json::json!({ "outcome": "none", "appimage": false, "enabled": false, "path": "" })
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn desktop_entry_set(on: bool) -> serde_json::Value {
+    let _ = on;
+    serde_json::json!({ "outcome": "none", "appimage": false, "enabled": false, "path": "" })
+}
+
 fn dev_mode() -> bool {
     cfg!(debug_assertions) && std::env::var(SIDECAR_ENV).map(|v| v != "1").unwrap_or(true)
 }
@@ -298,7 +337,12 @@ pub fn run() {
     if let Some(code) = packaged::command_line() {
         std::process::exit(code);
     }
-    let app = tauri::Builder::default()
+    #[cfg(target_os = "linux")]
+    system_wayland::use_system_wayland();
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "linux")]
+    let builder = builder.manage(desktop_entry::DesktopEntry::default());
+    let app = builder
         .plugin(single_instance())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
@@ -311,9 +355,11 @@ pub fn run() {
                 traffic_lights::place(window);
             }
         })
-        .invoke_handler(tauri::generate_handler![reveal::app_ready, engine_url, traffic_lights::set_window_title])
+        .invoke_handler(tauri::generate_handler![reveal::app_ready, engine_url, traffic_lights::set_window_title, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set])
         .setup(|app| {
             let handle = app.handle().clone();
+            #[cfg(target_os = "linux")]
+            desktop_entry::sync(&handle, &DESKTOP);
             reveal::round_splash(&handle);
             if dev_mode() {
                 let url = std::env::var(DEV_URL_ENV).unwrap_or_else(|_| DEV_URL.to_string());

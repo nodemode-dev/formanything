@@ -31,7 +31,7 @@ Set them in the shell. A `backend/.env` file is read with `setdefault`, so a rea
 | `FORMSTARTER_API_DOCS` | engine | `1` turns on the generated API pages. |
 | `FORMSTARTER_LOG_LEVEL`, `FORMSTARTER_LOG_BYTES` | engine | The log's level and size before it rotates. |
 | `FORMSTARTER_WINDOW_KEY_STDOUT` | engine guard | Set by the desktop shell: the window key is handed over on standard output instead of in the page. |
-| `FORMSTARTER_CLAUDE_BIN`, `FORMSTARTER_CODEX_BIN`, `FORMSTARTER_CURSOR_BIN`, `FORMSTARTER_ANTIGRAVITY_BIN` | the dock's agent programs | A program path to use instead of the one found on `PATH`. |
+| `FORMSTARTER_CLAUDE_BIN`, `FORMSTARTER_CODEX_BIN`, `FORMSTARTER_CURSOR_BIN`, `FORMSTARTER_ANTIGRAVITY_BIN`, `FORMSTARTER_GROK_BIN` | the dock's agent programs | A program path to use instead of the one found on `PATH`. |
 | `FORMSTARTER_ENGINE_URL`, `FORMSTARTER_MCP_URL`, `FORMSTARTER_TAB_TOKEN`, `FORMSTARTER_TERMINAL`, `FORMSTARTER_TERMINAL_DIR` | set by the engine in a dock tab | How a program in a dock tab reaches this engine; not set by hand. |
 | `FORMSTARTER_PYI_ARCH`, `FORMSTARTER_RUST_TOOLCHAIN` | `setup/freeze_backend`, `setup/lib.sh` | Build only: PyInstaller's architecture, the Rust toolchain. |
 

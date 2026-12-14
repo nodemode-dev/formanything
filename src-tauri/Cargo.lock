@@ -1106,11 +1106,12 @@ dependencies = [
 
 [[package]]
 name = "formanything"
-version = "0.10.0"
+version = "0.11.0"
 dependencies = [
  "objc2",
  "objc2-app-kit",
  "regex",
+ "serde",
  "serde_json",
  "tauri",
  "tauri-build",

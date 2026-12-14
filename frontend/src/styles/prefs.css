@@ -83,6 +83,19 @@
 .prefs-label { grid-area: label; color: var(--ink-soft); }
 .prefs-row > .seg, .prefs-row > .prefs-control { grid-area: control; justify-self: start; min-width: 0; }
 .prefs-row > .prefs-control { width: 100%; }
+.prefs-row > .prefs-check { grid-area: control; display: inline-flex; align-items: center; gap: var(--sp-2); justify-self: start; min-width: 0; color: var(--ink); cursor: pointer; }
+.prefs-check input { margin: 0; accent-color: var(--accent-color); }
+.prefs-row[hidden] { display: none; }
+.prefs-size { grid-area: control; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-width: 0; }
+.prefs-size-custom { display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--ink-soft); }
+.prefs-size-custom .input { width: 72px; }
+.prefs-row > .prefs-theme { width: var(--prefs-select-w); max-width: 100%; }
+.prefs-accent { grid-area: control; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-width: 0; }
+.prefs-spectrum { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.prefs-spectrum[aria-pressed="true"] { border-color: var(--accent-line); background: var(--accent-wash); color: var(--text-primary); }
+.prefs-spectrum-mark { width: 14px; height: 14px; border-radius: 50%; background: var(--form-spectrum); flex: none; }
+.prefs-accent-pick { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--ink-soft); cursor: pointer; }
+.prefs-accent-pick input { width: 28px; height: 28px; padding: 0; border: 1px solid var(--line-2); border-radius: var(--radius); background: transparent; cursor: pointer; }
 .prefs-hint {
   grid-area: hint;
   min-height: calc(var(--fs-12) * var(--line));

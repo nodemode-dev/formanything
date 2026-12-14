@@ -1,6 +1,7 @@
 import copy
 import json
 import os
+import re
 import threading
 from typing import Any
 
@@ -8,11 +9,15 @@ from app.services import licences, paths
 from app.services.bus import bus
 
 DEFAULTS: dict[str, Any] = {
-    "theme": "dark",
+    "theme": "form-dark",
+    "accent": "spectrum",
     "licence": licences.DEFAULT,
     "follow": True,
 }
-THEMES = ("dark", "light")
+THEMES = ("form-dark", "studio", "nodemode-dark", "light", "harbor-dark", "midnight", "forest", "ember", "violet", "slate", "mono", "sand",
+          "ocean", "rose", "terminal", "contrast", "amoled", "paper", "mist", "sage", "blossom", "graphite", "dusk", "fjord", "aurora", "cocoa")
+KEPT_THEMES = ("dark",)
+ACCENT = re.compile(r"^(spectrum|#[0-9a-f]{6})$")
 
 _lock = threading.Lock()
 
@@ -51,8 +56,10 @@ def update(patch: dict) -> dict:
     unknown = sorted(k for k in patch if k not in DEFAULTS)
     if unknown:
         raise ValueError(f"unknown settings: {', '.join(unknown)}")
-    if "theme" in patch and patch["theme"] not in THEMES:
+    if "theme" in patch and patch["theme"] not in THEMES + KEPT_THEMES:
         raise ValueError(f"theme is one of {', '.join(THEMES)}")
+    if "accent" in patch and not (isinstance(patch["accent"], str) and ACCENT.match(patch["accent"])):
+        raise ValueError("accent is spectrum or a colour written #rrggbb in lower case")
     if "follow" in patch and not isinstance(patch["follow"], bool):
         raise ValueError("follow is true or false")
     if "licence" in patch and not licences.well_formed(patch["licence"]):

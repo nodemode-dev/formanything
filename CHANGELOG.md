@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.11.0 · 2026-12-14
+
+FormAnything's first release, Live with the family's Finale. It takes the FormAI suite update every Form app took this month, closes two holes in how the window and outside agents are let in, and gives the apps it makes the family's own look from their first boot.
+
+- Keys: the window key goes only to the window opened from the address the launcher prints (a one-time code in its fragment, given to the engine alone), stays in the window's memory, and is handed over once per engine run. Outside agents and the command line use their own agent key, accepted on `/mcp` only. Consent answers, the standing choice and the question list are the window's alone; Always allow covers one tool, no longer trusts a name an agent gives itself, and every argument is shown in full with hidden characters as escapes. A question waits 90 seconds, at most four at once. The engine's log hides token values.
+- Agents: the family's finder 1.2.0 finds, checks and starts every program. Grok is the fifth program, in the dock, the idea tab, `./formanything grok` and `agents install` (`[mcp_servers.formanything]` in `~/.grok/config.toml`). The dock is the family's 2.3.1: an Install button for a missing program runs the maker's own install line in a visible tab when you press it, and opens the program when it is done, with Install commands in the palette; the dock opens on Claude Code.
+- Windows: Claude Code's note and settings go in private files when the command line would refuse them, a first message that the command interpreter would misread is typed into the tab, Codex starts without its note rather than not at all, a shell tab starts your shell (PowerShell when `COMSPEC` names nothing), and the installer stops a running engine before it replaces or removes files.
+- Linux: the AppImage starts with the system's Wayland libraries (`FORMANYTHING_BUNDLED_WAYLAND=1` keeps its own) and adds itself to the applications menu, with a notice that can remove it and a switch in Preferences.
+- The window: the family's 26 themes with FORM-DARK first and a true black AMOLED, the Form spectrum as FormAnything's accent (or a colour you pick), interface size from 50% to 200% in Preferences, the View menu and Ctrl or Cmd with plus, minus and 0, the new icon everywhere, and the mark beside the name in the top bar.
+- The kit: an app made from the template now opens as a Form app, with the family's menu bar, sidebar, Home, Commands, Help and About, Preferences with the 26 themes, accent and interface size, the desktop entry and Wayland fix, the installer hooks, Grok, the Install buttons and finder 1.2.0. `new` gives every app a hue, ports and a kind of its own, refusing ones the family has (`kit/family.json`), and New asks for the hue. Nine new SHOULD clauses (1.6, 1.7, 4.19 to 4.23, 6.21, 6.22) check all of it, and thirteen new kit fixes tell an app made before how to take each part. The contract stays at version 1.
+- Status: FormAnything is Live. formcompiler builds and releases it for macOS, Windows and Linux; FormPortal installs and updates it.
+
 ## v0.10.0 · 2026-12-04
 
 FormAnything now looks and is laid out like the other Form apps, after FormDeck, FormLit and above all form.ext, the family's other studio. This version changes the window, not what FormAnything does: every operation, command, tool, setting and data file of 0.9.0 is as it was, and a data folder or project of 0.9.0 opens unchanged.

@@ -2,7 +2,7 @@
 
 Living log for the window: the shell, the shared styles, the engine client, the build files and the panes. Source files stay comment-free; what they would have said lives here. Newest entry first.
 
-Current build version: v0.10.0
+Current build version: v0.11.0
 
 ## Org-navi-map
 
@@ -37,6 +37,44 @@ frontend/
 ```
 
 ---
+
+## New asks for the app's hue · 0.11.0 (src/panes/new/index.ts, src/panes/new/rules.ts, src/shell/projects.ts, src/strings.ts)
+
+The kit's `new` now gives every app a hue of its own (its accent, and its colour in FormPortal), so New has a Hue field beside the licence: empty, the kit picks one far from every family app's; written, it must be `#rrggbb`, and the kit refuses one a family app has, which shows under the field as the engine's sentence. The kind's hint says that an empty kind is the id without form.
+
+## The top bar's wordmark carries the mark · 0.11.0 (index.html, src/styles/topbar.css)
+
+Every family app's top bar starts with its mark beside its name (FormLingo, FormCel, FormPDF); FormAnything's had the name alone. The wordmark button now holds an 18 px `img` of `mark.png` with its size written in the markup and `decoding="sync"` (the head already preloads it), so the name does not move when the picture arrives.
+
+## The new FormAnything icon · 0.11.0 (public/mark.png, favicon.png, favicon.ico, apple-touch-icon.png; ../assets/app-icon/, ../assets/formanything_icon.png, ../src-tauri/icons/)
+
+The owner sent new art on 14 December 2026: a ribbon drawn as a letter A and a star, coral to violet, with a small spark, in the same six files as before (dark and light full icons, and the mark with and without its shadow on a clear ground). The six replace the originals in `assets/app-icon/` as sent, and every size is made from them as in 0.4.0, by Pillow's Lanczos resampling and nothing redrawn: the desktop set and the favicons, touch icon and `formanything-256.png` from the dark full icon, and `mark.png` from the dark mark without shadow, cropped to its bounds, centred on a square and made 256 px. The README's alt text describes the new art.
+
+## In a browser tab the window fills the page at every interface size · 0.11.0 (src/shell/boot-scale.ts, src/styles/layout.css)
+
+In a browser tab the family's module sizes the window with CSS `zoom` on the root, and Chromium multiplies `vw` and `vh` inside a zoomed element by the zoom: at 150% `#app`'s `100vw` by `100vh` ran half again past the page, hiding the title bar's buttons, and at 75% it left a quarter of the page empty. `boot-scale.ts` now also writes the scale as `--fa-zoom` on the root (never in the desktop app, whose page zoom scales the viewport itself), and `#app`'s size and the right-hand dock's limit divide by it. Seen at 75%, 100% and 150% in Chromium at 1280 by 800: the window fills the page and the title bar keeps every button.
+
+## 26 themes with FORM-DARK, and the Form spectrum as FormAnything's colour · 0.11.0 (src/styles/themes.css, src/styles/tokens.css, src/shell/theme.ts, src/shell/settings.ts, index.html, src/main.ts, src/panes/prefs/look.ts, src/styles/prefs.css, src/workspace/workspace.css, src/styles/approval.css, src/styles/ui.css, src/strings.ts)
+
+FormAnything had two looks, Dark (the Studio Dark tokens) and Light. It now has the family's 26 themes, six of them light: FORM-DARK first and the default, a true black AMOLED Black, Paper, Mist, Sage, Blossom and the rest of the family set from FormTools' table. FormAnything's own rule never names another vendor's product in its interface, so the family's "GitHub Dark" is Harbor Dark here, as in FormMCP. Each theme is a CSS rule, `:root[data-profile="<id>"]`, in `styles/themes.css`, imported after the tokens: it sets the primitives every token is made from (the three grounds, `--bg-node`, the two lines and the three inks), and shared rules derive what the two old modes hard-coded (`--main`, `--bar`, `--text-hint`; all black under `data-oled`, and `--surface-raised` too in AMOLED Black). A light theme also sets `data-theme="light"`, so the light overrides of `tokens.css` (shadows, the primary button, accent ink) still apply. The head script sets `data-profile`, `data-theme`, `data-oled`, the accent and the first ground colour from a 26-entry table before anything paints, so no theme is ever seen twice. A saved "dark" is Studio Dark, the look it always was, and "light" stays Light; nobody's saved choice changes, and someone who never chose starts on FORM-DARK. The title bar's theme button switches between FORM-DARK and Light. Preferences, Appearance has the list of 26.
+
+The accent. FormAnything's colour is the Form spectrum, FormPortal's own gradient (`--form-spectrum`), the owner's choice of 14 December. Under `data-accent="spectrum"` the accent colour is its violet (`#8366fe`, `#6a4ce6` on light themes) for every tint, line and ink made from it, and `--accent-mark` is the gradient itself on the small marks that are filled: the working dot in the activity list, the trust dot in the status bar and the accent state dot. Accent: Form spectrum is the default, and "Your own colour" takes any `#rrggbb`, which the head script and `applyAccent` write as `--accent-color` with `--accent-contrast` from `accentInk`, black or white by contrast (FormAnything's `--accent-ink` was already the accent-tinted text colour). FormAnything never fills a button with the accent, so no button text depends on it. Seen in Chromium on FORM-DARK, Studio Dark, Paper, AMOLED Black and Midnight Blue with the spectrum: no console error.
+
+## Interface size in Preferences, the View menu and the keys · 0.11.0 (src/shell/ui-scale.ts, src/shell/boot-scale.ts, src/main.ts, src/panes/prefs/look.ts, src/shell/command-sets.ts, src/shell/menus.ts, src/icons.ts, src/styles/prefs.css, src/strings.ts)
+
+`shell/ui-scale.ts` is the family's module, unchanged (storage key `formai.uiScale`, event `formai:ui-scale`, presets 75 to 150%, custom 50 to 200%). `shell/boot-scale.ts` calls `bootScale()` and is the entry's first import, so in a browser tab the root's CSS zoom is set before any style or shell code runs and the first paint is already at size; in the desktop app the shell applies page zoom instead. Preferences, Appearance has Interface size: the six presets as a segmented control and a custom percent field, both writing through `setScale`, repainted from the module's event and, in the desktop app, from `ui_scale_get` when the card mounts. The View menu and the palette have Zoom In, Zoom Out and Actual Size with Ctrl or Cmd and `=`, `-` and `0`, which no command used; FormAnything has no canvas that owns those keys. Their icons are three hand-drawn `currentColor` paths.
+
+## The applications menu notice and its switch · 0.11.0 (src/shell/desktop-entry.ts, src/shell/shell.ts, src/panes/prefs/look.ts, src/styles/topbar.css, src/styles/prefs.css, src/strings.ts)
+
+In the desktop app the window asks `desktop_entry_status` once at boot. When the AppImage has just added its entry (`added`), one card shows at the bottom right, on the `--z-toast` layer and outside every layout, so nothing moves: "FormAnything was added to your applications menu", Remove (`desktop_entry_set(false)`) and Dismiss; it is a `role="status"` region, reachable by assistive technology, and goes when either is pressed. Preferences, Appearance has "Add to the applications menu (AppImage)" as the last row of the card, hidden until the shell says it runs as an AppImage, so revealing it moves nothing above it; it reads and sets the same state, and the card's saved note reports the change. In a browser tab neither is asked for.
+
+## Install buttons and Install commands · 0.11.0 (src/dock-adapter.ts, src/shell/shell.ts, src/shell/types.ts, src/shell/command-sets.ts, src/strings.ts)
+
+The adapter's `install(kind, {cols, rows})` posts `/api/agents/install` and records the tab it gets, so the dock shows its Install buttons (2.3) on every More agents row and in Claude Code's note. The window's dock API gains `install(kind)`, which opens the dock and calls the module's own `install`, and the palette has Install Claude Code, Codex, Cursor, Antigravity and Grok in the Agents group, each with the line of what it does.
+
+## The shared dock 2.3.1 · 0.11.0 (src/dock/, ../backend/app/services/terminal.py)
+
+`src/dock/` is the family's dock module 2.3.1 as FormVis carries it, every file byte for byte with its `MANIFEST.json`, in place of 2.2.1; the engine reports contract 2.3.1 (`DOCK_CONTRACT`). What 2.3.0 brought: Grok as the fifth program in its own row and icon, Install buttons on every More agents row and in Claude Code's not-installed note when the adapter has `install`, and Claude Code as the tab the dock opens when nothing is open and it is installed. 2.3.1 gives both Install buttons `classes.button` as well as `classes.primaryButton`, which matters here: FormAnything's primary class is the modifier `primary` on `btn`. The adapter passes `t: (_key, english) => english`, so the module's new and changed words need no table. `./formanything agents check` holds the folder to the manifest.
 
 ## Every argument in view · after 0.10.0 (src/shell/approval.ts, src/shell/missed.ts, src/styles/missed.css)
 

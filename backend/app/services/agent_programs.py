@@ -3,297 +3,72 @@ import json
 import os
 import re
 import secrets
-import shutil
-import signal
 import subprocess
 import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
 from pathlib import Path
 
+from app.services import agent_lookup
+
 WINDOWS = sys.platform.startswith("win")
-PROGRAMS: dict = {
-    "claude": {"title": "Claude Code", "names": ("claude",),
-               "install": "curl -fsSL https://claude.ai/install.sh | bash", "install_windows": "irm https://claude.ai/install.ps1 | iex",
-               "home": (".claude/local", ".claude/bin")},
-    "codex": {"title": "Codex", "names": ("codex",), "install": "npm install -g @openai/codex"},
-    "cursor": {"title": "Cursor", "names": ("cursor-agent",), "install": "curl https://cursor.com/install -fsS | bash",
-               "home": (".local/share/cursor-agent/versions/*",)},
-    "antigravity": {"title": "Antigravity", "names": ("agy",),
-                    "install": "curl -fsSL https://antigravity.google/cli/install.sh | bash",
-                    "install_windows": "irm https://antigravity.google/cli/install.ps1 | iex"},
-}
-KINDS = tuple(PROGRAMS)
+PROGRAMS: dict = agent_lookup.PROGRAMS
+KINDS = ("claude", "codex", "cursor", "antigravity", "grok")
 STATUS_SIGNED = ("claude", "codex")
-KEEP_CLAUDE = frozenset({"CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CONFIG_DIR"})
-ENDINGS = (".exe", ".cmd", ".bat") if WINDOWS else ("",)
-MARK = "__FORMANYTHING_PATH__"
 SHELL_WAIT = 10.0
 CHECK_WAIT = 15.0
 STATUS_KEEP = 60.0
-RETRY = 60.0
 
 _lock = threading.RLock()
-_shell: dict = {}
-_checked: dict = {}
 _status: dict = {"at": 0.0, "value": None, "warming": False}
 
-
-@dataclass
-class Found:
-    kind: str
-    title: str
-    path: str | None = None
-    state: str = "missing"
-    version: str | None = None
-    error: str = ""
-    looked: list[str] = field(default_factory=list)
+Found = agent_lookup.Found
+Unsafe = agent_lookup.CommandLineRefused
 
 
 def install(kind: str) -> str:
-    spec = PROGRAMS[kind]
-    return (spec.get("install_windows") if WINDOWS else "") or spec.get("install", "")
+    return agent_lookup.install(kind)
+
+
+def install_argv(kind: str, env: dict | None = None) -> list[str]:
+    return agent_lookup.install_argv(kind, env)
 
 
 def override(kind: str) -> str:
     return f"FORMANYTHING_{kind.upper()}_BIN"
 
 
-def _runnable(path: Path) -> bool:
-    return path.is_file() and (WINDOWS or os.access(path, os.X_OK))
-
-
-def _newest(base: Path) -> list[Path]:
-    try:
-        dirs = [d for d in base.iterdir() if d.is_dir()]
-    except OSError:
-        return []
-    return sorted(dirs, key=lambda d: tuple(int(x) for x in re.findall(r"\d+", d.name)) or (0,), reverse=True)
-
-
 def folders(kind: str) -> list[Path]:
-    home = Path.home()
-    out: list[Path] = []
-    for key in ("NPM_CONFIG_PREFIX", "npm_config_prefix"):
-        if os.environ.get(key):
-            out.append(Path(os.environ[key]) if WINDOWS else Path(os.environ[key]) / "bin")
-    if WINDOWS:
-        roaming = Path(os.environ.get("APPDATA") or home / "AppData" / "Roaming")
-        local = Path(os.environ.get("LOCALAPPDATA") or home / "AppData" / "Local")
-        out += [home / ".local" / "bin", roaming / "npm", local / "npm", local / "pnpm", home / ".bun" / "bin", home / ".volta" / "bin",
-                home / ".claude" / "local", home / ".claude" / "bin", local / "Programs" / "claude"]
-        return list(dict.fromkeys(out))
-    out += [home / ".local" / "bin", home / ".npm-global" / "bin", home / ".bun" / "bin", home / ".volta" / "bin", home / ".local" / "share" / "pnpm"]
-    out += [d / "bin" for d in _newest(home / ".nvm" / "versions" / "node")]
-    out += [d / "bin" for d in _newest(home / ".asdf" / "installs" / "nodejs")]
-    for place in PROGRAMS[kind].get("home", ()):
-        base, star, _ = place.partition("*")
-        out += _newest(home / base.strip("/")) if star else [home / place]
-    if sys.platform == "darwin":
-        out += [Path("/opt/homebrew/bin"), Path("/usr/local/bin"), Path("/opt/local/bin")]
-    else:
-        out += [Path("/usr/local/bin"), Path("/usr/bin"), Path("/snap/bin"), Path("/home/linuxbrew/.linuxbrew/bin")]
-    return list(dict.fromkeys(out))
-
-
-def login_shell() -> str:
-    chosen = os.environ.get("SHELL")
-    if chosen:
-        return chosen
-    if sys.platform == "darwin" and os.path.exists("/bin/zsh"):
-        return "/bin/zsh"
-    return shutil.which("bash") or "/bin/sh"
-
-
-def _ask_shell(shell: str, flags: list[str]) -> list[str] | None:
-    script = f'printf "%s%s%s" {MARK} "$PATH" {MARK}'
-    try:
-        proc = subprocess.Popen([shell, *flags, "-c", script], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                text=True, errors="replace", start_new_session=True)
-    except OSError:
-        return None
-    try:
-        out, _ = proc.communicate(timeout=SHELL_WAIT)
-    except subprocess.TimeoutExpired:
-        try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except (OSError, AttributeError):
-            proc.kill()
-        return None
-    hit = re.search(re.escape(MARK) + "(.*?)" + re.escape(MARK), out or "", re.S)
-    parts = [p for p in hit.group(1).split(os.pathsep) if p] if hit else []
-    return parts or None
+    return agent_lookup.folders(kind)
 
 
 def shell_path(fresh: bool = False) -> list[str]:
-    if WINDOWS:
-        return []
-    with _lock:
-        if _shell and not fresh and (_shell["path"] or time.monotonic() - _shell["at"] < RETRY):
-            return list(_shell["path"])
-        shell = login_shell()
-        path = _ask_shell(shell, ["-l", "-i"]) or _ask_shell(shell, ["-l"]) or []
-        _shell.update(path=list(path), at=time.monotonic())
-        return list(path)
-
-
-def _on_path(kind: str, path: str) -> str | None:
-    for name in PROGRAMS[kind]["names"]:
-        hit = shutil.which(name, path=path) if path else None
-        if hit:
-            return os.path.abspath(hit)
-    return None
+    return agent_lookup.shell_path(None, SHELL_WAIT, fresh)[0]
 
 
 def find(kind: str, fresh: bool = False) -> Found:
-    spec = PROGRAMS[kind]
-    found = Found(kind, spec["title"])
-    chosen = (os.environ.get(override(kind)) or "").strip()
-    if chosen and _runnable(Path(chosen).expanduser()):
-        found.path, found.state = str(Path(chosen).expanduser()), "found"
-        return found
-    hit = _on_path(kind, os.environ.get("PATH", ""))
-    if hit:
-        found.path, found.state = hit, "found"
-        return found
-    found.looked.append("the engine's PATH")
-    for folder in folders(kind):
-        for name in spec["names"]:
-            for ending in ENDINGS:
-                place = folder / (name + ending)
-                if _runnable(place):
-                    found.path, found.state = str(place), "found"
-                    return found
-    found.looked.append("the usual install folders")
-    hit = _on_path(kind, os.pathsep.join(shell_path(fresh)))
-    if hit:
-        found.path, found.state = hit, "found"
-        return found
-    found.looked.append("your shell's PATH")
-    return found
+    return agent_lookup.find(kind, override_vars=(override(kind),), shell_timeout=SHELL_WAIT, fresh=fresh)
 
 
 def child_env(path: str | None = None, base: dict | None = None, extra: dict | None = None) -> dict:
-    base = dict(os.environ if base is None else base)
-    env = {k: v for k, v in base.items() if not k.startswith("CLAUDE") or k in KEEP_CLAUDE}
-    for name in ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"):
-        original = base.get(name + "_ORIG")
-        if original is not None:
-            env[name] = original
-        elif getattr(sys, "frozen", False):
-            env.pop(name, None)
-    known = [str(f) for kind in PROGRAMS for f in folders(kind) if f.is_dir()]
-    parts = ([str(Path(path).parent)] if path else []) + shell_path() + known + base.get("PATH", "").split(os.pathsep)
-    env["PATH"] = os.pathsep.join(dict.fromkeys(p for p in parts if p))
-    env.update(extra or {})
-    return env
-
-
-BATCH = (".cmd", ".bat")
-SHIM_TARGET = re.compile(r'"%~?dp0%?\\?([^"%\r\n]+)"[ \t]*%\*')
-NEVER_TO_CMD = frozenset('"%^!\r\n\0')
-QUOTED_ONLY = frozenset("&|<>()")
-POSIX_SHELLS = ("sh", "bash", "zsh", "dash", "ksh", "mksh", "ash", "yash")
-EXEC_WORDS = 'exec "$0" "$@"'
-
-
-class Unsafe(ValueError):
-    pass
-
-
-def shim(path: str, env: dict | None = None) -> list[str] | None:
-    try:
-        with open(path, "rb") as f:
-            text = f.read(16384).decode("utf-8", "replace")
-    except OSError:
-        return None
-    hits = [h for h in SHIM_TARGET.findall(text) if not h.lower().endswith("node.exe")]
-    if not hits:
-        return None
-    folder = Path(path).parent
-    target = (folder / hits[-1].replace("\\", os.sep)).resolve()
-    if not target.is_file():
-        return None
-    if target.suffix.lower() == ".exe":
-        return [str(target)]
-    beside = folder / "node.exe"
-    node = str(beside) if beside.is_file() else shutil.which("node", path=(env or os.environ).get("PATH"))
-    return [node, str(target)] if node else None
-
-
-def cmd_reads_literally(word: str) -> bool:
-    if any(ch in NEVER_TO_CMD for ch in word):
-        return False
-    return not any(ch in QUOTED_ONLY for ch in word) or any(ch in " \t" for ch in word)
+    return agent_lookup.child_env(path, base, extra, shell_timeout=SHELL_WAIT)
 
 
 def windows_argv(words: list[str], env: dict | None = None) -> list[str]:
-    if not words[0].lower().endswith(BATCH):
-        return words
-    direct = shim(words[0], env)
-    if direct:
-        return [*direct, *words[1:]]
-    bad = [w for w in words if not cmd_reads_literally(w)]
-    if bad:
-        raise Unsafe(f"{Path(words[0]).name} is a batch file, and the command interpreter would read part of {bad[0][:60]!r} as its own syntax, so it was not started with it")
-    return [(env or os.environ).get("COMSPEC") or "cmd.exe", "/d", "/v:off", "/c", "call", *words]
+    return agent_lookup.start_argv(words, env, "win32")
 
 
 def start_argv(cmd: list, env: dict | None = None) -> list[str]:
-    words = [str(c) for c in cmd]
-    if WINDOWS:
-        return windows_argv(words, env)
-    shell = login_shell()
-    if Path(shell).name in POSIX_SHELLS:
-        return [shell, "-l", "-c", EXEC_WORDS, *words]
-    return ["/bin/sh", "-c", EXEC_WORDS, *words]
+    return agent_lookup.start_argv(cmd, env)
 
 
 def run(cmd: list, env: dict, timeout: float = CHECK_WAIT) -> subprocess.CompletedProcess:
-    return subprocess.run(start_argv(cmd, env), capture_output=True, text=True, errors="replace", timeout=timeout, env=env, stdin=subprocess.DEVNULL)
-
-
-def _last_line(text: str) -> str:
-    lines = [line.strip() for line in (text or "").splitlines() if line.strip()]
-    return lines[-1][:300] if lines else ""
-
-
-def _version(text: str) -> str | None:
-    words = (text or "").split()
-    return next((w for w in words if any(ch.isdigit() for ch in w)), words[0] if words else None)
+    return agent_lookup.run(cmd, env, timeout)
 
 
 def check(found: Found, fresh: bool = False) -> Found:
-    if not found.path:
-        return found
-    try:
-        st = os.stat(found.path)
-        key = (found.path, st.st_mtime_ns, st.st_size)
-    except OSError:
-        key = (found.path, 0, 0)
-    with _lock:
-        kept = None if fresh else _checked.get(key)
-    if kept is not None and kept[0] != "runs" and time.monotonic() - kept[3] >= RETRY:
-        kept = None
-    if kept is None:
-        try:
-            out = run([found.path, "--version"], child_env(found.path))
-            if out.returncode == 0:
-                kept = ("runs", _version(out.stdout), "", time.monotonic())
-            else:
-                kept = ("broken", None, _last_line(out.stderr) or _last_line(out.stdout) or f"it ended with code {out.returncode}", time.monotonic())
-        except subprocess.TimeoutExpired:
-            kept = ("broken", None, f"it gave no answer to --version in {CHECK_WAIT:g} seconds", time.monotonic())
-        except OSError as exc:
-            kept = ("broken", None, exc.strerror or str(exc), time.monotonic())
-        except Unsafe as exc:
-            kept = ("broken", None, str(exc), time.monotonic())
-        with _lock:
-            _checked[key] = kept
-    found.state, found.version, found.error = kept[0], kept[1], kept[2]
-    return found
+    return agent_lookup.check(found, child_env(found.path) if found.path else None, CHECK_WAIT, fresh)
 
 
 def located(kind: str, fresh: bool = False) -> Found:
@@ -306,11 +81,7 @@ def usable(kind: str) -> Found:
 
 
 def sentence(found: Found) -> str:
-    if found.state == "missing":
-        return f"{found.title} was not found. Looked in {', '.join(found.looked)}. Install it with: {install(found.kind)}"
-    if found.state == "broken":
-        return f"{found.title} was found at {found.path} but does not start: {found.error}."
-    return f"{found.title} is at {found.path}."
+    return agent_lookup.sentence(found, install(found.program))
 
 
 def claude_signed_in(path: str) -> bool | None:
@@ -362,10 +133,41 @@ def signed_in(kind: str, path: str) -> bool | None:
 
 
 def describe(found: Found, signed_in: bool | None = None) -> dict:
-    out = {"installed": found.state == "runs", "version": found.version, "install": install(found.kind), "signedIn": signed_in, "label": found.title}
+    out = {"installed": found.state == "runs", "version": found.version, "install": install(found.program), "signedIn": signed_in, "label": found.title}
     if found.state == "broken":
         out["note"] = sentence(found)
     return out
+
+
+def install_tab(kind: str, cols: int, rows: int) -> dict:
+    from app.services import terminal
+
+    if kind not in KINDS:
+        raise terminal.Refusal("bad_request", f"There is no agent program called {kind}.", "kind")
+    env = terminal.base_env()
+    argv = install_argv(kind, env)
+    if not argv:
+        raise terminal.Refusal("no_install", f"FormAnything has no install command for {PROGRAMS[kind]['title']} on this computer.", "kind")
+    title = f"Install {PROGRAMS[kind]['title']}"
+    running = next((s for s in terminal.SESSIONS.values() if s.kind == "shell" and s.alive and s.title == title), None)
+    if running is not None:
+        return running.describe()
+    session = terminal.open_session(str(Path.home()), cols, rows, title, argv, env, "shell")
+
+    def forget() -> None:
+        agent_lookup.forget()
+        with _lock:
+            _status["value"] = None
+
+    session.on_close.append(forget)
+    threading.Thread(target=_forget_after, args=(session, forget), name=f"install-{session.id}", daemon=True).start()
+    return session.describe() | {"install": install(kind)}
+
+
+def _forget_after(session, forget) -> None:
+    while session.alive:
+        time.sleep(1.0)
+    forget()
 
 
 def warm() -> None:
@@ -392,8 +194,9 @@ def status(fresh: bool = False) -> dict:
     return out
 
 
-TABS = ("codex", "cursor", "antigravity")
-SERVERS_FILES = {"cursor": (".cursor", "mcp.json"), "antigravity": (".gemini", "config", "mcp_config.json")}
+TABS = ("codex", "cursor", "antigravity", "grok")
+SERVERS_FILES = {"cursor": (".cursor", "mcp.json"), "antigravity": (".gemini", "config", "mcp_config.json"), "grok": (".mcp.json",)}
+TYPED_FIRST = ("grok",)
 USER_LENT = ("cursor", "antigravity")
 LEDGER_FOLDER = "AgentTokens"
 LEASE_VAR = "FORMANYTHING_DOCK_LEASE"
@@ -452,7 +255,7 @@ def tab_entry(kind: str, port: int, token: str) -> dict:
     from app.services import claude_code
 
     own = claude_code.own_command()
-    if kind == "antigravity":
+    if kind in ("antigravity", "grok"):
         env = {}
     else:
         env = {name: "${env:" + name + "}" for name in claude_code.TAB_VARS}
@@ -620,18 +423,18 @@ def give_back(path: Path, name: str, entry: dict) -> None:
             return
 
 
-def codex_args(note: str) -> list[str]:
+def codex_args(note: str | None) -> list[str]:
     from app.services import claude_code
 
     own = claude_code.own_command()
     key = f"mcp_servers.{claude_code.TAB_SERVER}"
     return ["-c", f"{key}.command={json.dumps(own[0])}", "-c", f"{key}.args={json.dumps(own[1:])}",
             "-c", f"{key}.env_vars={json.dumps(list(claude_code.TAB_VARS))}", "-c", f"{key}.startup_timeout_sec=90",
-            "-c", f"{key}.tool_timeout_sec=600", "-c", f"developer_instructions={json.dumps(note)}"]
+            "-c", f"{key}.tool_timeout_sec=600", *(["-c", f"developer_instructions={json.dumps(note)}"] if note else [])]
 
 
 def with_message(kind: str, args: list[str], message: str | None) -> list[str]:
-    if not message:
+    if not message or kind in TYPED_FIRST:
         return args
     if kind == "cursor":
         return ["agent", *args, "--", message]
@@ -654,14 +457,19 @@ def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int, pr
     extra = codex_args(claude_code.note(folder, project, PROGRAMS[kind]["title"])) if kind == "codex" else []
     lent = servers_file(kind, Path.home() if kind in USER_LENT else Path(folder)) if kind in SERVERS_FILES else None
     entry = tab_entry(kind, port, token)
-    typed = None
+    typed = prompt if prompt and kind in TYPED_FIRST else None
     try:
         try:
             argv = start_argv([path, *with_message(kind, extra, prompt)], env)
         except Unsafe:
-            if not prompt:
-                raise
-            argv, typed = start_argv([path, *extra], env), prompt
+            if kind == "codex":
+                extra = codex_args(None)
+            try:
+                argv = start_argv([path, *with_message(kind, extra, prompt)], env)
+            except Unsafe:
+                if not prompt:
+                    raise
+                argv, typed = start_argv([path, *extra], env), prompt
     except Unsafe as exc:
         terminal.revoke_token(token)
         raise terminal.Refusal("start_failed", f"{PROGRAMS[kind]['title']} was not started: {exc}.")

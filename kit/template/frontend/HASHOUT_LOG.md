@@ -2,6 +2,34 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The family's shell: menu bar, sidebar, pages, Home, Help and About · kit fix family-shell (src/app.ts, src/ui/pages.ts, menubar.ts, home.ts, notes-view.ts, commands-page.ts, help.ts, styles/topbar.css, sidebar.css, pages.css, notes.css, menu.css, controls.css, public/mark.svg)
+
+The template's window was a test harness: a menu button, a list of commands down the side and a box of notes. An app made from it looked like no Form app. The shell is now the family's, measured from FormLingo, FormCel, FormPDF and FormAnything. The top bar has the app's mark and name (Home), a menu bar of File, Edit, View, the app's own menu (`ENGINE_MENU`, Notes here, holding the engine's catalogue) and Window and Help, the current page's title in the middle, and the square bordered tool buttons on the right. The sidebar has the brand with "by nodemode.ai", the pages with their counts, Create, and Preferences and Help at its foot. Pages are modules (`addPage`): each gets its own `<section>` in the main area, made once and shown or hidden, a sidebar entry and a View command with Ctrl or Cmd and a digit, and the last page shown is kept. Home is the family's: the brand, a greeting, the app's summary, the dashed hero with the primary button and outline buttons, four stat cards with small capitals labels, and the recent items. Commands lists the catalogue as cards, Help explains the engine, the window and the five agent programs and lists every key, and About shows the mark, the version and the licence. The primary button is the family's (the text colour as its background, the page colour as its text), and the hue marks the current page, focus, selection and highlights. `menu.ts`, `side-panel.ts` and `panel.css` are gone; `notes.css` was written over whole for the page's new style. The mark is a placeholder in the app's hue that the author replaces with the app's icon art.
+
+## Preferences: theme, accent, interface size and the applications menu (src/ui/prefs.ts, src/styles/prefs.css, src/ui/topbar.ts)
+
+One dialog, built once on first open and only written to after: the theme `<select>` (dark themes, then light), the accent colour input with "Use FormStarter's colour", the interface size presets and a custom percentage, and, shown only inside the Linux AppImage, the applications menu switch with the entry's path. Every control writes through `themes.ts`, `ui-scale.ts` or `desktop-entry.ts` and is repainted from their events, so a change made elsewhere (the topbar's theme switch, Ctrl or Cmd and plus, another window) shows in the open dialog. `prefs.open` is Ctrl or Cmd and comma, in the menu, the palette and the topbar.
+
+## The applications menu notice · kit fix desktop-entry (src/ui/desktop-entry.ts, src/styles/prefs.css)
+
+When the shell reports `outcome: "added"` (the AppImage just wrote its menu entry) a card in the overlay root says so, with Remove (`desktop_entry_set(false)`) and Keep. It sits at `--z-toast`, out of the layout, so nothing moves when it shows or goes. Outside the desktop shell nothing is asked.
+
+## Interface size · kit fix interface-size (src/ui/ui-scale.ts, src/ui/boot-scale.ts, src/ui/interface-size.ts, src/styles/shell.css, dialogs.css, menu.css, dock-tokens.css)
+
+`ui-scale.ts` is the family's file, copied whole (key `formai.uiScale`, event `formai:ui-scale`, presets 75% to 150%, custom 50% to 200%). In the desktop shell the size is the web view's page zoom, applied by the shell before the first frame; in a browser tab it is CSS `zoom` on the root, applied by `boot-scale.ts`, the first import of `main.ts`. CSS zoom also scales `vw` and `vh`, so a tab at 125% was a quarter too large and scrolled: `boot-scale.ts` writes the scale to `--ui-zoom` (browser only) and every viewport-sized length (`#app`, the dialogs, the menu, the dock's limits) is divided by it. Zoom In, Zoom Out and Actual Size are window commands with Ctrl or Cmd and =, - and 0; a capture listener runs the chord first, so it works in a dialog and the browser's own zoom does not also run.
+
+## The family's 26 themes and the app's hue · kit fix family-themes (src/styles/themes.css, src/styles/tokens.css, src/ui/themes.ts, index.html, public/splash.html, controls.css)
+
+`themes.css` holds the family's 26 profiles, FORM-DARK first and the default, as `:root[data-profile="<id>"]` blocks of the family's variables, then this window's own variables derived from them (`--bg-input`, `--surface-2`, `--line-0`) and the true black rules for `data-oled` (FORM-DARK and AMOLED Black). `index.html`'s head script sets `data-profile`, `data-theme`, `data-oled`, the first background and the accent before the first paint, so no theme shows for one frame and then another; `themes.ts` owns every later change. A saved `dark` (the template's old value) is Studio Dark. The accent is the app's hue, `--app-hue` (`#b5c99a` in the template; `formapp new` writes each app's own), shaded 62% toward black on light themes, or a colour the person picks; `--accent-contrast` is black or white, whichever reads better on the accent shown, computed in the head script and on every change, and `--text-on-accent` follows it, so a light hue gets dark text. The primary button's hover keeps its text colour and only brightens. The splash and the crash page use FORM-DARK's colours and the hue.
+
+## Grok and the Install buttons in the adapter · kit fix grok, kit fix install-buttons (src/dock-adapter.ts, src/io/terminal-api.ts, src/dock-outside.ts)
+
+The adapter's `Extra` and `ALL` gain `grok`, offered when the engine's contract is 2.3 or later (`GROK_FROM`); an older engine is offered what it knows. `install(kind, {cols, rows})` posts `/api/agents/install` and returns the tab, so the dock shows its Install buttons, and the palette has Install Claude Code, Codex, Cursor, Antigravity and Grok, each opening the dock first. `terminalApi` gains `grok` in its kinds and status and `install`. The outside agents dialog names five programs.
+
+## The shared dock 2.3.1 · kit fix dock-2-3-1 (src/dock/, ../setup/agents.py, ../agents/manifest.json)
+
+`src/dock/` is the family's dock module 2.3.1, every file byte for byte with its `MANIFEST.json`, in place of 2.2.1: Grok as the fifth program, Install buttons when the adapter has `install`, and Claude Code as the first tab when it is installed. 2.3.1 gives both Install buttons `classes.button` as well as `classes.primaryButton`. The agents script's `DOCK` and the manifest list `grok`. `./formstarter agents check` holds the folder to the manifest.
+
 ## The consent question's arguments scroll · kit fix window-authority (src/styles/dock-tokens.css)
 
 The question lists every argument as its notes, up to sixteen lines of 400 characters, and the dock's own style lets the box grow past the window, which hid the buttons. `dock-tokens.css`, outside the hashed dock, caps the notes at half the window's height and scrolls them.

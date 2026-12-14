@@ -2,7 +2,7 @@
 
 ## What you need
 
-Node 20.19, or 22.12 or newer, and Python 3.12 or newer. A desktop build also needs Rust and, on Linux, the WebKitGTK 4.1 development files; see [[Building]]. You do not need an agent program to use the window, but each of the four (Claude Code, Codex, Cursor, Antigravity) works in it once installed and signed in.
+Node 20.19, or 22.12 or newer, and Python 3.12 or newer. A desktop build also needs Rust and, on Linux, the WebKitGTK 4.1 development files; see [[Building]]. You do not need an agent program to use the window, but each of the five (Claude Code, Codex, Cursor, Antigravity, Grok) works in it once installed and signed in, and the dock's Install buttons install a missing one in a tab where you see the maker's command.
 
 ## Install and start
 
@@ -27,7 +27,7 @@ FORMANYTHING_HOME=/tmp/fa-try FORMANYTHING_PORT=9160 ./formanything serve
 
 ## Make a first app from an idea
 
-With no project open the window opens on **Ideas**. Write what you want to make, and either press **Work it out with an agent** (sign in to Claude Code, Codex, Cursor or Antigravity once in a terminal first) or fill in the brief yourself. Press **Settle the brief**: New opens with its fields filled in, and **Create app** makes the app and keeps the brief with it. Then the guide line under the project toolbar hands each stage to the agent. [[From-an-Idea]] has the path in short.
+With no project open the window opens on **Ideas**. Write what you want to make, and either press **Work it out with an agent** (sign in to Claude Code, Codex, Cursor, Antigravity or Grok once in a terminal first) or fill in the brief yourself. Press **Settle the brief**: New opens with its fields filled in, and **Create app** makes the app and keeps the brief with it. Then the guide line under the project toolbar hands each stage to the agent. [[From-an-Idea]] has the path in short.
 
 ## Make a first app without an idea
 

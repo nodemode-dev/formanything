@@ -1,6 +1,6 @@
 ---
 name: dock-contract
-description: "The agent dock's engine contract for an app's author, in plain words: the sixteen clauses of frontend/src/dock/CONTRACT.md (module 2.2.1) and its 2.1.0, 2.2.0 and 2.2.1 sections, and what an app's adapter and engine must deliver for each of the four agent programs, Claude Code (claude), Codex (codex), Cursor (cursor-agent) and Antigravity (agy). Use when writing or reviewing an app's dock-adapter.ts or its terminal, agent status, chat or consent routes, adding a program to the dock, or answering contract clauses 6.14 to 6.16 at review."
+description: "The agent dock's engine contract for an app's author, in plain words: the sixteen clauses of frontend/src/dock/CONTRACT.md (module 2.3.1) and its 2.1.0 to 2.3.1 sections, and what an app's adapter and engine must deliver for each of the five agent programs, Claude Code (claude), Codex (codex), Cursor (cursor-agent), Antigravity (agy) and Grok (grok), and the Install buttons. Use when writing or reviewing an app's dock-adapter.ts or its terminal, agent status, chat or consent routes, adding a program to the dock, or answering contract clauses 6.14 to 6.16 at review."
 ---
 
 # Dock contract
@@ -11,7 +11,7 @@ Say what the dock needs from the app around it, clause by clause and program by 
 
 ## Preconditions
 
-An app made from the template, which already delivers every clause and all four programs; this sub-skill is for keeping that true while the app changes, and for reading a review question. Keeping the module's folder unedited and moving to a new module version are `sub-skills/dock-port/SUB-SKILL.md`. The contract's own words are in the app's `frontend/src/dock/CONTRACT.md`; where this page and that file differ, the file wins.
+An app made from the template, which already delivers every clause and all five programs; this sub-skill is for keeping that true while the app changes, and for reading a review question. Keeping the module's folder unedited and moving to a new module version are `sub-skills/dock-port/SUB-SKILL.md`. The contract's own words are in the app's `frontend/src/dock/CONTRACT.md`; where this page and that file differ, the file wins.
 
 ## The shape of it
 
@@ -54,27 +54,29 @@ The dock's code never calls the engine. It calls the adapter, a single object th
 
 **Versions**
 
-16. **A number.** The engine reports the contract version it implements (2.2.1 now), so "too old" is decided by comparing numbers rather than by a missing route.
+16. **A number.** The engine reports the contract version it implements (2.3.1 now), so "too old" is decided by comparing numbers rather than by a missing route.
 
 ## The later sections in plain words
 
 - **2.1.0** changes nothing an engine provides. An adapter may now say more: an own Chat pane is told when it is shown, hidden or closed; an optional ask line under every tab; the first-run guide counts its steps; the classes and tokens an app may rely on are listed in `DOCK_PUBLIC` and nowhere else; the folder must compile under the strict compiler options the section lists.
 - **2.2.0** makes the agent kinds a list, with Antigravity the fourth. A kind is shown only when the adapter lists it in `tabs()` and the status reports it. An adapter that adds kinds is typed `DockAdapter<'antigravity'>`. A program's status may carry `note`, a whole sentence shown in its menu row. Every control has a part name (`launch.[kind]`, `menu.launch.[kind]`, `tab.[kind]`) for automation. A tab may carry a status line, such as how its program ended.
 - **2.2.1** only rewords the guide's two sentences so they name the other three programs. Nothing for an adapter or engine to change.
+- **2.3.0** adds Grok (`grok`) after Antigravity, offered like any further kind, and Install buttons: an adapter that gives `install(kind, { cols, rows })` has the engine run the maker's install line in a new visible tab (the template's `POST /api/agents/install`, refused with `no_install` for a kind with no line here), and the module opens the program when the tab ends. The dock now opens on Claude Code when it is installed.
+- **2.3.1** draws the two Install buttons with the adapter's button class as well. Nothing for an engine to change.
 
 ## What each program needs from the app
 
 The template does all of this; the table is what to keep when changing it. `[APP]` is the app's environment prefix and `[app]_tab` the server name a tab's program sees.
 
-| | Claude Code | Codex | Cursor | Antigravity |
-| --- | --- | --- | --- | --- |
-| Program the engine looks for | `claude` | `codex` | `cursor-agent` (or `agent` when its real path says cursor) | `agy` |
-| Where it looks | the override `[APP]_CLAUDE_BIN`, the engine's PATH, the usual install folders, then the person's login shell PATH | the same with `[APP]_CODEX_BIN` | the same with `[APP]_CURSOR_BIN` | the same with `[APP]_ANTIGRAVITY_BIN` |
-| Clause 10: `signedIn` | read from its own status command | read from its own login status command | null unless the app has verified a status command | always null: it has no status command |
-| Clause 10: `install` | its published install line for the system | its package manager line | its published install line | its published install line |
-| Clause 11: how the address and token arrive | both in the environment; an MCP config passed to the program names the token only as a variable reference | both in the environment; configuration overrides on its command line name the variable, never its value | both in the environment; the tab starts in a folder of its own under the data folder, whose `.cursor/mcp.json` (0600) holds the entry with references to the variables, no secret | the tab starts in a folder of its own under the data folder, whose `.agents/mcp_config.json` (0600) holds the `[app]_tab` entry with the token itself, every other entry kept, and the entry is taken out when the tab closes |
-| Instructions and skills in a tab | a system note appended to its prompt; the read-only tools allowed | the note as its developer instructions | an always-applied rule and `AGENTS.md` in its folder | `AGENTS.md` and the driving pack in its folder |
-| Adapter | its own head button and the ask line | listed in `tabs()` | listed in `tabs()` | listed in `tabs()`, adapter typed `DockAdapter<'antigravity'>` |
+| | Claude Code | Codex | Cursor | Antigravity | Grok |
+| --- | --- | --- | --- | --- | --- |
+| Program the engine looks for | `claude` | `codex` | `cursor-agent` (or `agent` when its real path says cursor) | `agy` | `grok` |
+| Where it looks | the override `[APP]_CLAUDE_BIN`, the engine's PATH, the usual install folders, then the person's login shell PATH | the same with `[APP]_CODEX_BIN` | the same with `[APP]_CURSOR_BIN` | the same with `[APP]_ANTIGRAVITY_BIN` | the same with `[APP]_GROK_BIN` |
+| Clause 10: `signedIn` | read from its own status command | read from its own login status command | null unless the app has verified a status command | always null: it has no status command | always null |
+| Clause 10: `install` | its published install line for the system | its package manager line | its published install line | its published install line | its published install line (finder 1.2.0 runs each in a visible tab for the dock's Install button) |
+| Clause 11: how the address and token arrive | both in the environment; an MCP config passed to the program names the token only as a variable reference | both in the environment; configuration overrides on its command line name the variable, never its value | both in the environment; the tab starts in a folder of its own under the data folder, whose `.cursor/mcp.json` (0600) holds the entry with references to the variables, no secret | the tab starts in a folder of its own under the data folder, whose `.agents/mcp_config.json` (0600) holds the `[app]_tab` entry with the token itself, every other entry kept, and the entry is taken out when the tab closes | the tab starts in a folder of its own under the data folder, whose `.mcp.json` (0600, Claude Code's format, which Grok reads) holds the `[app]_tab` entry as `{type: http, url, headers}` with the token, taken out when the tab closes |
+| Instructions and skills in a tab | a system note appended to its prompt; the read-only tools allowed | the note as its developer instructions | an always-applied rule and `AGENTS.md` in its folder | `AGENTS.md` and the driving pack in its folder | `AGENTS.md` in its folder; a first message is typed into the tab once Grok is ready, as it takes none on its command line |
+| Adapter | its own head button and the ask line | listed in `tabs()` | listed in `tabs()` | listed in `tabs()`, adapter typed `DockAdapter<'antigravity' \| 'grok'>` | listed in `tabs()` when the engine's contract is 2.3 or later |
 
 A tab never rewrites the repository's own agent files, which is why the template's Cursor and Antigravity tabs start in folders of their own (contract clause 6.20, a review SHOULD). An app that starts them in another folder instead must leave the person's files as it found them when the last tab using a lent file closes. Either way the token is revoked the moment its tab closes, and a question waiting for the person is withdrawn when its caller hangs up. Clauses 6.17 to 6.19 are what the checker reads of the same work: the repository's files per program, the four launcher arms and `agents status`, and the dock's four tabs in the manifest and the adapter.
 
@@ -87,7 +89,7 @@ A tab never rewrites the repository's own agent files, which is why the template
 
 ## Gate
 
-Done when every clause has a route or a port note, each of the four programs was opened with a stand-in or the real program and the token checks of step 3 held, and the dock check (`./[id] agents check`) passes.
+Done when every clause has a route or a port note, each of the five programs was opened with a stand-in or the real program and the token checks of step 3 held, and the dock check (`./[id] agents check`) passes.
 
 ## Hands back
 

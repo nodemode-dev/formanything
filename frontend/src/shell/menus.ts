@@ -87,7 +87,7 @@ export const IN_PROJECT = new Set(['go.project', 'go.brief', 'step.brief', 'go.s
 export const MENUS: MenuDef[] = [
   { key: 'file', label: M.file, items: ['go.home', 'go.projects', SEP, 'project.new', 'go.idea', 'project.open', { sub: 'recent', label: M.recent, items: RECENT, empty: M.noRecent }, SEP, 'project.close', SEP, 'go.prefs'] },
   { key: 'edit', label: M.edit, items: ['sys:undo', 'sys:redo', SEP, 'sys:cut', 'sys:copy', 'sys:paste', SEP, 'sys:select-all'] },
-  { key: 'view', label: M.view, items: ['window.palette', SEP, 'window.theme', 'window.bottom', SEP, 'window.dock', 'window.dockSide', 'agents.follow', 'agents.followGo', SEP, 'window.engine'] },
+  { key: 'view', label: M.view, items: ['window.palette', SEP, 'window.theme', 'window.bottom', SEP, 'window.zoomIn', 'window.zoomOut', 'window.actualSize', SEP, 'window.dock', 'window.dockSide', 'agents.follow', 'agents.followGo', SEP, 'window.engine'] },
   { key: 'project', label: M.project, items: ['go.project', 'go.brief', 'step.brief', 'go.family', 'go.spec', 'go.check', 'go.build', 'go.submit', SEP, 'project.brief', 'project.review', 'project.check', SEP, 'agents.claude'] },
   { key: 'build', label: M.build, items: [...STEP_IDS, SEP, 'build.all', SEP, 'build.run', 'build.stop'] },
   { key: 'help', label: M.help, items: ['go.docs', 'help.keys', 'help.contract', 'window.help', SEP, 'help.about'] },

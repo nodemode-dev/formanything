@@ -3,6 +3,7 @@ import { buildSidebar, markCurrent } from './sidebar';
 import { mountTopBar } from './topbar';
 import { mountThemeSwitch } from './theme';
 import { mountStatusBar } from './status';
+import { mountDesktopEntry } from './desktop-entry';
 import { checkEngine, engine, engineAddress, loadWindowKey, startEngineWatch, watchEngine } from '../engine';
 import { VERSION } from '../version';
 import type { ShellContext } from './types';
@@ -53,6 +54,12 @@ const dockApi: DockApi = {
   program: (kind, text) => {
     keeper?.wantDock();
     return theProgram ? theProgram(kind, text) : Promise.resolve(false);
+  },
+  install: (kind) => {
+    keeper?.wantDock();
+    if (!theDock) return Promise.resolve(false);
+    theDock.toggle(true);
+    return theDock.install(kind);
   },
   side: () => theDock?.side() ?? 'bottom',
   storedSide: () => theDock?.storedSide() ?? 'bottom',
@@ -114,6 +121,7 @@ export function boot(): void {
   mountTopBar(goHome);
   mountThemeSwitch();
   mountStatusBar();
+  mountDesktopEntry();
   onPaneChange(markCurrent);
   const follow = mountFollow(ctx);
   commands.register(follow.commands());

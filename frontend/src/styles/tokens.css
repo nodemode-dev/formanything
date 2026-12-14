@@ -5,6 +5,9 @@
   --accent-intensity: 1;
   --accent-color-dim: color-mix(in srgb, var(--accent-color) 20%, transparent);
   --accent-color-hover: color-mix(in srgb, var(--accent-color) 82%, #ffffff);
+  --form-spectrum: linear-gradient(135deg, #6785f3 0%, #8366fe 28%, #fd547a 58%, #fd904e 82%, #f7bc74 100%);
+  --accent-mark: var(--accent-color);
+  --accent-contrast: #ffffff;
   --brand-orange: #f97316;
   --app-identity: #8fe147;
   --app-identity-ink: #8fe147;

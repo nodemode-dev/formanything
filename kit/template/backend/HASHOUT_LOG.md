@@ -2,6 +2,34 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## On Windows the engine ends with its window, and a leftover engine no longer blocks the next start · kit fix engine-lifetime-windows (app/core/runtime.py, formstarter_engine.py)
+
+The template carried the family's older engine lock: close the app on Windows, start it again, and it refused with "already running ... (engine process N)", because `_alive` counted any process `OpenProcess` could open as running (an exited process still referenced, a reused id), `engine.lock` held only the id, and `watch_parent` returned at once on Windows. Ported from the family's fix (FormVFX's `startup.py`): `_alive` waits on a `SYNCHRONIZE` handle and only `WAIT_TIMEOUT` means running; `engine.lock` records `pid`, `started`, `born` (the process's creation time), `shell` (`FORMSTARTER_SHELL_PID`, which the shell passes) and `shellBorn`; `claim` treats a gone engine or a creation-time mismatch as free, refuses an engine whose shell still runs, and ends one whose shell has ended (`taskkill /PID <pid> /T /F` on Windows, TERM then KILL elsewhere) and takes the folder; an older lock without `shell` is a leftover when a window starts the new engine; the lock is written to a temporary name and moved into place. On Windows `watch_parent` waits on the shell's handle in a daemon thread (`leave_with_shell`). The shell's job object stays the first line. The redaction of `token=` in the log (kit fix window-authority) is kept as it was.
+
+## A Windows shell tab starts the person's shell · kit fix windows-shell-tab (app/services/terminal.py)
+
+A shell tab on Windows starts `COMSPEC` only when it names a file that exists, else PowerShell (`-NoLogo`) on the path, else `cmd.exe`, in the tab's folder as the process's working folder.
+
+## Install buttons · kit fix install-buttons (app/routers/terminal.py, app/services/agent_programs.py)
+
+`POST /api/agents/install {kind, cols, rows}` (window key only) opens a shell-kind tab "Install <Program>" in the home folder running `agent_lookup.install_argv(kind)`, the maker's own line: PowerShell `-Command` on Windows, the login shell `-l -c` elsewhere. A second click while it runs answers the same tab; a kind with no line for this system is refused (404). When the tab ends the finder's answers and the kept status are forgotten, so the dock sees the program at once.
+
+## Every program start goes through the finder, with settings and the note in private files · kit fix windows-starts (app/services/agent_programs.py, app/services/chat.py, app/services/batch_words.py removed)
+
+The template's own guard in front of the finder (`batch_words.py`) is gone: finder 1.2.0's `start_argv` refuses what `cmd.exe` would change and gives spaced paths by their short names. What the template adds: connection settings are never inline JSON but a private 0600 file per tab and per Chat (`--mcp-config <file>`), the note goes to `--append-system-prompt-file` when its words would be refused (and both files are copied beside the working folder when even that is refused), a refused first message is typed into the tab once it is ready, Codex's `-c` values are TOML literal strings and Codex starts without its note when still refused. A restarted tab keeps its token and files, which go only when it closes.
+
+## Grok is the fifth agent program · kit fix grok (app/services/agent_programs.py, app/services/terminal.py, app/routers/terminal.py)
+
+Grok (xAI's `grok`) is in `KINDS`, `OVERRIDES` (`FORMSTARTER_GROK_BIN`), `TITLES`, the restartable kinds and the terminal route. Its tab works in a folder of its own under the data folder, like Cursor's and Antigravity's, whose `.mcp.json` (Grok reads Claude Code's format) holds `formstarter_tab` as `{type: http, url, headers}` with the tab's token, mode 0600, other entries kept and only its own taken out on close; Antigravity's and Grok's files share `tab_file`, `write_tab_file` and `remove_tab_file`. A first message is typed into Grok's tab once it is ready.
+
+## The family finder 1.2.0 · kit fix finder-1-2-0 (app/services/agent_lookup.py)
+
+`services/agent_lookup.py` is the family finder 1.2.0 byte for byte (SHA-256 `83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b`), in place of 1.0.1 (`62667f9b...`), whose `start_argv` sent any `.cmd` or `.bat` through `cmd /c` unchecked. 1.2.0 refuses a word `cmd.exe` would change (`cmd_safe`), gives a spaced program path by its 8.3 short name when another word has a space, starts npm, pnpm and bun shims as node plus script, and carries Grok, Cursor's Windows install line and `install_argv`. Never edit it here; a new version comes whole from the family.
+
+## The dock contract is 2.3.1 · kit fix dock-2-3-1 (app/services/agent_programs.py)
+
+`CONTRACT` is 2.3.1, the version of the shared dock module in `frontend/src/dock/`.
+
 ## The window key goes only to the holder of the launcher's code · kit fix window-authority (app/core/guard.py, app/main.py, app/routers/system.py, app/services/terminal.py, app/automation/stdio.py)
 
 `POST /api/window/key` was on the guard's open list and the engine wrote the key into the first page it served, so whichever local program asked first after a start held the window's authority. The route is off the open list now: the guard lets it through only with `x-formstarter-claim` equal to `FORMSTARTER_WINDOW_CLAIM` (constant-time) and no token header, and the route still gives the key once per run. The code is made by `setup/boot_all` or `setup/serve`, passed to the engine only, popped from the engine's environment at import and kept out of dock terminals (`ENGINE_SECRETS`). With no code (an engine started by `boot_backend` alone) no browser window can take the key; the desktop shell's standard output handoff is unchanged. The engine no longer writes the key into a page it serves. The stdio bridge sends the agent key through an opener with no proxy and no redirects, so a proxy setting cannot carry the key off this computer.

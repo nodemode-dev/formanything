@@ -21,6 +21,9 @@
 
 .fa-wordmark {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
   height: var(--ctl-md);
   padding: 0 var(--sp-2);
   border: 0;
@@ -33,6 +36,7 @@
   cursor: pointer;
 }
 .fa-wordmark:hover { background: var(--bg-hover); }
+.fa-wordmark-mark { flex: none; width: 18px; height: 18px; }
 
 .fa-menubar { display: flex; align-items: center; gap: 2px; min-width: 0; height: 100%; }
 .fa-menubar button {
@@ -112,3 +116,22 @@
   font-size: var(--fs-13);
 }
 .fa-skip:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.fa-entry-note {
+  position: fixed;
+  right: var(--sp-4);
+  bottom: var(--sp-6);
+  z-index: var(--z-toast);
+  display: grid;
+  gap: var(--sp-3);
+  width: min(380px, calc(100vw - var(--sp-8)));
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-md);
+  background: var(--float);
+  box-shadow: var(--shadow-pop);
+  color: var(--ink);
+  font-size: var(--fs-13);
+}
+.fa-entry-note p { margin: 0; line-height: 1.45; }
+.fa-entry-note-acts { display: flex; justify-content: flex-end; gap: var(--sp-2); }

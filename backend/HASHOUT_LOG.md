@@ -2,7 +2,7 @@
 
 Living log for the engine (Python, FastAPI). Source files stay comment-free; what they would have said lives here, newest entry first.
 
-Current build version: v0.10.0
+Current build version: v0.11.0
 
 ## Map
 
@@ -40,6 +40,46 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
     services/claude_code.py   the 0600 MCP config file with formanything_tab and formmcp, the Claude Code tab
     services/chat.py          the stream-JSON conversation, permission answers, replay
 ```
+
+---
+
+## New's ports and hue come from the kit's family.json · 0.11.0 (app/services/projects.py, app/features/projects.py)
+
+`FAMILY_PORTS` was a list written into the engine in 0.6.0 and had gone stale: 8300 is FormShot's engine and New proposed it first. `family_ports()` reads the kit's `family.json` (every family app's ports, and the reserved ones) each time ports are proposed, so a new family app reaches New when the kit is updated, without an engine change. `projects_new` takes `hue` (#rrggbb) and passes it to `formapp new --hue`; left out, the kit picks one far from every family app's hue, and the kind, left out, is the id without `form`.
+
+## A Windows terminal tab starts the person's shell · 0.11.0 (app/services/terminal.py)
+
+A shell tab on Windows started `COMSPEC` or the bare word `cmd.exe`. It now starts `COMSPEC` only when it names a file that exists, else PowerShell (`-NoLogo`) found on the path, else `cmd.exe`; the tab's folder is the process's working folder, never a word on its line, so a folder with spaces reaches no command interpreter.
+
+---
+
+## The theme setting takes the family's 26, and the accent is a setting · 0.11.0 (app/services/settings.py)
+
+`theme` is one of the 26 theme ids, default `form-dark`; `dark`, which every saved setting before 0.11.0 holds, is still accepted and means Studio Dark to the window, so a saved choice is never refused or changed. `accent` is new: `spectrum` (the default, FormAnything's colour) or a colour written `#rrggbb` in lower case. Both are kept in the settings file and sent to every window by `settings.changed`.
+
+---
+
+## Every program start keeps its note and settings off a refused command line · 0.11.0 (app/services/claude_code.py, app/services/idea_tab.py, app/services/chat.py, app/services/agent_programs.py)
+
+The family's Windows launch rules. Connection settings already went to Claude Code in a private 0600 file (`token_file`), and Chat already sends every message on standard input as stream-JSON. What changes: when the finder refuses the words (`cmd_safe`, a batch-file start), Claude Code's note moves from `--append-system-prompt <text>` to `--append-system-prompt-file` with a 0600 `note-<hex>.txt` beside the settings file, in the dock's Claude Code tab, the idea tab and Chat, and only when that is still refused is a first message typed into the tab once it is ready. A Codex tab whose `developer_instructions` would be refused starts without them rather than not at all. Note files go when their tab closes or Chat stops, and the first token file of a run sweeps any left by a crash. A restarted tab keeps its files, which are removed only on close, so a restart never names a deleted file.
+
+---
+
+## Install buttons run the maker's install command in a dock tab · 0.11.0 (app/routers/agents.py, app/services/agent_programs.py, app/services/terminal.py)
+
+`POST /api/agents/install {kind, cols, rows}`, window key only, opens a shell-kind tab titled "Install <Program>" in the home folder running `agent_lookup.install_argv(kind)`: PowerShell `-Command` with the maker's line on Windows, the login shell `-l -c` elsewhere, in the person's view. A second click while that tab still runs answers the running tab; a kind with no line for this system is refused as `no_install` (404). When the tab ends, the finder's memory and the kept status are dropped, so the dock's next `agentStatus()` sees the program and opens it. Nothing here runs an installer on its own.
+
+---
+
+## Grok is the fifth agent program {#grok} · 0.11.0 (app/services/agent_programs.py, app/services/terminal.py, app/routers/agents.py, app/services/idea_tab.py, app/services/trust.py, app/services/follow.py, app/features/trust.py)
+
+xAI's `grok` (Grok Build) joins Claude Code, Codex, Cursor and Antigravity everywhere they are listed: the status (`KINDS`), the tab kinds the terminal accepts, `POST /api/agents/tab` and `/api/idea/tab`, trust and the activity names. A Grok tab works where Codex's does, in the project's folder, and Grok reads that folder's `.mcp.json` in Claude Code's format, so the tab lends `formanything_tab` into it the way a Cursor tab lends into `.cursor/mcp.json`: the entry names FormAnything's own stdio server with no `env` (the server inherits the tab's token from Grok's environment, so no token is written into the project), carries the lease, and the file is given back byte for byte when the tab closes, or by the sweep after a crash; Submit already refuses while an entry is lent (`lent_in`). Grok takes no first message on its command line that is known to work, so a first message is typed into the tab once it is ready (`TYPED_FIRST`), as a refused one already was. Grok shows its own sign-in in the tab (it needs a SuperGrok or X Premium+ plan); FormAnything asks Grok nothing about sign-in, so its status says "not known" there.
+
+---
+
+## The family finder 1.2.0 finds, checks and starts every program · 0.11.0 (app/services/agent_lookup.py, app/services/agent_programs.py)
+
+FormAnything found and started its agent programs with code of its own, written before the family's finder existed: its own table, folders, shell PATH question, shim reader and batch-file rule (`cmd_reads_literally`, which let a quoted word with `&` or `(` through `cmd.exe`, and called every other batch file through it). `services/agent_lookup.py` is now the family finder 1.2.0 byte for byte (SHA-256 `83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b`), and `agent_programs.py` keeps its names (`find`, `check`, `located`, `usable`, `sentence`, `child_env`, `start_argv`, `run`, `folders`, `shell_path`, `install`) as one-line calls into it, so no caller changed. What that brings: the finder's table with Grok and Cursor's Windows install line, `install_argv`, the shell PATH asked once per minute with its own note, `cmd_safe` (no `& | < > ^ ( ) ! % "` or control character in a word that would reach `cmd.exe`), 8.3 short names when a spaced program path meets another spaced word, and npm, pnpm and bun `.cmd` shims started as node plus script. `Unsafe` is now the finder's `CommandLineRefused`, an `OSError`, so every `except (OSError, Unsafe)` still reads the same; `Found.kind` became `Found.program`. `windows_argv`, which `setup/agents.py` calls only on Windows, is the finder's start with the platform named. `FORMANYTHING_<PROGRAM>_BIN` stays the development override. `KINDS` lists the five programs; Grok's own wiring is #grok.
 
 ---
 

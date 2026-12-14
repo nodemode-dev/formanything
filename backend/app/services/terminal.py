@@ -22,14 +22,14 @@ try:
 except ImportError:
     PtyProcess = None
 
-DOCK_CONTRACT = "2.2.1"
+DOCK_CONTRACT = "2.3.1"
 DEFAULT_PORT = 8269
 SCROLLBACK = 256 * 1024
 QUEUE_MAX = 4000
 MIN_COLS, MAX_COLS = 10, 500
 MIN_ROWS, MAX_ROWS = 4, 200
 MAX_TABS = 16
-KINDS = ("shell", "claude", "codex", "cursor", "antigravity", "agent")
+KINDS = ("shell", "claude", "codex", "cursor", "antigravity", "grok", "agent")
 AGENT_TITLE = "Agent calls"
 SECRET_RE = re.compile(r"^FORMANYTHING_.*(KEY|TOKEN|SECRET|PASSWORD)")
 DROPPED = ("FORMANYTHING_WINDOW_KEY_STDOUT", "FORMANYTHING_INPROCESS", "FORMANYTHING_WINDOW_CLAIM")
@@ -40,6 +40,7 @@ REFUSALS = {
     "no_terminal": 404,
     "no_question": 404,
     "folder_missing": 404,
+    "no_install": 404,
     "not_installed": 409,
     "not_running": 409,
     "busy": 429,
@@ -169,7 +170,11 @@ def folder_for(project: str | None) -> str:
 
 def login_shell() -> list[str]:
     if os.name == "nt":
-        return [os.environ.get("COMSPEC", "cmd.exe")]
+        comspec = os.environ.get("COMSPEC", "")
+        if os.path.isfile(comspec):
+            return [comspec]
+        powershell = shutil.which("powershell.exe")
+        return [powershell, "-NoLogo"] if powershell else ["cmd.exe"]
     shell = os.environ.get("SHELL") or shutil.which("bash") or "/bin/sh"
     return [shell, "-l"]
 

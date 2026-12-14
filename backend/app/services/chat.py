@@ -31,6 +31,7 @@ class Agent:
         self.stderr_tail: list[str] = []
         self.token: str | None = None
         self.mcp_file: str | None = None
+        self.note_file: str | None = None
 
     def running(self) -> bool:
         return self.proc is not None and self.proc.poll() is None
@@ -232,8 +233,10 @@ def _drain(proc: subprocess.Popen, gen: int) -> None:
 def _release() -> None:
     terminal.revoke_token(AGENT.token)
     claude_code.drop_file(AGENT.mcp_file)
+    claude_code.drop_file(AGENT.note_file)
     AGENT.token = None
     AGENT.mcp_file = None
+    AGENT.note_file = None
 
 
 def status(project: str | None) -> dict:
@@ -291,7 +294,14 @@ def start(mode: str, fresh: bool, port: int, project: str | None) -> dict:
     set_state("starting")
     env = claude_code.child_env(port, path)
     try:
-        proc = subprocess.Popen(agent_programs.start_argv(args, env), cwd=folder, env=env, stdin=subprocess.PIPE,
+        try:
+            words = agent_programs.start_argv(args, env)
+        except agent_programs.Unsafe:
+            at = args.index("--append-system-prompt")
+            AGENT.note_file = claude_code.note_file(args[at + 1])
+            args[at:at + 2] = ["--append-system-prompt-file", AGENT.note_file]
+            words = agent_programs.start_argv(args, env)
+        proc = subprocess.Popen(words, cwd=folder, env=env, stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
     except (OSError, agent_programs.Unsafe) as exc:
         _release()

@@ -5,27 +5,29 @@
                    tools over stdio, and write agents/manifest.json and skills/formanything-driving/references/tools.md
                    from that answer; --check changes nothing and exits 1 on any drift or failed gate
   check            the same as sync --check
-  install [--user] [--dry-run] [claude|codex|cursor|antigravity ...]
-                   register the formanything server (and formMCP when it is installed) with the four agent programs for
-                   this user account, and copy the packs an agent uses into their skills folders; files are backed up
-                   before they change, and a second run changes nothing
+  install [--user] [--dry-run] [claude|codex|cursor|antigravity|grok ...]
+                   register the formanything server (and formMCP when it is installed) with the five agent programs for
+                   this user account (Grok in ~/.grok/config.toml), and copy the packs an agent uses into their skills
+                   folders; files are backed up before they change, and a second run changes nothing
   status           what is set up on this computer, client by client
   allowed          the read-only tools, as Claude Code names them, that ./formanything claude lets run without asking
-  launch claude|codex|cursor|antigravity [--in <folder or project id>] [args ...]
+  launch claude|codex|cursor|antigravity|grok [--in <folder or project id>] [args ...]
                    start the program in that folder (default: the folder you are in) with the formanything server
-                   registered for that run only: Claude Code by an inline --mcp-config with the packs as a session
-                   plugin, Codex by its -c overrides, Cursor and Antigravity by an entry lent into the
-                   folder's .cursor/mcp.json or your ~/.gemini/config/mcp_config.json and given back when the program ends
-  arm claude|codex|cursor|antigravity [--in <folder or project id>] [args ...]
-                   what ./formanything claude|codex|cursor|antigravity runs: launch, except that claude without --in
+                   registered for that run only: Claude Code by a private --mcp-config file with the packs as a session
+                   plugin, Codex by its -c overrides, Cursor, Antigravity and Grok by an entry lent into the folder's
+                   .cursor/mcp.json, your ~/.gemini/config/mcp_config.json or the folder's .mcp.json and given back
+                   when the program ends
+  arm claude|codex|cursor|antigravity|grok [--in <folder or project id>] [args ...]
+                   what ./formanything claude|codex|cursor|antigravity|grok runs: launch, except that claude without --in
                    opens Claude Code in this repository with .mcp.json and the read-only tools allowed
   launcher <command> [args ...]
-                   what formanything.bat runs for agents and the four arms, with its whole line, command word first
+                   what formanything.bat runs for agents and the five arms, with its whole line, command word first
 
   A first message for the program, on any arm: after -- on the line (./formanything claude --in formdemo -- "text"),
   or, from formanything.bat or another program, in FORMANYTHING_MESSAGE or in a file named by FORMANYTHING_MESSAGE_FILE
   that only you can write, so the command interpreter never reads it. It is given as each program reads one: after -- for
-  Claude Code and Codex, as agent -- <text> for Cursor, as --prompt-interactive=<text> for Antigravity.
+  Claude Code and Codex, as agent -- <text> for Cursor, as --prompt-interactive=<text> for Antigravity; Grok starts
+  without it, to be typed once it is ready.
 """
 
 import ast
@@ -39,6 +41,7 @@ import signal
 import stat
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -55,7 +58,7 @@ ROUTERS = ROOT / "backend" / "app" / "routers"
 DOCK_DIR = ROOT / "frontend" / "src" / "dock"
 ADAPTER = ROOT / "frontend" / "src" / "dock-adapter.ts"
 LAUNCH = str(ROOT / ("formanything.bat" if os.name == "nt" else "formanything"))
-CLIENTS = ("claude", "codex", "cursor", "antigravity")
+CLIENTS = ("claude", "codex", "cursor", "antigravity", "grok")
 HUB = "formmcp"
 HUB_PLACES = (".local/bin/formmcp", ".cargo/bin/formmcp", "Applications/formMCP.app/Contents/MacOS/formmcp")
 HUB_READS = ("family_apps", "suggest_app", "app_tools", "app_resources", "read_app_resource", "app_prompts", "get_app_prompt", "extensions_list")
@@ -702,6 +705,25 @@ def install_codex(home: Path, dry: bool, said: list) -> None:
     copy_packs(home / ".agents" / "skills", dry, said)
 
 
+def install_grok(home: Path, dry: bool, said: list) -> None:
+    said.append("Grok:")
+    cfg = home / ".grok" / "config.toml"
+    text = cfg.read_text(encoding="utf-8") if cfg.is_file() else ""
+    new = text
+    for name, (cmd, args) in servers().items():
+        block = f"[mcp_servers.{name}]\ncommand = {json.dumps(cmd)}\nargs = [{', '.join(json.dumps(a) for a in args)}]\n"
+        found = re.search(r"(?ms)^\[mcp_servers\." + re.escape(name) + r"\]\n.*?(?=^\[|\Z)", new)
+        if found and found.group(0).strip() == block.strip():
+            said.append(f"  MCP server {name} already in {cfg}")
+            continue
+        said.append(f"  MCP server {name} -> {cfg}")
+        new = new[:found.start()] + block + "\n" + new[found.end():] if found else (new.rstrip("\n") + "\n\n" if new.strip() else "") + block
+    if new != text and not dry:
+        backup(cfg)
+        write(cfg, new)
+    copy_packs(home / ".agents" / "skills", dry, said)
+
+
 def json_servers(cfg: Path, dry: bool, said: list, guard: bool) -> None:
     try:
         data = json.loads(cfg.read_text(encoding="utf-8") or "{}") if cfg.is_file() else {}
@@ -821,6 +843,13 @@ def status() -> int:
     for name in want:
         line(name, name in held, gem, "antigravity")
     packs_line(home / ".gemini" / "config" / "skills")
+    grok = home / ".grok" / "config.toml"
+    text = grok.read_text(encoding="utf-8") if grok.is_file() else ""
+    print("Grok:")
+    program("grok", "./formanything grok [--in <folder or project id>]")
+    for name in want:
+        line(name, f"[mcp_servers.{name}]" in text, grok, "grok")
+    print(f"  skills: Grok reads {home / '.agents' / 'skills'}, the folder counted under Codex")
     print("In this repository, .mcp.json, .codex/config.toml and .cursor/mcp.json with .cursor/rules name the server for a program started here, whatever is set above.")
     print(f"Antigravity 1.5.18 was seen reading only {gem} before sign-in, not the folder's .agents/mcp_config.json, so for it the line above under Antigravity is the one that counts.")
     print(f"On Windows give a first message in {MESSAGE_VAR}, or in a file named by {MESSAGE_FILE_VAR}, rather than on the command line.")
@@ -850,10 +879,10 @@ def install(rest: list[str]) -> int:
     which = [a for a in rest if not a.startswith("-")] or list(CLIENTS)
     bad = [w for w in which if w not in CLIENTS]
     if bad:
-        print(f"agents: unknown agent program {', '.join(bad)} (claude, codex, cursor or antigravity)", file=sys.stderr)
+        print(f"agents: unknown agent program {', '.join(bad)} (claude, codex, cursor, antigravity or grok)", file=sys.stderr)
         return 2
     home, said = Path(os.environ.get("HOME") or Path.home()), []
-    steps = {"claude": install_claude, "codex": install_codex, "cursor": install_cursor, "antigravity": install_antigravity}
+    steps = {"claude": install_claude, "codex": install_codex, "cursor": install_cursor, "antigravity": install_antigravity, "grok": install_grok}
     for w in which:
         steps[w](home, dry, said)
     hub_note(said)
@@ -863,7 +892,7 @@ def install(rest: list[str]) -> int:
     return 0
 
 
-ARMS = ("claude", "codex", "cursor", "antigravity")
+ARMS = ("claude", "codex", "cursor", "antigravity", "grok")
 PASSED = ("FORMANYTHING_HOME", "FORMANYTHING_PORT")
 
 
@@ -918,6 +947,9 @@ def with_message(kind: str, args: list[str], message: str | None) -> list[str]:
         return ["agent", *args, "--", message]
     if kind == "antigravity":
         return [f"--prompt-interactive={message}", *args]
+    if kind == "grok":
+        print("[formanything] Grok is started without the first message; type it once Grok is ready.", file=sys.stderr)
+        return args
     return [*args, "--", message]
 
 
@@ -982,7 +1014,7 @@ def launch(rest: list[str]) -> int:
     if message is not None and "--" in args:
         print(f"agents: give the first message either after -- or in {MESSAGE_VAR} or {MESSAGE_FILE_VAR}, not both", file=sys.stderr)
         return 2
-    if message is None and kind in ("cursor", "antigravity") and "--" in args:
+    if message is None and kind in ("cursor", "antigravity", "grok") and "--" in args:
         cut = args.index("--")
         args, message = args[:cut], " ".join(args[cut + 1:]) or None
     folder = arm_folder(given)
@@ -993,6 +1025,7 @@ def launch(rest: list[str]) -> int:
         return 1
     passed = [n for n in PASSED if os.environ.get(n)]
     extra: list[str] = []
+    made: list[Path] = []
     lent = None
     command, command_args = own_server()
     entry = {"command": command, "args": command_args}
@@ -1004,8 +1037,14 @@ def launch(rest: list[str]) -> int:
         note = (f"FormAnything, the Form family's app studio, started you in {folder}. Its tools are connected as the {APP} MCP server: "
                 "read the Form App Contract with them before changing an app, and check the app with them before saying it is done."
                 + (f" Its skill packs are in {skills / 'skills'}: read formanything-driving/SKILL.md before using the tools." if skills else ""))
-        extra = ["--mcp-config", json.dumps({"mcpServers": {APP: {"type": "stdio", **entry}}}), *(["--allowedTools", *reads] if reads else []),
-                 *(["--plugin-dir", str(skills)] if skills else []), "--append-system-prompt", note]
+        private = Path(tempfile.mkdtemp(prefix="formanything-claude-"))
+        made.append(private)
+        settings, noted = private / "mcp.json", private / "note.txt"
+        for path, text in ((settings, json.dumps({"mcpServers": {APP: {"type": "stdio", **entry}}})), (noted, note)):
+            with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as handle:
+                handle.write(text)
+        extra = ["--mcp-config", str(settings), *(["--allowedTools", *reads] if reads else []),
+                 *(["--plugin-dir", str(skills)] if skills else []), "--append-system-prompt-file", str(noted)]
     elif kind == "codex":
         key = f"mcp_servers.{APP}"
         extra = ["-c", f"{key}.command={json.dumps(command)}", "-c", f"{key}.args={json.dumps(command_args)}", "-c", f"{key}.env_vars={json.dumps(passed)}",
@@ -1017,6 +1056,7 @@ def launch(rest: list[str]) -> int:
         words = [found.path, *extra, *with_message(kind, args, message)]
         argv = programs.windows_argv(words, env) if os.name == "nt" else words
     except programs.Unsafe as err:
+        tidy(made)
         print(f"agents: {err}. Put a first message in {MESSAGE_FILE_VAR} instead, or start {found.title} from its own folder.", file=sys.stderr)
         return 1
     if kind not in ("claude", "codex"):
@@ -1046,7 +1086,13 @@ def launch(rest: list[str]) -> int:
             signal.signal(sig, handler)
         if lent:
             programs.give_back(lent, APP, entry)
+        tidy(made)
     return 128 - code if code < 0 else code
+
+
+def tidy(made: list[Path]) -> None:
+    for folder in made:
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def main(argv: list[str]) -> int:

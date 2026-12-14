@@ -14,21 +14,38 @@
   <link rel="preload" href="/fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/jetbrains-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <style>
-    html, body { background: #111111; margin: 0; padding: 0; height: 100%; overflow: hidden; }
-    html[data-theme="light"], html[data-theme="light"] body { background: #ecebe6; }
+    html, body { background: var(--fa-first, #000000); margin: 0; padding: 0; height: 100%; overflow: hidden; }
     #app { visibility: hidden; }
     body.app-ready #app { visibility: visible; }
   </style>
   <script>
 (function () {
-  var mode = 'dark';
+  var grounds = { 'form-dark': '#000000', 'studio': '#111111', 'nodemode-dark': '#0a0a0a', 'light': '#ecebe6', 'harbor-dark': '#0d1117', 'midnight': '#0b1020', 'forest': '#0c130e', 'ember': '#140d0a', 'violet': '#100b1c', 'slate': '#101418', 'mono': '#0e0e0e', 'sand': '#efe8da', 'ocean': '#06131c', 'rose': '#170b10', 'terminal': '#050d05', 'contrast': '#000000', 'amoled': '#000000', 'paper': '#f4f4f2', 'mist': '#e6eaef', 'sage': '#e5ebe2', 'blossom': '#f1e6e8', 'graphite': '#16171a', 'dusk': '#15121c', 'fjord': '#1b212b', 'aurora': '#0a1716', 'cocoa': '#1a1411' };
+  var lights = { 'light': 1, 'sand': 1, 'paper': 1, 'mist': 1, 'sage': 1, 'blossom': 1 };
+  var oleds = { 'form-dark': 1, 'amoled': 1 };
+  var profile = 'form-dark', accent = 'spectrum';
   try {
     var saved = localStorage.getItem('formanything.theme');
-    if (saved === 'light' || saved === 'dark') mode = saved;
+    if (saved === 'dark') saved = 'studio';
+    if (saved && grounds[saved]) profile = saved;
+    var tint = localStorage.getItem('formanything.accent');
+    if (tint && /^#[0-9a-fA-F]{6}$/.test(tint)) accent = tint.toLowerCase();
   } catch (e) {}
+  var mode = lights[profile] ? 'light' : 'dark';
   var root = document.documentElement;
+  root.setAttribute('data-profile', profile);
   root.setAttribute('data-theme', mode);
+  if (oleds[profile]) root.setAttribute('data-oled', '');
   root.style.colorScheme = mode;
+  root.style.setProperty('--fa-first', grounds[profile]);
+  if (accent === 'spectrum') {
+    root.setAttribute('data-accent', 'spectrum');
+  } else {
+    var n = parseInt(accent.slice(1), 16), lin = function (c) { var s = c / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+    var lum = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+    root.style.setProperty('--accent-color', accent);
+    root.style.setProperty('--accent-contrast', (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? '#000000' : '#ffffff');
+  }
   if (window.__TAURI_INTERNALS__ && /Mac/.test(navigator.platform)) root.classList.add('has-overlay-titlebar', 'has-native-menus');
   var open = false, h = 300, w = 560, side = 'bottom';
   try {
@@ -54,7 +71,7 @@
   <div id="app">
     <header class="fa-top" data-tauri-drag-region>
       <div class="fa-top-l" data-tauri-drag-region>
-        <button class="fa-wordmark" type="button" data-action="home" title="Home">FormAnything</button>
+        <button class="fa-wordmark" type="button" data-action="home" title="Home"><img class="fa-wordmark-mark" src="/mark.png" width="18" height="18" alt="" decoding="sync">FormAnything</button>
         <nav class="fa-menubar" aria-label="Main menu">
           <button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="file">File</button>
           <button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="edit">Edit</button>

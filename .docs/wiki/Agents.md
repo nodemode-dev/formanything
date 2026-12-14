@@ -2,16 +2,17 @@
 
 An agent program reaches FormAnything three ways: the dock in the window, the MCP server, and the command line. All three use the engine the window uses, so what an agent does is in the window at once.
 
-## The four programs
+## The five programs
 
-| Program | Command | Install line the dock shows when it is missing |
+| Program | Command | Install line the dock's Install button runs when it is missing |
 | --- | --- | --- |
 | Claude Code | `claude` | none was needed where this page was written: it was already installed |
 | Codex | `codex` | `npm install -g @openai/codex` |
 | Cursor | `cursor-agent` | `curl https://cursor.com/install -fsS \| bash` |
 | Antigravity | `agy` | `curl -fsSL https://antigravity.google/cli/install.sh \| bash` |
+| Grok | `grok` | `curl -fsSL https://x.ai/cli/install.sh \| bash` |
 
-FormAnything never installs a program, never signs one in and never sees a sign-in. Sign in once in a terminal as the program says.
+FormAnything installs a program only when you press its Install button in the dock (or Install [program] in the palette): the maker's line above runs in a visible tab (PowerShell on Windows, your login shell elsewhere), and the program opens when it is done. It never signs one in and never sees a sign-in. Sign in once in a terminal as the program says.
 
 `./formanything agents status` says, program by program, where it is found and its version, whether it is signed in, where FormAnything is registered with it and which line starts it. On the machine used for this page it found Claude Code 2.1.332, not signed in, and none of the other three.
 
@@ -22,11 +23,11 @@ FormAnything never installs a program, never signs one in and never sees a sign-
 ## Outside the window
 
 - `./formanything mcp` is the MCP server on stdio. In a run on a scratch data folder it answered `initialize`, listed 42 tools (25 marked as only reading, and 14 that wait for the person, as `agents/manifest.json` lists them), answered `formanything_projects_list`, refused an unknown project with an error code and refused an unknown tool as a protocol error.
-- `./formanything claude`, `codex`, `cursor` and `antigravity` start a program with the server for that run only. `--in <folder or project id>` starts it in an app's folder, and a first message goes after `--`.
-- `./formanything agents install --dry-run` says what registering with all four would change for your account, and `agents install` does it, backing up each file first.
+- `./formanything claude`, `codex`, `cursor`, `antigravity` and `grok` start a program with the server for that run only. `--in <folder or project id>` starts it in an app's folder, and a first message goes after `--`.
+- `./formanything agents install --dry-run` says what registering with all five would change for your account (Grok's is `[mcp_servers.formanything]` in `~/.grok/config.toml`), and `agents install` does it, backing up each file first.
 - `./formanything cli` is the command line, and it counts as an agent.
 
-Antigravity 1.5.18 was seen reading only its user file, `~/.gemini/config/mcp_config.json`, before sign-in, never a project's `.agents/mcp_config.json`. So an Antigravity tab and `./formanything antigravity` lend FormAnything's entry, with no token, into that user file for the run and put your own file back when the program closes. What it reads after sign-in is not known. All four programs were real in the checks and none was signed in.
+Antigravity 1.5.18 was seen reading only its user file, `~/.gemini/config/mcp_config.json`, before sign-in, never a project's `.agents/mcp_config.json`. So an Antigravity tab and `./formanything antigravity` lend FormAnything's entry, with no token, into that user file for the run and put your own file back when the program closes. What it reads after sign-in is not known. Grok reads a folder's `.mcp.json` in Claude Code's format, so a Grok tab lends its entry there and gives the file back when it closes; Grok takes no first message on its command line, so it is typed into the tab once Grok is ready. The four older programs were real in the checks and none was signed in; Grok was checked with a stand-in.
 
 ## What asks you first
 
