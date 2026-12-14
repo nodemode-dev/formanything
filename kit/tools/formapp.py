@@ -68,6 +68,7 @@ CLAUSES: list[tuple[str, str, str, str]] = [
     ("4.20", "SHOULD", "tool", "interface size: the shell's page zoom, Zoom In, Zoom Out and Actual Size"),
     ("4.21", "SHOULD", "tool", "the Linux AppImage uses the system's Wayland and adds itself to the applications menu"),
     ("4.22", "SHOULD", "tool", "the Windows installer stops a running engine first"),
+    ("4.23", "SHOULD", "tool", "the window is the family's shell: menu bar, sidebar with the brand, Home, Preferences and Help"),
     ("5.1", "MUST", "review", "one command catalogue feeds palette, MCP tools, command line and skill references"),
     ("5.2", "MUST", "review", "every command has a title, a description and a read-only flag"),
     ("5.3", "MUST", "tool", "an MCP server lists tools and a pack carries the generated tool or command reference"),
@@ -232,6 +233,7 @@ LOOKS_AND_CHANGE: dict[str, tuple[str, str]] = {
     "4.20": ("src-tauri/src/ui_scale.rs and frontend/src for the formai:ui-scale event and the zoom commands", "Take the template's ui_scale.rs, ui-scale.ts, boot-scale.ts and interface-size.ts (kit fix interface-size)."),
     "4.21": ("src-tauri/src for system_wayland.rs and desktop_entry.rs, and their calls", "Take the template's two files and their calls in main.rs (kit fixes wayland-appimage and desktop-entry)."),
     "4.22": ("src-tauri/tauri.conf.json for bundle.windows.nsis.installerHooks and the file it names", "Take the template's src-tauri/windows/hooks.nsh with the app's engine name and name it in tauri.conf.json (kit fix installer-engine-stop)."),
+    "4.23": ("frontend/index.html and frontend/src for a menu bar and the words by nodemode.ai, Preferences and Help", "Take the template's shell: app.ts, ui/pages.ts, ui/menubar.ts, ui/home.ts, ui/help.ts and their styles (kit fix family-shell)."),
     "6.21": ("frontend/src/dock/MANIFEST.json's version and backend/app/services/agent_lookup.py's VERSION", "Copy the dock module 2.3.1 and the finder 1.2.0 from the template whole (kit fixes dock-2-3-1 and finder-1-2-0)."),
     "6.22": ("the launcher and its .bat twin for a grok arm, setup/agents.py for Grok's config.toml, the manifest's dock tabs and frontend/src/dock-adapter.ts for grok", "Repeat what the template does for Grok (kit fix grok)."),
 }
@@ -1228,7 +1230,7 @@ def finder_version(app: App) -> tuple[int, ...] | None:
 
 
 def check_family(app: App, r: Report) -> None:
-    r.check("1.6", "1.7", "4.19", "4.20", "4.21", "4.22", "6.21", "6.22")
+    r.check("1.6", "1.7", "4.19", "4.20", "4.21", "4.22", "4.23", "6.21", "6.22")
     lid = (app.name or "").lower()
     entry_rel = f"apps/{app.name}.json"
     entry = app.json(entry_rel) if app.name else None
@@ -1264,6 +1266,10 @@ def check_family(app: App, r: Report) -> None:
         r.fail("4.19", "index.html's head script does not start in FORM-DARK", "frontend/index.html", line_of(html, r"<script>"))
     if "--accent-contrast" not in styles:
         r.fail("4.19", "no --accent-contrast: text on the accent is not chosen for the accent", "frontend/src/styles")
+    window = styles + "\n" + html
+    for word, what in ((r"menubar", "a menu bar"), (r"by nodemode\.ai", "the brand's by nodemode.ai"), (r"Preferences", "Preferences"), (r"\bHelp\b", "Help")):
+        if not re.search(word, window):
+            r.fail("4.23", f"the window has no {what}", "frontend/src")
     rust = "\n".join(app.text(f) or "" for f in app.files() if f.startswith("src-tauri/src/") and f.endswith(".rs"))
     if not app.is_file("src-tauri/src/ui_scale.rs") or "ui_scale_set" not in rust:
         r.fail("4.20", "the shell has no ui_scale.rs with ui_scale_set registered", "src-tauri/src/ui_scale.rs")

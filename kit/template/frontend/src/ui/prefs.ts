@@ -2,6 +2,7 @@ import { commands } from './commands';
 import { entryStatus, onEntry, setEntry, type EntryStatus } from './desktop-entry';
 import { Dialog } from './dialogs';
 import { el, escapeHtml, q, setClass, setHidden, setText } from './dom';
+import { addLink } from './pages';
 import { APP_HUE, THEMES, currentAccent, currentProfile, onTheme, setAccent, setTheme } from './themes';
 import { readScale, setScale, syncScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from './ui-scale';
 
@@ -102,6 +103,8 @@ class PrefsDialog extends Dialog {
 }
 
 let prefs: PrefsDialog | null = null;
+
+addLink({ id: 'prefs', group: 'foot', label: 'Preferences', icon: 'prefs', cmd: 'prefs.open' });
 
 commands.add({
   id: 'prefs.open',

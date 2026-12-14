@@ -479,6 +479,32 @@
         "look": ["frontend/src/**/*.css", "frontend/src/**/*.ts"],
         "present": ["[\"']form-dark[\"']", "[\"']amoled[\"']"]
       }
+    },
+    {
+      "id": "family-shell",
+      "since": "0.11.0",
+      "title": "The window does not look like a Form app",
+      "sees": "The window has a menu button and a plain list instead of the family's shell: no menu bar, no sidebar with the app's mark and by nodemode.ai, no Home page, no Preferences and Help at the sidebar's foot, or a coloured primary button instead of the family's.",
+      "files": [
+        "frontend/src/app.ts",
+        "frontend/src/ui/pages.ts",
+        "frontend/src/ui/menubar.ts",
+        "frontend/src/ui/home.ts",
+        "frontend/src/ui/help.ts",
+        "frontend/src/styles/topbar.css",
+        "frontend/src/styles/sidebar.css",
+        "frontend/src/styles/pages.css",
+        "frontend/public/mark.svg"
+      ],
+      "how": [
+        "Take the template's shell: SHELL in app.ts (the top bar with the mark, name, menu bar, page title and tool buttons; the sidebar with the brand, the pages, Create and the foot; the main area; the status bar), ui/pages.ts, ui/menubar.ts, ui/help.ts with About, and the styles topbar.css, sidebar.css, pages.css and the primary button in controls.css.",
+        "Move each view of the app into a page with addPage, Home first: the brand, a greeting, the app's summary, the dashed hero with the primary button, stat cards and recent items for the app's own work. Put the engine's catalogue under the app's own menu (ENGINE_MENU). Give the app its mark (frontend/public/mark.svg, from its icon art).",
+        "Check at 1400 by 875 against a family app's screenshot, in FORM-DARK and Light, and under 4x CPU throttling that nothing moves on first paint. Log it in frontend/HASHOUT_LOG.md."
+      ],
+      "probe": {
+        "look": ["frontend/src/**/*.ts"],
+        "present": ["by nodemode\\.ai", "menubar"]
+      }
     }
   ]
 }

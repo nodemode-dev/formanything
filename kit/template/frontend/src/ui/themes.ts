@@ -130,6 +130,6 @@ commands.add({
   title: 'Switch Theme',
   summary: 'Switch the window between a dark theme and the light one. Preferences has all 26 themes and the accent colour; the choice is kept for the next start.',
   icon: 'sun',
-  group: 'Window',
+  group: 'View',
   run: toggleTheme,
 });
