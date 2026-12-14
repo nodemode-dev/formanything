@@ -4,7 +4,7 @@ description: "Changes the code of FormAnything, the Form family's app studio: en
 license: GPL-3.0-only
 metadata:
   product: FormAnything
-  pack-version: "0.12.0"
+  pack-version: "0.12.1"
   audience: developer agent
 ---
 
