@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## A Windows terminal tab starts the person's shell · 0.11.0 (app/services/terminal.py)
+
+A shell tab on Windows started `COMSPEC` or the bare word `cmd.exe`. It now starts `COMSPEC` only when it names a file that exists, else PowerShell (`-NoLogo`) found on the path, else `cmd.exe`; the tab's folder is the process's working folder, never a word on its line, so a folder with spaces reaches no command interpreter.
+
+---
+
 ## Every program start keeps its note and settings off a refused command line · 0.11.0 (app/services/claude_code.py, app/services/idea_tab.py, app/services/chat.py, app/services/agent_programs.py)
 
 The family's Windows launch rules. Connection settings already went to Claude Code in a private 0600 file (`token_file`), and Chat already sends every message on standard input as stream-JSON. What changes: when the finder refuses the words (`cmd_safe`, a batch-file start), Claude Code's note moves from `--append-system-prompt <text>` to `--append-system-prompt-file` with a 0600 `note-<hex>.txt` beside the settings file, in the dock's Claude Code tab, the idea tab and Chat, and only when that is still refused is a first message typed into the tab once it is ready. A Codex tab whose `developer_instructions` would be refused starts without them rather than not at all. Note files go when their tab closes or Chat stops, and the first token file of a run sweeps any left by a crash. A restarted tab keeps its files, which are removed only on close, so a restart never names a deleted file.

@@ -170,7 +170,11 @@ def folder_for(project: str | None) -> str:
 
 def login_shell() -> list[str]:
     if os.name == "nt":
-        return [os.environ.get("COMSPEC", "cmd.exe")]
+        comspec = os.environ.get("COMSPEC", "")
+        if os.path.isfile(comspec):
+            return [comspec]
+        powershell = shutil.which("powershell.exe")
+        return [powershell, "-NoLogo"] if powershell else ["cmd.exe"]
     shell = os.environ.get("SHELL") or shutil.which("bash") or "/bin/sh"
     return [shell, "-l"]
 
