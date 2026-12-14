@@ -5,6 +5,7 @@ from app.services import licences
 REGISTRY ="nodemode-dev/formanything-registry"
 REGISTRY_URL = f"https://github.com/{REGISTRY}"
 FORK_OWNER = "nodemode-dev"
+TEMPLATE_HOLDER = "NodeAgentc, Inc."
 FILES = ("submission.json", "README.md", "PROVENANCE.md", "CHANGELOG.md")
 SCREENSHOT_TYPES = {"PNG": (".png",), "JPEG": (".jpg", ".jpeg"), "WebP": (".webp",)}
 IMAGE_EXT = tuple(ext for exts in SCREENSHOT_TYPES.values() for ext in exts)

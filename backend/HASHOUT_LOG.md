@@ -43,6 +43,20 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Credit asks an outside author for their name · 0.12.1 (app/services/submit_status.py, app/services/submit_rules.py)
+
+An app made with New starts with the template's `NOTICE.md`, whose copyright line names NodeAgentc, Inc., and Submit reads the author from that line. For a person outside the organisation who made an app and changed nothing in `NOTICE.md`, Credit was Ready with "Author NodeAgentc, Inc.", Prepare wrote `"author": "NodeAgentc, Inc."` into `submission.json` twice (`author` and `origin.author`), and the registry's eight checks passed, since no check can know who made an app. The registry would then have credited the wrong author in the fork and in the family's lists.
+
+Found by taking an app made with New, in a repository of `example-person`, through Submit against a clone of the registry with formcompiler, formadaptor and FormPortal beside it.
+
+`_credit` now answers with a note (`warn`, which does not block Prepare) when the three hold together: the repository is not in `nodemode-dev`, the author's source is `NOTICE.md`, and the author is `rules.TEMPLATE_HOLDER`. The sentence says where the name came from and asks for the name to be credited by under Author, then Save credit; once a name is saved its source is "given in the Submit step" and the item is Ready. An app already in `nodemode-dev` is not asked, so the family's own submissions read as before.
+
+`TEMPLATE_HOLDER` repeats the `holder` of `kit/template/TEMPLATE.json`. It is a constant here and not read from the kit, because Submit also runs on apps made by an older kit or by hand; if the template's holder ever changes, both change.
+
+Not decided here: whether New should ask who is making the app and write that name into the made app's own copyright lines. That is a change to the kit and to what a made app's notice says, and it is the owner's to make.
+
+Run: the engine's tests (17 pass), its self-check, `./formanything agents check` (in step, no operation's text changed), and the status route on the example app before and after saving a name.
+
 ## The plain square takes the app's hue · 0.11.0 (app/services/app_icon.py)
 
 `accent()` read `--accent-color: #rrggbb` from the app's `tokens.css`, and since the 0.11.0 template that line is `--accent-color: var(--app-hue)`, with the colour on `--app-hue`. Every app made with the new kit therefore got a grey (`#808080`) plain square in Overview's Icon card. `accent()` now reads `--app-hue` first and falls back to a literal `--accent-color` for apps made before. Found while taking the README screens: three made apps, three grey squares; after the change each square is the app's own hue.
