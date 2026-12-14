@@ -1,6 +1,6 @@
 ---
 name: spec-step
-description: "The Spec step of FormAnything 0.10.0, in the project workspace's Spec step and through its tools: spec_read with its nine sections, each section's base and the registry's checklist; spec_write of one whole section against its base; spec_undo; spec_cite for a public source; spec_borrow for a part taken from family code; and the instead-of line, which is the registry entry's alt_of and never a line of SPEC.md. Use when the person wants a section of their spec written or changed, asks what the registry still needs from the spec, wants a change undone, or a write was refused because the section changed since it was read."
+description: "The Spec step of FormAnything 0.11.0, in the project workspace's Spec step and through its tools: spec_read with its nine sections, each section's base and the registry's checklist; spec_write of one whole section against its base; spec_undo; spec_cite for a public source; spec_borrow for a part taken from family code; and the instead-of line, which is the registry entry's alt_of and never a line of SPEC.md. Use when the person wants a section of their spec written or changed, asks what the registry still needs from the spec, wants a change undone, or a write was refused because the section changed since it was read."
 ---
 
 # spec-step
