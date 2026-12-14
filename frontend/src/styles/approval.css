@@ -51,5 +51,5 @@
 
 .fa-status .fa-trust-line { min-width: var(--trust-line-w); max-width: var(--trust-line-w); color: var(--text-secondary); }
 .fa-status .fa-trust-line .label { overflow: hidden; text-overflow: ellipsis; }
-.fa-status .fa-trust-line .dot { width: var(--dot); height: var(--dot); border-radius: 50%; background: var(--accent-color); flex: none; }
+.fa-status .fa-trust-line .dot { width: var(--dot); height: var(--dot); border-radius: 50%; background: var(--accent-mark); flex: none; }
 .fa-status .fa-trust-line.is-empty { visibility: hidden; }

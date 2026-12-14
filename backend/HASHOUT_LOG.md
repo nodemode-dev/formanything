@@ -49,6 +49,12 @@ A shell tab on Windows started `COMSPEC` or the bare word `cmd.exe`. It now star
 
 ---
 
+## The theme setting takes the family's 26, and the accent is a setting · 0.11.0 (app/services/settings.py)
+
+`theme` is one of the 26 theme ids, default `form-dark`; `dark`, which every saved setting before 0.11.0 holds, is still accepted and means Studio Dark to the window, so a saved choice is never refused or changed. `accent` is new: `spectrum` (the default, FormAnything's colour) or a colour written `#rrggbb` in lower case. Both are kept in the settings file and sent to every window by `settings.changed`.
+
+---
+
 ## Every program start keeps its note and settings off a refused command line · 0.11.0 (app/services/claude_code.py, app/services/idea_tab.py, app/services/chat.py, app/services/agent_programs.py)
 
 The family's Windows launch rules. Connection settings already went to Claude Code in a private 0600 file (`token_file`), and Chat already sends every message on standard input as stream-JSON. What changes: when the finder refuses the words (`cmd_safe`, a batch-file start), Claude Code's note moves from `--append-system-prompt <text>` to `--append-system-prompt-file` with a 0600 `note-<hex>.txt` beside the settings file, in the dock's Claude Code tab, the idea tab and Chat, and only when that is still refused is a first message typed into the tab once it is ready. A Codex tab whose `developer_instructions` would be refused starts without them rather than not at all. Note files go when their tab closes or Chat stops, and the first token file of a run sweeps any left by a crash. A restarted tab keeps its files, which are removed only on close, so a restart never names a deleted file.

@@ -1,4 +1,5 @@
-import { errorText, esc, icon, qs, setAttr, setText, setTheme, themeMode, S } from '../../shell';
+import { errorText, esc, icon, qs, setAttr, setText, setTheme, S } from '../../shell';
+import { currentAccent, currentTheme, setAccent, SPECTRUM, THEMES } from '../../shell/theme';
 import type { DockSide } from '../../shell';
 import { onSeg, pick, seg } from './section';
 import type { PrefsSection } from './section';
@@ -17,8 +18,13 @@ export const look: PrefsSection = {
     <div class="card-head">${icon('sun')}<h2 id="prefs-look">${esc(P.lookTitle)}</h2><span class="prefs-saved" role="status"></span></div>
     <div class="prefs-row">
       <span class="prefs-label">${esc(P.theme)}</span>
-      ${seg('theme', P.theme, P.themes, 'prefs-theme-hint')}
+      <select class="input prefs-control prefs-theme" data-field="theme" aria-label="${esc(P.theme)}" aria-describedby="prefs-theme-hint">${THEMES.map((t) => `<option value="${esc(t.id)}">${esc(t.light ? `${t.label} (${P.lightWord})` : t.label)}</option>`).join('')}</select>
       <p class="prefs-hint" id="prefs-theme-hint">${esc(P.themeHint)}</p>
+    </div>
+    <div class="prefs-row">
+      <span class="prefs-label">${esc(P.accent)}</span>
+      <div class="prefs-accent"><button class="btn prefs-spectrum" type="button" data-field="spectrum" aria-pressed="false"><span class="prefs-spectrum-mark" aria-hidden="true"></span>${esc(P.spectrum)}</button><label class="prefs-accent-pick"><input type="color" data-field="accent" aria-label="${esc(P.accentPick)}"><span>${esc(P.accentOwn)}</span></label></div>
+      <p class="prefs-hint" id="prefs-accent-hint">${esc(P.accentHint)}</p>
     </div>
     <div class="prefs-row">
       <span class="prefs-label">${esc(P.scale)}</span>
@@ -40,7 +46,38 @@ export const look: PrefsSection = {
     const hint = qs(box, '[data-field="dock-hint"]');
     const right = qs<HTMLButtonElement>(box, '[data-seg="dock"] [data-value="right"]');
 
-    const paintTheme = () => pick(box, 'theme', themeMode());
+    const themeBox = qs<HTMLSelectElement>(box, '[data-field="theme"]');
+    const spectrum = qs<HTMLButtonElement>(box, '[data-field="spectrum"]');
+    const own = qs<HTMLInputElement>(box, '[data-field="accent"]');
+    const paintTheme = () => {
+      const id = currentTheme();
+      if (themeBox.value !== id) themeBox.value = id;
+      const accent = currentAccent();
+      setAttr(spectrum, 'aria-pressed', String(accent === SPECTRUM));
+      const shown = accent === SPECTRUM ? '#8366fe' : accent;
+      if (own.value !== shown) own.value = shown;
+    };
+    const keep = (patch: { theme?: string; accent?: string }) => {
+      soon(saved, P.saving);
+      ctx.settings.set(patch).then(
+        () => flash(saved, P.saved, 2500),
+        (err: unknown) => flash(saved, errorText(err), 6000, true),
+      );
+    };
+    themeBox.addEventListener('change', () => {
+      setTheme(themeBox.value, false);
+      keep({ theme: themeBox.value });
+    });
+    spectrum.addEventListener('click', () => {
+      setAccent(SPECTRUM, false);
+      paintTheme();
+      keep({ accent: SPECTRUM });
+    });
+    own.addEventListener('change', () => {
+      setAccent(own.value, false);
+      paintTheme();
+      keep({ accent: own.value.toLowerCase() });
+    });
     const paintDock = () => {
       const stored = ctx.dock.storedSide();
       const fits = ctx.dock.canRight();
@@ -52,15 +89,6 @@ export const look: PrefsSection = {
       setAttr(hint, 'title', text);
     };
 
-    onSeg(box, 'theme', (value) => {
-      if (value !== 'dark' && value !== 'light') return;
-      setTheme(value, false);
-      soon(saved, P.saving);
-      ctx.settings.set({ theme: value }).then(
-        () => flash(saved, P.saved, 2500),
-        (err: unknown) => flash(saved, errorText(err), 6000, true),
-      );
-    });
     onSeg(box, 'dock', (value) => {
       ctx.dock.setSide(value as DockSide);
       paintDock();
@@ -104,7 +132,7 @@ export const look: PrefsSection = {
     paintEntry(desktopEntry());
 
     const watcher = new MutationObserver(paintTheme);
-    watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-profile', 'data-accent', 'style'] });
     const offDock = ctx.dock.watch(paintDock);
     window.addEventListener('resize', paintDock);
     paintTheme();
