@@ -58,7 +58,7 @@
     "summary": "App studio: start a Form app from a working template, specify it clean room, check it against the Form App Contract, build it and submit it.",
     "identifier": "ai.nodemode.formanything",
     "licence": "GPL-3.0-only",
-    "state": "prelaunch",
+    "state": "live",
     "project_extensions": [],
     "minimum_os": {
       "macos": "macOS 14",
@@ -66,5 +66,5 @@
       "linux": "glibc 2.35"
     }
   },
-  "notes_for_owner": "First formcompiler build of FormAnything; the release stays a draft on the private repository. formcompiler's Linux sequence ran on 27 November 2026; macOS and Windows were never built: read the owner-runs list in src-tauri/HASHOUT_LOG.md first. If Windows fails in Git Bash, set windows_shell to cmd."
+  "notes_for_owner": "FormAnything's first public release, for the Finale. formcompiler's Linux sequence ran on 27 November 2026; read the owner-runs list in src-tauri/HASHOUT_LOG.md before the first macOS and Windows builds. If Windows fails in Git Bash, set windows_shell to cmd. The repository must be readable by FORMCOMPILER_APP_TOKEN and FORMPIPE_TOKEN while it is private."
 }

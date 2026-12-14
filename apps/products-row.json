@@ -4,7 +4,7 @@
   "alt_of": "",
   "note": "Make, check and submit a new Form app",
   "group": "other",
-  "status": "in-development",
+  "status": "available",
   "kind": "appstudio",
   "summary": "The app studio: start a Form app from a working template, check it against the Form App Contract, build it and submit it.",
   "identifier": "ai.nodemode.formanything",
@@ -12,6 +12,7 @@
   "licence": "GPL-3.0-only",
   "project_extensions": [],
   "minimum_os": {
-    "macos": "macOS 14"
+    "macos": "macOS 14",
+    "linux": "glibc 2.35"
   }
 }
