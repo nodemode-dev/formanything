@@ -2,7 +2,7 @@
 
 Living log for the window: the shell, the shared styles, the engine client, the build files and the panes. Source files stay comment-free; what they would have said lives here. Newest entry first.
 
-Current build version: v0.11.1
+Current build version: v0.12.0
 
 ## Org-navi-map
 
@@ -37,6 +37,16 @@ frontend/
 ```
 
 ---
+
+## Preferences is a popout of two floating panels joined by a wire · 0.12.0 (src/panes/prefs/index.ts, src/styles/prefs.css, src/shell/panes.ts, src/shell/types.ts, src/shell/topbar.ts, src/shell/sidebar.ts, src/styles/layout.css, src/styles/topbar.css, src/styles/sidebar.css, src/strings.ts)
+
+The family's apps open Preferences over the page, as FormDeck 0.50.0 has it in `ui/dialogs-file.ts` and `styles/app-dialogs.css`: a rail of section tabs floating at the left, the pages panel at the right, and a wire from the chosen tab to a port on the pages panel's left edge, just under its head. FormAnything's was a page of the main area with a sidebar of tabs and one section shown at a time.
+
+A pane may now say `place: 'popout'`. `buildPaneHost` puts such a pane in its own overlay root, a direct child of `body` (`.fa-popout-root`, layer `--z-dialog`, with a veil), instead of the main area, and `showPane` opens that root instead of switching the active pane: the page under it stays the active pane, the hash and the last pane are not touched, and `initialPane` never starts on a popout. Opening another pane closes it first. While it is open `#app` is `inert`, so Tab and clicks stay in it; Escape (caught on the root, before the one key listener), a click on the veil or Done closes it, and the focus goes back to what had it. `onPopout` tells the title bar's Preferences button (`aria-expanded`, styled as the pressed buttons) and the sidebar row. Every way in still goes through `go.prefs` and `openPane('prefs')`, so the menus, the palette, Ctrl+, and the approval's link to Trusted agents are unchanged.
+
+In the pane every section is a card in one scrolled column (`.prefs-pages`, the container `prefs-pages` for the narrow layout that used `main`). A tab scrolls to its card; while the column scrolls a spy marks the card nearest the top, and the last one at the very bottom. A smooth scroll mutes the spy until `scrollend`, so the tabs do not step through the cards on the way; a jump mutes it for 700 ms. The wire is one SVG path (with a shade path under it) drawn from rectangles: across from the tab, down or up a trunk in the gap with two 10 px bends, and into the port; it and the port's offset are written only when they change. It is drawn inside the frame's ResizeObserver callback, which runs after layout and before paint, and in the `onPopout` listener, so the first painted frame already has it; a tab change, the tab list's scroll and a window resize queue it for the next frame. The fold button under the tabs narrows the rail to its icons (each tab has its label as its title) and is kept as `formanything.prefs.rail`. Widths and heights divide by `--fa-zoom` like `#app`'s, so a browser tab at 150% still fits. The chosen tab is tinted, not filled, as the Form spectrum accent asks.
+
+Seen in Chromium at 1600 by 1000 with the CPU slowed four times and a slow network, after a hard reload: the overlay root exists hidden from its creation, and in the same task that opens it the wire's path, the chosen tab and the marked card are all set, for Appearance, Trusted agents and Data folder; after each smooth scroll the chosen tab is still the one pressed. Escape closes it. No page error.
 
 ## New asks for the app's hue · 0.11.0 (src/panes/new/index.ts, src/panes/new/rules.ts, src/shell/projects.ts, src/strings.ts)
 

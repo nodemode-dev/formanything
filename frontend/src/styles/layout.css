@@ -45,6 +45,26 @@
 .fa-pane[data-active] { display: block; }
 .fa-pane:focus { outline: none; }
 
+.fa-popout-root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-5);
+}
+.fa-popout-root[hidden] { display: none; }
+.fa-popout-veil { position: absolute; inset: 0; background: var(--dialog-scrim); -webkit-backdrop-filter: var(--dialog-scrim-filter); backdrop-filter: var(--dialog-scrim-filter); }
+.fa-popout-root > .fa-popout-pane {
+  container: none;
+  position: relative;
+  inset: auto;
+  display: block;
+  overflow: visible;
+  scrollbar-gutter: auto;
+}
+
 .fa-empty {
   display: flex;
   flex-direction: column;

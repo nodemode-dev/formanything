@@ -402,7 +402,7 @@ Docs shows this manual, `docs/MANUAL.md`, inside the window, so you can read abo
 
 ## Preferences
 
-Preferences is at the foot of the sidebar, and a button at the right of the title bar opens it too. It lists its sections at the left, one for each of the items below, and shows the chosen one at the right, as rows of a label, a control and a hint. FormAnything remembers the section you were on. It has no Save button: each change is saved at once.
+Preferences is at the foot of the sidebar, and a button at the right of the title bar opens it too. It opens over the page you are on, as the family's apps have it: two floating panels joined by a wire. The left panel holds a tab for each of the sections below; the right panel holds every section, one card under the other, as rows of a label, a control and a hint. Pressing a tab scrolls to its section, and scrolling marks the section you are reading, with the wire running from its tab to the right panel. The button under the tabs folds them to their icons and back. **Done**, Escape or a click outside closes it and puts you back where you were. FormAnything remembers the section you were on. It has no Save button: each change is saved at once.
 
 - **Appearance** has **Theme**, the family's 26 themes with FORM-DARK first (the theme button in the title bar switches between a dark one and Light), **Accent**, the Form spectrum (FormAnything's own colour) or a colour you pick, **Interface size** (75% to 150%, or a size of your own from 50% to 200%; Zoom In, Zoom Out and Actual Size in View, with Ctrl or Cmd and plus, minus or 0), **Applications menu** (in the Linux AppImage only: whether FormAnything is in the desktop's applications menu), and **Agent dock** (At the bottom or At the right), the side the dock opens on, the same as the dock's own button. The engine keeps the theme.
 - **New apps** has **Default licence**, a menu of the eight licences the registry accepts and a box for any other SPDX id. An agent that makes an app without naming a licence gets this one, and the New pane opens on it, after a reload too, until you choose another licence there.
@@ -438,7 +438,7 @@ The Form App Contract is the family's rule for what a Form app is, in clauses ma
 | Alt+1 | go to Home |
 | Alt+0 | go to Ideas |
 | Alt+2 to Alt+9 | go to Projects, New, Overview, Brief, Family, Spec, Check and Build |
-| Ctrl+, | go to Preferences |
+| Ctrl+, | open Preferences |
 | F10 | open the menus from the keyboard |
 | Alt+Shift+N | make a new app |
 | Alt+Shift+O | open a folder that holds a Form app |

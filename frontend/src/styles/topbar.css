@@ -89,7 +89,7 @@
   transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 }
 .fa-top-btn:hover { border-color: var(--line-3); color: var(--text-primary); }
-.fa-top-btn[aria-pressed="true"], .fa-top-btn[aria-current="page"] { border-color: var(--line-3); background: var(--surface-raised); color: var(--text-primary); box-shadow: var(--inset-highlight); }
+.fa-top-btn[aria-pressed="true"], .fa-top-btn[aria-current="page"], .fa-top-btn[aria-expanded="true"] { border-color: var(--line-3); background: var(--surface-raised); color: var(--text-primary); box-shadow: var(--inset-highlight); }
 .fa-top-btn:focus-visible { outline: 1px solid var(--accent-color); outline-offset: 1px; }
 .fa-top-btn svg { width: var(--icon-s); height: var(--icon-s); }
 

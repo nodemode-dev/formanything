@@ -8,7 +8,7 @@ import { find, keyText, run } from './commands';
 import { projects } from './projects';
 import { mountMenubar } from './menubar';
 import { buildNativeMenus, refreshNativeMenus, wantsNativeMenus } from './native-menu';
-import { onPaneChange } from './panes';
+import { onPaneChange, onPopout } from './panes';
 import { settings } from './settings';
 
 const NOTE_MS = 8000;
@@ -59,8 +59,12 @@ function mountTools(): void {
   paintDock();
   onPaneChange((id) => {
     setAttr(btn('home'), 'aria-current', id === 'home' ? 'page' : null);
-    setAttr(btn('prefs'), 'aria-current', id === 'prefs' ? 'page' : null);
     refreshNativeMenus();
+  });
+  setAttr(btn('prefs'), 'aria-haspopup', 'dialog');
+  setAttr(btn('prefs'), 'aria-expanded', 'false');
+  onPopout((id, open) => {
+    if (id === 'prefs') setAttr(btn('prefs'), 'aria-expanded', String(open));
   });
 }
 

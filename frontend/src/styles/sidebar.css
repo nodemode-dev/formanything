@@ -51,8 +51,8 @@
 .fa-nav .cnt { flex: none; min-width: 22px; padding: 1px 6px; border-radius: var(--radius-pill); background: var(--surface-1); color: var(--text-hint); font: var(--fs-11) var(--font-mono); font-variant-numeric: tabular-nums; text-align: center; }
 .fa-nav .cnt:empty { visibility: hidden; }
 .fa-nav:hover { color: var(--text-primary); }
-.fa-nav[aria-current="page"] { border-color: var(--line-3); background: var(--surface-raised); color: var(--text-primary); }
-.fa-nav[aria-current="page"] svg { color: var(--accent-text); }
+.fa-nav[aria-current="page"], .fa-nav[aria-expanded="true"] { border-color: var(--line-3); background: var(--surface-raised); color: var(--text-primary); }
+.fa-nav[aria-current="page"] svg, .fa-nav[aria-expanded="true"] svg { color: var(--accent-text); }
 .fa-side .fa-side-nav .fa-nav::after { top: 8px; right: auto; left: 22px; margin-top: 0; }
 
 @container (max-width: 160px) {

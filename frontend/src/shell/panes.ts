@@ -16,7 +16,10 @@ interface Slot {
 
 const slots = new Map<string, Slot>();
 const listeners = new Set<(id: string) => void>();
+const popoutListeners = new Set<(id: string, open: boolean) => void>();
 let activeId = '';
+let popoutId = '';
+let popoutFrom: HTMLElement | null = null;
 
 export function discoverPanes(): PaneDef[] {
   const mods = import.meta.glob<{ pane?: PaneDef }>('../panes/*/index.ts', { eager: true });
@@ -40,6 +43,68 @@ export function isStep(def: PaneDef): boolean {
   return (def.place ?? (STEP_PANES.has(def.id) ? 'step' : 'studio')) === 'step';
 }
 
+function isPopout(def: PaneDef): boolean {
+  return def.place === 'popout';
+}
+
+function buildPopout(def: PaneDef, el: HTMLElement): void {
+  const root = document.createElement('div');
+  root.className = 'fa-popout-root';
+  root.dataset.popout = def.id;
+  root.hidden = true;
+  const veil = document.createElement('div');
+  veil.className = 'fa-popout-veil';
+  veil.addEventListener('click', () => closePopout());
+  root.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape' || ev.defaultPrevented) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    closePopout();
+  });
+  el.classList.add('fa-popout-pane');
+  root.append(veil, el);
+  document.body.append(root);
+}
+
+function popoutRoot(id: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`.fa-popout-root[data-popout="${CSS.escape(id)}"]`);
+}
+
+function openPopout(slot: Slot): void {
+  const root = popoutRoot(slot.def.id);
+  if (!root) return;
+  if (popoutId && popoutId !== slot.def.id) closePopout();
+  if (popoutId === slot.def.id) return;
+  popoutId = slot.def.id;
+  const from = document.activeElement;
+  popoutFrom = from instanceof HTMLElement ? from : null;
+  root.hidden = false;
+  document.getElementById('app')?.setAttribute('inert', '');
+  for (const cb of popoutListeners) cb(popoutId, true);
+  slot.el.focus({ preventScroll: true });
+}
+
+export function closePopout(): void {
+  if (!popoutId) return;
+  const id = popoutId;
+  const root = popoutRoot(id);
+  popoutId = '';
+  if (root) root.hidden = true;
+  document.getElementById('app')?.removeAttribute('inert');
+  for (const cb of popoutListeners) cb(id, false);
+  const back = popoutFrom;
+  popoutFrom = null;
+  if (back?.isConnected) back.focus({ preventScroll: true });
+}
+
+export function onPopout(cb: (id: string, open: boolean) => void): void {
+  popoutListeners.add(cb);
+}
+
+export function popoutOpen(): string {
+  return popoutId;
+}
+
 export function buildPaneHost(defs: PaneDef[]): void {
   const host = qs(document, '.fa-main');
   const stage = qs(document, '.fa-ws-stage');
@@ -49,7 +114,8 @@ export function buildPaneHost(defs: PaneDef[]): void {
     el.dataset.pane = def.id;
     el.setAttribute('aria-label', def.title);
     el.tabIndex = -1;
-    if (isStep(def)) stage.insertBefore(el, stage.querySelector('.fa-ws-empty'));
+    if (isPopout(def)) buildPopout(def, el);
+    else if (isStep(def)) stage.insertBefore(el, stage.querySelector('.fa-ws-empty'));
     else host.insertBefore(el, host.querySelector('.fa-ws'));
     slots.set(def.id, { def, el, mounted: false });
   }
@@ -78,6 +144,11 @@ export function mountAll(ctx: ShellContext): void {
 export function showPane(id: string): boolean {
   const slot = slots.get(id);
   if (!slot) return false;
+  if (isPopout(slot.def)) {
+    openPopout(slot);
+    return true;
+  }
+  closePopout();
   if (activeId === id) return true;
   const prev = slots.get(activeId);
   if (prev) setAttr(prev.el, 'data-active', null);
@@ -102,9 +173,10 @@ export function hashPane(): string {
 
 export function initialPane(defs: PaneDef[]): string {
   const fromHash = hashPane();
-  if (slots.has(fromHash)) return fromHash;
+  const docked = (id: string): boolean => !!id && slots.has(id) && !isPopout(slots.get(id)!.def);
+  if (docked(fromHash)) return fromHash;
   const last = storage.get(LAST_PANE);
-  if (last && slots.has(last)) return last;
+  if (last && docked(last)) return last;
   if (slots.has('home')) return 'home';
   return defs[0]?.id ?? '';
 }
