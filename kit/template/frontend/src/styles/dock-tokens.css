@@ -41,8 +41,8 @@
   --dock-term-font-size: var(--fs-13);
 }
 
-:root[data-ft-dock="open"]:not([data-ft-dock-side="right"]) .ui-app { --ui-dock-h: min(var(--ft-dock-size, 280px), 70vh); }
-:root[data-ft-dock="open"][data-ft-dock-side="right"] .ui-app { --ui-dock-w: min(var(--ft-dock-wsize, 440px), 60vw); }
+:root[data-ft-dock="open"]:not([data-ft-dock-side="right"]) .ui-app { --ui-dock-h: min(var(--ft-dock-size, 280px), 70vh / var(--ui-zoom, 1)); }
+:root[data-ft-dock="open"][data-ft-dock-side="right"] .ui-app { --ui-dock-w: min(var(--ft-dock-wsize, 440px), 60vw / var(--ui-zoom, 1)); }
 
 .ui-app > .ft-dock { grid-area: 3 / 1 / 4 / 3; min-width: 0; min-height: 0; }
 :root[data-ft-dock-side="right"] .ui-app > .ui-panel { grid-area: 2 / 1 / 4 / 2; }

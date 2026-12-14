@@ -409,6 +409,76 @@
         "look": ["src-tauri/src/*.rs"],
         "present": ["BUNDLED_WAYLAND"]
       }
+    },
+    {
+      "id": "desktop-entry",
+      "since": "0.11.0",
+      "title": "The Linux AppImage is not in the applications menu",
+      "sees": "On Linux the AppImage runs but never shows in the desktop's applications menu, so it can only be started from its file.",
+      "files": [
+        "src-tauri/src/desktop_entry.rs",
+        "src-tauri/src/main.rs",
+        "src-tauri/build.rs",
+        "src-tauri/capabilities/default.json",
+        "src-tauri/Cargo.toml",
+        "frontend/src/ui/desktop-entry.ts",
+        "frontend/src/ui/prefs.ts"
+      ],
+      "how": [
+        "Copy the template's src-tauri/src/desktop_entry.rs byte for byte (the family's file, never edited). In main.rs: mod desktop_entry; a DESKTOP Spec with the app's identifier, name, summary and freedesktop.org categories (Utility; in the template); the commands desktop_entry_status and desktop_entry_set, with stand-ins answering {outcome: none, appimage: false, enabled: false, path: \"\"} off Linux; the managed state on Linux; desktop_entry::sync in setup, after the Wayland restart; both commands in invoke_handler. List them in build.rs's APP_COMMANDS and allow allow-desktop-entry-status and allow-desktop-entry-set in the capability. Cargo.toml needs serde with derive.",
+        "In the window: when the status's outcome is added, a notice says the app was added to the applications menu, with Remove and Keep; Preferences has the switch, shown only when appimage is true. Log it in src-tauri/HASHOUT_LOG.md and frontend/HASHOUT_LOG.md."
+      ],
+      "probe": {
+        "look": ["src-tauri/src/*.rs"],
+        "present": ["desktop_entry_status"]
+      }
+    },
+    {
+      "id": "interface-size",
+      "since": "0.11.0",
+      "title": "The interface cannot be made larger or smaller",
+      "sees": "There is no way to make the whole window's text and controls larger or smaller; Ctrl or Cmd and plus does nothing, or zooms the browser tab out of its layout.",
+      "files": [
+        "src-tauri/src/ui_scale.rs",
+        "src-tauri/src/main.rs",
+        "src-tauri/build.rs",
+        "src-tauri/capabilities/default.json",
+        "frontend/src/ui/ui-scale.ts",
+        "frontend/src/ui/boot-scale.ts",
+        "frontend/src/ui/interface-size.ts",
+        "frontend/src/main.ts"
+      ],
+      "how": [
+        "Copy the template's src-tauri/src/ui_scale.rs and frontend/src/ui/ui-scale.ts byte for byte (the family's files). In main.rs: mod ui_scale; ui_scale::apply from the main window's on_page_load, before its other work; ui_scale_get and ui_scale_set in invoke_handler, build.rs's APP_COMMANDS and the capability with allow-ui-scale-get, allow-ui-scale-set and core:webview:allow-set-webview-zoom.",
+        "In the window: boot-scale.ts as the first import of main.ts; in a browser tab it also writes the scale to --ui-zoom, and every length sized from 100vw or 100vh (the app's root, dialogs, menus, the dock's limits) is divided by var(--ui-zoom, 1), or the zoomed page overflows. Zoom In, Zoom Out and Actual Size as window commands with Ctrl or Cmd and =, - and 0 (interface-size.ts), and Preferences' presets (75% to 150%) and a custom size (50% to 200%).",
+        "Check at 75%, 100% and 150%, in the desktop shell and in a browser tab, that nothing scrolls or leaves a gap. Log it in src-tauri/HASHOUT_LOG.md and frontend/HASHOUT_LOG.md."
+      ],
+      "probe": {
+        "look": ["frontend/src/**/*.ts"],
+        "present": ["formai:ui-scale"]
+      }
+    },
+    {
+      "id": "family-themes",
+      "since": "0.11.0",
+      "title": "The app has its own few themes, not the family's 26 with FORM-DARK",
+      "sees": "The app opens in a theme of its own instead of FORM-DARK, offers only dark and light (or its own list) instead of the family's 26 themes, has no accent colour of the person's choosing, or shows white text on a light accent.",
+      "files": [
+        "frontend/src/styles/themes.css",
+        "frontend/src/styles/tokens.css",
+        "frontend/src/ui/themes.ts",
+        "frontend/index.html",
+        "frontend/public/splash.html"
+      ],
+      "how": [
+        "Take the template's themes.css (the 26 profiles as :root[data-profile] blocks, then the app's own variables derived from them, then the data-oled true black rules), link it after tokens.css, and map any variable of the app's own that the profiles do not set. FORM-DARK is the default and is true black (data-oled), as is AMOLED Black.",
+        "The head script of index.html sets data-profile, data-theme, data-oled, the first background and the accent before the first paint (the template's script, with the app's storage keys and hue); themes.ts sets them on every later change and keeps the choice. A saved value from the app's old theme list maps to the nearest family theme.",
+        "The accent is the app's hue (--app-hue, the app's row in FormPortal's app-hues.json), shaded toward black on light themes, or a colour the person picks in Preferences. --accent-contrast is black or white by the accent's luminance and is what text on the accent uses; a primary button's hover keeps that text colour. The splash and any page the shell draws itself use FORM-DARK's colours. Log it in frontend/HASHOUT_LOG.md."
+      ],
+      "probe": {
+        "look": ["frontend/src/**/*.css", "frontend/src/**/*.ts"],
+        "present": ["[\"']form-dark[\"']", "[\"']amoled[\"']"]
+      }
     }
   ]
 }

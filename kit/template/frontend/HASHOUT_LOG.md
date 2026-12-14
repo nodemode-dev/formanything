@@ -2,6 +2,22 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Preferences: theme, accent, interface size and the applications menu (src/ui/prefs.ts, src/styles/prefs.css, src/ui/topbar.ts)
+
+One dialog, built once on first open and only written to after: the theme `<select>` (dark themes, then light), the accent colour input with "Use FormStarter's colour", the interface size presets and a custom percentage, and, shown only inside the Linux AppImage, the applications menu switch with the entry's path. Every control writes through `themes.ts`, `ui-scale.ts` or `desktop-entry.ts` and is repainted from their events, so a change made elsewhere (the topbar's theme switch, Ctrl or Cmd and plus, another window) shows in the open dialog. `prefs.open` is Ctrl or Cmd and comma, in the menu, the palette and the topbar.
+
+## The applications menu notice · kit fix desktop-entry (src/ui/desktop-entry.ts, src/styles/prefs.css)
+
+When the shell reports `outcome: "added"` (the AppImage just wrote its menu entry) a card in the overlay root says so, with Remove (`desktop_entry_set(false)`) and Keep. It sits at `--z-toast`, out of the layout, so nothing moves when it shows or goes. Outside the desktop shell nothing is asked.
+
+## Interface size · kit fix interface-size (src/ui/ui-scale.ts, src/ui/boot-scale.ts, src/ui/interface-size.ts, src/styles/shell.css, dialogs.css, menu.css, dock-tokens.css)
+
+`ui-scale.ts` is the family's file, copied whole (key `formai.uiScale`, event `formai:ui-scale`, presets 75% to 150%, custom 50% to 200%). In the desktop shell the size is the web view's page zoom, applied by the shell before the first frame; in a browser tab it is CSS `zoom` on the root, applied by `boot-scale.ts`, the first import of `main.ts`. CSS zoom also scales `vw` and `vh`, so a tab at 125% was a quarter too large and scrolled: `boot-scale.ts` writes the scale to `--ui-zoom` (browser only) and every viewport-sized length (`#app`, the dialogs, the menu, the dock's limits) is divided by it. Zoom In, Zoom Out and Actual Size are window commands with Ctrl or Cmd and =, - and 0; a capture listener runs the chord first, so it works in a dialog and the browser's own zoom does not also run.
+
+## The family's 26 themes and the app's hue · kit fix family-themes (src/styles/themes.css, src/styles/tokens.css, src/ui/themes.ts, index.html, public/splash.html, controls.css)
+
+`themes.css` holds the family's 26 profiles, FORM-DARK first and the default, as `:root[data-profile="<id>"]` blocks of the family's variables, then this window's own variables derived from them (`--bg-input`, `--surface-2`, `--line-0`) and the true black rules for `data-oled` (FORM-DARK and AMOLED Black). `index.html`'s head script sets `data-profile`, `data-theme`, `data-oled`, the first background and the accent before the first paint, so no theme shows for one frame and then another; `themes.ts` owns every later change. A saved `dark` (the template's old value) is Studio Dark. The accent is the app's hue, `--app-hue` (`#b5c99a` in the template; `formapp new` writes each app's own), shaded 62% toward black on light themes, or a colour the person picks; `--accent-contrast` is black or white, whichever reads better on the accent shown, computed in the head script and on every change, and `--text-on-accent` follows it, so a light hue gets dark text. The primary button's hover keeps its text colour and only brightens. The splash and the crash page use FORM-DARK's colours and the hue.
+
 ## Grok and the Install buttons in the adapter · kit fix grok, kit fix install-buttons (src/dock-adapter.ts, src/io/terminal-api.ts, src/dock-outside.ts)
 
 The adapter's `Extra` and `ALL` gain `grok`, offered when the engine's contract is 2.3 or later (`GROK_FROM`); an older engine is offered what it knows. `install(kind, {cols, rows})` posts `/api/agents/install` and returns the tab, so the dock shows its Install buttons, and the palette has Install Claude Code, Codex, Cursor, Antigravity and Grok, each opening the dock first. `terminalApi` gains `grok` in its kinds and status and `install`. The outside agents dialog names five programs.

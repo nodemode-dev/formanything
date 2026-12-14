@@ -1,4 +1,4 @@
-.ui-menu { position: absolute; top: calc(100% + var(--space-1)); left: 0; z-index: var(--z-menu); width: var(--menu-w); max-height: calc(100vh - var(--topbar-h) - var(--space-8)); overflow-y: auto; padding: var(--space-1); border: var(--line-w) solid var(--line-2); border-radius: var(--radius-md); background: var(--surface-2); box-shadow: var(--shadow-md); }
+.ui-menu { position: absolute; top: calc(100% + var(--space-1)); left: 0; z-index: var(--z-menu); width: var(--menu-w); max-height: calc(100vh / var(--ui-zoom, 1) - var(--topbar-h) - var(--space-8)); overflow-y: auto; padding: var(--space-1); border: var(--line-w) solid var(--line-2); border-radius: var(--radius-md); background: var(--surface-2); box-shadow: var(--shadow-md); }
 .ui-menu[hidden] { display: none; }
 .ui-menu-head { padding: var(--space-2) var(--space-2) var(--space-1); color: var(--text-muted); font-size: var(--fs-11); font-weight: var(--fw-bold); }
 .ui-menu-group { display: flex; flex-direction: column; }

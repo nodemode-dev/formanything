@@ -1,7 +1,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; }
 body { background: var(--bg-primary); color: var(--text-primary); font-family: var(--font-ui); font-size: var(--fs-13); line-height: var(--lh); -webkit-font-smoothing: antialiased; }
-#app { height: 100%; }
+#app { width: calc(100vw / var(--ui-zoom, 1)); height: calc(100vh / var(--ui-zoom, 1)); }
 #overlay-root { position: fixed; inset: 0; z-index: var(--z-menu); pointer-events: none; }
 #overlay-root > * { pointer-events: auto; }
 button { font: inherit; }

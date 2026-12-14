@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the desktop shell, newest first. Read before editing.
 
+## The window's first colour is FORM-DARK's, and the crash page uses the app's hue · kit fix family-themes (src/reveal.rs, src/window_state.rs)
+
+FORM-DARK is the family's default theme, so the window's background before the page paints (`reveal::BACKGROUND`) is true black, as the splash and the page's head script are; Studio Dark's #111111 showed for a frame before. The page the shell draws itself when the web view stops working uses FORM-DARK's colours and the app's hue, with the text on its button black or white by the hue's luminance (`formapp new` writes both).
+
 ## Interface size is the web view's own zoom · kit fix interface-size (src/ui_scale.rs, src/main.rs, build.rs, capabilities/default.json)
 
 `ui_scale.rs` is the family's file, copied whole: the scale (0.5 to 2) is kept in `ui-scale.json` in the config folder and applied with the web view's page zoom from the main window's `on_page_load`, before its other work there, so a start or a reload draws at the kept size from the first frame and text stays sharp. `ui_scale_get` and `ui_scale_set` are app commands, so they are in `build.rs`'s manifest and allowed in the capability with `core:webview:allow-set-webview-zoom`. The minimum window size stays as it is whatever the scale (the family's known limit).
