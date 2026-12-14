@@ -11,7 +11,7 @@ Keep the agent dock (terminal tabs, the agent program tabs, Chat, the outside-ag
 
 ## Preconditions
 
-An app made from the template: it already carries module 2.2.1, its adapter and the engine services for it, and `agents check` passes. Read `frontend/HASHOUT_LOG.md`, whose dock entries are the port notes.
+An app made from the template: it already carries module 2.3.1, its adapter and the engine services for it, and `agents check` passes. Read `frontend/HASHOUT_LOG.md`, whose dock entries are the port notes.
 
 ## The one rule
 
@@ -35,7 +35,7 @@ A member the engine cannot serve is left out of the adapter, and the module hide
 
 ## Where the template meets the sixteen clauses
 
-`frontend/src/dock/CONTRACT.md` states them; `sub-skills/dock-contract/SUB-SKILL.md` says each in plain words, with what every one of the four programs (Claude Code, Codex, Cursor, Antigravity) needs from the adapter and the engine. This table is only where the template keeps each clause, for finding the file to change.
+`frontend/src/dock/CONTRACT.md` states them; `sub-skills/dock-contract/SUB-SKILL.md` says each in plain words, with what every one of the five programs (Claude Code, Codex, Cursor, Antigravity, Grok) needs from the adapter and the engine. This table is only where the template keeps each clause, for finding the file to change.
 
 | Clause | Asks | In the template |
 | --- | --- | --- |

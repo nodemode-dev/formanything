@@ -26,6 +26,8 @@ Every clause of the Form App Contract, version 1 (`kit/CONTRACT.md`), with its l
 | 1.3 | MUST | review | One kind of work; network use said plainly in the README; no tracking; looks like the family. |
 | 1.4 | MUST | review | Built by formcompiler in `contract` mode on three systems from a public repository the family forks. |
 | 1.5 | SHOULD | tool | No text file outside the dock still says `formstarter` or `FormStarter`. A hit is a file copied in by hand. |
+| 1.6 | SHOULD | tool | The kind is the app's own word, never the template's `starter`; `new` takes the id without `form` when none is given. |
+| 1.7 | SHOULD | tool | The hue and the ports are the app's own: none is another app's in the kit's `family.json`, no port is reserved there. `new` picks free ones when none are given. |
 
 ## 2 Launcher and scripts
 
@@ -80,6 +82,11 @@ Every clause of the Form App Contract, version 1 (`kit/CONTRACT.md`), with its l
 | 4.16 | SHOULD | tool | No raw colour in CSS outside custom property definitions and the dock. |
 | 4.17 | SHOULD | tool | The frozen entry answers `--selfcheck`. |
 | 4.18 | SHOULD | tool | Preview port is window port plus one. The engine port is a third port; the checker reads only the two. |
+| 4.19 | SHOULD | tool | The family's 26 themes, FORM-DARK the default and true black, AMOLED Black, the accent the app's hue or the person's pick, text on it from `--accent-contrast`. Keep the template's `themes.css`, head script and `ui/themes.ts`. |
+| 4.20 | SHOULD | tool | Interface size: `ui_scale.rs`, `ui-scale.ts`, Zoom In, Zoom Out and Actual Size on Ctrl or Cmd and `=`, `-`, `0`, and the size in Preferences. |
+| 4.21 | SHOULD | tool | The AppImage uses the system's Wayland (`system_wayland.rs`) and adds itself to the applications menu (`desktop_entry.rs`, unchanged). |
+| 4.22 | SHOULD | tool | `installerHooks` names a hooks file that ends the engine with `taskkill` before the Windows installer writes. |
+| 4.23 | SHOULD | tool | The family's shell: mark and name, menu bar, page title and tool buttons on top; the sidebar with the brand (by nodemode.ai), pages, Create, Preferences and Help; Home in the family's layout. Add the app's work as pages (`addPage`). |
 
 ## 5 The command catalogue
 
@@ -114,6 +121,8 @@ Every clause of the Form App Contract, version 1 (`kit/CONTRACT.md`), with its l
 | 6.18 | SHOULD | tool | The launcher has the arms `claude`, `codex`, `cursor` and `antigravity` (the `.bat` twin dispatches them too), and the agents script has `status`. |
 | 6.19 | SHOULD | tool | With `dock.present`, the manifest's `dock.tabs` names the four programs and `frontend/src/dock-adapter.ts` offers each of them. |
 | 6.20 | SHOULD | review | A program tab gets the MCP address and its own token through its environment or a person-only file in a folder of its own under the data folder, never as an argument; a tab never rewrites the repository's agent files; the token reaches only the MCP address and is revoked at close; a waiting question is withdrawn when its caller hangs up. |
+| 6.21 | SHOULD | tool | Dock 2.3.1 or later and the agent finder `agent_lookup.py` 1.2.0 or later. |
+| 6.22 | SHOULD | tool | Grok is the fifth program: a `grok` arm in the launcher and its `.bat` twin, `agents install` writing `[mcp_servers.[id]]` to `~/.grok/config.toml`, and `grok` in the dock's tabs and the adapter. |
 
 ## 7 Versions
 

@@ -2,14 +2,14 @@
 
 FormAnything is the Form family's app studio. You and an agent program make a whole Form app in it, and you can start with nothing but an idea: work it out into a brief, then start from a template that already boots, write the spec clean room, check it against the Form App Contract, build it, and prepare its submission to formanything-registry. It never pushes, signs or opens the pull request; you run the last commands yourself.
 
-FormAnything is in development and has no published installers yet. These pages are a way in: the full walk through the window is `docs/MANUAL.md`, which the window itself shows under Docs.
+FormAnything is live: the family's compiler builds it for macOS, Windows and Linux, and FormPortal installs and updates it. These pages are a way in: the full walk through the window is `docs/MANUAL.md`, which the window itself shows under Docs.
 
 ## Start here
 
 - [[Getting-Started]] · install, start the window, make a first app
 - [[From-an-Idea]] · the brief, the guide that hands each stage to an agent, trust and follow
 - [[The-Steps]] · New, Family, Spec, Check, Build and Submit in one page each way: window, command line, agent tool
-- [[Agents]] · the dock, the four programs, the command line and what asks you first
+- [[Agents]] · the dock, the five programs, the command line and what asks you first
 - [[Building]] · the build steps, the desktop build and what a computer needs for it
 - [[Submitting]] · what a submission needs, the registry folder, the commands you run
 - [[Troubleshooting]] · refusals and messages seen while running it, and what each means

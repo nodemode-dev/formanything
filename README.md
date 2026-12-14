@@ -15,11 +15,11 @@
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-window-3178c6?style=flat-square">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square">
   <img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-3a3a3a?style=flat-square">
-  <img alt="Status: in development" src="https://img.shields.io/badge/status-in%20development-d69e2e?style=flat-square">
+  <img alt="Status: Live - v0.11.0" src="https://img.shields.io/badge/status-Live%20--%20v0.11.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
-  <a href="#what-it-is">What it is</a> · <a href="#who-it-is-for">Who it is for</a> · <a href="#what-it-will-not-do">What it will not do</a> · <a href="#what-works">What works</a> · <a href="#agents">Agents</a> · <a href="#what-is-not-there-yet">Not there yet</a> · <a href="#under-the-hood">Under the hood</a> · <a href="#run-it-from-source">Run from source</a>
+  <a href="#what-it-is">What it is</a> · <a href="#who-it-is-for">Who it is for</a> · <a href="#what-it-will-not-do">What it will not do</a> · <a href="#what-works">What works</a> · <a href="#agents">Agents</a> · <a href="#not-checked-yet">Not checked yet</a> · <a href="#under-the-hood">Under the hood</a> · <a href="#run-it-from-source">Run from source</a>
 </p>
 
 <br>
@@ -34,7 +34,7 @@ It is not a code generator and not a code editor. It gives a working app shell a
 
 ## Who it is for
 
-- **A person who has an idea for an app** and is happy to work with an agent program (Claude Code, Codex, Cursor or Antigravity) beside them, or alone. The window takes you from the idea to a submission, one step after another in the app's own workspace, and the manual, which begins with a walk for someone who has never built software, is inside it.
+- **A person who has an idea for an app** and is happy to work with an agent program (Claude Code, Codex, Cursor, Antigravity or Grok) beside them, or alone. The window takes you from the idea to a submission, one step after another in the app's own workspace, and the manual, which begins with a walk for someone who has never built software, is inside it.
 - **An agent program** that is asked to make an app. It gets the same steps as tools, three skill packs that say how to use them, and a dock in the window where you can watch it work. Anything that changes your disk or runs a program waits for you to allow it.
 - **Someone adding a Form app to the family.** The contract, its checker and the template are in `kit/` and work on their own with Python, without the window.
 
@@ -48,13 +48,13 @@ The Form family is a set of desktop apps that run on your own machine, each for 
 - It does not write the app's code, choose its licence for you or decide whether the registry accepts it. The owners review every submission.
 - It does not sign in to an agent program, and never sees a sign-in. Sign in once in a terminal, as each program says.
 - It does not send your project anywhere. The engine listens on 127.0.0.1 only. What it fetches is the family's list (one public file) and, for reading, a family app's source at its released tag; the window asks before it fetches either.
-- It has no published installers yet, and no run on macOS or Windows (see below).
+- It does not install an agent program on its own. A missing one has an Install button in the dock, which runs the maker's own install line in a visible tab only when you press it.
 
 <a id="what-works"></a>
 
 ## What works
 
-FormAnything takes an app the whole way through the studio, and every step is also a set of tools an agent can call. It is not released and has no published installers. [`docs/MANUAL.md`](docs/MANUAL.md) walks through the window as it is shown here.
+FormAnything takes an app the whole way through the studio, and every step is also a set of tools an agent can call. The family's compiler builds and releases it for macOS, Windows and Linux, and FormPortal installs and updates it. [`docs/MANUAL.md`](docs/MANUAL.md) walks through the window as it is shown here.
 
 ### The window
 
@@ -120,7 +120,7 @@ Beside the steps:
 - **A licence for your app.** New offers the registry's eight licences and any other SPDX id, with a sentence on what the choice means. The licence's full text becomes the app's `LICENSE`; the three copyleft ones are marked as such; the dock and the other files taken from the template stay Apache-2.0 in `LICENSES/Apache-2.0.txt`; a licence outside the eight is allowed, gets a placeholder `LICENSE` that fails clause 8.1 until you replace it, and is left to the owners' decision at review.
 - **Docs** shows [`docs/MANUAL.md`](docs/MANUAL.md) inside the window, section by section, with links that open in place or outside the app. **Preferences** lists its sections at the left (appearance, the default licence for agents, the data folder, where Node and Python are, the registry clone, the keys and the trusted agents) and shows the chosen one at the right. **Ctrl+K** opens the search, a command palette that lists every command with its menu and its key; every menu item is one of those commands; Alt with a number goes to a pane.
 - **Submit's credit** takes the author, a contact, a person's GitHub login, the submitted repository and the original repository to credit, and does not fork an app that is already in nodemode-dev. The commands start with the app's own push when its commit is not pushed.
-- **The agent dock** at the bottom of the window or on the right (Ctrl+J): Chat, shell tabs, a tab for each of Claude Code, Codex, Cursor and Antigravity once it is installed, and the Agent calls tab listing every agent's call (see [Agents](#agents)).
+- **The agent dock** at the bottom of the window or on the right (Ctrl+J): Chat, shell tabs, a tab for each of Claude Code, Codex, Cursor, Antigravity and Grok once it is installed (and an Install button for one that is not), and the Agent calls tab listing every agent's call (see [Agents](#agents)).
 - **The owner's icon** in the sidebar's brand block, on Home, in the browser tab and as the desktop app's icon.
 - **The command line:** `./formanything cli` with the same operations as the panes, printing JSON; `./formanything cli --help` lists them.
 - **The launcher** installs, boots, builds the window and freezes the engine (`./formanything help`); `./formanything doctor` checks the toolchain, the tree, the icons and the ports.
@@ -169,28 +169,30 @@ Tools that only read say so (`readOnlyHint`) and run at once. The eighteen that 
 
 | Where | How |
 |---|---|
-| In the window | Open the dock (Agents in the status bar, or Ctrl+J). Each of Claude Code (`claude`), Codex (`codex`), Cursor (`cursor-agent`) and Antigravity (`agy`) gets a button once it is installed; the More agents menu gives the install line for one that is not. Its tab starts in the open project's folder, connected as `formanything_tab`. [`docs/AGENT_DOCK.md`](docs/AGENT_DOCK.md) says how each program is found and connected. |
-| In this folder | Claude Code, Codex and Cursor read `.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json`, which start `./formanything mcp`, and `formmcp` beside it when formMCP is installed. `.agents/mcp_config.json` names the same servers for Antigravity, but before sign-in Antigravity 1.5.18 read only its user file, `~/.gemini/config/mcp_config.json`, so `./formanything antigravity` and an Antigravity tab lend an entry with no token there for the run and restore your file on close (`docs/AGENT_DOCK.md`). `./formanything claude` opens Claude Code here with the read-only tools allowed. |
-| In an app's folder | `./formanything claude`, `codex`, `cursor` or `antigravity` with `--in <folder or project id>` starts that program there with the server for that run only. A first message goes after `--`, or in `FORMANYTHING_MESSAGE` or a file named by `FORMANYTHING_MESSAGE_FILE`, and reaches the program as one piece of text; on Windows `formanything.bat` takes the message from that variable or file (no `.bat` was run when this was written). |
-| From any folder | `./formanything agents install` registers the server for your account with Claude Code, Codex, Cursor and Antigravity, and formMCP's when it is found, and copies the packs an agent uses into their skills folders. `--dry-run` says what it would change; name one or more programs to set up only those. Files are backed up first, and a second run changes nothing. |
+| In the window | Open the dock (Agents in the status bar, or Ctrl+J). Each of Claude Code (`claude`), Codex (`codex`), Cursor (`cursor-agent`), Antigravity (`agy`) and Grok (`grok`) gets a button once it is installed; the More agents menu has an Install button for one that is not, which runs the maker's install line in a visible tab when you press it, and opens the program when it is done. Its tab starts in the open project's folder, connected as `formanything_tab`. [`docs/AGENT_DOCK.md`](docs/AGENT_DOCK.md) says how each program is found and connected. |
+| In this folder | Claude Code, Codex and Cursor read `.mcp.json` (as Grok does), `.codex/config.toml` and `.cursor/mcp.json`, which start `./formanything mcp`, and `formmcp` beside it when formMCP is installed. `.agents/mcp_config.json` names the same servers for Antigravity, but before sign-in Antigravity 1.5.18 read only its user file, `~/.gemini/config/mcp_config.json`, so `./formanything antigravity` and an Antigravity tab lend an entry with no token there for the run and restore your file on close (`docs/AGENT_DOCK.md`). `./formanything claude` opens Claude Code here with the read-only tools allowed. |
+| In an app's folder | `./formanything claude`, `codex`, `cursor`, `antigravity` or `grok` with `--in <folder or project id>` starts that program there with the server for that run only. A first message goes after `--`, or in `FORMANYTHING_MESSAGE` or a file named by `FORMANYTHING_MESSAGE_FILE`, and reaches the program as one piece of text; on Windows `formanything.bat` takes the message from that variable or file (no `.bat` was run when this was written). |
+| From any folder | `./formanything agents install` registers the server for your account with Claude Code, Codex, Cursor, Antigravity and Grok (`~/.grok/config.toml`), and formMCP's when it is found, and copies the packs an agent uses into their skills folders. `--dry-run` says what it would change; name one or more programs to set up only those. Files are backed up first, and a second run changes nothing. |
 | Check | `./formanything agents status` says, program by program, whether it is installed and signed in, where the server is registered and which arm starts it. |
 
 **The packs.** Three skill packs in `skills/`, mirrored into `.claude/skills` and `.agents/skills`:
 
 | Pack | For |
 |---|---|
-| `formanything-driving` | using FormAnything through its tools, step by step: make an app, the Family, Spec, Check, Build and Submit steps, and the dock's four programs |
+| `formanything-driving` | using FormAnything through its tools, step by step: make an app, the Family, Spec, Check, Build and Submit steps, and the dock's five programs |
 | `form-app-author` | how a Form app is made, clause by clause, for an author and their agent working in the app itself: the dock's contract per program, the registry's rules and the submission folder (Apache-2.0, like the kit) |
 | `formanything-harness` | changing FormAnything's own code; it stays in this repository and is not installed for your account |
 
 **The manifest.** `agents/manifest.json` says what FormAnything offers agents, in the family's `form-agent-manifest` format: the tools, which only read and which wait for approval, the transports, the packs and their sub-skills, and the dock's positions and tabs. `./formanything agents sync` writes it, the tool reference and the mirrors from the server's own answer; `./formanything agents check`, which `ci.yml` runs, fails when any of them has drifted.
 
-## What is not there yet
+<a id="not-checked-yet"></a>
 
-These are planned, and none of them is done:
+## Not checked yet
 
-- a desktop build of FormAnything for macOS and Windows, and a published release with installers. A first Linux desktop build was made on 27 November 2026 (a `.deb`, an `.rpm` and an AppImage, each started once under a virtual display, nothing signed; `src-tauri/HASHOUT_LOG.md` records the run); it was not run on macOS or Windows, and no release has been published.
-- a run of every `.bat` file, and a signed-in agent turn in Claude Code, Codex, Cursor or Antigravity. None was run here: the programs were started and given the skill packs, but not signed in.
+FormAnything is released, and these are what its own runs have not covered yet:
+
+- every `.bat` file run on Windows, and the Windows rules for starting agent programs (settings and notes in private files, a refused first message typed into the tab) seen on a real Windows computer.
+- a signed-in agent turn in Claude Code, Codex, Cursor, Antigravity or Grok. The programs were started and given the skill packs, but not signed in.
 - a submission taken through to a merged registry pull request. The checks and the hand-off preview ran against a clone of the registry on one computer; no pull request was opened.
 
 Not planned, by design: FormAnything pushing, signing or opening the registry pull request for you. The Submit step gives the commands and you run them.
@@ -250,8 +252,7 @@ The app icon is the owner's art: the six originals in `assets/app-icon/`, the de
 
 An app you make starts with no icons: its Build step marks the desktop build not ready until its own art is in its `src-tauri/icons/`.
 
-> [!IMPORTANT]
-> **Status:** in active development, functional. FormAnything 0.10.0 runs from source, builds as a Linux desktop app, and takes an app from an idea and New through Brief, Family, Spec, Check, Build and Submit, from the window, the command line or an agent in the dock. There is no release yet.
+**Status:** Live, 0.11.0. Built and released for macOS, Windows and Linux by the family's compiler from [`apps/formanything.json`](apps/formanything.json), never by this repository, and installed and updated by FormPortal. It runs from source on all three and takes an app from an idea and New through Brief, Family, Spec, Check, Build and Submit, from the window, the command line or an agent in the dock.
 
 **Contributing:** changes to the studio and the kit come here as pull requests into `main`; apps you made go to [formanything-registry](https://github.com/nodemode-dev/formanything-registry). See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 
@@ -264,7 +265,7 @@ An app you make starts with no icons: its Build step marks the desktop build not
 | `src-tauri/` | the Tauri 2 desktop shell |
 | `kit/` | the Form App Contract kit (Apache-2.0) |
 | `setup/` | the install, boot, build, serve, freeze, doctor, clean, `mcp`, `agents` scripts and the `claude`, `codex`, `cursor` and `antigravity` arms behind `./formanything` |
-| `docs/` | [`MANUAL.md`](docs/MANUAL.md), the studio pane by pane, [`AGENT_DOCK.md`](docs/AGENT_DOCK.md), the dock and its four programs, [`RELEASE.md`](docs/RELEASE.md), how a release is made, and [`FIRST_SUBMISSION.md`](docs/FIRST_SUBMISSION.md), a runbook for the first submission to the registry |
+| `docs/` | [`MANUAL.md`](docs/MANUAL.md), the studio pane by pane, [`AGENT_DOCK.md`](docs/AGENT_DOCK.md), the dock and its five programs, [`RELEASE.md`](docs/RELEASE.md), how a release is made, and [`FIRST_SUBMISSION.md`](docs/FIRST_SUBMISSION.md), a runbook for the first submission to the registry |
 | `.docs/` | [`wiki/`](.docs/wiki/Home.md), short pages on getting started, the steps, agents, building, submitting and what to do when something fails, and [`BRANCHING.md`](.docs/BRANCHING.md), how branches and releases work here |
 | `skills/` | the three skill packs, mirrored into `.claude/skills` and `.agents/skills` |
 | `agents/` | `manifest.json`, what FormAnything offers agents, written by `./formanything agents sync` |
