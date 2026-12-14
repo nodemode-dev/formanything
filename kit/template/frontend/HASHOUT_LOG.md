@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Grok and the Install buttons in the adapter · kit fix grok, kit fix install-buttons (src/dock-adapter.ts, src/io/terminal-api.ts, src/dock-outside.ts)
+
+The adapter's `Extra` and `ALL` gain `grok`, offered when the engine's contract is 2.3 or later (`GROK_FROM`); an older engine is offered what it knows. `install(kind, {cols, rows})` posts `/api/agents/install` and returns the tab, so the dock shows its Install buttons, and the palette has Install Claude Code, Codex, Cursor, Antigravity and Grok, each opening the dock first. `terminalApi` gains `grok` in its kinds and status and `install`. The outside agents dialog names five programs.
+
 ## The shared dock 2.3.1 · kit fix dock-2-3-1 (src/dock/, ../setup/agents.py, ../agents/manifest.json)
 
 `src/dock/` is the family's dock module 2.3.1, every file byte for byte with its `MANIFEST.json`, in place of 2.2.1: Grok as the fifth program, Install buttons when the adapter has `install`, and Claude Code as the first tab when it is installed. 2.3.1 gives both Install buttons `classes.button` as well as `classes.primaryButton`. The agents script's `DOCK` and the manifest list `grok`. `./formstarter agents check` holds the folder to the manifest.

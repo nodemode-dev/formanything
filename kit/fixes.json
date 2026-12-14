@@ -263,6 +263,107 @@
           "\"version\": \"2\\.(?:3\\.[1-9]|[4-9]\\.\\d+)\""
         ]
       }
+    },
+    {
+      "id": "grok",
+      "since": "0.11.0",
+      "title": "Grok is not one of the app's agent programs",
+      "sees": "Grok, xAI's grok program, has no tab in the dock, no ./<app> grok arm, and agents install does not register the app's server for it.",
+      "files": [
+        "backend/app/services/agent_programs.py",
+        "backend/app/services/terminal.py",
+        "backend/app/routers/terminal.py",
+        "frontend/src/dock-adapter.ts",
+        "frontend/src/io/terminal-api.ts",
+        "frontend/src/dock-outside.ts",
+        "setup/agent_launch.py",
+        "setup/agents.py",
+        "setup/grok",
+        "setup/grok.bat",
+        "<app>",
+        "<app>.bat",
+        "AGENTS.md"
+      ],
+      "how": [
+        "Grok reads a folder's .mcp.json in Claude Code's format and the user file ~/.grok/config.toml under [mcp_servers.<name>]. Register grok wherever codex, cursor and antigravity are registered.",
+        "In the engine (as the template does): KINDS, OVERRIDES (<APP>_GROK_BIN) and TITLES in agent_programs.py gain grok; a Grok tab works in a folder of its own under the data folder (OWN_FOLDER), whose .mcp.json (TAB_FILES) gets the <app>_tab entry as {type: http, url, headers} with the tab's token, mode 0600, other entries kept, and taken out when the tab closes; terminal.py's RESTARTABLE and the terminal route's kinds gain grok; a first message is typed into Grok's tab once it is ready, as Grok takes none on its command line.",
+        "In the window: the adapter's Extra type and ALL list gain grok, offered when the engine's contract is 2.3 or later (GROK_FROM); terminal-api's kinds and its status gain grok; the outside agents dialog names five programs.",
+        "In the launcher: setup/grok and setup/grok.bat (copies of the antigravity arm with grok), the launcher's case and the .bat's own test \"%CMD%\"==\"grok\", agent_launch.py's KINDS, OVERRIDES and FILES (grok: the folder's .mcp.json, lent and given back), and agents.py's install writes [mcp_servers.<app>] into ~/.grok/config.toml with the backup and merge rules of Codex's config.toml; status reports Grok.",
+        "Every line of the README, AGENTS.md, CLAUDE.md and the packs that lists four programs lists five: Claude Code, Codex, Cursor, Antigravity, Grok. Check: ./<app> agents check passes, and ./<app> agents install --dry-run grok shows the config.toml line. Log it in backend/HASHOUT_LOG.md and setup/HASHOUT_LOG.md."
+      ],
+      "probe": {
+        "look": ["backend/app/services/agent_programs.py", "setup/agent_launch.py"],
+        "present": [
+          "\"grok\"",
+          "GROK_BIN"
+        ]
+      }
+    },
+    {
+      "id": "install-buttons",
+      "since": "0.11.0",
+      "title": "A missing agent program has only an install line to copy",
+      "sees": "The dock shows a program that is not installed with its install command to copy into a terminal; there is no Install button and no Install command in the palette.",
+      "files": [
+        "backend/app/routers/terminal.py",
+        "backend/app/services/agent_programs.py",
+        "frontend/src/dock-adapter.ts",
+        "frontend/src/io/terminal-api.ts"
+      ],
+      "how": [
+        "The engine: POST /api/agents/install {kind, cols, rows} (window key only) opens a shell-kind tab titled Install <Program> in the home folder running agent_lookup.install_argv(kind), answers the running tab on a second click, refuses a kind with no install line for this system (404), and forgets the finder's answers and the status cache when the tab ends (install_tab in agent_programs.py in the template).",
+        "The window: the adapter's install(kind, {cols, rows}) posts it and returns the tab, which turns on the dock's Install buttons (dock 2.3.1 or later); the palette gains Install Claude Code, Codex, Cursor, Antigravity and Grok.",
+        "Never run a real installer in a test or in CI. Check: with a stand-in install line, an Install button opens one visible tab and the program's row turns installed when it ends. Log it in backend/HASHOUT_LOG.md and frontend/HASHOUT_LOG.md."
+      ],
+      "probe": {
+        "look": ["frontend/src/dock-adapter.ts", "backend/app/**/*.py"],
+        "present": [
+          "install:\\s*async",
+          "install_argv\\("
+        ]
+      }
+    },
+    {
+      "id": "windows-starts",
+      "since": "0.11.0",
+      "title": "On Windows a refused command line stops a program from starting",
+      "sees": "On Windows, Claude Code in the dock, Chat or ./<app> claude does not start, or starts without its settings, when the connection settings, the note or the first message hold a character the command interpreter would read, or a path holds a space; Codex does not start at all.",
+      "files": [
+        "backend/app/services/agent_programs.py",
+        "backend/app/services/chat.py",
+        "backend/app/services/batch_words.py",
+        "setup/agent_launch.py",
+        "setup/agents.py"
+      ],
+      "how": [
+        "Every start goes through the finder 1.2.0's start_argv (kit fix finder-1-2-0); a module of the app's own that judged batch files (batch_words.py in the template before 0.11.0) is removed.",
+        "Connection settings that were inline JSON go in a private file, mode 0600, named by --mcp-config, written for each tab and Chat and removed when they close; a restarted tab keeps its token and its file.",
+        "The note goes to --append-system-prompt-file when its words would be refused, and both files are copied beside the working folder when even that is refused; a first message that would be refused is typed into the tab once it is ready, as a bracketed paste. Codex's -c values are TOML literal strings, and Codex starts without its note when its line is still refused.",
+        "agents install runs claude mcp get and add through the finder. Check: with the platform set to Windows and a folder whose path has a space, every start is either started words or a sentence that says what to do, never a bare refusal. Log it in backend/HASHOUT_LOG.md and setup/HASHOUT_LOG.md."
+      ],
+      "probe": {
+        "look": ["backend/app/services/*.py", "setup/agent_launch.py"],
+        "present": [
+          "append-system-prompt-file"
+        ],
+        "absent": [
+          "import batch_words|batch_words\\."
+        ]
+      }
+    },
+    {
+      "id": "windows-shell-tab",
+      "since": "0.11.0",
+      "title": "A Windows terminal tab may start nothing",
+      "sees": "On Windows a new shell tab of the dock ends at once when COMSPEC names no file, and starts the command interpreter even where PowerShell is the person's shell.",
+      "files": ["backend/app/services/terminal.py"],
+      "how": [
+        "The shell tab starts COMSPEC only when it names a file that exists, else PowerShell (-NoLogo) found on the path, else cmd.exe, with the tab's folder as the process's working folder and no words of the app's on its line. Log it in backend/HASHOUT_LOG.md."
+      ],
+      "probe": {
+        "look": ["backend/app/services/terminal.py"],
+        "present": ["powershell\\.exe"]
+      }
     }
   ]
 }

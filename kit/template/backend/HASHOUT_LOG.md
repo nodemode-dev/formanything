@@ -2,6 +2,22 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## A Windows shell tab starts the person's shell · kit fix windows-shell-tab (app/services/terminal.py)
+
+A shell tab on Windows starts `COMSPEC` only when it names a file that exists, else PowerShell (`-NoLogo`) on the path, else `cmd.exe`, in the tab's folder as the process's working folder.
+
+## Install buttons · kit fix install-buttons (app/routers/terminal.py, app/services/agent_programs.py)
+
+`POST /api/agents/install {kind, cols, rows}` (window key only) opens a shell-kind tab "Install <Program>" in the home folder running `agent_lookup.install_argv(kind)`, the maker's own line: PowerShell `-Command` on Windows, the login shell `-l -c` elsewhere. A second click while it runs answers the same tab; a kind with no line for this system is refused (404). When the tab ends the finder's answers and the kept status are forgotten, so the dock sees the program at once.
+
+## Every program start goes through the finder, with settings and the note in private files · kit fix windows-starts (app/services/agent_programs.py, app/services/chat.py, app/services/batch_words.py removed)
+
+The template's own guard in front of the finder (`batch_words.py`) is gone: finder 1.2.0's `start_argv` refuses what `cmd.exe` would change and gives spaced paths by their short names. What the template adds: connection settings are never inline JSON but a private 0600 file per tab and per Chat (`--mcp-config <file>`), the note goes to `--append-system-prompt-file` when its words would be refused (and both files are copied beside the working folder when even that is refused), a refused first message is typed into the tab once it is ready, Codex's `-c` values are TOML literal strings and Codex starts without its note when still refused. A restarted tab keeps its token and files, which go only when it closes.
+
+## Grok is the fifth agent program · kit fix grok (app/services/agent_programs.py, app/services/terminal.py, app/routers/terminal.py)
+
+Grok (xAI's `grok`) is in `KINDS`, `OVERRIDES` (`FORMSTARTER_GROK_BIN`), `TITLES`, the restartable kinds and the terminal route. Its tab works in a folder of its own under the data folder, like Cursor's and Antigravity's, whose `.mcp.json` (Grok reads Claude Code's format) holds `formstarter_tab` as `{type: http, url, headers}` with the tab's token, mode 0600, other entries kept and only its own taken out on close; Antigravity's and Grok's files share `tab_file`, `write_tab_file` and `remove_tab_file`. A first message is typed into Grok's tab once it is ready.
+
 ## The family finder 1.2.0 · kit fix finder-1-2-0 (app/services/agent_lookup.py)
 
 `services/agent_lookup.py` is the family finder 1.2.0 byte for byte (SHA-256 `83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b`), in place of 1.0.1 (`62667f9b...`), whose `start_argv` sent any `.cmd` or `.bat` through `cmd /c` unchecked. 1.2.0 refuses a word `cmd.exe` would change (`cmd_safe`), gives a spaced program path by its 8.3 short name when another word has a space, starts npm, pnpm and bun shims as node plus script, and carries Grok, Cursor's Windows install line and `install_argv`. Never edit it here; a new version comes whole from the family.
