@@ -2,7 +2,7 @@
 
 Living log for the engine (Python, FastAPI). Source files stay comment-free; what they would have said lives here, newest entry first.
 
-Current build version: v0.11.1
+Current build version: v0.12.0
 
 ## Map
 
