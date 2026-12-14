@@ -22,6 +22,7 @@ import type { PaneDef, PaneGroup, ShellContext } from './types';
 
 const SIDEBAR: PaneGroup[] = ['studio', 'steps', 'foot'];
 const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+const INSTALLS: Array<['claude' | 'codex' | 'cursor' | 'antigravity' | 'grok', string]> = [['claude', 'Claude Code'], ['codex', 'Codex'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['grok', 'Grok']];
 const OWN_KEYS: Record<string, Keys> = { prefs: { mod: true, code: 'Comma', label: ',' }, idea: { alt: true, code: 'Digit0', label: '0' } };
 
 function focusLater(sel: string): void {
@@ -428,6 +429,14 @@ export function windowCommands(ctx: ShellContext, defs: PaneDef[], palette: () =
       owner: 'dock',
       run: () => ctx.dock.toggle(),
     },
+    ...INSTALLS.map(([kind, name]): Command => ({
+      id: `agents.install.${kind}`,
+      group: 'agents',
+      icon: 'download',
+      title: () => C.install(name),
+      detail: () => C.installDetail(name),
+      run: () => void ctx.dock.install(kind),
+    })),
     {
       id: 'window.dockSide',
       group: 'window',

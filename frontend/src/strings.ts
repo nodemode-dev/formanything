@@ -690,6 +690,8 @@ export const S = {
     claudeDetail: 'A tab in the agent dock, in the project folder',
     dock: 'Open or close the agent dock',
     dockDetail: "The dock's own key, kept by the dock",
+    install: (name: string) => `Install ${name}`,
+    installDetail: (name: string) => `The maker's install command, in a tab of the agent dock where you see it; ${name} opens when it is done`,
     dockRight: 'Move the agent dock to the right',
     dockBottom: 'Move the agent dock to the bottom',
     dockNarrow: (px: number) => `The window must be at least ${px} px wide for the dock at the right`,

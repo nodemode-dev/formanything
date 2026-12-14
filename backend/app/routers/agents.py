@@ -28,3 +28,16 @@ def programs(fresh: bool = False) -> dict:
 def open_tab(body: TabBody, request: Request):
     cols, rows = terminal.clamp(body.cols, body.rows)
     return agent_programs.open_tab(body.kind, server_port(request), body.project, cols, rows, body.prompt or None)
+
+
+class InstallBody(BaseModel):
+    kind: Literal["claude", "codex", "cursor", "antigravity", "grok"]
+    cols: int = 100
+    rows: int = 30
+
+
+@router.post("/install", dependencies=WINDOW)
+@refusals
+def install_program(body: InstallBody):
+    cols, rows = terminal.clamp(body.cols, body.rows)
+    return agent_programs.install_tab(body.kind, cols, rows)

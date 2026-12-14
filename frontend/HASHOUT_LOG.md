@@ -38,6 +38,10 @@ frontend/
 
 ---
 
+## Install buttons and Install commands · 0.11.0 (src/dock-adapter.ts, src/shell/shell.ts, src/shell/types.ts, src/shell/command-sets.ts, src/strings.ts)
+
+The adapter's `install(kind, {cols, rows})` posts `/api/agents/install` and records the tab it gets, so the dock shows its Install buttons (2.3) on every More agents row and in Claude Code's note. The window's dock API gains `install(kind)`, which opens the dock and calls the module's own `install`, and the palette has Install Claude Code, Codex, Cursor, Antigravity and Grok in the Agents group, each with the line of what it does.
+
 ## The shared dock 2.3.1 · 0.11.0 (src/dock/, ../backend/app/services/terminal.py)
 
 `src/dock/` is the family's dock module 2.3.1 as FormVis carries it, every file byte for byte with its `MANIFEST.json`, in place of 2.2.1; the engine reports contract 2.3.1 (`DOCK_CONTRACT`). What 2.3.0 brought: Grok as the fifth program in its own row and icon, Install buttons on every More agents row and in Claude Code's not-installed note when the adapter has `install`, and Claude Code as the tab the dock opens when nothing is open and it is installed. 2.3.1 gives both Install buttons `classes.button` as well as `classes.primaryButton`, which matters here: FormAnything's primary class is the modifier `primary` on `btn`. The adapter passes `t: (_key, english) => english`, so the module's new and changed words need no table. `./formanything agents check` holds the folder to the manifest.

@@ -139,6 +139,37 @@ def describe(found: Found, signed_in: bool | None = None) -> dict:
     return out
 
 
+def install_tab(kind: str, cols: int, rows: int) -> dict:
+    from app.services import terminal
+
+    if kind not in KINDS:
+        raise terminal.Refusal("bad_request", f"There is no agent program called {kind}.", "kind")
+    env = terminal.base_env()
+    argv = install_argv(kind, env)
+    if not argv:
+        raise terminal.Refusal("no_install", f"FormAnything has no install command for {PROGRAMS[kind]['title']} on this computer.", "kind")
+    title = f"Install {PROGRAMS[kind]['title']}"
+    running = next((s for s in terminal.SESSIONS.values() if s.kind == "shell" and s.alive and s.title == title), None)
+    if running is not None:
+        return running.describe()
+    session = terminal.open_session(str(Path.home()), cols, rows, title, argv, env, "shell")
+
+    def forget() -> None:
+        agent_lookup.forget()
+        with _lock:
+            _status["value"] = None
+
+    session.on_close.append(forget)
+    threading.Thread(target=_forget_after, args=(session, forget), name=f"install-{session.id}", daemon=True).start()
+    return session.describe() | {"install": install(kind)}
+
+
+def _forget_after(session, forget) -> None:
+    while session.alive:
+        time.sleep(1.0)
+    forget()
+
+
 def warm() -> None:
     with _lock:
         if _status["warming"]:

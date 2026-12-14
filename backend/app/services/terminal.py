@@ -40,6 +40,7 @@ REFUSALS = {
     "no_terminal": 404,
     "no_question": 404,
     "folder_missing": 404,
+    "no_install": 404,
     "not_installed": 409,
     "not_running": 409,
     "busy": 429,

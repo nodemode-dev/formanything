@@ -43,6 +43,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Install buttons run the maker's install command in a dock tab · 0.11.0 (app/routers/agents.py, app/services/agent_programs.py, app/services/terminal.py)
+
+`POST /api/agents/install {kind, cols, rows}`, window key only, opens a shell-kind tab titled "Install <Program>" in the home folder running `agent_lookup.install_argv(kind)`: PowerShell `-Command` with the maker's line on Windows, the login shell `-l -c` elsewhere, in the person's view. A second click while that tab still runs answers the running tab; a kind with no line for this system is refused as `no_install` (404). When the tab ends, the finder's memory and the kept status are dropped, so the dock's next `agentStatus()` sees the program and opens it. Nothing here runs an installer on its own.
+
+---
+
 ## Grok is the fifth agent program {#grok} · 0.11.0 (app/services/agent_programs.py, app/services/terminal.py, app/routers/agents.py, app/services/idea_tab.py, app/services/trust.py, app/services/follow.py, app/features/trust.py)
 
 xAI's `grok` (Grok Build) joins Claude Code, Codex, Cursor and Antigravity everywhere they are listed: the status (`KINDS`), the tab kinds the terminal accepts, `POST /api/agents/tab` and `/api/idea/tab`, trust and the activity names. A Grok tab works where Codex's does, in the project's folder, and Grok reads that folder's `.mcp.json` in Claude Code's format, so the tab lends `formanything_tab` into it the way a Cursor tab lends into `.cursor/mcp.json`: the entry names FormAnything's own stdio server with no `env` (the server inherits the tab's token from Grok's environment, so no token is written into the project), carries the lease, and the file is given back byte for byte when the tab closes, or by the sweep after a crash; Submit already refuses while an entry is lent (`lent_in`). Grok takes no first message on its command line that is known to work, so a first message is typed into the tab once it is ready (`TYPED_FIRST`), as a refused one already was. Grok shows its own sign-in in the tab (it needs a SuperGrok or X Premium+ plan); FormAnything asks Grok nothing about sign-in, so its status says "not known" there.

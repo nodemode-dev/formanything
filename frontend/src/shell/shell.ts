@@ -54,6 +54,12 @@ const dockApi: DockApi = {
     keeper?.wantDock();
     return theProgram ? theProgram(kind, text) : Promise.resolve(false);
   },
+  install: (kind) => {
+    keeper?.wantDock();
+    if (!theDock) return Promise.resolve(false);
+    theDock.toggle(true);
+    return theDock.install(kind);
+  },
   side: () => theDock?.side() ?? 'bottom',
   storedSide: () => theDock?.storedSide() ?? 'bottom',
   canRight: () => window.innerWidth >= DOCK_RIGHT_MIN,
