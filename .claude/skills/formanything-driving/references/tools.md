@@ -361,8 +361,11 @@ Arguments:
 - `folder` (string, required): An absolute path of the folder to make [folder]/[id] in.
 - `identifier` (string, optional): The reverse-domain identifier, such as ai.nodemode.formdemo
   (default: the kit's).
-- `kind` (string, optional): The catalogue kind, 2 to 24 lower-case letters and hyphens.
+- `kind` (string, optional): The catalogue kind, 2 to 24 lower-case letters and hyphens (default:
+  the id without form, never the template's starter).
 - `summary` (string, optional): One sentence on what the app does.
+- `hue` (string, optional): The app's hue, its accent and its colour in FormPortal, #rrggbb
+  (default: one the kit picks from the id, far from every family app's hue).
 - `licence` (string, optional): The SPDX licence id: Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause,
   ISC, MPL-2.0, GPL-3.0-only, GPL-3.0-or-later (default Apache-2.0), or any other SPDX id, marked
   for the owners' decision.

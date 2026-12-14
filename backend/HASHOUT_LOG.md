@@ -43,6 +43,10 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## New's ports and hue come from the kit's family.json · 0.11.0 (app/services/projects.py, app/features/projects.py)
+
+`FAMILY_PORTS` was a list written into the engine in 0.6.0 and had gone stale: 8300 is FormShot's engine and New proposed it first. `family_ports()` reads the kit's `family.json` (every family app's ports, and the reserved ones) each time ports are proposed, so a new family app reaches New when the kit is updated, without an engine change. `projects_new` takes `hue` (#rrggbb) and passes it to `formapp new --hue`; left out, the kit picks one far from every family app's hue, and the kind, left out, is the id without `form`.
+
 ## A Windows terminal tab starts the person's shell · 0.11.0 (app/services/terminal.py)
 
 A shell tab on Windows started `COMSPEC` or the bare word `cmd.exe`. It now starts `COMSPEC` only when it names a file that exists, else PowerShell (`-NoLogo`) found on the path, else `cmd.exe`; the tab's folder is the process's working folder, never a word on its line, so a folder with spaces reaches no command interpreter.
