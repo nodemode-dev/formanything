@@ -25,7 +25,7 @@ export const S = {
     paneFailed: (title: string) => `${title} could not start`,
     dock: (tabs: number) => (tabs ? `Agents · ${tabs}` : 'Agents'),
     dockOpen: (chord: string) => `Close the agent dock (${chord})`,
-    dockClosed: (chord: string) => `Open the agent dock: Chat, terminals, and Claude Code, Codex, Cursor or Antigravity when installed (${chord})`,
+    dockClosed: (chord: string) => `Open the agent dock: Chat, terminals, and Claude Code, Codex, Cursor, Antigravity or Grok when installed (${chord})`,
     engineNotYet: 'The engine is not answering yet. The window keeps asking and fills in by itself when it answers.',
     engineLost: 'The engine stopped answering. What you see stays as it was, and the window picks up again by itself when the engine is back.',
     engineBack: 'The engine answers again.',
@@ -752,7 +752,7 @@ export const S = {
     exited: (name: string) => `[${name} ended. Restart runs it again.]`,
     ended: (code: number | null, signal: number | null) =>
       signal !== null ? `Stopped by signal ${signal}` : code !== null && code !== 0 ? `Ended with code ${code}` : 'Ended',
-    names: { shell: 'The shell', claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity' } as Record<string, string>,
+    names: { shell: 'The shell', claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity', grok: 'Grok' } as Record<string, string>,
     oldEngine: 'This engine is older than the dock: update FormAnything and start it again.',
   },
 };

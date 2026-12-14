@@ -163,8 +163,9 @@ def status(fresh: bool = False) -> dict:
     return out
 
 
-TABS = ("codex", "cursor", "antigravity")
-SERVERS_FILES = {"cursor": (".cursor", "mcp.json"), "antigravity": (".gemini", "config", "mcp_config.json")}
+TABS = ("codex", "cursor", "antigravity", "grok")
+SERVERS_FILES = {"cursor": (".cursor", "mcp.json"), "antigravity": (".gemini", "config", "mcp_config.json"), "grok": (".mcp.json",)}
+TYPED_FIRST = ("grok",)
 USER_LENT = ("cursor", "antigravity")
 LEDGER_FOLDER = "AgentTokens"
 LEASE_VAR = "FORMANYTHING_DOCK_LEASE"
@@ -223,7 +224,7 @@ def tab_entry(kind: str, port: int, token: str) -> dict:
     from app.services import claude_code
 
     own = claude_code.own_command()
-    if kind == "antigravity":
+    if kind in ("antigravity", "grok"):
         env = {}
     else:
         env = {name: "${env:" + name + "}" for name in claude_code.TAB_VARS}
@@ -402,7 +403,7 @@ def codex_args(note: str) -> list[str]:
 
 
 def with_message(kind: str, args: list[str], message: str | None) -> list[str]:
-    if not message:
+    if not message or kind in TYPED_FIRST:
         return args
     if kind == "cursor":
         return ["agent", *args, "--", message]
@@ -425,7 +426,7 @@ def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int, pr
     extra = codex_args(claude_code.note(folder, project, PROGRAMS[kind]["title"])) if kind == "codex" else []
     lent = servers_file(kind, Path.home() if kind in USER_LENT else Path(folder)) if kind in SERVERS_FILES else None
     entry = tab_entry(kind, port, token)
-    typed = None
+    typed = prompt if prompt and kind in TYPED_FIRST else None
     try:
         try:
             argv = start_argv([path, *with_message(kind, extra, prompt)], env)

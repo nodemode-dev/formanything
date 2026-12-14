@@ -12,7 +12,7 @@ def revoke(project: str, program: str) -> dict:
 
 register(
     "trust",
-    Op("trust_list", "Trusted agents", "Which agent programs the person trusts, each in one project: the project's id and name, the program (claude, codex, cursor or antigravity) and its name, the folder the trust was given for, "
+    Op("trust_list", "Trusted agents", "Which agent programs the person trusts, each in one project: the project's id and name, the program (claude, codex, cursor, antigravity or grok) and its name, the folder the trust was given for, "
        "when it was given, and in_force, false when that folder has moved or been replaced since, so the trust no longer applies. A trusted program's calls in a dock tab of its project run without the person's question, "
        "except making a new app, every Submit operation and stopping a build that tab did not start, which always ask. Trust is given only by the person in the FormAnything window and is never given to an agent outside the dock.", listing, [
         Param("project", help="Only this project's trusts (its id).", flag="--project"),

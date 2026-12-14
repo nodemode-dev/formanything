@@ -10,7 +10,7 @@ from app.services.errors import OpError
 
 NAME = "trust.json"
 FORMAT = "formanything-trust"
-PROGRAMS = {"claude": "Claude Code", "codex": "Codex", "cursor": "Cursor", "antigravity": "Antigravity"}
+PROGRAMS = {"claude": "Claude Code", "codex": "Codex", "cursor": "Cursor", "antigravity": "Antigravity", "grok": "Grok"}
 NEW_APP, SUBMIT, OTHERS_BUILD = "new_app", "submit", "others_build"
 OUTSIDE, NO_PROJECT, OTHER_PROJECT = "outside", "no_project", "other_project"
 IN_TAB_PROJECT = ("source_get",)

@@ -1,7 +1,7 @@
 import { openNext } from '../../shell';
 import type { AgentProgram, DockRow, ShellContext } from '../../shell';
 
-export const PROGRAMS: AgentProgram[] = ['claude', 'codex', 'cursor', 'antigravity'];
+export const PROGRAMS: AgentProgram[] = ['claude', 'codex', 'cursor', 'antigravity', 'grok'];
 
 export async function openAgent(ctx: ShellContext, idea: string, kind: string): Promise<boolean> {
   const program = PROGRAMS.find((p) => p === kind) ?? 'claude';

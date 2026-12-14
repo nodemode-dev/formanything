@@ -319,12 +319,12 @@ start, which always ask. Leave that choice to the person: never ask them to trus
   back from their folder, with where and when they were written, what was missing and what else is
   in the folder, and the pull request's text (body) with the file it is kept in (body_file).
 - `formanything_trust_list` (reads only): Which agent programs the person trusts, each in one
-  project: the project's id and name, the program (claude, codex, cursor or antigravity) and its
-  name, the folder the trust was given for, when it was given, and in_force, false when that folder
-  has moved or been replaced since, so the trust no longer applies. A trusted program's calls in a
-  dock tab of its project run without the person's question, except making a new app, every Submit
-  operation and stopping a build that tab did not start, which always ask. Trust is given only by
-  the person in the FormAnything window and is never given to an agent outside the dock.
+  project: the project's id and name, the program (claude, codex, cursor, antigravity or grok) and
+  its name, the folder the trust was given for, when it was given, and in_force, false when that
+  folder has moved or been replaced since, so the trust no longer applies. A trusted program's calls
+  in a dock tab of its project run without the person's question, except making a new app, every
+  Submit operation and stopping a build that tab did not start, which always ask. Trust is given
+  only by the person in the FormAnything window and is never given to an agent outside the dock.
 
 ## formanything_projects_list
 
@@ -1380,12 +1380,12 @@ Arguments:
 **Trusted agents**
 
 Which agent programs the person trusts, each in one project: the project's id and name, the program
-(claude, codex, cursor or antigravity) and its name, the folder the trust was given for, when it was
-given, and in_force, false when that folder has moved or been replaced since, so the trust no longer
-applies. A trusted program's calls in a dock tab of its project run without the person's question,
-except making a new app, every Submit operation and stopping a build that tab did not start, which
-always ask. Trust is given only by the person in the FormAnything window and is never given to an
-agent outside the dock.
+(claude, codex, cursor, antigravity or grok) and its name, the folder the trust was given for, when
+it was given, and in_force, false when that folder has moved or been replaced since, so the trust no
+longer applies. A trusted program's calls in a dock tab of its project run without the person's
+question, except making a new app, every Submit operation and stopping a build that tab did not
+start, which always ask. Trust is given only by the person in the FormAnything window and is never
+given to an agent outside the dock.
 
 This tool reads only, the same call twice has the effect of one.
 

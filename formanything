@@ -22,11 +22,11 @@ usage: ./formanything [command] [options]
   mcp                   the MCP server on stdio, for an agent: tools named formanything_<operation>
   agents sync [--check] write agents/manifest.json, the tool reference and the skill mirrors from the server (--check: exit 1 on drift)
   agents check          the same as agents sync --check
-  agents install [--dry-run] [claude|codex|cursor|antigravity]
+  agents install [--dry-run] [claude|codex|cursor|antigravity|grok]
                         register FormAnything (and formMCP when found) with the agent programs for this account
   agents status         what is registered, program by program
   claude [args]         Claude Code in this repository, connected to the formanything tools (and formMCP when installed)
-  claude|codex|cursor|antigravity [--in <folder or project id>] [args] [-- first message]
+  claude|codex|cursor|antigravity|grok [--in <folder or project id>] [args] [-- first message]
                         that program in the folder (default: where you are) with the formanything server for the run;
                         a first message may also come from FORMANYTHING_MESSAGE or a file named by FORMANYTHING_MESSAGE_FILE
   doctor                check the toolchain, the tree, the installs and the ports
@@ -58,7 +58,7 @@ case "$cmd" in
   mcp) exec bash setup/mcp "$@" ;;
   agents) exec bash setup/agents "$@" ;;
   claude) exec bash setup/claude "$@" ;;
-  codex|cursor|antigravity) exec bash "setup/$cmd" "$@" ;;
+  codex|cursor|antigravity|grok) exec bash "setup/$cmd" "$@" ;;
   doctor) exec bash setup/doctor "$@" ;;
   clean) exec bash setup/clean "$@" ;;
   version|--version|-V)

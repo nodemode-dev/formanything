@@ -1,7 +1,7 @@
 from app.services import agent_programs, brief, claude_code, idea_prompt, terminal
 from app.services.errors import OpError
 
-KINDS = ("claude", "codex", "cursor", "antigravity")
+KINDS = ("claude", "codex", "cursor", "antigravity", "grok")
 WRITES = ("idea_write", "idea_item", "projects_new")
 
 
@@ -50,7 +50,7 @@ def _claude(port: int, folder: str, text: str, cols: int, rows: int) -> dict:
 
 def open_tab(kind: str, port: int, idea: str, cols: int, rows: int) -> dict:
     if kind not in KINDS:
-        raise terminal.Refusal("bad_request", f"There is no agent program called {kind}: choose claude, codex, cursor or antigravity.", "kind")
+        raise terminal.Refusal("bad_request", f"There is no agent program called {kind}: choose claude, codex, cursor, antigravity or grok.", "kind")
     folder, text = _place(idea)
     running = next((s for s in terminal.SESSIONS.values() if s.kind == kind and s.alive and s.cwd == folder), None)
     if running is not None:

@@ -6,6 +6,12 @@ Current build version: v0.10.0
 
 ---
 
+## Grok: the arm, agents install and status · 0.11.0 (agents.py, grok, grok.bat, ../formanything, ../formanything.bat)
+
+`./formanything grok [--in <folder or project id>]` (and `formanything.bat grok`, dispatched by its own `"%CMD%"=="grok"` test) starts Grok in the folder with the formanything server lent into the folder's `.mcp.json`, which Grok reads in Claude Code's format, and given back when Grok ends, as Cursor's arm lends into `.cursor/mcp.json`. A first message is not passed to Grok: the arm says so and Grok starts without it. `agents install grok` (and a bare `agents install`) writes `[mcp_servers.formanything]` (and formmcp's, when it is installed) into `~/.grok/config.toml` with `command` and `args`, with Codex's rules: the file is backed up before it changes, a block already the same is left as it is, another block of the same name is replaced in place, and the rest of the file is kept; the packs go to `~/.agents/skills`, which Grok reads. `agents status` has a Grok section.
+
+---
+
 ## boot_all and serve hand the window its key through the printed address · after 0.10.0 (boot_all, serve, their .bat twins)
 
 The engine gives its window key only to a claim carrying the launcher's one-time code (`FORMANYTHING_WINDOW_CLAIM`, see `backend/HASHOUT_LOG.md`). Each launcher makes the code (`od` on `/dev/urandom`; two GUIDs in PowerShell on Windows), gives it to the engine alone, and prints the window's address ending in `#claim=<code>`. When `boot_all` reuses an engine that is already running it has no code to print, and says so. Not run here: Windows.

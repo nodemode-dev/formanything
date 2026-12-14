@@ -3,7 +3,7 @@ import type { AgentProgram } from '../shell';
 export type CellKey = 'idea' | 'made' | 'specification' | 'items' | 'check' | 'run' | 'desktop' | 'papers' | 'submit';
 
 export const CELLS: CellKey[] = ['idea', 'made', 'specification', 'items', 'check', 'run', 'desktop', 'papers', 'submit'];
-export const PROGRAMS: AgentProgram[] = ['claude', 'codex', 'cursor', 'antigravity'];
+export const PROGRAMS: AgentProgram[] = ['claude', 'codex', 'cursor', 'antigravity', 'grok'];
 
 export const G = {
   label: 'Where this project is, and the next thing to do',
@@ -11,7 +11,7 @@ export const G = {
   itemsCell: (done: number, total: number) => (total ? `Items ${done}/${total}` : 'Items'),
   states: { none: 'not there', todo: 'to do', doing: 'under way', done: 'done', failed: 'failed', stuck: 'stuck', blocked: 'cannot run here', unknown: 'not known' } as Record<string, string>,
   cellTitle: (cell: string, state: string, said: string) => `${cell}: ${state}${said ? `. ${said}` : ''}`,
-  programs: { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity' } as Record<AgentProgram, string>,
+  programs: { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity', grok: 'Grok' } as Record<AgentProgram, string>,
   agentLabel: 'The agent the guide hands its text to',
   noProject: 'Open a project from Home, or start with an idea in Ideas, and this line says what to do next.',
   loading: 'Reading where this project is on the path.',

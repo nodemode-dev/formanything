@@ -11,7 +11,7 @@ agent_programs.sweep_once()
 
 
 class TabBody(BaseModel):
-    kind: Literal["codex", "cursor", "antigravity"]
+    kind: Literal["codex", "cursor", "antigravity", "grok"]
     cols: int = 100
     rows: int = 30
     project: str | None = Field(None, max_length=80)
