@@ -38,6 +38,18 @@ frontend/
 
 ---
 
+## Follow is whole in the status bar at every width · 0.12.1 (src/styles/statusbar.css)
+
+The status bar kept room for two notices that are seldom there: the missed-questions line (153 pixels) and the Always allow line (250), each invisible while empty but still in the row. Follow came after them and took what was left: 52 pixels at 1280, the window's starting width, where it needs 101, so it read "Follo"; at 960, the smallest window, it had 16 pixels and was not to be seen. The removed lines:
+
+`.fa-status [data-status="missed"] { order: 5; }`
+`.fa-status [data-status="trust"] { order: 6; }`
+`.fa-status [data-status="follow"] { order: 7; }`
+
+Follow now comes first of the three and is never narrower than `17ch`, the notices follow it, take no room while empty (`display: none` on `.is-empty`) and give way when the row is tight (`flex: 0 1 auto; min-width: 0`, their labels already end in an ellipsis). Because Follow is the one item that stretches, a notice that appears takes its room from Follow's free end: the toggle, Agents and the version do not move. The selectors are `.fa-status > .item[...]` so they outweigh the fixed widths in `missed.css` and `approval.css` whatever order the sheets load in.
+
+Measured in the built window at 1440, 1280, 1100 and 960 wide, with no notice and with both: the toggle whole and at the same place each time (x 566 at 1280, 451 at 960), nothing past the window's edge, and no layout shift when a notice appears with the processor slowed four times and a slow network.
+
 ## Preferences is a popout of two floating panels joined by a wire · 0.12.0 (src/panes/prefs/index.ts, src/styles/prefs.css, src/shell/panes.ts, src/shell/types.ts, src/shell/topbar.ts, src/shell/sidebar.ts, src/styles/layout.css, src/styles/topbar.css, src/styles/sidebar.css, src/strings.ts)
 
 The family's apps open Preferences over the page, as FormDeck 0.50.0 has it in `ui/dialogs-file.ts` and `styles/app-dialogs.css`: a rail of section tabs floating at the left, the pages panel at the right, and a wire from the chosen tab to a port on the pages panel's left edge, just under its head. FormAnything's was a page of the main area with a sidebar of tabs and one section shown at a time.

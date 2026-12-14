@@ -41,9 +41,10 @@
 .fa-status [data-status="problems"][data-tone="wait"] .glyph { color: var(--warning); }
 .fa-status [data-status="problems"][data-tone="down"] { color: var(--error); }
 .fa-status [data-status="problems"][data-tone="down"] .glyph { color: var(--error); }
-.fa-status [data-status="missed"] { order: 5; }
-.fa-status [data-status="trust"] { order: 6; }
-.fa-status [data-status="follow"] { order: 7; }
+.fa-status > .item[data-status="follow"] { order: 5; min-width: 17ch; }
+.fa-status > .item[data-status="missed"] { order: 6; flex: 0 1 auto; min-width: 0; }
+.fa-status > .item[data-status="trust"] { order: 7; flex: 0 1 auto; min-width: 0; }
+.fa-status > .item[data-status="missed"].is-empty, .fa-status > .item[data-status="trust"].is-empty { display: none; }
 .fa-status [data-status="dock"] { order: 8; width: var(--status-dock-w); }
 .fa-status [data-status="version"] { order: 9; width: var(--status-version-w); justify-content: flex-end; color: var(--text-muted); }
 .fa-status [data-status="address"] { display: none; }
