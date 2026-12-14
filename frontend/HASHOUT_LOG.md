@@ -38,6 +38,10 @@ frontend/
 
 ---
 
+## The top bar's wordmark carries the mark · 0.11.0 (index.html, src/styles/topbar.css)
+
+Every family app's top bar starts with its mark beside its name (FormLingo, FormCel, FormPDF); FormAnything's had the name alone. The wordmark button now holds an 18 px `img` of `mark.png` with its size written in the markup and `decoding="sync"` (the head already preloads it), so the name does not move when the picture arrives.
+
 ## The new FormAnything icon · 0.11.0 (public/mark.png, favicon.png, favicon.ico, apple-touch-icon.png; ../assets/app-icon/, ../assets/formanything_icon.png, ../src-tauri/icons/)
 
 The owner sent new art on 14 December 2026: a ribbon drawn as a letter A and a star, coral to violet, with a small spark, in the same six files as before (dark and light full icons, and the mark with and without its shadow on a clear ground). The six replace the originals in `assets/app-icon/` as sent, and every size is made from them as in 0.4.0, by Pillow's Lanczos resampling and nothing redrawn: the desktop set and the favicons, touch icon and `formanything-256.png` from the dark full icon, and `mark.png` from the dark mark without shadow, cropped to its bounds, centred on a square and made 256 px. The README's alt text describes the new art.

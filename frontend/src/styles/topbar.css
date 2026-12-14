@@ -21,6 +21,9 @@
 
 .fa-wordmark {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
   height: var(--ctl-md);
   padding: 0 var(--sp-2);
   border: 0;
@@ -33,6 +36,7 @@
   cursor: pointer;
 }
 .fa-wordmark:hover { background: var(--bg-hover); }
+.fa-wordmark-mark { flex: none; width: 18px; height: 18px; }
 
 .fa-menubar { display: flex; align-items: center; gap: 2px; min-width: 0; height: 100%; }
 .fa-menubar button {
