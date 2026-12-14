@@ -2,7 +2,7 @@
 
 Living log for the engine (Python, FastAPI). Source files stay comment-free; what they would have said lives here, newest entry first.
 
-Current build version: v0.11.0
+Current build version: v0.11.1
 
 ## Map
 
@@ -42,6 +42,10 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 ```
 
 ---
+
+## The plain square takes the app's hue · 0.11.0 (app/services/app_icon.py)
+
+`accent()` read `--accent-color: #rrggbb` from the app's `tokens.css`, and since the 0.11.0 template that line is `--accent-color: var(--app-hue)`, with the colour on `--app-hue`. Every app made with the new kit therefore got a grey (`#808080`) plain square in Overview's Icon card. `accent()` now reads `--app-hue` first and falls back to a literal `--accent-color` for apps made before. Found while taking the README screens: three made apps, three grey squares; after the change each square is the app's own hue.
 
 ## New's ports and hue come from the kit's family.json · 0.11.0 (app/services/projects.py, app/features/projects.py)
 

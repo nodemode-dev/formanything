@@ -2,7 +2,7 @@
 
 Living log for the window: the shell, the shared styles, the engine client, the build files and the panes. Source files stay comment-free; what they would have said lives here. Newest entry first.
 
-Current build version: v0.11.0
+Current build version: v0.11.1
 
 ## Org-navi-map
 
@@ -49,6 +49,8 @@ Every family app's top bar starts with its mark beside its name (FormLingo, Form
 ## The new FormAnything icon · 0.11.0 (public/mark.png, favicon.png, favicon.ico, apple-touch-icon.png; ../assets/app-icon/, ../assets/formanything_icon.png, ../src-tauri/icons/)
 
 The owner sent new art on 14 December 2026: a ribbon drawn as a letter A and a star, coral to violet, with a small spark, in the same six files as before (dark and light full icons, and the mark with and without its shadow on a clear ground). The six replace the originals in `assets/app-icon/` as sent, and every size is made from them as in 0.4.0, by Pillow's Lanczos resampling and nothing redrawn: the desktop set and the favicons, touch icon and `formanything-256.png` from the dark full icon, and `mark.png` from the dark mark without shadow, cropped to its bounds, centred on a square and made 256 px. The README's alt text describes the new art.
+
+Later the same day the owner chose a different final art: a single ribbon folded into a letter A, violet to coral, with no star and no spark, again as six files (named `form-a_*`, kept here under the `formanything_*` names the repo already uses). It replaces the first set in every place above, made the same way; nothing else changed.
 
 ## In a browser tab the window fills the page at every interface size · 0.11.0 (src/shell/boot-scale.ts, src/styles/layout.css)
 

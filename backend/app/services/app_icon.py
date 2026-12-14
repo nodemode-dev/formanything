@@ -87,7 +87,7 @@ def accent(root: Path) -> str:
         text = (root / "frontend" / "src" / "styles" / "tokens.css").read_text(encoding="utf-8")
     except OSError:
         return FALLBACK
-    m = re.search(r"--accent-color:\s*(#[0-9a-fA-F]{6})\s*;", text)
+    m = re.search(r"--app-hue:\s*(#[0-9a-fA-F]{6})\s*;", text) or re.search(r"--accent-color:\s*(#[0-9a-fA-F]{6})\s*;", text)
     return m.group(1).lower() if m else FALLBACK
 
 
