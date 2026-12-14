@@ -38,6 +38,10 @@ frontend/
 
 ---
 
+## The new FormAnything icon · 0.11.0 (public/mark.png, favicon.png, favicon.ico, apple-touch-icon.png; ../assets/app-icon/, ../assets/formanything_icon.png, ../src-tauri/icons/)
+
+The owner sent new art on 14 December 2026: a ribbon drawn as a letter A and a star, coral to violet, with a small spark, in the same six files as before (dark and light full icons, and the mark with and without its shadow on a clear ground). The six replace the originals in `assets/app-icon/` as sent, and every size is made from them as in 0.4.0, by Pillow's Lanczos resampling and nothing redrawn: the desktop set and the favicons, touch icon and `formanything-256.png` from the dark full icon, and `mark.png` from the dark mark without shadow, cropped to its bounds, centred on a square and made 256 px. The README's alt text describes the new art.
+
 ## In a browser tab the window fills the page at every interface size · 0.11.0 (src/shell/boot-scale.ts, src/styles/layout.css)
 
 In a browser tab the family's module sizes the window with CSS `zoom` on the root, and Chromium multiplies `vw` and `vh` inside a zoomed element by the zoom: at 150% `#app`'s `100vw` by `100vh` ran half again past the page, hiding the title bar's buttons, and at 75% it left a quarter of the page empty. `boot-scale.ts` now also writes the scale as `--fa-zoom` on the root (never in the desktop app, whose page zoom scales the viewport itself), and `#app`'s size and the right-hand dock's limit divide by it. Seen at 75%, 100% and 150% in Chromium at 1280 by 800: the window fills the page and the title bar keeps every button.

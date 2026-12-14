@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/app-icon/formanything-256.png" width="128" height="128" alt="FormAnything icon: a ribbon-shaped letter A in pink, violet and blue">
+  <img src="assets/app-icon/formanything-256.png" width="128" height="128" alt="FormAnything icon: a ribbon drawn as a letter A and a star, coral to violet, with a small spark">
 </p>
 
 <h1 align="center">FormAnything</h1>
