@@ -22,7 +22,7 @@ try:
 except ImportError:
     PtyProcess = None
 
-DOCK_CONTRACT = "2.2.1"
+DOCK_CONTRACT = "2.3.1"
 DEFAULT_PORT = 8269
 SCROLLBACK = 256 * 1024
 QUEUE_MAX = 4000
