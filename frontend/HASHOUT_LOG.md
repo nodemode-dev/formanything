@@ -38,6 +38,10 @@ frontend/
 
 ---
 
+## Interface size in Preferences, the View menu and the keys · 0.11.0 (src/shell/ui-scale.ts, src/shell/boot-scale.ts, src/main.ts, src/panes/prefs/look.ts, src/shell/command-sets.ts, src/shell/menus.ts, src/icons.ts, src/styles/prefs.css, src/strings.ts)
+
+`shell/ui-scale.ts` is the family's module, unchanged (storage key `formai.uiScale`, event `formai:ui-scale`, presets 75 to 150%, custom 50 to 200%). `shell/boot-scale.ts` calls `bootScale()` and is the entry's first import, so in a browser tab the root's CSS zoom is set before any style or shell code runs and the first paint is already at size; in the desktop app the shell applies page zoom instead. Preferences, Appearance has Interface size: the six presets as a segmented control and a custom percent field, both writing through `setScale`, repainted from the module's event and, in the desktop app, from `ui_scale_get` when the card mounts. The View menu and the palette have Zoom In, Zoom Out and Actual Size with Ctrl or Cmd and `=`, `-` and `0`, which no command used; FormAnything has no canvas that owns those keys. Their icons are three hand-drawn `currentColor` paths.
+
 ## The applications menu notice and its switch · 0.11.0 (src/shell/desktop-entry.ts, src/shell/shell.ts, src/panes/prefs/look.ts, src/styles/topbar.css, src/styles/prefs.css, src/strings.ts)
 
 In the desktop app the window asks `desktop_entry_status` once at boot. When the AppImage has just added its entry (`added`), one card shows at the bottom right, on the `--z-toast` layer and outside every layout, so nothing moves: "FormAnything was added to your applications menu", Remove (`desktop_entry_set(false)`) and Dismiss; it is a `role="status"` region, reachable by assistive technology, and goes when either is pressed. Preferences, Appearance has "Add to the applications menu (AppImage)" as the last row of the card, hidden until the shell says it runs as an AppImage, so revealing it moves nothing above it; it reads and sets the same state, and the card's saved note reports the change. In a browser tab neither is asked for.

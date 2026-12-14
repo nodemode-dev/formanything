@@ -6,8 +6,10 @@ import { flash, soon } from './saved';
 import { DOCK_RIGHT_MIN as RIGHT_MIN } from '../../dock-adapter';
 import { desktopEntry, setDesktopEntry, watchDesktopEntry } from '../../shell/desktop-entry';
 import type { DesktopEntryStatus } from '../../shell/desktop-entry';
+import { readScale, setScale, syncScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from '../../shell/ui-scale';
 
 const P = S.prefs;
+const SIZES: Record<string, string> = Object.fromEntries(UI_SCALE_PRESETS.map((v) => [String(v), `${Math.round(v * 100)}%`]));
 
 export const look: PrefsSection = {
   id: 'look',
@@ -17,6 +19,11 @@ export const look: PrefsSection = {
       <span class="prefs-label">${esc(P.theme)}</span>
       ${seg('theme', P.theme, P.themes, 'prefs-theme-hint')}
       <p class="prefs-hint" id="prefs-theme-hint">${esc(P.themeHint)}</p>
+    </div>
+    <div class="prefs-row">
+      <span class="prefs-label">${esc(P.scale)}</span>
+      <div class="prefs-size">${seg('scale', P.scale, SIZES, 'prefs-size-hint')}<label class="prefs-size-custom"><input class="input" type="number" min="50" max="200" step="10" inputmode="numeric" data-field="scale" aria-label="${esc(P.sizeCustom)}"><span aria-hidden="true">%</span></label></div>
+      <p class="prefs-hint" id="prefs-size-hint">${esc(P.sizeHint)}</p>
     </div>
     <div class="prefs-row">
       <span class="prefs-label">${esc(P.dock)}</span>
@@ -60,6 +67,26 @@ export const look: PrefsSection = {
       flash(saved, P.saved, 2500);
     });
 
+    const custom = qs<HTMLInputElement>(box, '[data-field="scale"]');
+    const paintScale = () => {
+      const scale = readScale();
+      pick(box, 'scale', String(UI_SCALE_PRESETS.find((v) => Math.abs(v - scale) < 0.001) ?? ''));
+      const shown = String(Math.round(scale * 100));
+      if (custom.value !== shown && document.activeElement !== custom) custom.value = shown;
+    };
+    const scaled = (value: number) => {
+      void setScale(value).then(() => flash(saved, P.saved, 2500), (err: unknown) => flash(saved, errorText(err), 6000, true));
+    };
+    onSeg(box, 'scale', (value) => scaled(Number(value)));
+    custom.addEventListener('change', () => {
+      const n = Number(custom.value);
+      if (!Number.isFinite(n)) return paintScale();
+      scaled(Math.min(UI_SCALE_MAX, Math.max(UI_SCALE_MIN, n / 100)));
+    });
+    document.addEventListener(UI_SCALE_EVENT, paintScale);
+    void syncScale().then(paintScale);
+    paintScale();
+
     const entryRow = qs(box, '[data-field="entry-row"]');
     const entry = qs<HTMLInputElement>(box, '[data-field="entry"]');
     const paintEntry = (s: DesktopEntryStatus) => {
@@ -84,6 +111,7 @@ export const look: PrefsSection = {
     paintDock();
     return () => {
       watcher.disconnect();
+      document.removeEventListener(UI_SCALE_EVENT, paintScale);
       offEntry();
       offDock();
       window.removeEventListener('resize', paintDock);

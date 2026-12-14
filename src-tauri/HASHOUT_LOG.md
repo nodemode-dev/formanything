@@ -29,6 +29,12 @@ Icons: the owner's, in `icons/` since 0.4.0. The first desktop build, its times 
 
 ---
 
+## Interface size is kept by the shell and applied as page zoom · 0.11.0 (src/ui_scale.rs, src/lib.rs, build.rs, capabilities/default.json)
+
+`ui_scale.rs` is the family's file, unchanged: `ui-scale.json` in the app config folder holds the scale (0.5 to 2), `ui_scale_set` writes it and zooms every web view, `ui_scale_get` reads it, and `apply` zooms a web view to it. The main window's existing `on_page_load` handler calls `ui_scale::apply` first on every load, so the size is right before the first frame and after a reload. The two commands are in `build.rs` and allowed in the capability with `core:webview:allow-set-webview-zoom`. Page zoom keeps text sharp and lets the system's own display scaling apply. The minimum window size (960 by 620) does not yet follow the scale, as in the rest of the family.
+
+---
+
 ## The AppImage adds itself to the applications menu · 0.11.0 (src/desktop_entry.rs, src/lib.rs, build.rs, capabilities/default.json, Cargo.toml)
 
 `desktop_entry.rs` is the family's file, unchanged. On Linux, `setup` calls `desktop_entry::sync` with FormAnything's `Spec` (id `ai.nodemode.formanything`, the catalogue line as the comment, categories `Development;IDE;`): when the shell runs as an AppImage it writes `~/.local/share/applications/ai.nodemode.formanything.desktop` with `Exec` and `TryExec` at the AppImage, the hicolor icons copied out of it and `StartupWMClass`, rewrites the entry when the AppImage moves, and does nothing when the file `desktop-entry-off` is in the config folder. `desktop_entry_status` and `desktop_entry_set(on)` are commands, listed in `build.rs` and allowed in the capability; on macOS and Windows they are stand-ins that answer outcome `none`. The `DesktopEntry` state is managed only on Linux. `serde` with `derive` becomes a direct dependency for the file's `Serialize` types; the lock file gains only that line. deb and rpm get their entry from the package, as before.

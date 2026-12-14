@@ -2,6 +2,7 @@ import { S } from '../strings';
 import { paneGroup } from './sidebar';
 import { chooseFolder, inDesktop } from './folder';
 import { themeMode, toggleTheme } from './theme';
+import { zoomIn, zoomOut, zoomReset } from './ui-scale';
 import { hashPane } from './panes';
 import { checkEngine } from '../engine';
 import { DOCK_RIGHT_MIN } from '../dock-adapter';
@@ -458,6 +459,35 @@ export function windowCommands(ctx: ShellContext, defs: PaneDef[], palette: () =
       menu: () => (themeMode() === 'dark' ? 'Switch to Light Theme' : 'Switch to Dark Theme'),
       keys: { alt: true, shift: true, code: 'KeyT', label: 'T' },
       run: toggleTheme,
+    },
+    {
+      id: 'window.zoomIn',
+      group: 'window',
+      icon: 'zoom-in',
+      title: () => C.zoomIn,
+      detail: () => C.zoomDetail,
+      menu: () => 'Zoom In',
+      keys: { mod: true, code: 'Equal', label: '=' },
+      run: () => void zoomIn(),
+    },
+    {
+      id: 'window.zoomOut',
+      group: 'window',
+      icon: 'zoom-out',
+      title: () => C.zoomOut,
+      detail: () => C.zoomDetail,
+      menu: () => 'Zoom Out',
+      keys: { mod: true, code: 'Minus', label: '-' },
+      run: () => void zoomOut(),
+    },
+    {
+      id: 'window.actualSize',
+      group: 'window',
+      icon: 'zoom-fit',
+      title: () => C.actualSize,
+      menu: () => 'Actual Size',
+      keys: { mod: true, code: 'Digit0', label: '0' },
+      run: () => void zoomReset(),
     },
     {
       id: 'window.help',

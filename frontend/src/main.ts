@@ -1,3 +1,4 @@
+import './shell/boot-scale';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/scrollbars.css';
