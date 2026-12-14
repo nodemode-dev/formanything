@@ -85,10 +85,10 @@ Check lists the findings of the contract check at the left, explains the chosen 
 Build lists the launcher's steps at the left, shows the chosen one in the centre and streams its log into the bottom panel.
 
 <p align="center">
-  <img src="assets/formanything-preferences.webp" alt="Preferences: a list of sections at the left and the chosen section at the right" width="900">
+  <img src="assets/formanything-preferences.webp" alt="Preferences on Appearance: the theme FORM-DARK, the accent the Form spectrum, the interface size at 100% and the agent dock's side" width="900">
 </p>
 
-Preferences lists its sections at the left and shows the chosen one at the right.
+Preferences lists its sections at the left and shows the chosen one at the right. Appearance has the family's 26 themes with FORM-DARK first, the Form spectrum as FormAnything's accent (or a colour you pick) and the interface size.
 
 <p align="center">
   <img src="assets/formanything-home-light.webp" alt="FormAnything's Home in the light theme" width="900">
