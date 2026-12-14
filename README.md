@@ -27,9 +27,9 @@
 <br>
 
 <p align="center">
-  <img src="assets/formanything-home.webp" alt="FormAnything's Home: a greeting, the Make a Form app card with Start from an Idea, New App and Open Folder, and Recent projects as cards" width="100%">
+  <img src="docs/images/formanything-hero.jpg" alt="FormTide's brief in FormAnything: the settled brief at the left, the five things a person must be able to do in the centre with the first being built, and the idea in the person's own words at the right" width="100%">
   <br>
-  <sub>Home: start from an idea, make a new app or open one, and pick up a recent project.</sub>
+  <sub>A settled brief: the app's name, kind and summary, what a person must be able to do, round by round, and the idea in your own words.</sub>
 </p>
 
 <p align="center">
@@ -61,30 +61,44 @@ You do not need to know how to build software. An agent program beside you (Clau
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="assets/formanything-project.webp" alt="The project workspace on Overview: the toolbar with the project chip and the steps, the guide line, the files of the app on the left and its facts on the right" width="100%">
-      <br><sub>An open app: the steps, the guide line and the app's files and facts.</sub>
-      <h3>A workspace for each app</h3>
-      A toolbar with the steps, each with a dot for where it stands, and the Submit button; a guide line that says what is next; a bottom panel with Problems, Build Log and Activity.
+      <img src="docs/images/formanything-home.png" alt="FormAnything's Home: a greeting, the Make a Form app card with Start from an Idea, New App and Open Folder, three recent projects as cards and an idea in progress" width="100%">
+      <br><sub>Home: three apps made, and an idea still being worked out.</sub>
+      <h3>From an idea to an app</h3>
+      Start from an idea, make a new app from the template or open one you have; recent projects and ideas in progress wait on Home.
     </td>
     <td width="50%" valign="top">
-      <img src="assets/formanything-check.webp" alt="The Check step: findings at the left, the chosen clause in the centre, the result and the contract's sections at the right" width="100%">
-      <br><sub>Check: the contract's findings, each clause explained.</sub>
-      <h3>Checked against the contract</h3>
-      The Form App Contract checker runs clause by clause; a finding opens its file at its line, and the result leads to Build or names what blocks it.
+      <img src="docs/images/formanything-project.png" alt="FormTide's workspace on Overview: the steps in the toolbar, the guide line, the app's files at the left with its README open, and its facts and icon at the right" width="100%">
+      <br><sub>An open app: the steps, the guide line, its files and facts.</sub>
+      <h3>A workspace for each app</h3>
+      A toolbar with the steps, each with a dot for where it stands, and the Submit button; a guide line that says what is next; a bottom panel with Problems, Build Log and Activity.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="assets/formanything-build.webp" alt="The Build step: the launcher's steps at the left and the chosen step in the centre" width="100%">
+      <img src="docs/images/formanything-check.png" alt="The Check step on FormTide: findings at the left, the chosen clause in the centre, the passing result and the contract's sections at the right" width="100%">
+      <br><sub>Check: the contract's findings, each clause explained.</sub>
+      <h3>Checked against the contract</h3>
+      The Form App Contract checker runs clause by clause; a finding opens its file at its line, and the result leads to Build or names what blocks it.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/formanything-build.png" alt="The Build step on FormTide: Doctor, Install and Window build passed at the left, the window build's record in the centre" width="100%">
       <br><sub>Build: the app's own launcher, one step at a time.</sub>
       <h3>Built with its own launcher</h3>
       Doctor, Install, the window build, the engine freeze, cargo check, the desktop build and Run, in the order formcompiler takes them, each with its log.
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
-      <img src="assets/formanything-preferences.webp" alt="Preferences on Appearance: the theme FORM-DARK, the accent the Form spectrum, the interface size at 100% and the agent dock's side" width="100%">
+      <img src="docs/images/formanything-prefs.png" alt="Preferences on Appearance: the theme FORM-DARK, the accent the Form spectrum, the interface size at 100% and the agent dock's side" width="100%">
       <br><sub>Preferences: the family's 26 themes, the Form spectrum and interface size.</sub>
       <h3>The family's window</h3>
-      Menus, sidebar, status bar and agent dock as every Form app has them; FORM-DARK first, the Form spectrum as accent, interface size from 50% to 200%, and a light theme a click away.
+      Menus, sidebar, status bar and agent dock as every Form app has them; FORM-DARK first, the Form spectrum as accent, interface size from 50% to 200%.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/formanything-home-light.png" alt="FormAnything's Home in the light theme, with the same three projects and the idea in progress" width="100%">
+      <br><sub>Home in the light theme, a click away in the title bar.</sub>
+      <h3>Dark and light</h3>
+      Every theme sets the window before its first paint, so nothing flashes when it opens.
     </td>
   </tr>
 </table>
@@ -220,7 +234,7 @@ The first boot prints a one-time address with `#claim=`: open it once and that w
 | `src-tauri/` | the Tauri 2 desktop shell |
 | `kit/` | the Form App Contract kit (Apache-2.0) |
 | `setup/` | the install, boot, build, serve, freeze, doctor, clean, `mcp` and `agents` scripts and the arms for the five agent programs behind `./formanything` |
-| `docs/` | [`MANUAL.md`](docs/MANUAL.md), the studio pane by pane; [`AGENT_DOCK.md`](docs/AGENT_DOCK.md), the dock and its five programs; [`RELEASE.md`](docs/RELEASE.md), how a release is made; [`FIRST_SUBMISSION.md`](docs/FIRST_SUBMISSION.md), a runbook for a first submission |
+| `docs/` | [`MANUAL.md`](docs/MANUAL.md), the studio pane by pane; [`AGENT_DOCK.md`](docs/AGENT_DOCK.md), the dock and its five programs; [`RELEASE.md`](docs/RELEASE.md), how a release is made; [`FIRST_SUBMISSION.md`](docs/FIRST_SUBMISSION.md), a runbook for a first submission; and the README images in `docs/images/` |
 | `.docs/` | [`wiki/`](.docs/wiki/Home.md), short pages on getting started, the steps, agents, building, submitting and what to do when something fails, and [`BRANCHING.md`](.docs/BRANCHING.md) |
 | `skills/` | the three skill packs, mirrored into `.claude/skills` and `.agents/skills` |
 | `agents/` | `manifest.json`, what FormAnything offers agents, written by `./formanything agents sync` |
