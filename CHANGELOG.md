@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.11.1 · 2026-12-14
+
+The owner's final icon, a README in the family's structure, and fixes for apps made with the new kit.
+
+- The icon: the owner's final art, a ribbon folded into a letter A, at every size (the desktop icons, favicons, touch icon, the mark in the top bar and sidebar, the README's icon).
+- README: the family's structure (Features, Everything in the box, Built for agents, Under the hood, Download, Run it from source, Repository, Maintainers, License), its facts checked against a fresh clone.
+- The kit: the template's README has the family's structure, so a made app's README starts as every Form app's does; `new` picks the hue from every free colour by the id, so two new apps seldom share one; the skills' examples no longer give FormShot's port 8300, which `new` refuses.
+- Overview's Icon card: the plain square that stands in for an app's icon came out grey for every app made with 0.11.0's kit, because the template now gives the colour as `--app-hue`. It takes the app's own hue again.
+- README: the pictures are in `docs/images/` as every family app's are, a hero and screens at twice the size, of the studio in real use (three apps made, one from a settled brief, its check passing and three build steps done, and an idea in progress), with the final icon.
+
 ## v0.11.0 · 2026-12-14
 
 FormAnything's first release, Live with the family's Finale. It takes the FormAI suite update every Form app took this month, closes two holes in how the window and outside agents are let in, and gives the apps it makes the family's own look from their first boot.
