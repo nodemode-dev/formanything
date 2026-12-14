@@ -38,6 +38,10 @@ frontend/
 
 ---
 
+## New asks for the app's hue · 0.11.0 (src/panes/new/index.ts, src/panes/new/rules.ts, src/shell/projects.ts, src/strings.ts)
+
+The kit's `new` now gives every app a hue of its own (its accent, and its colour in FormPortal), so New has a Hue field beside the licence: empty, the kit picks one far from every family app's; written, it must be `#rrggbb`, and the kit refuses one a family app has, which shows under the field as the engine's sentence. The kind's hint says that an empty kind is the id without form.
+
 ## The top bar's wordmark carries the mark · 0.11.0 (index.html, src/styles/topbar.css)
 
 Every family app's top bar starts with its mark beside its name (FormLingo, FormCel, FormPDF); FormAnything's had the name alone. The wordmark button now holds an 18 px `img` of `mark.png` with its size written in the markup and `decoding="sync"` (the head already preloads it), so the name does not move when the picture arrives.

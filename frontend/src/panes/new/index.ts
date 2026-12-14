@@ -47,6 +47,7 @@ function views(desktop: boolean): Record<FieldName, FieldView> {
     kind: { label: N.kind, hint: N.kindHint, mono: true, max: 24 },
     summary: { label: N.summary, hint: N.summaryHint, wide: true, max: 160 },
     licence: { label: N.licence, hint: N.licenceHint, wide: true, mono: true, max: 41, placeholder: N.licencePlaceholder, licence: true },
+    hue: { label: N.hue, hint: N.hueHint, mono: true, max: 7, placeholder: N.huePlaceholder },
     window_port: { label: N.windowPort, hint: N.portHint, mono: true, numeric: true, placeholder: N.portPlaceholder },
     engine_port: { label: N.enginePort, hint: N.portHint, mono: true, numeric: true, placeholder: N.portPlaceholder },
   };
@@ -98,7 +99,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
         <form class="new-form" novalidate>
           <div class="new-fields">
             <section class="studio-step"><div class="section-title"><span class="studio-num">1</span>${esc(NB.stepIdea)}</div>${ideaPickHtml()}</section>
-            <section class="studio-step"><div class="section-title"><span class="studio-num">2</span>${esc(NB.stepApp)}</div><div class="new-grid">${group(['name', 'id', 'kind', 'identifier', 'summary', 'licence'])}</div></section>
+            <section class="studio-step"><div class="section-title"><span class="studio-num">2</span>${esc(NB.stepApp)}</div><div class="new-grid">${group(['name', 'id', 'kind', 'identifier', 'summary', 'licence', 'hue'])}</div></section>
             <section class="studio-step"><div class="section-title"><span class="studio-num">3</span>${esc(NB.stepWhere)}</div><div class="new-grid">${group(['folder', 'window_port', 'engine_port'])}</div></section>
             <datalist id="new-kinds"></datalist>
             <div class="new-actions">
@@ -180,6 +181,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (vals.identifier) out.identifier = vals.identifier;
     if (vals.kind) out.kind = vals.kind;
     if (vals.summary) out.summary = vals.summary;
+    if (vals.hue) out.hue = vals.hue.toLowerCase();
     if (vals.window_port) out.window_port = Number(vals.window_port);
     if (vals.engine_port) out.engine_port = Number(vals.engine_port);
     return out;

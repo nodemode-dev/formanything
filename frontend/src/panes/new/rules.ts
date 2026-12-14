@@ -2,9 +2,9 @@ import { S } from '../../shell';
 
 const N = S.new;
 
-export type FieldName = 'name' | 'id' | 'folder' | 'identifier' | 'kind' | 'summary' | 'licence' | 'window_port' | 'engine_port';
+export type FieldName = 'name' | 'id' | 'folder' | 'identifier' | 'kind' | 'summary' | 'licence' | 'hue' | 'window_port' | 'engine_port';
 
-export const FIELDS: FieldName[] = ['name', 'id', 'folder', 'identifier', 'kind', 'summary', 'licence', 'window_port', 'engine_port'];
+export const FIELDS: FieldName[] = ['name', 'id', 'folder', 'identifier', 'kind', 'summary', 'licence', 'hue', 'window_port', 'engine_port'];
 
 const NAME = /^[A-Za-z][A-Za-z0-9]{1,39}$/;
 const ID = /^[a-z][a-z0-9]{1,31}$/;
@@ -43,6 +43,7 @@ export function problems(v: Record<FieldName, string>): Partial<Record<FieldName
   if (!v.folder) out.folder = N.required;
   if (v.identifier && !IDENTIFIER.test(v.identifier)) out.identifier = N.badIdentifier;
   if (v.kind && !KIND.test(v.kind)) out.kind = N.badKind;
+  if (v.hue && !/^#[0-9a-fA-F]{6}$/.test(v.hue)) out.hue = N.badHue;
   if (!v.licence) out.licence = N.required;
   else if (!SPDX.test(v.licence)) out.licence = N.badLicence;
   const w = port(v.window_port);

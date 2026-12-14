@@ -22,6 +22,7 @@ export interface NewProject {
   kind?: string;
   summary?: string;
   licence?: string;
+  hue?: string;
   window_port?: number;
   engine_port?: number;
 }
