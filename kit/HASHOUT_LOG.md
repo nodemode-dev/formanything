@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## fixes.json: the FormAI suite release, one fix at a time · 0.11.0 (fixes.json, template/)
+
+Between 7 and 14 December 2026 every live Form app took the family's suite release: the finder 1.2.0, the dock 2.3.1 with Grok and Install buttons, the Windows launch rules and engine lifetime, the AppImage on Wayland and in the applications menu, interface size, the 26 themes with FORM-DARK, the Live README and ports no two apps share. Apps made from the template since then were made from a template that had none of it, and had to be found and fixed by hand. The template now carries each of them, and each is a fix in `fixes.json` with the same id the template's logs name (`kit fix <id>`), so an app made before is told what it lacks and an agent can bring it up one fix at a time. The order of the entries is the order to make them in.
+
 ## fixes.json: window-authority · 0.11.0 (fixes.json, template/backend, template/frontend)
 
 The template's window and its stdio bridge shared one key on disk, so an outside agent held the window's authority. The template now keeps the window key in memory and gives outside agents their own key, good only for `/mcp`; consent no longer trusts a self-reported name, and the MCP hints come from a helper that refuses a missing or contradictory hint. Apps made before carry the old guard, so the fix has an entry; its probe looks for the agent key in the guard and the bridge, and for the old key file name.

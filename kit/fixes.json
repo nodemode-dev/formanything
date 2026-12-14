@@ -216,6 +216,53 @@
           "TOKEN_FILE = \"session\\.token\""
         ]
       }
+    },
+    {
+      "id": "finder-1-2-0",
+      "since": "0.11.0",
+      "title": "Windows passes an agent program's words through the command interpreter unchecked",
+      "sees": "On Windows, a dock tab, Chat or an arm that starts Claude Code, Codex, Cursor or Antigravity installed as a .cmd file can start it with words the command interpreter changed or acted on, or refuse to start a program whose folder has a space in its path; Grok is never found.",
+      "files": [
+        "backend/app/services/agent_lookup.py"
+      ],
+      "how": [
+        "Copy the family finder 1.2.0 into backend/app/services/agent_lookup.py byte for byte, from the template or from any live family app (SHA-256 83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b). Never edit it in the app.",
+        "What it brings: Grok in its table with its install lines and folders, Cursor's Windows install line, install_argv (an install line as words: PowerShell -Command on Windows, the login shell -l -c elsewhere), cmd_safe (no & | < > ^ ( ) ! % \" or control character in a word that would reach cmd.exe), 8.3 short names when a spaced program path meets another spaced word, and npm, pnpm and bun .cmd shims started as node plus script.",
+        "A test that expects CommandLineRefused for a spaced program path followed by another spaced or empty word now gets the started words with the short name on a real Windows runner: give it both branches (short = agent_lookup.short_name(path); refused when short == path, otherwise the words with short).",
+        "Check: python -c \"import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())\" backend/app/services/agent_lookup.py prints the hash above. Log it in backend/HASHOUT_LOG.md."
+      ],
+      "probe": {
+        "look": ["backend/app/services/agent_lookup.py"],
+        "present": [
+          "VERSION = \"1\\.2\\.\\d+\"",
+          "def install_argv\\("
+        ]
+      }
+    },
+    {
+      "id": "dock-2-3-1",
+      "since": "0.11.0",
+      "title": "The agent dock has no Grok, no Install buttons, and opens a shell before Claude Code",
+      "sees": "The dock lists four agent programs, a program that is not installed shows only its install line to copy, and a first open shows a shell even when Claude Code is installed.",
+      "files": [
+        "frontend/src/dock/",
+        "backend/app/services/agent_programs.py",
+        "setup/agents.py",
+        "agents/manifest.json"
+      ],
+      "how": [
+        "Replace frontend/src/dock/ with the dock module 2.3.1, every file byte for byte with its MANIFEST.json, from the template or from FormVis. Never edit inside it.",
+        "Set the engine's dock contract to 2.3.1 (CONTRACT in backend/app/services/agent_programs.py in the template) and add grok to the dock tabs your agents script writes into the manifest (DOCK in setup/agents.py), then run ./<app> agents sync.",
+        "2.3.1 gives the Install buttons both classes.button and classes.primaryButton: an app whose primary class is only a modifier (primary on btn) needs 2.3.1, not 2.3.0.",
+        "The module's new words (grok, install, installing, installed) and changed ones (programMissing, notInstalled, tourInstalledBody, tourReadyBody) go into every language table your adapter's t() reads.",
+        "The fixes grok and install-buttons give the adapter and the engine what 2.3.1 offers. Check: ./<app> agents check passes. Log it in frontend/HASHOUT_LOG.md."
+      ],
+      "probe": {
+        "look": ["frontend/src/dock/MANIFEST.json"],
+        "present": [
+          "\"version\": \"2\\.(?:3\\.[1-9]|[4-9]\\.\\d+)\""
+        ]
+      }
     }
   ]
 }

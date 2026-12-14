@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The shared dock 2.3.1 · kit fix dock-2-3-1 (src/dock/, ../setup/agents.py, ../agents/manifest.json)
+
+`src/dock/` is the family's dock module 2.3.1, every file byte for byte with its `MANIFEST.json`, in place of 2.2.1: Grok as the fifth program, Install buttons when the adapter has `install`, and Claude Code as the first tab when it is installed. 2.3.1 gives both Install buttons `classes.button` as well as `classes.primaryButton`. The agents script's `DOCK` and the manifest list `grok`. `./formstarter agents check` holds the folder to the manifest.
+
 ## The consent question's arguments scroll · kit fix window-authority (src/styles/dock-tokens.css)
 
 The question lists every argument as its notes, up to sixteen lines of 400 characters, and the dock's own style lets the box grow past the window, which hid the buttons. `dock-tokens.css`, outside the hashed dock, caps the notes at half the window's height and scrolls them.
