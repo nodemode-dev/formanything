@@ -1,8 +1,19 @@
 .sub-items, .sub-check-rows, .sub-sentences, .sub-cmds { margin: 0; padding: 0; list-style: none; }
 .sb .ws-centre { container: sub-centre / inline-size; }
-@container sub-centre (max-width: 560px) {
+@container sub-centre (max-width: 500px) {
   .sb .sub-prepare, .sb .sub-check-run { width: var(--ctl-sm); padding: 0; justify-content: center; }
   .sb .sub-prepare > span, .sb .sub-check-run > span { display: none; }
+}
+@container sub-centre (max-width: 380px) {
+  .sb .ws-centre .ws-tabs { gap: 0; }
+  .sb .ws-centre .ws-tab { padding: 0 6px; font-size: var(--fs-13); }
+}
+.sb .ws-left { container: sub-left / inline-size; }
+@container sub-left (max-width: 230px) {
+  .sb .sub-reread { width: var(--ctl-sm); padding: 0; justify-content: center; }
+  .sb .sub-reread > span { display: none; }
+  .sb .sub-item-title { padding-right: 0; }
+  .sb .sub-item-state { width: 1px; height: 1px; clip-path: inset(50%); }
 }
 .sb .ws-group > span:first-child { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb .ws-group .chip { flex: none; text-transform: none; letter-spacing: 0; }

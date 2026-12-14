@@ -372,6 +372,9 @@ def _credit(f: dict) -> dict:
         return item("credit", "missing", str(c["origin"]["value"]), f"{cap(problems[0])}. Change the original repository in the Submit step.", None, None)
     said = "; ".join(f"{k} {c[k]['value']} ({c[k]['source']})" for k in ("author", "login", "contact"))
     where = f"{repo} is already in {rules.FORK_OWNER}: no fork is made, the repository is its own origin, and {c['login']['value']} is credited as its maintainer." if in_org else f"The fork will be {c['fork']['value']}, crediting {c['origin']['value']}, with {c['login']['value']} made its maintainer."
+    if not in_org and str(c["author"]["source"] or "").startswith("NOTICE.md") and str(c["author"]["value"]).strip().casefold() == rules.TEMPLATE_HOLDER.casefold():
+        return item("credit", "warn", str(c["author"]["value"]), f"The author is read from NOTICE.md, which still names {rules.TEMPLATE_HOLDER}, the name the family's template is written with, and {repo} is not in {rules.FORK_OWNER}. "
+                    f"If you made the app, type the name you want to be credited by under Author and Save credit: the registry credits the author by that name in the fork and in the family's lists. {cap(said)}. {where}")
     if c["login"]["source"] == AUTHOR_LOGIN:
         return item("credit", "warn", str(c["login"]["value"]), f"The login {c['login']['value']} is the author's name on the newest commit that is not a merge, which this computer cannot tell is a GitHub login. If it is the login of the person who will maintain the app, Save credit to keep it; if not, type the right login and save. {cap(said)}. {where}")
     return item("credit", "ready", str(c["author"]["value"]), f"{cap(said)}. {where}")

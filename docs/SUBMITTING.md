@@ -183,6 +183,7 @@ The rule is the registry's: a check is never weakened to let an app in, and the 
 | **Commit pushed** missing | the commit is on no branch this computer knows of the remote | `git pull` in the app's clone after the release merge, or the push command the item gives; then **Read again** |
 | **Registry clone** note | no clone chosen, the clone is behind `origin/main`, or a family checkout is missing beside it | run the commands the item gives, then **Read again** |
 | **Credit** note | the login is offered, not confirmed | **Save credit** |
+| **Credit** note naming NodeAgentc, Inc. | the author was read from the template's `NOTICE.md` and the repository is not in `nodemode-dev` | type the name to be credited under **Author**, then **Save credit** |
 | **Commit to review** missing | the commit holds an archive file (`.zip`, `.tar.gz`, `.7z` and the like), which the registry's check 6 refuses | commit the files it holds instead, or remove it, in the app |
 | **Commit pushed** note | the commit is on a branch of `origin` but not on `origin/main`, which is what formcompiler builds | merge the release into `main`, `git pull`, **Read again** |
 | **Changelog entry** missing or note | no heading names the version as markdown reads headings (a `-rc` suffix or a heading in a code block does not count), or a newer version heads the file | write `## x.y.z` or `## vx.y.z` and its date above the entry; bump every version site if the newer one is the release |

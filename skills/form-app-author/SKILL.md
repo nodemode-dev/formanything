@@ -4,7 +4,7 @@ description: "Turns an idea into a new Form family desktop app that keeps the Fo
 license: Apache-2.0
 metadata:
   product: FormAnything
-  pack-version: "0.12.0"
+  pack-version: "0.12.1"
   audience: app author and their agent
 ---
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.12.1 · 2026-12-14
+
+Fixes for the window at its starting and smallest sizes, and for the credit of an app someone outside the family submits.
+
+- Status bar: Follow is whole at every window width. At the window's starting width it read "Follo", and at the smallest window it could not be seen, because the bar kept room for two notices that are seldom there. A notice that appears no longer moves Follow, Agents or the version.
+- A project's steps at the smallest window: the three panels fit. They ran past the right edge, so on Submit the files were cut off and the After tab lay under the buttons, and on Check the panel's title was cut to one letter.
+- Submit: Prepare and Check show their names at the window's starting size, where they were icons alone. In a narrow list the checklist's titles are whole.
+- Submit, the credit: for an app made with New whose repository is not in nodemode-dev, Credit is a note that asks for the name you want to be credited by. Before, it was Ready with the template's name, NodeAgentc, Inc., which then went into the submission as the author. The manual and the submitting guide say what the note means.
+
 ## v0.12.0 · 2026-12-14
 
 Preferences as the family's apps have it, and README pictures of a garden planner.

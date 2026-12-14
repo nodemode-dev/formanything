@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.12.0" src="https://img.shields.io/badge/version-0.12.0-eef0f4?style=flat-square">
+  <img alt="version 0.12.1" src="https://img.shields.io/badge/version-0.12.1-eef0f4?style=flat-square">
   <img alt="Python and FastAPI" src="https://img.shields.io/badge/engine-Python%20%2B%20FastAPI-3776ab?style=flat-square&logo=python&logoColor=white">
   <img alt="TypeScript and Vite" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.12.0" src="https://img.shields.io/badge/status-Live%20--%20v0.12.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.12.1" src="https://img.shields.io/badge/status-Live%20--%20v0.12.1-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -221,7 +221,7 @@ The first boot prints a one-time address with `#claim=`: open it once and that w
 `FORMANYTHING_HOME` moves the data folder. The contract checker needs only Python: `python3 -I kit/tools/formapp.py validate path/to/app`. The app icon is the owner's art: the six originals in `assets/app-icon/`, the desktop set in `src-tauri/icons/`, and the favicon, touch icon and mark in `frontend/public/`; none of it is redrawn. An app you make starts with no icons, and its desktop build waits for its own art.
 
 > [!IMPORTANT]
-> **Status:** Live, 0.12.0. Built and released for macOS, Windows and Linux by the family's compiler and installed and updated by FormPortal. It takes an app from an idea through New, Brief, Family, Spec, Check, Build and Submit, from the window, the command line or an agent in the dock. Not checked yet: every `.bat` file and the Windows rules for starting agent programs on a real Windows computer; a signed-in agent turn in each of the five programs; and a submission taken through to a merged registry pull request (Submit's checks and the hand-off preview were run against a clone of the registry on one computer). See [`CHANGELOG.md`](CHANGELOG.md).
+> **Status:** Live, 0.12.1. Built and released for macOS, Windows and Linux by the family's compiler and installed and updated by FormPortal. It takes an app from an idea through New, Brief, Family, Spec, Check, Build and Submit, from the window, the command line or an agent in the dock. Not checked yet: every `.bat` file and the Windows rules for starting agent programs on a real Windows computer; a signed-in agent turn in each of the five programs; and a submission taken through to a merged registry pull request (Submit's checks and the hand-off preview were run against a clone of the registry on one computer). See [`CHANGELOG.md`](CHANGELOG.md).
 
 **Contributing:** changes to the studio and the kit come here as pull requests into `main`; apps you made go to [formanything-registry](https://github.com/nodemode-dev/formanything-registry). See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 
