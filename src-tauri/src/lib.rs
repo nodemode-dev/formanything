@@ -15,7 +15,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use std::time::Duration;
 
-use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_shell::ShellExt;
 
@@ -144,19 +144,14 @@ fn open_main(handle: &tauri::AppHandle, url: &str, key: Option<&str>) -> bool {
         None => built,
     };
     #[cfg(target_os = "macos")]
-    let built = built.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
     let built = built
-        .on_page_load(|window, payload| {
-            ui_scale::apply(window.as_ref());
-            if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
-                traffic_lights::place(&window.as_ref().window());
-            }
-        })
-        .build();
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true)
+        .traffic_light_position(tauri::LogicalPosition::new(traffic_lights::LEFT, traffic_lights::DROP));
+    let built = built.on_page_load(|window, _payload| ui_scale::apply(window.as_ref())).build();
     match built {
         Ok(window) => {
             reveal::conceal(&window);
-            traffic_lights::place(&window.as_ref().window());
             true
         }
         Err(_) => false,
@@ -348,13 +343,6 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(Backend(Mutex::new(None)))
         .manage(Engine(Mutex::new(String::new())))
-        .on_window_event(|window, event| {
-            if window.label() == "main"
-                && matches!(event, WindowEvent::Resized(_) | WindowEvent::Focused(_) | WindowEvent::ThemeChanged(_) | WindowEvent::ScaleFactorChanged { .. })
-            {
-                traffic_lights::place(window);
-            }
-        })
         .invoke_handler(tauri::generate_handler![reveal::app_ready, engine_url, traffic_lights::set_window_title, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set])
         .setup(|app| {
             let handle = app.handle().clone();

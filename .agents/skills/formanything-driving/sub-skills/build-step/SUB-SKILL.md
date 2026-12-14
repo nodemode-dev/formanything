@@ -1,6 +1,6 @@
 ---
 name: build-step
-description: "The Build step of FormAnything 0.12.1, in the project workspace's Build step and through its tools: build_steps read first, Doctor run first, then one step at a time with build_start (doctor, install, install-desktop, build, freeze, cargo-check, desktop-build, run, or all), its log with build_status and step, build_cancel, build_options for the Rust build folder and jobs, and the refusals not_offered, cannot_run_here, port_busy and build_busy. Use when the person wants their app installed, built, frozen, bundled or run from FormAnything, asks why a step will not start, or wants the log of one step."
+description: "The Build step of FormAnything 0.12.2, in the project workspace's Build step and through its tools: build_steps read first, Doctor run first, then one step at a time with build_start (doctor, install, install-desktop, build, freeze, cargo-check, desktop-build, run, or all), its log with build_status and step, build_cancel, build_options for the Rust build folder and jobs, and the refusals not_offered, cannot_run_here, port_busy and build_busy. Use when the person wants their app installed, built, frozen, bundled or run from FormAnything, asks why a step will not start, or wants the log of one step."
 ---
 
 # build-step

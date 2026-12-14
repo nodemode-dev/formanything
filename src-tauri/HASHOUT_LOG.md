@@ -2,7 +2,7 @@
 
 Living log for the desktop shell (Tauri 2). Source files stay comment-free; what they would have said lives here, newest entry first.
 
-Current build version: v0.12.1
+Current build version: v0.12.2
 
 ## Map
 
@@ -276,3 +276,14 @@ The crate is `formanything` 0.1.0, GPL-3.0-only, with the same dependencies as f
 The code lives in a library target, `formanything_lib`, and `main.rs` only calls its `run()`, as Tauri 2's own layout does; the library is `rlib` only, since there is no mobile build. `build.rs` declares the three app commands (`app_ready`, `engine_url`, `set_window_title`) so Tauri generates their `allow-*` permissions, which `capabilities/default.json` grants.
 
 No `Cargo.lock` is written by hand; the first `cargo` run that resolves the graph makes it, and it is committed then. No `rust-toolchain.toml`, since form.ext has none; stable Rust at or above `rust-version` builds it.
+
+## v0.12.2 · On macOS the window can be dragged, and Tauri places the window buttons (capabilities/default.json, traffic_lights.rs, lib.rs)
+
+Two faults the owner met in FormLingo were here too.
+
+- **The window could not be moved.** The top bar carries Tauri's `data-tauri-drag-region` marks (`frontend/index.html`: `.fa-top`, `.fa-top-l`, `.fa-top-mid`, `.fa-top-project`), and Tauri's drag script answers a press on them by invoking `plugin:window|start_dragging`. The capability did not allow that command, so on macOS, where the title bar is an overlay and the page covers it, the shell refused every drag. `core:window:allow-start-dragging` is now in the list, after `core:window:allow-toggle-maximize`. The double-click zoom uses `internal_toggle_maximize`, which `core:default` already allows. Measured before the change, in the built window presented as a macOS window with Tauri 2.12.5's own drag script: 75 of 100 points along a 1200 wide bar ask for a drag, unbroken from the name to the tools, so the marks were right and only the permission was missing.
+- **The red, yellow and green buttons jumped.** `traffic_lights::place` moved them by hand from two threads (the second after `SETTLE`, 120 ms) after the window was built, after each page load, after every title change and on every `Resized`, `Focused`, `ThemeChanged` and `ScaleFactorChanged` event, while AppKit laid them out again by itself. The window builder now gives the place to Tauri: `traffic_light_position(LogicalPosition::new(LEFT, DROP))` = `(14, 22)`, which tao applies inside the window's own `drawRect:`. tao makes the buttons' container a button's height plus `DROP`, which is the 38 pixel top bar, and AppKit centres the buttons in it.
+
+Removed from `traffic_lights.rs`: `const ROW: f64 = 38.0;`, `const SETTLE`, both forms of `pub fn place` and `unsafe fn inset`; `set_window_title` stays without its `place(&window);`. Removed from `lib.rs`: the `PageLoadEvent::Finished` branch of `on_page_load`, `traffic_lights::place(&window.as_ref().window());` after the build, the whole `.on_window_event(...)` that only called `place`, and the `WindowEvent` import.
+
+Run: `cargo check --locked` for Linux and for `aarch64-apple-darwin` (a type check with a stand-in C compiler; it does not link or run). Not run on a Mac.

@@ -1,6 +1,6 @@
 ---
 name: agent-dock
-description: "FormAnything 0.12.1's agent dock and the five agent programs it starts, Claude Code (claude), Codex (codex), Cursor (cursor-agent), Antigravity (agy) and Grok (grok), and its Install buttons: what each program gets in a dock tab (folder, the formanything_tab server, its own token, skills and instructions), how an agent inside a dock tab differs from one started outside, the Agent calls tab, the launcher's arms, and the one-window rule. Use when an agent finds itself in a dock tab, the person asks which program to use or why a program's button is missing, a tab's tools stopped answering, or an agent outside the window needs the same reach."
+description: "FormAnything 0.12.2's agent dock and the five agent programs it starts, Claude Code (claude), Codex (codex), Cursor (cursor-agent), Antigravity (agy) and Grok (grok), and its Install buttons: what each program gets in a dock tab (folder, the formanything_tab server, its own token, skills and instructions), how an agent inside a dock tab differs from one started outside, the Agent calls tab, the launcher's arms, and the one-window rule. Use when an agent finds itself in a dock tab, the person asks which program to use or why a program's button is missing, a tab's tools stopped answering, or an agent outside the window needs the same reach."
 ---
 
 # agent-dock

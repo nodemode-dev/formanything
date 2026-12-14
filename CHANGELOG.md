@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.12.2 · 2026-12-14
+
+Two fixes for the window on macOS.
+
+- Moving the window: you can drag FormAnything's window by its top bar, anywhere that is not a button, and double-click the bar to zoom it. The bar was marked for dragging, but the desktop shell was not allowed to start the drag, so nothing moved.
+- The red, yellow and green buttons stay in their place when the window is resized, focused or renamed. FormAnything moved them by hand after each of those while macOS put them back, so they could jump.
+
+For developers: `core:window:allow-start-dragging` is in `src-tauri/capabilities/default.json`; the window builder uses Tauri's `traffic_light_position` and `traffic_lights::place` is removed with its calls. Checked by a type check for `aarch64-apple-darwin` and in a window presented as macOS in headless Chrome. Not run on a Mac.
+
 ## v0.12.1 · 2026-12-14
 
 Fixes for the window at its starting and smallest sizes, and for the credit of an app someone outside the family submits.
