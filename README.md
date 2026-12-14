@@ -27,9 +27,9 @@
 <br>
 
 <p align="center">
-  <img src="docs/images/formanything-hero.jpg" alt="FormTide's brief in FormAnything: the settled brief at the left, the five things a person must be able to do in the centre with the first being built, and the idea in the person's own words at the right" width="100%">
+  <img src="docs/images/formanything-hero.jpg" alt="FormGarden's brief in FormAnything: the settled brief at the left, the five things a person must be able to do in the centre, from drawing the garden to scale to finding nurseries and garden supply shops nearby, with the first being built, and the idea in the person's own words at the right" width="100%">
   <br>
-  <sub>A settled brief: the app's name, kind and summary, what a person must be able to do, round by round, and the idea in your own words.</sub>
+  <sub>A settled brief for FormGarden, a garden planner: the layout to scale, what to plant when, the supplies list and the nurseries and garden supply shops near you, round by round, from the idea in your own words.</sub>
 </p>
 
 <p align="center">
@@ -67,7 +67,7 @@ You do not need to know how to build software. An agent program beside you (Clau
       Start from an idea, make a new app from the template or open one you have; recent projects and ideas in progress wait on Home.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/formanything-project.png" alt="FormTide's workspace on Overview: the steps in the toolbar, the guide line, the app's files at the left with its README open, and its facts and icon at the right" width="100%">
+      <img src="docs/images/formanything-project.png" alt="FormGarden's workspace on Overview: the steps in the toolbar, the guide line, the app's files at the left with its README open, and its facts and icon at the right" width="100%">
       <br><sub>An open app: the steps, the guide line, its files and facts.</sub>
       <h3>A workspace for each app</h3>
       A toolbar with the steps, each with a dot for where it stands, and the Submit button; a guide line that says what is next; a bottom panel with Problems, Build Log and Activity.
@@ -75,13 +75,13 @@ You do not need to know how to build software. An agent program beside you (Clau
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/formanything-check.png" alt="The Check step on FormTide: findings at the left, the chosen clause in the centre, the passing result and the contract's sections at the right" width="100%">
+      <img src="docs/images/formanything-check.png" alt="The Check step on FormGarden: findings at the left, the chosen clause in the centre, the passing result and the contract's sections at the right" width="100%">
       <br><sub>Check: the contract's findings, each clause explained.</sub>
       <h3>Checked against the contract</h3>
       The Form App Contract checker runs clause by clause; a finding opens its file at its line, and the result leads to Build or names what blocks it.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/formanything-build.png" alt="The Build step on FormTide: Doctor, Install and Window build passed at the left, the window build's record in the centre" width="100%">
+      <img src="docs/images/formanything-build.png" alt="The Build step on FormGarden: Doctor, Install and Window build passed at the left, the window build's record in the centre" width="100%">
       <br><sub>Build: the app's own launcher, one step at a time.</sub>
       <h3>Built with its own launcher</h3>
       Doctor, Install, the window build, the engine freeze, cargo check, the desktop build and Run, in the order formcompiler takes them, each with its log.
@@ -89,10 +89,10 @@ You do not need to know how to build software. An agent program beside you (Clau
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/formanything-prefs.png" alt="Preferences on Appearance: the theme FORM-DARK, the accent the Form spectrum, the interface size at 100% and the agent dock's side" width="100%">
-      <br><sub>Preferences: the family's 26 themes, the Form spectrum and interface size.</sub>
+      <img src="docs/images/formanything-prefs.png" alt="Preferences open over Home as two floating panels: the section tabs at the left, joined by a wire from Appearance to the panel at the right, which shows the theme FORM-DARK, the accent the Form spectrum, the interface size at 100% and the agent dock's side" width="100%">
+      <br><sub>Preferences: two floating panels joined by a wire, as the family's apps have it.</sub>
       <h3>The family's window</h3>
-      Menus, sidebar, status bar and agent dock as every Form app has them; FORM-DARK first, the Form spectrum as accent, interface size from 50% to 200%.
+      Menus, sidebar, status bar and agent dock as every Form app has them; Preferences opens over the page with its tabs wired to its sections; FORM-DARK first, the Form spectrum as accent, interface size from 50% to 200%.
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/formanything-home-light.png" alt="FormAnything's Home in the light theme, with the same three projects and the idea in progress" width="100%">
