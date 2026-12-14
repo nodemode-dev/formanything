@@ -29,6 +29,12 @@ Icons: the owner's, in `icons/` since 0.4.0. The first desktop build, its times 
 
 ---
 
+## The Windows installer stops a running engine first · 0.11.0 (windows/hooks.nsh, tauri.conf.json)
+
+The engine is the sidecar `binaries/formanything-engine` (`bundle.externalBin`), so on Windows it is `formanything-engine.exe` beside the app. Installing over a running FormAnything, or uninstalling it, stopped at "Error opening file for writing" on that file. `windows/hooks.nsh` runs `taskkill /F /T /IM formanything-engine.exe` in `NSIS_HOOK_PREINSTALL` and `NSIS_HOOK_PREUNINSTALL`, pops its answer and waits 800 ms; `bundle.windows.nsis.installerHooks` names it. The engine's own lock already ends a leftover engine whose shell has gone (`backend/app/services/startup.py`: `WaitForSingleObject`, `born`, `shell` and `shellBorn`, `taskkill /T /F`, the Windows shell watch), so nothing changed there.
+
+---
+
 ## formcompiler's Linux sequence on a cold Rust folder, for 0.7.0 · 0.7.0 (all of src-tauri)
 
 Run on 27 November 2026 (US Eastern) on the same machine (2 processors shared with about fifteen other jobs, Rust 1.97.0, Node 22.23.5, Python 3.13.18), from a `git archive` of the branch's head into a scratch folder, by formcompiler's own `scripts/run_build.py --os linux --cli formanything --install-args=--lite` with this app's `tauri_config`, `FORMCOMPILER_UPDATER_TAURI=false` and `APPIMAGE_EXTRACT_AND_RUN=1`, unsigned, with `FORMANYTHING_CARGO_TARGET` on a Rust folder that had never been built in, under the machine's cargo lock. It passed in 2636 s for the three commands, of which the shell's release compile was 40 min 54 s from nothing. `Cargo.lock` came out byte for byte the same.
