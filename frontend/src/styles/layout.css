@@ -3,14 +3,14 @@
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--fa-dock-col);
   grid-template-rows: var(--title-h) minmax(0, 1fr) var(--fa-dock-row) var(--statusbar-h);
   grid-template-areas: "top top top" "side main main" "side dock dock" "status status status";
-  width: 100vw;
-  height: 100vh;
+  width: calc(100vw / var(--fa-zoom, 1));
+  height: calc(100vh / var(--fa-zoom, 1));
   background: var(--main);
 }
 
 :root { --fa-dock-row: var(--dock-h-closed); --fa-dock-col: var(--dock-h-closed); --fa-dock-right: var(--dock-h-closed); }
 :root[data-ft-dock="open"]:not([data-ft-dock-side="right"]) { --fa-dock-row: var(--ft-dock-size); }
-:root[data-ft-dock-side="right"] { --fa-dock-right: max(var(--dock-side-min-w), min(var(--ft-dock-wsize), 100vw - var(--sidebar-w) - var(--main-min-w))); }
+:root[data-ft-dock-side="right"] { --fa-dock-right: max(var(--dock-side-min-w), min(var(--ft-dock-wsize), 100vw / var(--fa-zoom, 1) - var(--sidebar-w) - var(--main-min-w))); }
 :root[data-ft-dock="open"][data-ft-dock-side="right"] { --fa-dock-col: var(--fa-dock-right); }
 :root[data-ft-dock-side="right"] #app { grid-template-areas: "top top top" "side main dock" "side main dock" "status status status"; }
 
