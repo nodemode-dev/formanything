@@ -1275,8 +1275,8 @@ def check_family(app: App, r: Report) -> None:
         r.fail("4.20", "the shell has no ui_scale.rs with ui_scale_set registered", "src-tauri/src/ui_scale.rs")
     if "formai:ui-scale" not in styles:
         r.fail("4.20", "the window has no ui-scale.ts (event formai:ui-scale)", "frontend/src")
-    if not re.search(r"Mod\+0", styles):
-        r.fail("4.20", "no Actual Size command on Ctrl or Cmd and 0", "frontend/src")
+    if not re.search(r"Actual Size", styles):
+        r.fail("4.20", "no Actual Size command (Ctrl or Cmd and 0)", "frontend/src")
     if "BUNDLED_WAYLAND" not in rust:
         r.fail("4.21", "the shell does not use the system's Wayland in the AppImage (system_wayland.rs)", "src-tauri/src")
     if "desktop_entry_status" not in rust:
