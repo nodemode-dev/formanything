@@ -29,6 +29,12 @@ Icons: the owner's, in `icons/` since 0.4.0. The first desktop build, its times 
 
 ---
 
+## The AppImage starts with the system's Wayland libraries · 0.11.0 (src/system_wayland.rs, src/lib.rs)
+
+On newer Mesa (Arch, CachyOS, Fedora) the AppImage stopped at start with "Could not create default EGL display: EGL_BAD_PARAMETER": the libwayland copies it carries do not match the system's EGL. `system_wayland.rs` is FormVis 2.10.1's file with the variable and the message prefix renamed: when `APPDIR` is set and the AppImage carries libwayland, the shell starts itself again once with the system's libwayland-client, -cursor, -egl and -server in `LD_PRELOAD`, and the engine sidecar inherits it. `FORMANYTHING_BUNDLED_WAYLAND=1` keeps the AppImage's own copies. It runs first in `run()` after `packaged::command_line()`, which answers a command-line call and exits before any window exists. deb, rpm and Flatpak are not affected. Checked with `cargo check` on Linux.
+
+---
+
 ## The Windows installer stops a running engine first · 0.11.0 (windows/hooks.nsh, tauri.conf.json)
 
 The engine is the sidecar `binaries/formanything-engine` (`bundle.externalBin`), so on Windows it is `formanything-engine.exe` beside the app. Installing over a running FormAnything, or uninstalling it, stopped at "Error opening file for writing" on that file. `windows/hooks.nsh` runs `taskkill /F /T /IM formanything-engine.exe` in `NSIS_HOOK_PREINSTALL` and `NSIS_HOOK_PREUNINSTALL`, pops its answer and waits 800 ms; `bundle.windows.nsis.installerHooks` names it. The engine's own lock already ends a leftover engine whose shell has gone (`backend/app/services/startup.py`: `WaitForSingleObject`, `born`, `shell` and `shellBorn`, `taskkill /T /F`, the Windows shell watch), so nothing changed there.

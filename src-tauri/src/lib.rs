@@ -1,6 +1,8 @@
 mod engine_start;
 mod packaged;
 mod reveal;
+#[cfg(target_os = "linux")]
+mod system_wayland;
 mod traffic_lights;
 #[cfg(windows)]
 mod win_job;
@@ -298,6 +300,8 @@ pub fn run() {
     if let Some(code) = packaged::command_line() {
         std::process::exit(code);
     }
+    #[cfg(target_os = "linux")]
+    system_wayland::use_system_wayland();
     let app = tauri::Builder::default()
         .plugin(single_instance())
         .plugin(tauri_plugin_shell::init())
