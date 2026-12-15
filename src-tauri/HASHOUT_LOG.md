@@ -29,6 +29,14 @@ Icons: the owner's, in `icons/` since 0.4.0. The first desktop build, its times 
 
 ---
 
+## FormAnything's own titlebar on Linux and Windows, the desktop's as a Linux setting · 0.13.0 (src/titlebar.rs, src/lib.rs, build.rs, capabilities/default.json)
+
+The family's menus and titlebar contract (C4, from discussion #43): on Linux and Windows the main window has no decorations and the window draws one row with the icon, the menus, the centred title and its own minimise, maximise or restore and close; macOS keeps its traffic lights and the global menu bar and never draws menus in the window. The decision is made before the window is built, because changing decorations after the first paint on some Linux compositors resizes the window under the person: `titlebar::decorated()` is true on macOS (the overlay style of 0.12.2 is unchanged) and on Linux when the person chose the desktop's titlebar, and false otherwise.
+
+The Linux choice is `titlebar.json` (`{"desktop": true|false}`) in FormAnything's data folder, found with the same `engine_start::data_folder` the error message uses, so `FORMANYTHING_HOME` moves it too. It is the shell's file, not the engine's settings, because it is read before the engine starts. `titlebar_set` writes it and calls `set_decorations` on the running window, so the switch counts at once; on Windows and macOS it changes nothing and says so. The shell tells the page which titlebar it has with `window.__FORMANYTHING_TITLEBAR` (`own`, `desktop` or `mac`) in an initialization script, so the page's first paint already has the right row. The capability adds resize dragging (the page's edges), `is_maximized` (the maximise or restore glyph) and the two commands.
+
+---
+
 ## Interface size is kept by the shell and applied as page zoom · 0.11.0 (src/ui_scale.rs, src/lib.rs, build.rs, capabilities/default.json)
 
 `ui_scale.rs` is the family's file, unchanged: `ui-scale.json` in the app config folder holds the scale (0.5 to 2), `ui_scale_set` writes it and zooms every web view, `ui_scale_get` reads it, and `apply` zooms a web view to it. The main window's existing `on_page_load` handler calls `ui_scale::apply` first on every load, so the size is right before the first frame and after a reload. The two commands are in `build.rs` and allowed in the capability with `core:webview:allow-set-webview-zoom`. Page zoom keeps text sharp and lets the system's own display scaling apply. The minimum window size (960 by 620) does not yet follow the scale, as in the rest of the family.

@@ -7,9 +7,15 @@ import { flash, soon } from './saved';
 import { DOCK_RIGHT_MIN as RIGHT_MIN } from '../../dock-adapter';
 import { desktopEntry, setDesktopEntry, watchDesktopEntry } from '../../shell/desktop-entry';
 import type { DesktopEntryStatus } from '../../shell/desktop-entry';
+import { titlebarMode, useDesktopTitlebar } from '../../shell/titlebar';
 import { readScale, setScale, syncScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from '../../shell/ui-scale';
 
 const P = S.prefs;
+const BAR = {
+  label: 'Titlebar',
+  toggle: "Use the desktop's titlebar",
+  hint: "FormAnything draws its own titlebar with the menus in it. On, the desktop's own titlebar comes back and the menus sit in the row under it.",
+};
 const SIZES: Record<string, string> = Object.fromEntries(UI_SCALE_PRESETS.map((v) => [String(v), `${Math.round(v * 100)}%`]));
 
 export const look: PrefsSection = {
@@ -40,6 +46,11 @@ export const look: PrefsSection = {
       <span class="prefs-label">${esc(S.desktopEntry.label)}</span>
       <label class="prefs-check"><input type="checkbox" data-field="entry" aria-describedby="prefs-entry-hint"> ${esc(S.desktopEntry.toggle)}</label>
       <p class="prefs-hint" id="prefs-entry-hint">${esc(S.desktopEntry.hint)}</p>
+    </div>
+    <div class="prefs-row" data-field="bar-row" hidden>
+      <span class="prefs-label">${esc(BAR.label)}</span>
+      <label class="prefs-check"><input type="checkbox" data-field="bar" aria-describedby="prefs-bar-hint"> ${esc(BAR.toggle)}</label>
+      <p class="prefs-hint" id="prefs-bar-hint">${esc(BAR.hint)}</p>
     </div>`,
   mount(box, ctx) {
     const saved = qs(box, '.prefs-saved');
@@ -137,6 +148,23 @@ export const look: PrefsSection = {
     window.addEventListener('resize', paintDock);
     paintTheme();
     paintDock();
+    const barRow = qs(box, '[data-field="bar-row"]');
+    const bar = qs<HTMLInputElement>(box, '[data-field="bar"]');
+    if (titlebarMode() === 'own' || titlebarMode() === 'desktop') {
+      void import('@tauri-apps/api/core').then(({ invoke }) => invoke<{ desktop: boolean; setting: boolean }>('titlebar_get')).then((t) => {
+        barRow.hidden = !t.setting;
+        bar.checked = t.desktop;
+      }, () => undefined);
+    }
+    bar.addEventListener('change', () => {
+      useDesktopTitlebar(bar.checked).then(
+        () => flash(saved, P.saved, 2000),
+        (err: unknown) => {
+          bar.checked = !bar.checked;
+          flash(saved, errorText(err), 4000, true);
+        },
+      );
+    });
     return () => {
       watcher.disconnect();
       document.removeEventListener(UI_SCALE_EVENT, paintScale);

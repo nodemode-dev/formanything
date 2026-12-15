@@ -38,6 +38,18 @@ frontend/
 
 ---
 
+## The titlebar row: caption buttons, resize edges, a Window menu · 0.13.0 (index.html, src/shell/titlebar.ts, src/shell/topbar.ts, src/shell/menus.ts, src/shell/command-sets.ts, src/panes/prefs/look.ts, src/styles/topbar.css, src/styles/tokens.css, src/icons.ts)
+
+The top bar already was the family's row: the mark, the menus from the command table, the centred project name and the tools. Contract C4 makes it the window's titlebar on Linux and Windows, so it gains the three caption buttons at the far right (`.fa-caption`) and eight resize edges (`.fa-edges`), both in `index.html` from the first paint and shown only under `:root.has-own-titlebar`, which the boot script sets from the shell's `__FORMANYTHING_TITLEBAR` before anything is drawn. Empty bar space was already a drag region, and Tauri's drag region toggles maximise on a double click. The glyph of the middle button follows `isMaximized` on every resize, and the edges do nothing while the window is maximised. The title stays centred: the side reserve of the bar grows by the three buttons.
+
+`has-desktop-titlebar` is the Linux setting "Use the desktop's titlebar" (Preferences, Look, shown only where the shell says the setting exists): the desktop's own titlebar comes back above and this row, with the menus, is the row under it, with no caption buttons. It switches without a restart.
+
+The menus gain Window (Minimise, Maximise or Restore, the agent dock, the Assistant, the dock's side), so the bar reads File, Edit, View, Project, Build, Window, Help. Minimise and Maximise are commands like any other, so the palette, the keys, the macOS menu and the assistant reach them too; in a browser they say "Only in the desktop app".
+
+macOS: a failure to build the global menu bar used to take `has-native-menus` off, which showed the in-window menus on a Mac. The menus are never drawn in a window on macOS now; the build is tried once more after a second, and if that fails too the bar says that every command is in Search.
+
+---
+
 ## The Assistant tab drives the window's own commands · 0.13.0 (src/assistant/index.ts, src/styles/assistant.css, src/dock-adapter.ts, src/shell/shell.ts, src/shell/types.ts, src/shell/command-sets.ts, src/shell/menus.ts, src/panes/prefs/index.ts, src/styles/tokens.css)
 
 Contract C2 gives an app with no language model feature a small assistant that calls the app's command list through the model's tool calls. FormAnything's command list is the one table in `src/shell/commands.ts` that the menus, keys, palette and macOS menu already read, so the assistant reads it too: the question goes to the engine with every command that is not hidden (its id, title, detail and why it is blocked now), the model answers with the commands it wants, and the window runs each one through `run(id)`, the same call a menu item makes, and tells the model what happened ("Ran ...", or the command's own reason it cannot run now). The palette, the menu key and the assistant's own command are left out of what it may run. It can do nothing a person could not do from a menu, and a command that asks the person still asks.

@@ -14,6 +14,7 @@ import { focusMenubar } from './menubar';
 import { wantsNativeMenus, refreshNativeMenus } from './native-menu';
 import { RECENT_SLOTS } from './menus';
 import { flashNote } from './topbar';
+import { canUseWindow, minimizeWindow, toggleMaximizeWindow } from './titlebar';
 import type { Project } from './projects';
 
 const slug = (text: string): string => text.toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
@@ -138,6 +139,9 @@ const MC = {
   about: 'About FormAnything',
   aboutDetail: 'Docs, from the start',
   menu: 'Open the menus from the keyboard',
+  minimize: 'Minimise the window',
+  maximize: 'Maximise or restore the window',
+  appOnly: 'Only in the desktop app',
   assistant: 'Ask the assistant',
   assistantDetail: "The agent dock's Assistant tab, with the provider chosen in Preferences, Providers",
   menuNative: 'The menus are in the menu bar at the top of the screen',
@@ -395,6 +399,24 @@ function helpCommands(ctx: ShellContext): Command[] {
       title: () => MC.about,
       detail: () => MC.aboutDetail,
       run: () => ctx.openPane('docs'),
+    },
+    {
+      id: 'window.minimize',
+      group: 'window',
+      icon: 'minimize',
+      title: () => MC.minimize,
+      menu: () => 'Minimise',
+      blocked: () => (canUseWindow() ? '' : MC.appOnly),
+      run: minimizeWindow,
+    },
+    {
+      id: 'window.maximize',
+      group: 'window',
+      icon: 'maximize',
+      title: () => MC.maximize,
+      menu: () => 'Maximise or Restore',
+      blocked: () => (canUseWindow() ? '' : MC.appOnly),
+      run: toggleMaximizeWindow,
     },
     {
       id: 'window.menu',

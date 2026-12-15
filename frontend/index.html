@@ -47,6 +47,7 @@
     root.style.setProperty('--accent-contrast', (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? '#000000' : '#ffffff');
   }
   if (window.__TAURI_INTERNALS__ && /Mac/.test(navigator.platform)) root.classList.add('has-overlay-titlebar', 'has-native-menus');
+  else if (window.__TAURI_INTERNALS__) root.classList.add(window.__FORMANYTHING_TITLEBAR === 'desktop' ? 'has-desktop-titlebar' : 'has-own-titlebar');
   var open = false, h = 300, w = 560, side = 'bottom';
   try {
     var dock = JSON.parse(localStorage.getItem('formanything.dock') || '{}');
@@ -78,6 +79,7 @@
           <button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="view">View</button>
           <button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="project">Project</button>
           <button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="build">Build</button>
+          <button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="window">Window</button>
           <button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="help">Help</button>
         </nav>
       </div>
@@ -87,7 +89,7 @@
         <button class="fa-top-btn" type="button" data-action="palette" aria-label="Search"></button>
         <button class="fa-top-btn" type="button" data-action="dock" aria-label="Agent dock" aria-pressed="false"></button>
         <button class="fa-top-btn" type="button" data-action="theme" aria-label="Theme"></button>
-        <button class="fa-top-btn" type="button" data-action="prefs" aria-label="Preferences"></button>
+        <button class="fa-top-btn" type="button" data-action="prefs" aria-label="Preferences"></button>        <div class="fa-caption" role="group" aria-label="Window"><button type="button" data-caption="min"></button><button type="button" data-caption="max"></button><button type="button" data-caption="close"></button></div>
       </div>
     </header>
     <aside class="fa-side" aria-label="Panes">
@@ -122,6 +124,7 @@
       <button class="item" type="button" data-status="dock" aria-pressed="false"><span class="glyph"></span><span class="label">Agents</span></button>
     </footer>
   </div>
+  <div class="fa-edges" aria-hidden="true"><div class="fa-edge" data-edge="North"></div><div class="fa-edge" data-edge="South"></div><div class="fa-edge" data-edge="East"></div><div class="fa-edge" data-edge="West"></div><div class="fa-edge" data-edge="NorthEast"></div><div class="fa-edge" data-edge="NorthWest"></div><div class="fa-edge" data-edge="SouthEast"></div><div class="fa-edge" data-edge="SouthWest"></div></div>
   <div class="sr-only" id="fa-say" role="status" aria-live="polite"></div>
   <div class="sr-only" id="fa-alert" role="alert"></div>
   <div class="fa-palette-root" hidden>
