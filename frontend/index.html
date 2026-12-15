@@ -50,9 +50,7 @@
   var plat = window.__FORM_PLATFORM__;
   if (plat && plat.os === 'android') {
     root.setAttribute('data-platform', 'android');
-    root.setAttribute('data-form', plat.form === 'desktop' || plat.form === 'tablet' ? plat.form : 'phone');
-    if (plat.form === 'desktop' && plat.keyboard) root.setAttribute('data-keys', '');
-  }
+    root.setAttribute('data-form', plat.form === 'desktop' || plat.form === 'tablet' ? plat.form : 'phone');  }
   else if (window.__TAURI_INTERNALS__ && !/Mac/.test(navigator.platform) && window.__FORMANYTHING_TITLEBAR !== 'mac') root.classList.add(window.__FORMANYTHING_TITLEBAR === 'desktop' ? 'has-desktop-titlebar' : 'has-own-titlebar');
   var open = false, h = 300, w = 560, side = 'bottom';
   try {

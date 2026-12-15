@@ -17,7 +17,7 @@ The engine's data lives in the app's private storage (`files/FormAnything`), wit
 
 ## What Android adds
 
-- The window knows its form factor: before its first script runs, the app sets `window.__FORM_PLATFORM__ = {os: "android", form, keyboard}`, where form is `desktop` (at least 1024 dp wide with a mouse or touchpad), `tablet` (at least 600 dp) or `phone`, and fires `form-platform` when that changes. Desktop with a keyboard keeps the menu bar; otherwise the top bar is the app bar and its last button opens every command. Tablets get touch-sized controls; phones get one column, with the panes reached from the commands.
+- The window knows its form factor: before its first script runs, the app sets `window.__FORM_PLATFORM__ = {os: "android", form, keyboard}`, where form is `desktop` (at least 1024 dp wide with a mouse or touchpad), `tablet` (at least 600 dp) or `phone`, and fires `form-platform` when that changes. The menu row shows on every form factor, with or without a keyboard, and scrolls sideways when it does not fit; the top bar's last button also opens every command. Tablets get touch-sized controls; phones get one column, with the panes reached from the commands.
 - Share any text to FormAnything and it becomes the words of a new idea.
 - The agent dock has two tabs: Assistant (the provider chosen in Preferences, Providers) and Termux agents.
 - New, the Idea pane, the brief, the spec, Check and the kit's fixes work as on a computer: the kit's tool runs inside the engine instead of as a separate Python.

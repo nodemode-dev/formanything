@@ -496,7 +496,7 @@ A question nobody answers within 90 seconds is refused and kept as a missed ques
 
 ## On Android
 
-FormAnything runs on Android 14 and newer, on tablets, Samsung DeX, Chromebooks and phones, with the same window and the same engine inside the app. On a wide window with a mouse it has the desktop layout, and the menu row when a keyboard is attached; on a tablet the controls are sized for touch; on a phone it is one column. Without the menu row, the last button of the top bar opens every command. Share text from any app to FormAnything and it becomes the words of a new idea.
+FormAnything runs on Android 14 and newer, on tablets, Samsung DeX, Chromebooks and phones, with the same window and the same engine inside the app. On a wide window with a mouse it has the desktop layout; on a tablet the controls are sized for touch; on a phone it is one column. The menu row is there on every one of them, and slides sideways when the window is too narrow to show it whole; the last button of the top bar also opens every command. Share text from any app to FormAnything and it becomes the words of a new idea.
 
 Ideas, New, the project's files, Spec, Check, Docs, Preferences and the Assistant work as on a computer. Build, Submit's git steps, pulling a family app's source, terminal tabs and Chat need programs Android does not have, and each says so: do those steps on a computer.
 

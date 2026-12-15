@@ -22,7 +22,7 @@ staged/                                 written by setup/build_android, never co
 
 kind: feat · logged: v0.13.0 · 2026-12-15 · sprint contract C5, group A
 
-The shell is FormPDF's: a Kotlin activity, Chaquopy running the engine's own Python on 127.0.0.1, an Android WebView showing the engine's window, the window key given only to the engine's origin by a document-start script, and the form factor in `window.__FORM_PLATFORM__`. Only the names, the engine entry (`formanything_android.start`) and the intents differ. FormAnything has no file type of its own (its projects are folders), so the manifest takes `SEND` of text instead of a document type: shared text becomes the words of a new idea through `window.__formanythingShare`. The platform object also says whether a hardware keyboard is attached, which C4 needs to decide when the menu bar row shows on Android.
+The shell is FormPDF's: a Kotlin activity, Chaquopy running the engine's own Python on 127.0.0.1, an Android WebView showing the engine's window, the window key given only to the engine's origin by a document-start script, and the form factor in `window.__FORM_PLATFORM__`. Only the names, the engine entry (`formanything_android.start`) and the intents differ. FormAnything has no file type of its own (its projects are folders), so the manifest takes `SEND` of text instead of a document type: shared text becomes the words of a new idea through `window.__formanythingShare`. The platform object also says whether a hardware keyboard is attached; the window no longer uses it for the menu row, which the revised C4 shows on every form factor.
 
 ## 2. The resources the engine reads from disk · _v0.13.0 (setup/build_android, backend/formanything_android.py, app/services/paths.py)
 

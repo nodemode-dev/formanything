@@ -16,7 +16,7 @@ None. The facts here are the app's; read `references/tools.md` for the tools the
 ## Android
 
 - One APK, `formanything-[version]-android-arm64.apk`, for Android 14 (API 34) and newer on 64-bit Arm. The engine is the desktop's own, run inside the app; the window is the same window.
-- Form factors: `desktop` (a window at least 1024 dp wide with a mouse or touchpad) keeps the desktop layout, and the menu bar when a hardware keyboard is attached; `tablet` (at least 600 dp) has touch-sized controls; `phone` is one column. Without the menu bar, the top bar's last button opens every command.
+- Form factors: `desktop` (a window at least 1024 dp wide with a mouse or touchpad) keeps the desktop layout; `tablet` (at least 600 dp) has touch-sized controls; `phone` is one column. The menu row shows on every form factor, with or without a keyboard, and scrolls sideways when the window is too narrow for it; the top bar's last button also opens every command.
 - Works as on a computer: Ideas and the brief, New, the project's files, Spec, Check and the kit's fixes, Docs, Preferences, the Assistant. Sharing text to FormAnything starts a new idea with it.
 - Not on Android, each saying so in one sentence: Build's steps, Submit's git steps, pulling a family app's source, terminal tabs, Chat and the MCP server for outside agents. Do those on a computer.
 - Agents: the dock's Termux agents tab lists Claude Code, Codex, OpenCode and Grok Build only when Termux reports them installed, each started in a Termux session. Termux needs two things once: the app allowed to run commands in Termux, and `allow-external-apps=true` in `~/.termux/termux.properties`. Cursor and Antigravity never appear on Android. Ollama is reached by its address as a provider.

@@ -45,9 +45,7 @@ function paint(): void {
   if (!onAndroid()) return;
   const root = document.documentElement;
   setAttr(root, 'data-platform', 'android');
-  setAttr(root, 'data-form', formFactor());
-  setAttr(root, 'data-keys', formFactor() === 'desktop' && platform()?.keyboard ? '' : null);
-}
+  setAttr(root, 'data-form', formFactor());}
 
 export function bridge(): Bridge | undefined {
   return (window as Win).FormanythingAndroid;
