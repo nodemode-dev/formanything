@@ -43,6 +43,20 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Language model providers and the assistant's turns · 0.13.0 (app/services/providers.py, app/routers/providers.py, app/services/settings.py)
+
+FormAnything had no language model of its own: Chat runs Claude Code. The family's provider setting (sprint contract C2) gives it one, for the assistant only. The setting is kept in `settings.json` under `providers` (`active` and `list`, every preset plus the person's own entries, each with `key_ref` `provider:<id>`) and `assistant` (`enabled`, false until the person turns it on). `settings.update` now keeps those two sections when it writes the window's own settings, which it used to drop as unknown keys, and `set_section` writes one section and emits `providers.changed` or `assistant.changed` with no values in it.
+
+The nine presets and their addresses are the contract's. Ollama and LM Studio are the local presets: their address can be changed, to any `http://` or `https://` address, so an Ollama on another computer or in Termux on a phone works. Every other preset keeps its own address. A provider of the person's own must have a name and an `https://` address, or `http://` on their network. `normalised` repairs whatever is stored: unknown ids and duplicates are dropped, missing presets come back, an `active` that names nothing falls back to OpenCode Zen.
+
+Keys: FormAnything has no keychain use and no encrypted secrets file. Its secrets (the agent token, a dock tab's MCP file) are files in the data folder that only the person's account can read, so the keys are kept the same way, in `provider-keys.json`, mode 0600, written through a temporary file and a rename. That works unchanged on Android, where the data folder is the app's private storage. A key is never returned to the window (only whether one is saved and its last four characters), never logged, and sent only to its provider's address, and only over https or to this device.
+
+The endpoint per model follows the contract: OpenCode Zen sends `gpt-` models to `/responses`, models its list marks as Anthropic-style to `/messages`, everything else to `/chat/completions`; Anthropic uses its Messages API; every other preset uses chat completions. The model list is asked once per address and kept for the engine's life.
+
+Every route is the window's alone (`window_key.require`, reads included, since the model list sends the key). The assistant is a loop between the engine and the window: `POST /api/assistant/ask` takes the question and the window's own command list, gives the model one tool, `run_command`, whose `id` is one of those commands, and answers with the model's text and the commands it asked for; the window runs them through its command list and `POST /api/assistant/answer` sends what each one said. A conversation lives in the engine's memory for at most 12 steps and 30 idle minutes, eight at a time. The engine never runs a command itself, so the assistant can do nothing the person could not do from a menu, and every command that asks for consent still asks.
+
+---
+
 ## formMCP is found where FormPortal installed it · 0.13.0 (app/services/formportal_paths.py, app/services/claude_code.py, setup/agents.py)
 
 FormAnything starts one other Form app: formMCP, the family's hub, which every agent tab and `agents install` adds beside the formanything server. It looked on PATH and in a few home folders only, so a formMCP that FormPortal installed into a custom apps folder (formVFX #57) was never found and the hub was left out without a word.

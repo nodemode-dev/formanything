@@ -11,9 +11,10 @@ import { registry } from './registry';
 import { keys } from './keys';
 import { trust } from './trust';
 import { tools } from './tools';
+import { providersSection } from './providers';
 
 const P = S.prefs;
-const SECTIONS: PrefsSection[] = [look, licence, data, tools, registry, keys, trust];
+const SECTIONS: PrefsSection[] = [look, licence, data, tools, providersSection, registry, keys, trust];
 
 const KEPT = 'formanything.prefs.section';
 const FOLDED = 'formanything.prefs.rail';

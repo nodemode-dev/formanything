@@ -38,6 +38,14 @@ frontend/
 
 ---
 
+## Preferences, Providers · 0.13.0 (src/providers.ts, src/panes/prefs/providers.ts, src/panes/prefs/index.ts, src/icons.ts)
+
+The family's provider setting (contract C2) is a section of Preferences after Where tools are: the assistant's switch, the provider (every preset, the person's own entries, and "Your own provider" to add one), its name for an own entry, its address (read only for a hosted preset), the model (typed, or picked from the provider's own list by List models) and the key. The key box never shows a key: its placeholder says whether one is saved and its last four characters. Choosing a provider saves it as the active one at once; Save keeps an edited address or model. Every row is in the page from the first paint and only its value or `hidden` changes, so nothing moves when another provider is chosen.
+
+`src/providers.ts` is the one client of `/api/providers` (contract C2's TypeScript helper name), read with the window key and refreshed on the engine's `providers` and `assistant` events, so Preferences and the dock's Assistant tab always show the same choice.
+
+---
+
 ## A project's three panels fit the smallest window, and Submit names its two buttons · 0.12.1 (src/workspace/workspace.css, src/panes/submit/submit.css)
 
 A project's steps are three panels: 240 pixels at the left, 300 at the right and a middle of at least 320, which is 862 with the rules between. The window goes down to 960, where the side panel leaves the page 748. So at the smallest window every step with three panels ran past the right edge: on Submit the file chips and the file's text were cut off, and the last tab, After, lay under the buttons. The removed rules:

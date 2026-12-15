@@ -17,6 +17,7 @@ DEFAULTS: dict[str, Any] = {
 THEMES = ("form-dark", "studio", "nodemode-dark", "light", "harbor-dark", "midnight", "forest", "ember", "violet", "slate", "mono", "sand",
           "ocean", "rose", "terminal", "contrast", "amoled", "paper", "mist", "sage", "blossom", "graphite", "dusk", "fjord", "aurora", "cocoa")
 KEPT_THEMES = ("dark",)
+SECTIONS = ("providers", "assistant")
 ACCENT = re.compile(r"^(spectrum|#[0-9a-f]{6})$")
 
 _lock = threading.Lock()
@@ -65,11 +66,29 @@ def update(patch: dict) -> dict:
     if "licence" in patch and not licences.well_formed(patch["licence"]):
         raise ValueError(licences.SHAPE)
     with _lock:
-        before = _known(_read())
+        raw = _read()
+        before = _known(raw)
         stored = {**before, **patch}
         merged = {**copy.deepcopy(DEFAULTS), **stored}
         if stored == before:
             return merged
-        _write(stored)
+        _write({**{k: v for k, v in raw.items() if k in SECTIONS}, **stored})
     bus.emit("settings.changed", merged)
     return merged
+
+
+def section(name: str) -> Any:
+    with _lock:
+        return copy.deepcopy(_read().get(name))
+
+
+def set_section(name: str, value: Any) -> Any:
+    if name not in SECTIONS:
+        raise ValueError(f"unknown settings section: {name}")
+    with _lock:
+        raw = _read()
+        if raw.get(name) == value:
+            return copy.deepcopy(value)
+        _write({**{k: v for k, v in raw.items() if k in DEFAULTS or k in SECTIONS}, name: value})
+    bus.emit(f"{name}.changed", {"section": name})
+    return copy.deepcopy(value)
