@@ -22,7 +22,7 @@ usage: ./formanything [command] [options]
   mcp                   the MCP server on stdio, for an agent: tools named formanything_<operation>
   agents sync [--check] write agents/manifest.json, the tool reference and the skill mirrors from the server (--check: exit 1 on drift)
   agents check          the same as agents sync --check
-  agents install [--dry-run] [claude|codex|cursor|antigravity|grok]
+  agents install [--dry-run] [claude|codex|cursor|antigravity|grok|opencode]
                         register FormAnything (and formMCP when found) with the agent programs for this account
   agents status         what is registered, program by program
   claude [args]         Claude Code in this repository, connected to the formanything tools (and formMCP when installed)

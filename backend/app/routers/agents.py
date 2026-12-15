@@ -11,7 +11,7 @@ agent_programs.sweep_once()
 
 
 class TabBody(BaseModel):
-    kind: Literal["codex", "cursor", "antigravity", "grok"]
+    kind: Literal["codex", "cursor", "antigravity", "grok", "opencode", "ollama"]
     cols: int = 100
     rows: int = 30
     project: str | None = Field(None, max_length=80)
@@ -31,7 +31,7 @@ def open_tab(body: TabBody, request: Request):
 
 
 class InstallBody(BaseModel):
-    kind: Literal["claude", "codex", "cursor", "antigravity", "grok"]
+    kind: Literal["claude", "codex", "cursor", "antigravity", "grok", "opencode", "ollama"]
     cols: int = 100
     rows: int = 30
 

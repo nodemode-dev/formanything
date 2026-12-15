@@ -29,7 +29,8 @@ WHO = (
     ("antigravity", "Antigravity"),
     ("agy", "Antigravity"),
     ("gemini", "Antigravity"),
-    ("grok", "Grok"),
+    ("grok", "Grok Build"),
+    ("opencode", "OpenCode"),
 )
 IN_TAB = " in a FormAnything dock tab"
 AGENT = "An agent"

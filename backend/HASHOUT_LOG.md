@@ -43,6 +43,18 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## OpenCode and Ollama join the dock's programs, and Grok is Grok Build · 0.13.0 (app/services/agent_programs.py, app/services/terminal.py, app/routers/agents.py, app/services/follow.py, app/services/trust.py, setup/agents.py)
+
+The family's dock list (sprint contract C3) adds OpenCode (`opencode`) and Ollama (`ollama`) and names xAI's program Grok Build. The shared finder `agent_lookup.py` is held to its hash, so the two programs are added with its own `register` from `agent_programs.py`, with their install commands and folders, and Grok's title is set there; nothing in the shared file changes.
+
+An OpenCode tab reaches the engine as `formanything_tab`, as every other tab does, but OpenCode reads MCP servers from `mcp.servers` in its own settings shape, not from an `mcpServers` file the lending code knows. Writing into the project's `opencode.json` would change a file of the person's app, so the tab gets a private settings file instead: `AgentTokens/opencode-<random>.json` in the data folder, mode 0600, named by `OPENCODE_CONFIG` in the tab's environment. It holds no token: the server's environment refers to the tab's own variables (`{env:FORMANYTHING_TAB_TOKEN}` and the two addresses), which only that tab has. The file goes when the tab closes or fails to start. OpenCode gets a first message typed once it is ready, as Grok Build does.
+
+An Ollama tab runs `ollama run` with the model chosen for Ollama in Preferences, Providers, or the first model `ollama list` shows, or `ollama list` when there is none; it needs no MCP entry and no token. When the program is not on this computer but an Ollama server answers at the Ollama provider's address, its status note says so and points at Providers, since Ollama on another computer or in Termux is reached by its address.
+
+`./formanything agents install` also registers the formanything server (and formMCP) for OpenCode, in `~/.config/opencode/opencode.json` under `mcp.servers`, leaving a server of the same name it did not write alone. OpenCode is not an arm of the launcher (`./formanything opencode`), because every arm needs its scripts and its `.bat` twin; the dock starts it.
+
+---
+
 ## Language model providers and the assistant's turns · 0.13.0 (app/services/providers.py, app/routers/providers.py, app/services/settings.py)
 
 FormAnything had no language model of its own: Chat runs Claude Code. The family's provider setting (sprint contract C2) gives it one, for the assistant only. The setting is kept in `settings.json` under `providers` (`active` and `list`, every preset plus the person's own entries, each with `key_ref` `provider:<id>`) and `assistant` (`enabled`, false until the person turns it on). `settings.update` now keeps those two sections when it writes the window's own settings, which it used to drop as unknown keys, and `set_section` writes one section and emits `providers.changed` or `assistant.changed` with no values in it.

@@ -21,6 +21,7 @@ export interface PaneDef {
 }
 
 export type DockSide = 'bottom' | 'right';
+export type InstallKind = 'claude' | 'codex' | 'cursor' | 'antigravity' | 'grok' | 'opencode' | 'ollama';
 
 export interface DockApi {
   open(): void;
@@ -28,7 +29,7 @@ export interface DockApi {
   isOpen(): boolean;
   claude(prompt?: string): Promise<boolean>;
   program(kind: 'claude' | 'codex' | 'cursor' | 'antigravity' | 'grok', text?: string): Promise<boolean>;
-  install(kind: 'claude' | 'codex' | 'cursor' | 'antigravity' | 'grok'): Promise<boolean>;
+  install(kind: InstallKind): Promise<boolean>;
   assistant(): void;
   side(): DockSide;
   storedSide(): DockSide;

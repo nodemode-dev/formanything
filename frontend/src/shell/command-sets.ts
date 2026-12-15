@@ -19,11 +19,11 @@ import type { Project } from './projects';
 const slug = (text: string): string => text.toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
 import type { Command, Keys } from './commands';
 import { DOCK_CHORD } from './commands';
-import type { PaneDef, PaneGroup, ShellContext } from './types';
+import type { InstallKind, PaneDef, PaneGroup, ShellContext } from './types';
 
 const SIDEBAR: PaneGroup[] = ['studio', 'steps', 'foot'];
 const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
-const INSTALLS: Array<['claude' | 'codex' | 'cursor' | 'antigravity' | 'grok', string]> = [['claude', 'Claude Code'], ['codex', 'Codex'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['grok', 'Grok']];
+const INSTALLS: Array<[InstallKind, string]> = [['claude', 'Claude Code'], ['codex', 'Codex'], ['opencode', 'OpenCode'], ['grok', 'Grok Build'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['ollama', 'Ollama']];
 const OWN_KEYS: Record<string, Keys> = { prefs: { mod: true, code: 'Comma', label: ',' }, idea: { alt: true, code: 'Digit0', label: '0' } };
 
 function focusLater(sel: string): void {

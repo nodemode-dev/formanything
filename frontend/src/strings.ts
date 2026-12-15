@@ -782,7 +782,7 @@ export const S = {
     exited: (name: string) => `[${name} ended. Restart runs it again.]`,
     ended: (code: number | null, signal: number | null) =>
       signal !== null ? `Stopped by signal ${signal}` : code !== null && code !== 0 ? `Ended with code ${code}` : 'Ended',
-    names: { shell: 'The shell', claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity', grok: 'Grok' } as Record<string, string>,
+    names: { shell: 'The shell', claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity', grok: 'Grok Build', opencode: 'OpenCode', ollama: 'Ollama' } as Record<string, string>,
     oldEngine: 'This engine is older than the dock: update FormAnything and start it again.',
   },
 };

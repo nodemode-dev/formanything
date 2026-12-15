@@ -10,11 +10,16 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from app.services import agent_lookup
+from app.services import agent_lookup, providers, settings
 
 WINDOWS = sys.platform.startswith("win")
 PROGRAMS: dict = agent_lookup.PROGRAMS
-KINDS = ("claude", "codex", "cursor", "antigravity", "grok")
+KINDS = ("claude", "codex", "cursor", "antigravity", "grok", "opencode", "ollama")
+agent_lookup.register("opencode", "OpenCode", ("opencode",), setting="opencodeBin", install="curl -fsSL https://opencode.ai/install | bash",
+                      install_windows="npm install -g opencode-ai", home=(".opencode/bin",), windows=("home:.opencode/bin",))
+agent_lookup.register("ollama", "Ollama", ("ollama",), setting="ollamaBin", install="curl -fsSL https://ollama.com/install.sh | sh",
+                      install_windows="irm https://ollama.com/install.ps1 | iex", windows=("local:Programs/Ollama",), mac_files=("Ollama.app/Contents/Resources/ollama",))
+agent_lookup.PROGRAMS["grok"]["title"] = "Grok Build"
 STATUS_SIGNED = ("claude", "codex")
 SHELL_WAIT = 10.0
 CHECK_WAIT = 15.0
@@ -189,14 +194,20 @@ def status(fresh: bool = False) -> dict:
 
     with ThreadPoolExecutor(max_workers=len(KINDS), thread_name_prefix="agent-status") as pool:
         out = dict(pool.map(one, KINDS))
+    if not out["ollama"]["installed"]:
+        address = ollama_address()
+        if providers.answers(address):
+            out["ollama"]["note"] = f"An Ollama server answers at {address}. Choose Ollama in Preferences, Providers to use its models in the Assistant tab."
     with _lock:
         _status["value"], _status["at"] = out, time.time()
     return out
 
 
-TABS = ("codex", "cursor", "antigravity", "grok")
+TABS = ("codex", "cursor", "antigravity", "grok", "opencode", "ollama")
+OPENCODE_VAR = "OPENCODE_CONFIG"
+OLLAMA_WAIT = 15.0
 SERVERS_FILES = {"cursor": (".cursor", "mcp.json"), "antigravity": (".gemini", "config", "mcp_config.json"), "grok": (".mcp.json",)}
-TYPED_FIRST = ("grok",)
+TYPED_FIRST = ("grok", "opencode")
 USER_LENT = ("cursor", "antigravity")
 LEDGER_FOLDER = "AgentTokens"
 LEASE_VAR = "FORMANYTHING_DOCK_LEASE"
@@ -443,6 +454,57 @@ def with_message(kind: str, args: list[str], message: str | None) -> list[str]:
     return [*args, "--", message]
 
 
+def ollama_address() -> str:
+    found = providers.find(providers.normalised(settings.section("providers")), "ollama")
+    return (found or {}).get("base_url") or providers.preset("ollama").base_url
+
+
+def ollama_model(path: str, env: dict) -> str | None:
+    chosen = (providers.find(providers.normalised(settings.section("providers")), "ollama") or {}).get("model")
+    if chosen:
+        return chosen
+    try:
+        out = run([path, "list"], env, OLLAMA_WAIT)
+    except (OSError, subprocess.SubprocessError, Unsafe):
+        return None
+    rows = [line.split()[0] for line in (out.stdout or "").splitlines()[1:] if line.strip()]
+    return rows[0] if rows else None
+
+
+def open_ollama(path: str, port: int, folder: str, cols: int, rows: int, title: str | None, sid: str) -> dict:
+    from app.services import terminal
+
+    env = child_env(path, base=terminal.base_env(port))
+    model = ollama_model(path, env)
+    try:
+        argv = start_argv([path, "run", model] if model else [path, "list"], env)
+        session = terminal.open_session(folder, cols, rows, title or PROGRAMS["ollama"]["title"], argv, env, "ollama", sid)
+    except (OSError, Unsafe) as exc:
+        raise terminal.Refusal("start_failed", f"Ollama could not start: {exc}")
+    return session.describe()
+
+
+def opencode_file() -> Path:
+    from app.services import claude_code, paths
+
+    own = claude_code.own_command()
+    entry = {"type": "local", "command": own, "environment": {name: "{env:" + name + "}" for name in claude_code.TAB_VARS}}
+    folder = paths.home() / LEDGER_FOLDER
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    made = folder / f"opencode-{secrets.token_hex(8)}.json"
+    _replace(made, {"$schema": "https://opencode.ai/config.json", "mcp": {"servers": {claude_code.TAB_SERVER: entry}}})
+    return made
+
+
+def drop_opencode(made: Path | None) -> None:
+    if made is None:
+        return
+    try:
+        made.unlink()
+    except OSError:
+        return
+
+
 def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int, prompt: str | None = None,
              folder: str | None = None, title: str | None = None) -> dict:
     from app.services import claude_code, terminal
@@ -452,8 +514,13 @@ def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int, pr
     path = claude_code.found_or_refuse(kind)
     folder = folder or terminal.folder_for(project)
     sid = terminal.new_id()
+    if kind == "ollama":
+        return open_ollama(path, port, folder, cols, rows, title, sid)
     token = terminal.issue_token(sid)
     env = child_env(path, base=terminal.base_env(port), extra=claude_code.tab_env(port, token))
+    made = opencode_file() if kind == "opencode" else None
+    if made:
+        env[OPENCODE_VAR] = str(made)
     extra = codex_args(claude_code.note(folder, project, PROGRAMS[kind]["title"])) if kind == "codex" else []
     lent = servers_file(kind, Path.home() if kind in USER_LENT else Path(folder)) if kind in SERVERS_FILES else None
     entry = tab_entry(kind, port, token)
@@ -472,6 +539,7 @@ def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int, pr
                 argv, typed = start_argv([path, *extra], env), prompt
     except Unsafe as exc:
         terminal.revoke_token(token)
+        drop_opencode(made)
         raise terminal.Refusal("start_failed", f"{PROGRAMS[kind]['title']} was not started: {exc}.")
     try:
         if lent:
@@ -479,12 +547,15 @@ def open_tab(kind: str, port: int, project: str | None, cols: int, rows: int, pr
         session = terminal.open_session(folder, cols, rows, title or PROGRAMS[kind]["title"], argv, env, kind, sid)
     except BaseException as exc:
         terminal.revoke_token(token)
+        drop_opencode(made)
         if lent:
             give_back(lent, claude_code.TAB_SERVER, entry)
         if isinstance(exc, OSError):
             raise terminal.Refusal("start_failed", f"{PROGRAMS[kind]['title']} could not start: {exc}")
         raise
     session.on_close.append(lambda: terminal.revoke_token(token))
+    if made:
+        session.on_close.append(lambda: drop_opencode(made))
     if lent:
         session.on_close.append(lambda: give_back(lent, claude_code.TAB_SERVER, entry))
     if typed:
