@@ -53,7 +53,7 @@
     root.setAttribute('data-form', plat.form === 'desktop' || plat.form === 'tablet' ? plat.form : 'phone');
     if (plat.form === 'desktop' && plat.keyboard) root.setAttribute('data-keys', '');
   }
-  else if (window.__TAURI_INTERNALS__) root.classList.add(window.__FORMANYTHING_TITLEBAR === 'desktop' ? 'has-desktop-titlebar' : 'has-own-titlebar');
+  else if (window.__TAURI_INTERNALS__ && !/Mac/.test(navigator.platform) && window.__FORMANYTHING_TITLEBAR !== 'mac') root.classList.add(window.__FORMANYTHING_TITLEBAR === 'desktop' ? 'has-desktop-titlebar' : 'has-own-titlebar');
   var open = false, h = 300, w = 560, side = 'bottom';
   try {
     var dock = JSON.parse(localStorage.getItem('formanything.dock') || '{}');
