@@ -54,6 +54,7 @@ MANIFEST = ROOT / "agents" / "manifest.json"
 DRIVING = "formanything-driving"
 REFERENCE = SKILLS / DRIVING / "references" / "tools.md"
 ENGINE = ROOT / "backend" / "formanything_engine.py"
+PORTAL_PATHS = ROOT / "backend" / "app" / "services" / "formportal_paths.py"
 ROUTERS = ROOT / "backend" / "app" / "routers"
 DOCK_DIR = ROOT / "frontend" / "src" / "dock"
 ADAPTER = ROOT / "frontend" / "src" / "dock-adapter.ts"
@@ -597,7 +598,17 @@ def hub_command() -> list[str] | None:
     for p in [home / c for c in HUB_PLACES] + [Path(s) for s in HUB_SYSTEM] + [ROOT.parent / "formMCP" / "formmcp", ROOT.parent / "formmcp" / "formmcp"]:
         if p.is_file() and os.access(p, os.X_OK):
             return [str(p), "mcp"]
-    return None
+    portal = portal_paths().program(HUB, (HUB,))
+    return [str(portal), "mcp"] if portal else None
+
+
+def portal_paths():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("formportal_paths", PORTAL_PATHS)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def own_server() -> list:

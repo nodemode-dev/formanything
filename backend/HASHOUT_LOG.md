@@ -43,6 +43,14 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## formMCP is found where FormPortal installed it · 0.13.0 (app/services/formportal_paths.py, app/services/claude_code.py, setup/agents.py)
+
+FormAnything starts one other Form app: formMCP, the family's hub, which every agent tab and `agents install` adds beside the formanything server. It looked on PATH and in a few home folders only, so a formMCP that FormPortal installed into a custom apps folder (formVFX #57) was never found and the hub was left out without a word.
+
+`formportal_paths.py` is the family's one reading of FormPortal's records (sprint contract C1): `portal_root()` (`FORMPORTAL_ROOT`, then the system's place, with the old macOS identifier read while FormPortal has not moved it), `apps_folder(product)` (`app_folders[product]`, then `apps_folder`, then `<root>/apps`, blanks skipped), `install_path(product, channel)` (what `installed.json` records as `installs[].current.path`) and `is_portal_install`, which compares against the chosen folder plus the product and never against `<root>/apps` alone. FormAnything adds `program(product, names)`: the recorded install for stable, then beta, then nightly, and the named executable in it (the path itself, or a file of that name up to four folders down, for a folder install or an app bundle). Both `hub_command` functions ask it last, after the places they already knew, so nothing that worked before changes. The setup script loads the same file by its path, so there is one copy.
+
+---
+
 ## Credit asks an outside author for their name · 0.12.1 (app/services/submit_status.py, app/services/submit_rules.py)
 
 An app made with New starts with the template's `NOTICE.md`, whose copyright line names NodeAgentc, Inc., and Submit reads the author from that line. For a person outside the organisation who made an app and changed nothing in `NOTICE.md`, Credit was Ready with "Author NodeAgentc, Inc.", Prepare wrote `"author": "NodeAgentc, Inc."` into `submission.json` twice (`author` and `origin.author`), and the registry's eight checks passed, since no check can know who made an app. The registry would then have credited the wrong author in the fork and in the family's lists.
