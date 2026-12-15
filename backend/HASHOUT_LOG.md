@@ -51,6 +51,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## OpenCode's address follows OpenCode's current documentation · 0.13.0 (app/services/providers.py)
+
+The OpenCode preset (id `opencode-zen`, kept so stored settings still match) is labelled "OpenCode" and its address is `https://opencode.ai/inference/openai/v1`. Its model list is read from `https://opencode.ai/inference/v1/models` and its Anthropic-native models are sent to `https://opencode.ai/inference/anthropic/v1/messages`, by `_endpoint`, which maps those two paths only for that address; `gpt-` models still use `/responses` and the rest `/chat/completions` under it. A stored `/zen/v1` address is replaced by the preset's own when it is read, as every hosted preset's is, and the old address still answers. OpenCode Go stays at `https://opencode.ai/zen/go/v1`.
+
+---
+
 ## OpenCode and Ollama join the dock's programs, and Grok is Grok Build · 0.13.0 (app/services/agent_programs.py, app/services/terminal.py, app/routers/agents.py, app/services/follow.py, app/services/trust.py, setup/agents.py)
 
 The family's dock list (sprint contract C3) adds OpenCode (`opencode`) and Ollama (`ollama`) and names xAI's program Grok Build. The shared finder `agent_lookup.py` is held to its hash, so the two programs are added with its own `register` from `agent_programs.py`, with their install commands and folders, and Grok's title is set there; nothing in the shared file changes.

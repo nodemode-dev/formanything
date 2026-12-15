@@ -17,6 +17,9 @@ MAX_TOKENS = 2048
 PLAIN_ID = re.compile(r"^[A-Za-z0-9-]{1,48}$")
 LOOPBACK = re.compile(r"^http://(127\.0\.0\.1|localhost|\[::1\])(:|/|$)")
 AGENT = f"FormAnything/{__version__}"
+OPENCODE_OPENAI = "https://opencode.ai/inference/openai/v1"
+OPENCODE_MESSAGES = "https://opencode.ai/inference/anthropic/v1/messages"
+OPENCODE_MODELS = "https://opencode.ai/inference/v1/models"
 
 
 @dataclass(frozen=True)
@@ -28,7 +31,7 @@ class Preset:
 
 
 PRESETS = (
-    Preset("opencode-zen", "OpenCode Zen", "https://opencode.ai/zen/v1", False),
+    Preset("opencode-zen", "OpenCode", "https://opencode.ai/inference/openai/v1", False),
     Preset("opencode-go", "OpenCode Go", "https://opencode.ai/zen/go/v1", False),
     Preset("anthropic", "Anthropic", "https://api.anthropic.com/v1", False),
     Preset("openai", "OpenAI", "https://api.openai.com/v1", False),
@@ -164,6 +167,15 @@ def key_views(data: dict) -> list[dict]:
     return out
 
 
+def _endpoint(base: str, path: str) -> str:
+    if base == OPENCODE_OPENAI:
+        if path == "/models":
+            return OPENCODE_MODELS
+        if path == "/messages":
+            return OPENCODE_MESSAGES
+    return base + path
+
+
 def _request(p: dict, method: str, path: str, body: dict | None = None, timeout: float = 120) -> dict:
     base = p.get("base_url") or ""
     if not base or not _allowed(base, _local(p)):
@@ -180,7 +192,7 @@ def _request(p: dict, method: str, path: str, body: dict | None = None, timeout:
         else:
             headers["Authorization"] = f"Bearer {key}"
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(base + path, data=data, method=method, headers=headers)
+    req = urllib.request.Request(_endpoint(base, path), data=data, method=method, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             text = r.read().decode("utf-8", "replace")
