@@ -53,7 +53,8 @@ The window's sidebar has the same order: Idea, Home, New and Project under Studi
 | The MCP server or the command line, which engine answers, the data folder, approvals, a tool that is missing or a call that fails | `sub-skills/connect/SUB-SKILL.md` |
 | A person with only an idea, the Idea pane, writing or changing a brief, its list of what a person must be able to do, settling | `sub-skills/idea-step/SUB-SKILL.md` |
 | A text FormAnything handed you (the specification, an item, continue, a fault, a failed check or step, the papers, what Submit lacks), where the project is on the path, marking an item doing or stuck | `sub-skills/stages/SUB-SKILL.md` |
-| Running in a dock tab, the five agent programs and what each gets, the Install buttons, a missing program button, inside against outside | `sub-skills/agent-dock/SUB-SKILL.md` |
+| Running in a dock tab, the agent programs (Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity, Ollama) and what each gets, the Install buttons, a missing program button, inside against outside | `sub-skills/agent-dock/SUB-SKILL.md` |
+| FormAnything on Android (tablet, phone, DeX, Chromebook), Termux agents, a language model provider or its key, the Assistant, the menus and titlebar on Linux, Windows or macOS | `sub-skills/android-providers-menus/SUB-SKILL.md` |
 | Starting a new app, choosing its name, id, identifier, kind, ports or folder; opening, listing or forgetting a project; reading its files | `sub-skills/make-a-project/SUB-SKILL.md` |
 | What the project may take from the family, take, read and review verdicts, searching every pulled source, recording a borrowed part | `sub-skills/family-step/SUB-SKILL.md` |
 | Which Form apps exist, how a released app does something, pulling its source or reading its skills | `sub-skills/read-the-family/SUB-SKILL.md` |
