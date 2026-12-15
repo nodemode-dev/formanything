@@ -34,6 +34,7 @@ const REVEAL_WAIT_MS = 600;
 
 let theDock: WindowDock['dock'] | null = null;
 let theProgram: WindowDock['program'] | null = null;
+let theAssistant: WindowDock['assistant'] | null = null;
 let keeper: FocusKeeper | null = null;
 const dockWatchers = new Set<() => void>();
 
@@ -60,6 +61,10 @@ const dockApi: DockApi = {
     if (!theDock) return Promise.resolve(false);
     theDock.toggle(true);
     return theDock.install(kind);
+  },
+  assistant: () => {
+    keeper?.wantDock();
+    theAssistant?.();
   },
   side: () => theDock?.side() ?? 'bottom',
   storedSide: () => theDock?.storedSide() ?? 'bottom',
@@ -130,6 +135,7 @@ export function boot(): void {
   const made = windowDock(ctx);
   theDock = made.dock;
   theProgram = made.program;
+  theAssistant = made.assistant;
   const focus = keepFocus({ dockOpen: () => made.dock.isOpen(), isDockChord });
   keeper = focus;
   const paintDock = mountDockItem(dockApi, made.terminals, dockChord());

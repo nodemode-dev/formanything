@@ -29,6 +29,7 @@ export interface DockApi {
   claude(prompt?: string): Promise<boolean>;
   program(kind: 'claude' | 'codex' | 'cursor' | 'antigravity' | 'grok', text?: string): Promise<boolean>;
   install(kind: 'claude' | 'codex' | 'cursor' | 'antigravity' | 'grok'): Promise<boolean>;
+  assistant(): void;
   side(): DockSide;
   storedSide(): DockSide;
   canRight(): boolean;

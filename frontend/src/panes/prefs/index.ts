@@ -197,9 +197,16 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     scrollTo(current, 'auto');
     drawWire();
   });
+  const offAt = ctx.onOpen('prefs', (args) => {
+    const at = typeof args.section === 'string' ? args.section : '';
+    if (!SECTIONS.some((s) => s.id === at)) return;
+    mark(at);
+    scrollTo(at, 'auto');
+  });
   mark(current);
   const offs = SECTIONS.map((s) => s.mount(qs(el, `[data-section="${s.id}"]`), ctx));
   return () => {
+    offAt();
     sized.disconnect();
     window.removeEventListener('resize', queueWire);
     offs.forEach((off) => off());

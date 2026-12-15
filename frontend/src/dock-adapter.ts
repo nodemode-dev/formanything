@@ -8,6 +8,8 @@ import { S } from './strings';
 import { passes } from './shell/keys';
 import { DOCK_CHORD, keyText, matches } from './shell/commands';
 import { mountApprovals } from './shell/approval';
+import { A, mountAssistant } from './assistant';
+import { icon } from './icons';
 
 type Extra = 'antigravity' | 'grok';
 type Kind = Exclude<PtyKind, 'agent'> | Extra;
@@ -79,6 +81,7 @@ export interface WindowDock {
   terminals(): number;
   prime(): void;
   program(kind: AgentProgram, text?: string): Promise<boolean>;
+  assistant(): void;
 }
 
 export function windowDock(ctx: ShellContext): WindowDock {
@@ -190,6 +193,8 @@ export function windowDock(ctx: ShellContext): WindowDock {
     }
   };
 
+  const assistantTab = { id: 'assistant', label: A.label, icon: icon('assistant'), mount: (host: HTMLElement) => mountAssistant(host, () => ctx.openPane('prefs', { section: 'providers' })) };
+
   const adapter: DockAdapter<Extra> = {
     words: { app: S.dock.app, noun: S.dock.noun, example: S.dock.example, start: S.dock.start, lead: S.dock.lead },
     strings: {
@@ -202,7 +207,7 @@ export function windowDock(ctx: ShellContext): WindowDock {
     isDockChord: isChord,
     passKey: passes,
     chordLabel: dockChord,
-    tabs: () => ({ builtin: pty ? ALL_TABS : ['chat'] }),
+    tabs: () => ({ builtin: pty ? ALL_TABS : ['chat'], own: [assistantTab] }),
     classes: { iconButton: 'fa-dock-ibtn', button: 'btn', primaryButton: 'primary', input: 'input', select: 'fa-dock-select', note: 'fa-dock-note' },
     t: (_key, english) => english,
     onTheme: () => undefined,
@@ -352,5 +357,10 @@ export function windowDock(ctx: ShellContext): WindowDock {
     nextPrompt = '';
     return made;
   };
-  return { dock, terminals: () => open.size, prime, program: startProgram };
+  const showAssistant = (): void => {
+    if (!dock.isOpen()) dock.toggle(true, 'none');
+    const tab = [...document.querySelectorAll<HTMLElement>('.ft-dock-tab.is-app')].find((t) => t.textContent?.trim() === A.label);
+    tab?.click();
+  };
+  return { dock, terminals: () => open.size, prime, program: startProgram, assistant: showAssistant };
 }

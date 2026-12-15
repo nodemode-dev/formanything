@@ -138,6 +138,8 @@ const MC = {
   about: 'About FormAnything',
   aboutDetail: 'Docs, from the start',
   menu: 'Open the menus from the keyboard',
+  assistant: 'Ask the assistant',
+  assistantDetail: "The agent dock's Assistant tab, with the provider chosen in Preferences, Providers",
   menuNative: 'The menus are in the menu bar at the top of the screen',
 };
 
@@ -429,6 +431,15 @@ export function windowCommands(ctx: ShellContext, defs: PaneDef[], palette: () =
       keys: DOCK_CHORD,
       owner: 'dock',
       run: () => ctx.dock.toggle(),
+    },
+    {
+      id: 'agents.assistant',
+      group: 'agents',
+      icon: 'assistant',
+      title: () => MC.assistant,
+      menu: () => 'Assistant',
+      detail: () => MC.assistantDetail,
+      run: () => ctx.dock.assistant(),
     },
     ...INSTALLS.map(([kind, name]): Command => ({
       id: `agents.install.${kind}`,

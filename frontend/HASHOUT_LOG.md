@@ -38,6 +38,14 @@ frontend/
 
 ---
 
+## The Assistant tab drives the window's own commands · 0.13.0 (src/assistant/index.ts, src/styles/assistant.css, src/dock-adapter.ts, src/shell/shell.ts, src/shell/types.ts, src/shell/command-sets.ts, src/shell/menus.ts, src/panes/prefs/index.ts, src/styles/tokens.css)
+
+Contract C2 gives an app with no language model feature a small assistant that calls the app's command list through the model's tool calls. FormAnything's command list is the one table in `src/shell/commands.ts` that the menus, keys, palette and macOS menu already read, so the assistant reads it too: the question goes to the engine with every command that is not hidden (its id, title, detail and why it is blocked now), the model answers with the commands it wants, and the window runs each one through `run(id)`, the same call a menu item makes, and tells the model what happened ("Ran ...", or the command's own reason it cannot run now). The palette, the menu key and the assistant's own command are left out of what it may run. It can do nothing a person could not do from a menu, and a command that asks the person still asks.
+
+It lives in the agent dock as an app tab (`tabs().own`, dock clause 2.1.0), so the shared dock folder is unchanged. The tab is always there (C3's `providers` entry is offered everywhere); while the assistant is off it says so and its button opens Preferences at Providers, which now honours `{ section }` when it is opened. View, Assistant and the palette's "Ask the assistant" (`agents.assistant`) open the dock at that tab. The log keeps the last 60 lines and the status line has its height reserved, so a turn never moves the input.
+
+---
+
 ## Preferences, Providers · 0.13.0 (src/providers.ts, src/panes/prefs/providers.ts, src/panes/prefs/index.ts, src/icons.ts)
 
 The family's provider setting (contract C2) is a section of Preferences after Where tools are: the assistant's switch, the provider (every preset, the person's own entries, and "Your own provider" to add one), its name for an own entry, its address (read only for a hosted preset), the model (typed, or picked from the provider's own list by List models) and the key. The key box never shows a key: its placeholder says whether one is saved and its last four characters. Choosing a provider saves it as the active one at once; Save keeps an edited address or model. Every row is in the page from the first paint and only its value or `hidden` changes, so nothing moves when another provider is chosen.
