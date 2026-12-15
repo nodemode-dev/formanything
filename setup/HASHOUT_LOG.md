@@ -6,6 +6,16 @@ Current build version: v0.12.2
 
 ---
 
+## build_android, android_wheels.py, notices_android.py · 0.13.0 (build_android, android_wheels.py, notices_android.py)
+
+`build_android` is FormPDF's script with FormAnything's names (sprint contract C5): the window, the Android wheels no index publishes, the staged engine and resources, the notices, then Gradle, writing `release-dist/formanything-<version>-android-arm64.apk`. It stages one more thing than FormPDF: `formanything_res`, the kit (from `kit/kit.sha256`, as `freeze_backend` does), the skill packs, the manual and the window, which the engine reads from disk. `android_wheels.py` is FormPDF's unchanged but for its temporary folder's name; it builds pydantic-core, the one package FastAPI needs that publishes no Android wheel. `notices_android.py` is FormAnything's own: FormPDF's reads a notices module and kept licence texts this repository does not have, so this one lists the runtime and shell components by hand and every installed Python package from its own metadata, followed by the licence files the packages ship.
+
+## OpenCode is registered by agents install · 0.13.0 (agents.py, ../formanything)
+
+`agents install` gains OpenCode (`REGISTERS`), writing the formanything and formMCP servers into `~/.config/opencode/opencode.json` under `mcp.servers` as local servers. It is not one of `CLIENTS`, because every client is also an arm with its own script and `.bat` twin, and the consistency check holds them to that; the dock starts OpenCode instead. `hub_command` also asks FormPortal's records, through the engine's `formportal_paths.py` loaded by path.
+
+---
+
 ## The Claude Code arm passes its settings and note in private files · 0.11.0 (agents.py)
 
 `./formanything claude --in <folder>` (and `launch claude`) gave Claude Code the server as inline JSON in `--mcp-config` and the note in `--append-system-prompt`, words that `cmd.exe` would read on Windows when Claude Code is a batch file. Both now go in a private folder from `tempfile.mkdtemp` (0700) as `mcp.json` and `note.txt` (0600, made exclusively), passed as `--mcp-config <file>` and `--append-system-prompt-file <file>`; the folder is removed when Claude Code ends, or at once if the start is refused. Run here in a folder with a space in its name: Claude Code started with both files.
