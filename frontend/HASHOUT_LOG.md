@@ -38,6 +38,16 @@ frontend/
 
 ---
 
+## The window on Android: form factors, the app bar, the Termux tab · 0.13.0 (index.html, src/shell/android.ts, src/assistant/termux.ts, src/styles/android.css, src/dock-adapter.ts, src/panes/idea/index.ts, src/shell/shell.ts, src/main.ts, src/styles/tokens.css, src/icons.ts)
+
+The Android shell sets `window.__FORM_PLATFORM__` before any script, so the boot script in `index.html` writes `data-platform`, `data-form` and `data-keys` on the root before the first paint, and `android.ts` keeps them in step on `form-platform`. The layouts are the contract's order: `desktop` is the desktop layout; `tablet` is the same layout with touch-sized controls (`--touch-*` tokens raise the control heights and the bar); `phone` is one column, with the sidebar and the bar's centre left out and every pane reached from the commands. On Android the top bar is the app bar: the menu bar shows only on a desktop-wide window with a hardware keyboard, and otherwise the bar's last button opens the command palette, which is the same command list the menus read.
+
+The dock on Android offers no terminal, Chat or computer program (none of them runs there) and two app tabs instead: Assistant and Termux agents. The Termux tab asks the app's bridge which agents Termux has and lists only those, each with a Start button; until Termux, its permission and `allow-external-apps` are in place it shows the steps and an Allow button. Every bridge call is answered through one callback with a token and times out after 20 seconds, so a missing answer never leaves the tab waiting.
+
+Text shared to the app arrives as `__formanythingShare(text)` and opens Ideas with `{ words }`, which the Idea pane now takes when its words are empty.
+
+---
+
 ## The titlebar row: caption buttons, resize edges, a Window menu · 0.13.0 (index.html, src/shell/titlebar.ts, src/shell/topbar.ts, src/shell/menus.ts, src/shell/command-sets.ts, src/panes/prefs/look.ts, src/styles/topbar.css, src/styles/tokens.css, src/icons.ts)
 
 The top bar already was the family's row: the mark, the menus from the command table, the centred project name and the tools. Contract C4 makes it the window's titlebar on Linux and Windows, so it gains the three caption buttons at the far right (`.fa-caption`) and eight resize edges (`.fa-edges`), both in `index.html` from the first paint and shown only under `:root.has-own-titlebar`, which the boot script sets from the shell's `__FORMANYTHING_TITLEBAR` before anything is drawn. Empty bar space was already a drag region, and Tauri's drag region toggles maximise on a double click. The glyph of the middle button follows `isMaximized` on every resize, and the edges do nothing while the window is maximised. The title stays centred: the side reserve of the bar grows by the three buttons.

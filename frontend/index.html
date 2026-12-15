@@ -47,6 +47,12 @@
     root.style.setProperty('--accent-contrast', (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? '#000000' : '#ffffff');
   }
   if (window.__TAURI_INTERNALS__ && /Mac/.test(navigator.platform)) root.classList.add('has-overlay-titlebar', 'has-native-menus');
+  var plat = window.__FORM_PLATFORM__;
+  if (plat && plat.os === 'android') {
+    root.setAttribute('data-platform', 'android');
+    root.setAttribute('data-form', plat.form === 'desktop' || plat.form === 'tablet' ? plat.form : 'phone');
+    if (plat.form === 'desktop' && plat.keyboard) root.setAttribute('data-keys', '');
+  }
   else if (window.__TAURI_INTERNALS__) root.classList.add(window.__FORMANYTHING_TITLEBAR === 'desktop' ? 'has-desktop-titlebar' : 'has-own-titlebar');
   var open = false, h = 300, w = 560, side = 'bottom';
   try {
@@ -89,7 +95,9 @@
         <button class="fa-top-btn" type="button" data-action="palette" aria-label="Search"></button>
         <button class="fa-top-btn" type="button" data-action="dock" aria-label="Agent dock" aria-pressed="false"></button>
         <button class="fa-top-btn" type="button" data-action="theme" aria-label="Theme"></button>
-        <button class="fa-top-btn" type="button" data-action="prefs" aria-label="Preferences"></button>        <div class="fa-caption" role="group" aria-label="Window"><button type="button" data-caption="min"></button><button type="button" data-caption="max"></button><button type="button" data-caption="close"></button></div>
+        <button class="fa-top-btn" type="button" data-action="prefs" aria-label="Preferences"></button>
+        <button class="fa-top-btn fa-top-more" type="button" data-action="more" aria-label="Every command"></button>
+        <div class="fa-caption" role="group" aria-label="Window"><button type="button" data-caption="min"></button><button type="button" data-caption="max"></button><button type="button" data-caption="close"></button></div>
       </div>
     </header>
     <aside class="fa-side" aria-label="Panes">

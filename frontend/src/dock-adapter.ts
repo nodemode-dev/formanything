@@ -9,6 +9,8 @@ import { passes } from './shell/keys';
 import { DOCK_CHORD, keyText, matches } from './shell/commands';
 import { mountApprovals } from './shell/approval';
 import { A, mountAssistant } from './assistant';
+import { mountTermux, TX } from './assistant/termux';
+import { onAndroid } from './shell/android';
 import { icon } from './icons';
 
 type Extra = 'antigravity' | 'grok' | 'opencode' | 'ollama';
@@ -197,6 +199,8 @@ export function windowDock(ctx: ShellContext): WindowDock {
 
   const assistantTab = { id: 'assistant', label: A.label, icon: icon('assistant'), mount: (host: HTMLElement) => mountAssistant(host, () => ctx.openPane('prefs', { section: 'providers' })) };
 
+  const termuxTab = { id: 'termux', label: TX.label, icon: icon('termux'), mount: mountTermux };
+
   const adapter: DockAdapter<Extra> = {
     words: { app: S.dock.app, noun: S.dock.noun, example: S.dock.example, start: S.dock.start, lead: S.dock.lead },
     strings: {
@@ -212,7 +216,7 @@ export function windowDock(ctx: ShellContext): WindowDock {
     isDockChord: isChord,
     passKey: passes,
     chordLabel: dockChord,
-    tabs: () => ({ builtin: pty ? ALL_TABS : ['chat'], own: [assistantTab] }),
+    tabs: () => (!onAndroid() ? { builtin: pty ? ALL_TABS : ['chat'], own: [assistantTab] } : { builtin: [], own: [assistantTab, termuxTab] }),
     classes: { iconButton: 'fa-dock-ibtn', button: 'btn', primaryButton: 'primary', input: 'input', select: 'fa-dock-select', note: 'fa-dock-note' },
     t: (_key, english) => english,
     onTheme: () => undefined,

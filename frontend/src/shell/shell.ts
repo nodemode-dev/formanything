@@ -1,6 +1,7 @@
 import { buildPaneHost, discoverPanes, hasPane, hashPane, initialPane, mountAll, onPaneChange, paneIsStep, showPane } from './panes';
 import { buildSidebar, markCurrent } from './sidebar';
 import { mountTopBar } from './topbar';
+import { mountAndroid } from './android';
 import { mountThemeSwitch } from './theme';
 import { mountStatusBar } from './status';
 import { mountDesktopEntry } from './desktop-entry';
@@ -124,6 +125,7 @@ export function boot(): void {
   palette.mount();
   mountKeys({ paletteOpen: palette.isOpen, togglePalette: palette.open });
   mountTopBar(goHome);
+  mountAndroid((text) => openPane('idea', { words: text }));
   mountThemeSwitch();
   mountStatusBar();
   mountDesktopEntry();
