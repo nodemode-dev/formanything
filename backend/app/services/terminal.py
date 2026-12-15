@@ -11,7 +11,7 @@ import uuid
 from collections import deque
 from pathlib import Path
 
-from app.services import projects
+from app.services import paths, projects
 from app.services.errors import OpError
 
 try:
@@ -119,7 +119,7 @@ _loop: asyncio.AbstractEventLoop | None = None
 
 
 def available() -> bool:
-    return PtyProcess is not None
+    return PtyProcess is not None and not paths.android()
 
 
 def bind(loop: asyncio.AbstractEventLoop) -> None:
@@ -253,6 +253,8 @@ def _ended(proc) -> tuple[int | None, int | None]:
 
 
 def _start(session: Session) -> None:
+    if paths.android():
+        raise Refusal("no_pty", paths.ON_ANDROID.format(what="Terminal tabs"))
     if PtyProcess is None:
         raise Refusal("no_pty", "This computer has no pseudo-terminal support for the engine, so terminal tabs cannot open here.")
     where = session.cwd if os.path.isdir(session.cwd) else str(Path.home())

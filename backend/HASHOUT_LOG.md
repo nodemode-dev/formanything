@@ -43,6 +43,14 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## The engine on Android · 0.13.0 (formanything_android.py, requirements_android.txt, app/services/paths.py, app/services/kit_tool.py, app/services/errors.py, app/services/build_steps.py, app/services/terminal.py, app/services/sources.py, app/services/submit_git.py)
+
+`formanything_android.py` is FormPDF's entry with FormAnything's names: it picks a free port, sets `FORMANYTHING_HOME` to the app's private storage, `FORMANYTHING_PLATFORM=android` and `FORMANYTHING_RESOURCES` to the extracted resources, starts uvicorn on h11 and wsproto in a thread and answers the address and the window key. `requirements_android.txt` pins the engine's packages at the desktop's versions, without the PTY, websockets and uvloop parts that have no Android build.
+
+`paths.android()` is the one test. With it the kit's tool runs in the engine (`kit_tool._inline`: `runpy` with the tool's own `argv`, its output captured, one call at a time, since there is no Python executable to start), so New, Check and the kit's fixes work. What needs a program Android lacks answers the new code `not_on_android` (409) with `paths.ON_ANDROID`, one sentence that says to do that step on a computer: terminal tabs (and `available()` is false, so the dock offers none), source pulls, Submit's git steps. Build's steps are refused by `build_steps.blocked` before anything is asked, as every other missing tool is.
+
+---
+
 ## OpenCode and Ollama join the dock's programs, and Grok is Grok Build · 0.13.0 (app/services/agent_programs.py, app/services/terminal.py, app/routers/agents.py, app/services/follow.py, app/services/trust.py, setup/agents.py)
 
 The family's dock list (sprint contract C3) adds OpenCode (`opencode`) and Ollama (`ollama`) and names xAI's program Grok Build. The shared finder `agent_lookup.py` is held to its hash, so the two programs are added with its own `register` from `agent_programs.py`, with their install commands and folders, and Grok's title is set there; nothing in the shared file changes.

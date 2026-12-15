@@ -30,6 +30,7 @@ STATUS = {
     "python_missing": 503,
     "family_unreachable": 503,
     "git_missing": 503,
+    "not_on_android": 409,
     "no_source": 404,
     "no_release": 404,
     "source_busy": 409,
