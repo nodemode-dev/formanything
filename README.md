@@ -154,10 +154,12 @@ An agent reaches FormAnything three ways: its MCP server, its skill packs and th
 
 | Where | How |
 |---|---|
-| In the window | Open the dock (Agents in the status bar, or Ctrl+J). Each of Claude Code (`claude`), Codex (`codex`), Cursor (`cursor-agent`), Antigravity (`agy`) and Grok (`grok`) gets a button once it is installed, and an Install button when it is not, which runs the maker's install line in a visible tab when you press it. Its tab starts in the open project's folder with a token of its own. [`docs/AGENT_DOCK.md`](docs/AGENT_DOCK.md) says how each program is found and connected. |
+| In the window | Open the dock (Agents in the status bar, or Ctrl+J). Each of Claude Code (`claude`), Codex (`codex`), OpenCode (`opencode`), Grok Build (`grok`), Cursor (`cursor-agent`), Antigravity (`agy`) and Ollama (`ollama`) gets a button once it is installed, and an Install button when it is not, which runs the maker's install line in a visible tab when you press it. Its tab starts in the open project's folder with a token of its own. [`docs/AGENT_DOCK.md`](docs/AGENT_DOCK.md) says how each program is found and connected. |
 | In this folder | `.mcp.json` (Claude Code and Grok), `.codex/config.toml` and `.cursor/mcp.json` start `./formanything mcp`, and `formmcp` beside it when formMCP is installed; `.agents/mcp_config.json` names the same servers for Antigravity. `./formanything claude` opens Claude Code here with the read-only tools allowed. |
 | In an app's folder | `./formanything claude`, `codex`, `cursor`, `antigravity` or `grok` with `--in <folder or project id>` starts that program there with the server for that run only; a first message goes after `--`, or in `FORMANYTHING_MESSAGE` or a file named by `FORMANYTHING_MESSAGE_FILE`. |
-| From any folder | `./formanything agents install` registers the server for your account with the five programs (Grok in `~/.grok/config.toml`) and copies the packs an agent uses into their skills folders; files are backed up first, and a second run changes nothing. |
+| From any folder | `./formanything agents install` registers the server for your account with Claude Code, Codex, Cursor, Antigravity, Grok Build (in `~/.grok/config.toml`) and OpenCode (in `~/.config/opencode/opencode.json`) and copies the packs an agent uses into their skills folders; files are backed up first, and a second run changes nothing. |
+
+**The Assistant and your provider.** Preferences, Providers holds a language model provider: OpenCode Zen and Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or your own OpenAI-compatible one, with its key kept in the data folder, readable only by you and sent only to that provider. The dock's Assistant tab, off until you turn it on, runs FormAnything's own commands (the menus' commands) through the model's tool calls.
 
 **The packs.** `formanything-driving` (using FormAnything through its tools, step by step), `form-app-author` (how a Form app is made, clause by clause, Apache-2.0 like the kit) and `formanything-harness` (changing FormAnything's own code), in `skills/` and mirrored into `.claude/skills` and `.agents/skills`. `agents/manifest.json` says what FormAnything offers agents in the family's `form-agent-manifest` format; `./formanything agents sync` writes it, the tool reference and the mirrors, and `./formanything agents check`, which `ci.yml` runs, fails when any of them has drifted. See [`AGENTS.md`](AGENTS.md).
 
@@ -167,7 +169,7 @@ An agent reaches FormAnything three ways: its MCP server, its skill packs and th
 - **Local only:** the engine binds to 127.0.0.1. It refuses a request whose Host is not `localhost`, `127.0.0.1` or `::1`, and one that sends an Origin other than the window's own; every write, from anywhere, is refused unless it carries the window key, which lives only in the open window.
 - **The kit:** `kit/` is the Form App Contract, version 1, its schemas, its checker and the template, under the Apache License 2.0 so that what an author copies out is theirs to license. `kit/family.json` lists the family's ids, hues and ports, so a new app gets its own. formanything-registry vendors the same kit and checks every submission with it.
 - **The window:** vanilla TypeScript and Vite with inline `currentColor` SVG icons and token-driven themes: 26 of them, FORM-DARK first and the Form spectrum as FormAnything's accent, set before the first paint. Interface size scales the whole window from 50% to 200%.
-- **The desktop app:** a Tauri 2 shell with the engine frozen into a sidecar by PyInstaller; on Linux the AppImage adds itself to the applications menu, and the Windows installer stops a running engine before it replaces files.
+- **The desktop app:** a Tauri 2 shell with the engine frozen into a sidecar by PyInstaller. On Linux and Windows the window draws its own titlebar with the menus in it (on Linux a setting brings the desktop's titlebar back); on macOS the menus are only in the menu bar at the top of the screen. On Linux the AppImage adds itself to the applications menu, and the Windows installer stops a running engine before it replaces files.
 - **Tested:** the engine's tests and the template's, the type check and build, `cargo check --locked`, `agents check`, the engine's `--selfcheck` and the kit's checker on FormAnything itself, in `ci.yml`.
 
 ## What FormAnything sends over the network
@@ -177,6 +179,7 @@ FormAnything collects nothing about you and has no account, no telemetry and no 
 - **Fetch the list** in Family reads one public file, `family.json`, from the formadaptor repository on `raw.githubusercontent.com`, and keeps a copy in the data folder. The window asks first.
 - **Pull the source** of a family app clones that app's public repository at its newest released tag from `github.com` (or downloads the tag's archive from `codeload.github.com` when git is not installed) into the data folder, read only. The window asks first.
 - **A build step** runs the app's own launcher, whose install reaches the package registries that app's own files name, as it would if you ran it yourself.
+- **The Assistant**, once you turn it on, sends your question and the list of the window's commands to the provider you chose in Preferences, Providers, with your key, and nowhere else. **List models** asks that provider for its models.
 - **The agent dock** starts the agent programs you installed. What they send is theirs, under their own terms; FormAnything never signs in to one. An Install button runs the maker's install line, which fetches the program, only when you press it.
 
 Submit sends nothing: it reads the app and git on this computer and writes only its own state and the prepared folder. [`SECURITY.md`](SECURITY.md) lists the same requests.
@@ -190,6 +193,16 @@ Submit sends nothing: it reads the app and git on this computer and writes only 
 | Linux | [Download FormAnything for Linux](https://formai.tools/get/formanything/linux) | [FormAnything releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formanything-v&expanded=true) |
 
 All FormAnything builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler) from [`apps/formanything.json`](apps/formanything.json); this repo holds the source. FormPortal installs and updates it.
+
+## Android
+
+FormAnything for Android is the same window and the same engine, run inside the app by Chaquopy, for Android 14 (API 34) and newer on 64-bit Arm: tablets, Samsung DeX, Chromebooks and phones. It takes the desktop layout on a wide window with a mouse, touch-sized controls on a tablet and one column on a phone. Ideas, New, the project's files, Spec, Check, Docs, Preferences and the Assistant work there; Build, Submit's git steps, source pulls, terminal tabs and Chat say they need a computer. The agent dock offers the Assistant and Termux agents: Claude Code, Codex, OpenCode and Grok Build run inside [Termux](https://termux.dev) when Termux has them. Share text to FormAnything to start an idea with it.
+
+```sh
+setup/build_android 0.13.0    # release-dist/formanything-0.13.0-android-arm64.apk
+```
+
+It needs Java 17, the Android SDK, Node 22, Python 3.13 as `python3.13` and Rust with the `aarch64-linux-android` target. [`android/README.md`](android/README.md) says how it works and what it needs.
 
 ## Run it from source
 

@@ -187,7 +187,11 @@ nothing about you or your projects anywhere. It makes these requests, each only 
   that tag's archive from `https://codeload.github.com/`, into the data folder's `sources/`, read only.
 - **A build** (`formanything_build_start`, after your approval): the project's own launcher, whose install reaches the
   package registries its own files name, as it would if you ran it yourself.
-- **The agent dock** runs the agent programs you installed (Claude Code, Codex, Cursor, Antigravity, Grok) in your project's
+- **The Assistant** (0.13.0, off until you turn it on in Preferences, Providers): your question and the list of the window's
+  commands go to the one provider you chose, with your key, over https or to an address on your own network; List models
+  asks the same provider for its models. Keys are kept in the data folder's `provider-keys.json`, mode 0600, and are never
+  returned to the window, logged or sent anywhere else.
+- **The agent dock** runs the agent programs you installed (Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity, Ollama) in your project's
   folder; what they send is theirs, under their own terms. Its Install button (0.11.0) runs, only when you press it, the
   maker's own published install line for that program in a visible tab (for Grok, `curl -fsSL https://x.ai/cli/install.sh | bash`),
   which downloads from the maker; FormAnything adds nothing to the line and never runs one on its own.

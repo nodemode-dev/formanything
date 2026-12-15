@@ -24,6 +24,7 @@ FormAnything is the Form family's app studio: you and your agent make a whole Fo
 - [The Form App Contract](#the-form-app-contract)
 - [The command palette and keys](#the-command-palette-and-keys)
 - [The agent dock](#the-agent-dock)
+- [On Android](#on-android)
 - [Missed questions](#missed-questions)
 - [Bringing an app up to the starter](#bringing-an-app-up-to-the-starter)
 - [Follow](#follow)
@@ -408,22 +409,25 @@ Preferences is at the foot of the sidebar, and a button at the right of the titl
 - **New apps** has **Default licence**, a menu of the eight licences the registry accepts and a box for any other SPDX id. An agent that makes an app without naming a licence gets this one, and the New pane opens on it, after a reload too, until you choose another licence there.
 - **Data folder** shows where FormAnything keeps its settings, the projects list, pulled sources, check reports, build logs and submissions (a project itself stays in its own folder), with **Copy path**, the size in total, the largest parts listed, and **Measure again**.
 - **Where tools are** has a box for Node and one for Python: the folder that holds the program, or the program's own file. Empty means FormAnything finds it, as Build's "Where tools are found" says. Under the boxes is what it found for each (the version, the file and where it looked) and the folders it looks in, in order. **Save** checks what you typed: a path that is not there, a file that will not run, Node older than 22.12 or Python older than 3.12 is refused with a sentence and nothing is changed. A change counts at once for Build and for the app's own launcher, with no restart. If you name a Python file and a newer `python3.x` sits in the same folder, the launcher may pick the newer one, and the card says so. Only you change it, here: an agent or the command line may read it, and is refused if it tries to change it.
+- **Providers** holds the language model the Assistant uses. **Turn the assistant on** is off until you tick it. **Provider** lists OpenCode Zen, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, your own providers, and **Your own provider (OpenAI-compatible)…** to add one with its name, address, key and model. The address of a hosted preset is fixed; Ollama's and LM Studio's can be any address on your network. **List models** fills the model from the provider's own list. **Save key** keeps the key in FormAnything's data folder, readable only by your account, and sends it only to that provider; the box never shows it again, only that one is saved and its last four characters.
+- **Titlebar** (Linux only, under Appearance): **Use the desktop's titlebar** brings back the desktop's own titlebar, with the menus in the row under it; off, FormAnything draws its own. It switches at once.
 - **Registry clone** shows the clone Submit uses for the open project, with **Choose in Submit**; the clone is chosen per project, in Submit, and there is no one setting for all of them.
 - **Keys** lists every key the window answers, from the same list as the command palette (below).
 - **Trusted agents** lists each agent program you answered Always allow in this project for, with the project, when it was given, and **Take back**. A trust whose folder was moved or replaced says it is not in force. With none, it says that no agent is trusted and every step that changes something asks you first.
 
 ## The menus
 
-The menu row in the title bar holds **File**, **Edit**, **View**, **Project**, **Build** and **Help**. Every item in a menu is a command: it runs the same way as from the palette and with the same key, and the key is written beside it. An item that does not apply is greyed, with the reason, such as "Open a project first". F10 opens the menus from the keyboard, the arrow keys move between and within them, Enter runs, and Escape closes.
+On Linux and Windows the title bar is FormAnything's own: the mark, the menus, the open app's name in the middle, the tools, then **Minimise**, **Maximise** or **Restore**, and **Close** at the far right. Drag the bar's empty space to move the window, double-click it to maximise, and drag any edge to resize. The menu row holds **File**, **Edit**, **View**, **Project**, **Build**, **Window** and **Help**. Every item in a menu is a command: it runs the same way as from the palette and with the same key, and the key is written beside it. An item that does not apply is greyed, with the reason, such as "Open a project first". F10 opens the menus from the keyboard, the arrow keys move between and within them, Enter runs, and Escape closes.
 
 - **File** has Home, Projects, New App, Start from an Idea, Open Folder, **Open Recent** (the last eight projects), Close Project and Preferences.
 - **Edit** has Undo, Redo, Cut, Copy, Paste and Select All, which work on the box you are in.
-- **View** has Search, the theme, **Bottom Panel**, the agent dock and its side, Follow and Go Where the Agent Is, and Ask the Engine Again.
+- **View** has Search, the theme, **Bottom Panel**, the zoom, Follow and Go Where the Agent Is, and Ask the Engine Again.
+- **Window** has Minimise, Maximise or Restore, the agent dock, the Assistant and the dock's side.
 - **Project** has the steps (Overview, Brief, Family, Spec, Check, Build, Submit), then Write the Brief, Review, Run the Check and Claude Code in the Project.
 - **Build** has each of the launcher's steps (Doctor, Install, Desktop Toolchain, Window Build, Engine Freeze, Cargo Check, Desktop Build), **Build All**, **Run** and **Stop**.
 - **Help** has Docs, Keys, The App Contract, Help for This Pane and About FormAnything.
 
-In the desktop app on a Mac, the same menus are the Mac's own at the top of the screen, with FormAnything's application menu (About, Hide, Quit) at the left, and the in-window menu row is not shown. Only the keys with Cmd are native shortcuts there. This was written from the code and from a Linux run with a stand-in for the Mac's menu: it was not run on a Mac.
+In the desktop app on a Mac, the same menus are the Mac's own at the top of the screen, with FormAnything's application menu (About, Hide, Quit) at the left, and the in-window menu row is never shown, not even when the menu bar cannot be built (the bar then says that every command is in Search). Only the keys with Cmd are native shortcuts there. This was written from the code and from a Linux run with a stand-in for the Mac's menu: it was not run on a Mac.
 
 ## The Form App Contract
 
@@ -462,7 +466,8 @@ The dock is the panel where you work with agents. Open it with **Agents** in the
 
 - **Chat** talks to Claude Code in the panel. Its line says whether Claude Code is installed and signed in. Choose a mode (Ask, Auto-accept edits, Plan), type in the line at the foot and press Enter. **Stop** ends a turn, **New Chat** starts afresh, and **Continue in Claude Code** opens the same conversation in a Claude Code tab. Chat works in the open project's folder, with FormAnything's tools and skill packs, and every call it makes shows in the dock.
 - **New Terminal** (the plus) opens a shell tab in the open project's folder, or in your home folder with no project open. A shell tab gets no access to FormAnything's tools.
-- **Claude Code, Codex, Cursor, Antigravity and Grok.** Each program has a button in the dock's head once it is installed on this computer. Its tab runs the program in the open project's folder, already connected to FormAnything's tools with a key of its own that ends when the tab closes. **More agents** (the three dots) has a row for each program: installed, or not on this computer yet with an **Install** button: pressing it runs the maker's own install command in a new tab, where you see it and its output, and opens the program when it is done. The palette has Install Claude Code, Install Codex and so on too. Sign in to a program once in a terminal, as its own instructions say; FormAnything never signs in for you. `docs/AGENT_DOCK.md` says how each program is found and connected.
+- **Assistant** is FormAnything's own small assistant, off until you turn it on in Preferences, Providers. Ask it in words; it answers with the model you chose there and runs FormAnything's own commands, the ones the menus and keys run, listing each one it ran. Anything that asks you first still asks. Window, Assistant opens it.
+- **Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama.** Each program has a button in the dock's head once it is installed on this computer. Its tab runs the program in the open project's folder, already connected to FormAnything's tools with a key of its own that ends when the tab closes. **More agents** (the three dots) has a row for each program: installed, or not on this computer yet with an **Install** button: pressing it runs the maker's own install command in a new tab, where you see it and its output, and opens the program when it is done. The palette has Install Claude Code, Install Codex and so on too. Sign in to a program once in a terminal, as its own instructions say; FormAnything never signs in for you. `docs/AGENT_DOCK.md` says how each program is found and connected.
 - **Agent calls** appears at the first call an agent makes to FormAnything, from a dock tab, from an agent outside the window or from the command line, and lists each call with its time, who made it and what it asked, then how it ended (done, or refused or failed with the reason). It only reads.
 - **Restart this tab** starts the tab's program again; the cross on a tab closes it and ends its program. The head shows how the tab in front ended, such as its exit code.
 
@@ -488,6 +493,14 @@ A question nobody answers within 90 seconds is refused and kept as a missed ques
 - It is never carried across projects. A step about another project or about every project, such as adding a new folder to your projects or changing where every app's Rust builds, asks every time and shows no Always button. A tab opened outside your listed projects cannot be trusted either.
 
 **The guide.** The first time the dock opens, a short guide of a few steps shows what is where; **Close the guide** ends it, and More agents can show it again.
+
+## On Android
+
+FormAnything runs on Android 14 and newer, on tablets, Samsung DeX, Chromebooks and phones, with the same window and the same engine inside the app. On a wide window with a mouse it has the desktop layout, and the menu row when a keyboard is attached; on a tablet the controls are sized for touch; on a phone it is one column. Without the menu row, the last button of the top bar opens every command. Share text from any app to FormAnything and it becomes the words of a new idea.
+
+Ideas, New, the project's files, Spec, Check, Docs, Preferences and the Assistant work as on a computer. Build, Submit's git steps, pulling a family app's source, terminal tabs and Chat need programs Android does not have, and each says so: do those steps on a computer.
+
+The agent dock has two tabs there. **Assistant** is as above. **Termux agents** lists Claude Code, Codex, OpenCode and Grok Build when Termux has them, each with **Start**, which opens it in a Termux session. Termux needs two things once, and the tab shows them until they are done: allow FormAnything to run commands in Termux (**Allow running commands in Termux**), and add `allow-external-apps=true` to `~/.termux/termux.properties`. Ollama is reached by its address in Preferences, Providers. Cursor and Antigravity have no Android build.
 
 ## Missed questions
 
