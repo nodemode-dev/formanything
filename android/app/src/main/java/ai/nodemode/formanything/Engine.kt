@@ -8,6 +8,7 @@ import com.chaquo.python.android.AndroidPlatform
 import java.util.concurrent.Executors
 
 private const val MCP_PATH = "/mcp"
+private const val WATCH_MS = 3000L
 
 class Engine(private val context: Context) {
     data class Address(val origin: String, val key: String)
@@ -17,6 +18,16 @@ class Engine(private val context: Context) {
     private val waiting = mutableListOf<(Result<Address>) -> Unit>()
     private var outcome: Result<Address>? = null
     private var starting = false
+
+    private fun watch() {
+        Thread({
+            val module = runCatching { Python.getInstance().getModule("formanything_android") }.getOrNull()
+            while (module != null && runCatching { module.callAttr("alive").toBoolean() }.getOrDefault(false)) {
+                Thread.sleep(WATCH_MS)
+            }
+            EngineProvider.clear()
+        }, "formanything-watch").apply { isDaemon = true }.start()
+    }
 
     fun whenReady(done: (Result<Address>) -> Unit) {
         outcome?.let { done(it); return }
@@ -33,6 +44,7 @@ class Engine(private val context: Context) {
                 EngineProvider.publish(parts[0], parts[1], MCP_PATH)
                 Address(parts[0], parts[1])
             }
+            if (result.isFailure) EngineProvider.clear() else watch()
             main.post {
                 outcome = result
                 starting = false
