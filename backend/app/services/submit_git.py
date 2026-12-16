@@ -5,6 +5,7 @@ import subprocess
 import tarfile
 from pathlib import Path
 
+from app.services import paths
 from app.services.errors import OpError
 
 WAIT = 60
@@ -29,6 +30,8 @@ def env() -> dict:
 
 def run(folder: Path, *args: str, timeout: int = WAIT) -> subprocess.CompletedProcess:
     program = git()
+    if paths.android():
+        raise OpError("not_on_android", paths.ON_ANDROID.format(what="Submit's git steps"))
     if not program:
         raise OpError("git_missing", "the Submit step reads the app's git history, and git is not on this computer's path")
     try:

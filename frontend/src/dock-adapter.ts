@@ -8,25 +8,31 @@ import { S } from './strings';
 import { passes } from './shell/keys';
 import { DOCK_CHORD, keyText, matches } from './shell/commands';
 import { mountApprovals } from './shell/approval';
+import { A, mountAssistant } from './assistant';
+import { mountTermux, TX } from './assistant/termux';
+import { onAndroid } from './shell/android';
+import { icon } from './icons';
 
-type Extra = 'antigravity' | 'grok';
+type Extra = 'antigravity' | 'grok' | 'opencode' | 'ollama';
 type Kind = Exclude<PtyKind, 'agent'> | Extra;
-type Program = 'claude' | 'codex' | 'cursor' | Extra;
+type Program = 'claude' | 'codex' | 'cursor' | 'antigravity' | 'grok';
+type Listed = Program | 'opencode' | 'ollama';
 
 interface Row { id: string; title: string; alive?: boolean; kind?: string; tip?: string; code?: number | null; signal?: number | null }
 interface Ended { type?: string; code?: number | null; signal?: number | null }
 interface Listing { terminals: Row[]; contract?: string; pty?: boolean }
 interface ProgramRow { installed?: boolean; version?: string | null; install?: string; signedIn?: boolean | null; label?: string; note?: string }
-interface Status { contract?: string; programs?: Partial<Record<Program, ProgramRow>> }
+interface Status { contract?: string; programs?: Partial<Record<Listed, ProgramRow>> }
 interface ChatStatus extends ProgramRow { running: boolean; state: string; session: string | null; mode?: ChatMode; folder?: string | null; formmcp?: boolean }
 
 export const DOCK_KEY = 'formanything.dock';
 export const DOCK_SIZES = { minHeight: 140, maxHeightShare: 0.7, defaultHeight: 300, minWidth: 320, maxWidthShare: 0.6, defaultWidth: 560 };
 export const DOCK_RIGHT_MIN = 960;
 const CONTRACT_MAJOR = '2.';
-const KINDS: Kind[] = ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'];
-const PROGRAMS: Program[] = ['claude', 'codex', 'cursor', 'antigravity', 'grok'];
-const ALL_TABS: Array<DockKind | Extra> = ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'];
+const KINDS: Kind[] = ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok', 'opencode', 'ollama'];
+const PROGRAMS: Listed[] = ['claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama'];
+const ALL_TABS: Array<DockKind | Extra> = ['chat', 'shell', 'claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama'];
+const ALL_AGENTS = 'Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama each get a button of their own here when they are on this computer, and More agents installs any that are missing.';
 const REFUSED = new Set(['window_key', 'origin', 'refused']);
 export const dockChord = (): string => keyText(DOCK_CHORD);
 
@@ -79,6 +85,7 @@ export interface WindowDock {
   terminals(): number;
   prime(): void;
   program(kind: AgentProgram, text?: string): Promise<boolean>;
+  assistant(): void;
 }
 
 export function windowDock(ctx: ShellContext): WindowDock {
@@ -190,6 +197,10 @@ export function windowDock(ctx: ShellContext): WindowDock {
     }
   };
 
+  const assistantTab = { id: 'assistant', label: A.label, icon: icon('assistant'), mount: (host: HTMLElement) => mountAssistant(host, () => ctx.openPane('prefs', { section: 'providers' })) };
+
+  const termuxTab = { id: 'termux', label: TX.label, icon: icon('termux'), mount: mountTermux };
+
   const adapter: DockAdapter<Extra> = {
     words: { app: S.dock.app, noun: S.dock.noun, example: S.dock.example, start: S.dock.start, lead: S.dock.lead },
     strings: {
@@ -197,12 +208,15 @@ export function windowDock(ctx: ShellContext): WindowDock {
       askPlaceholder: S.dock.askPlaceholder,
       chatPlaceholder: S.dock.chatPlaceholder,
       tourAskBody: S.dock.tourAskBody,
+      grok: 'Grok Build',
+      tourInstalledBody: `Claude Code is installed. The robot button here opens it; the first time, it may ask you to sign in. ${ALL_AGENTS}`,
+      tourReadyBody: `Claude Code is installed and signed in. The robot button here opens it when you want it to take on a bigger job. ${ALL_AGENTS}`,
     },
     placement: { mode: 'own', storage: { key: DOCK_KEY }, sizes: DOCK_SIZES, canDockRight: () => window.innerWidth >= DOCK_RIGHT_MIN },
     isDockChord: isChord,
     passKey: passes,
     chordLabel: dockChord,
-    tabs: () => ({ builtin: pty ? ALL_TABS : ['chat'] }),
+    tabs: () => (!onAndroid() ? { builtin: pty ? ALL_TABS : ['chat'], own: [assistantTab] } : { builtin: [], own: [assistantTab, termuxTab] }),
     classes: { iconButton: 'fa-dock-ibtn', button: 'btn', primaryButton: 'primary', input: 'input', select: 'fa-dock-select', note: 'fa-dock-note' },
     t: (_key, english) => english,
     onTheme: () => undefined,
@@ -352,5 +366,10 @@ export function windowDock(ctx: ShellContext): WindowDock {
     nextPrompt = '';
     return made;
   };
-  return { dock, terminals: () => open.size, prime, program: startProgram };
+  const showAssistant = (): void => {
+    if (!dock.isOpen()) dock.toggle(true, 'none');
+    const tab = [...document.querySelectorAll<HTMLElement>('.ft-dock-tab.is-app')].find((t) => t.textContent?.trim() === A.label);
+    tab?.click();
+  };
+  return { dock, terminals: () => open.size, prime, program: startProgram, assistant: showAssistant };
 }

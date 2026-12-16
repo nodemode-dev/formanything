@@ -54,6 +54,8 @@ def _save(index: dict) -> None:
 
 
 def _git() -> str:
+    if paths.android():
+        raise OpError("not_on_android", paths.ON_ANDROID.format(what="Source pulls"))
     found = shutil.which("git")
     if not found:
         raise OpError("git_missing", "pulling a family app's source needs git on this computer, and none was found on the path")

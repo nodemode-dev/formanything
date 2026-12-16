@@ -1,8 +1,12 @@
+import contextlib
+import io
 import json
 import os
+import runpy
 import shutil
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 from app.services import paths
@@ -12,6 +16,7 @@ TOOL = Path("tools") / "formapp.py"
 TIMEOUT = 300
 OUTPUT_CAP = 8 * 1024 * 1024
 PYTHON_ENV = "FORMANYTHING_PYTHON"
+_inline_lock = threading.Lock()
 
 
 def tool_path() -> Path:
@@ -34,7 +39,32 @@ def python() -> str:
     raise OpError("python_missing", "the kit's tools need Python 3.12 or newer on this computer, and none was found")
 
 
+def _inline(args: list[str]) -> tuple[int, bytes, bytes]:
+    tool = str(tool_path())
+    out, err = io.StringIO(), io.StringIO()
+    code = 0
+    with _inline_lock:
+        argv = sys.argv
+        sys.argv = [tool, *args]
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    runpy.run_path(tool, run_name="__main__")
+                except SystemExit as exc:
+                    code = exc.code if isinstance(exc.code, int) else (0 if exc.code is None else 1)
+                except Exception as exc:
+                    print(f"formapp: error: {exc}", file=sys.stderr)
+                    code = 1
+        finally:
+            sys.argv = argv
+    return code, out.getvalue().encode("utf-8"), err.getvalue().encode("utf-8")
+
+
 def run(args: list[str], timeout: int = TIMEOUT) -> tuple[int, dict | None, str]:
+    if paths.android():
+        code, stdout, stderr = _inline(args)
+        done = subprocess.CompletedProcess(args, code, stdout, stderr)
+        return _read(done)
     command = [python(), "-I", str(tool_path()), *args]
     env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
     env["PYTHONIOENCODING"] = "utf-8"
@@ -44,6 +74,10 @@ def run(args: list[str], timeout: int = TIMEOUT) -> tuple[int, dict | None, str]
         raise OpError("tool_timeout", f"the kit's tool did not finish in {timeout} s") from exc
     except OSError as exc:
         raise OpError("python_missing", f"the kit's tool could not start: {exc}") from exc
+    return _read(done)
+
+
+def _read(done: subprocess.CompletedProcess) -> tuple[int, dict | None, str]:
     out = done.stdout[:OUTPUT_CAP].decode("utf-8", "replace")
     err = done.stderr[:OUTPUT_CAP].decode("utf-8", "replace").strip()
     try:

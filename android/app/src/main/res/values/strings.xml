@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FormAnything</string>
+    <string name="engine_failed">FormAnything could not start its engine: %1$s</string>
+    <string name="webview_old">FormAnything needs a newer Android System WebView. Update it from the Play Store, then open FormAnything again.</string>
+</resources>

@@ -25,7 +25,7 @@ can be held or declined.
 
 ## What counts
 
-FormAnything runs on your own machine. At 0.12.2 it is a window (ports 6269 and 6270) with the agent dock, an engine
+FormAnything runs on your own machine. At 0.13.0 it is a window (ports 6269 and 6270) with the agent dock, an engine
 on 8269 that keeps a list of projects, makes new apps from the kit's template, checks and builds them, reads the
 family's public apps, keeps their clean-room papers and prepares and checks a submission, a command line and an MCP
 server over the same engine, and the contract kit. The things that matter most are the ways something outside the
@@ -176,7 +176,7 @@ bugs: please open an issue for those.
 
 ## What FormAnything sends over the network
 
-FormAnything 0.12.2 collects nothing about you and has no account, no telemetry and no update check. It sends
+FormAnything 0.13.0 collects nothing about you and has no account, no telemetry and no update check. It sends
 nothing about you or your projects anywhere. It makes these requests, each only when you or your agent ask for it:
 
 - **The family list** (`formanything_family`, `./formanything cli family`): one GET of the public
@@ -187,7 +187,11 @@ nothing about you or your projects anywhere. It makes these requests, each only 
   that tag's archive from `https://codeload.github.com/`, into the data folder's `sources/`, read only.
 - **A build** (`formanything_build_start`, after your approval): the project's own launcher, whose install reaches the
   package registries its own files name, as it would if you ran it yourself.
-- **The agent dock** runs the agent programs you installed (Claude Code, Codex, Cursor, Antigravity, Grok) in your project's
+- **The Assistant** (0.13.0, off until you turn it on in Preferences, Providers): your question and the list of the window's
+  commands go to the one provider you chose, with your key, over https or to an address on your own network; List models
+  asks the same provider for its models. Keys are kept in the data folder's `provider-keys.json`, mode 0600, and are never
+  returned to the window, logged or sent anywhere else.
+- **The agent dock** runs the agent programs you installed (Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity, Ollama) in your project's
   folder; what they send is theirs, under their own terms. Its Install button (0.11.0) runs, only when you press it, the
   maker's own published install line for that program in a visible tab (for Grok, `curl -fsSL https://x.ai/cli/install.sh | bash`),
   which downloads from the maker; FormAnything adds nothing to the line and never runs one on its own.
@@ -195,4 +199,4 @@ nothing about you or your projects anywhere. It makes these requests, each only 
 The Submit step reads the project and git on this computer and writes only its own state and the prepared folder; it
 sends nothing, and it never pushes, signs, runs `gh` or opens a pull request.
 
-Any other request from FormAnything 0.12.2, or any of these sending something of yours, is a vulnerability.
+Any other request from FormAnything 0.13.0, or any of these sending something of yours, is a vulnerability.

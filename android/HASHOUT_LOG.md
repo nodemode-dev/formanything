@@ -1,0 +1,39 @@
+# android HASHOUT_LOG
+
+Living log for FormAnything's Android shell. The Kotlin carries no comments; the reasons live here, anchored by file and symbol.
+
+Current build version: v0.13.0
+
+## Org navi map
+
+```
+settings.gradle.kts, build.gradle.kts   one app module; AGP 8.13.2, Kotlin 2.2.21, Chaquopy 17.2.0, Gradle 8.14.3
+app/build.gradle.kts                    version from src-tauri/tauri.conf.json or -PformanythingVersion, arm64-v8a, minSdk 34,
+                                        signing, chaquopy block extracting app and formanything_res
+app/src/main/AndroidManifest.xml        one activity, SEND text, Termux and engine-discovery permissions, EngineProvider
+app/src/main/java/ai/nodemode/formanything/
+                                        FormanythingApp (owns Engine), Engine (Python once per process), MainActivity
+                                        (WebView, form factor, bridge), Files, Termux and EngineProvider (shared, unchanged
+                                        but for the package line)
+staged/                                 written by setup/build_android, never committed
+```
+
+## 1. FormPDF's frame, with FormAnything's names · _v0.13.0, logged 2026-12-15 (the whole folder)
+
+kind: feat · logged: v0.13.0 · 2026-12-15 · sprint contract C5, group A
+
+The shell is FormPDF's: a Kotlin activity, Chaquopy running the engine's own Python on 127.0.0.1, an Android WebView showing the engine's window, the window key given only to the engine's origin by a document-start script, and the form factor in `window.__FORM_PLATFORM__`. Only the names, the engine entry (`formanything_android.start`) and the intents differ. FormAnything has no file type of its own (its projects are folders), so the manifest takes `SEND` of text instead of a document type: shared text becomes the words of a new idea through `window.__formanythingShare`. The platform object also says whether a hardware keyboard is attached; the window no longer uses it for the menu row, which the revised C4 shows on every form factor.
+
+## 2. The resources the engine reads from disk · _v0.13.0 (setup/build_android, backend/formanything_android.py, app/services/paths.py)
+
+The engine reads the kit, the skill packs, the manual and the built window from files. Chaquopy keeps sources inside the APK unless a package is extracted, so the build stages them as the package `formanything_res` and Gradle's `extractPackages` lists it beside `app`. `formanything_android.py` names it in `FORMANYTHING_RESOURCES`, which `paths.resource_dir()` now reads after PyInstaller's folder. The kit is staged from `kit/kit.sha256`, exactly as `setup/freeze_backend` stages it, so the APK carries the same kit as the desktop app.
+
+## 3. What runs, and what says it does not · _v0.13.0 (backend/app/services/kit_tool.py, build_steps.py, terminal.py, sources.py, submit_git.py)
+
+There is no Python executable inside Chaquopy and no Node, Rust or git on Android. The kit's tool is one standard-library script, so on Android `kit_tool.run` runs it inside the engine with `runpy`, its own `argv` and captured output, one call at a time: New, Check and the kit's fixes work. Build's steps are refused before anything is asked ("Android has no Node, Python or Rust"), and terminal tabs, source pulls and Submit's git steps answer `not_on_android` with one sentence that says to do that step on a computer. No program is shipped in `jniLibs`, so contract C5's program rule has nothing to carry here; `extractNativeLibs` and legacy packaging are set as the contract asks, for when one is.
+
+## 4. Termux and engine discovery are the family's shared files · _v0.13.0 (Termux.kt, EngineProvider.kt, AndroidManifest.xml, Engine.kt)
+
+`Termux.kt` and `EngineProvider.kt` are the sprint's shared references, copied unchanged except the package line, so every Form app asks Termux and answers other Form apps the same way. The bridge exposes three calls to the page (`termuxProbe`, `termuxAllow`, `termuxStart`), each answered through `window.__formanythingAndroidDone(token, text)` and refused unless the WebView is on the engine's own origin. The engine is published to the provider (address, window key, `/mcp`) as soon as Python answers; signature protection means only apps signed with the family's release key read it.
+
+Round two of the shared files: the provider no longer declares a permission of its own (two Form apps each declaring the same permission refused to install side by side); it stays exported and answers only a caller whose signature matches this app's, checked in `query`. `EngineProvider.clear()` replaces `withdraw()`: `Engine` calls it when Python fails to start, and a daemon thread asks `formanything_android.alive()` every three seconds and clears the provider once the engine's server thread has ended, so it never answers for a dead engine; the process ending takes the provider with it. `Termux.probe` now answers on the main thread itself and quotes the environment it passes, so the bridge adds no wrapping of its own.

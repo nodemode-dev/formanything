@@ -1,0 +1,28 @@
+.fa-top-more { display: none; }
+:root[data-platform="android"] .fa-top-more { display: inline-grid; }
+:root[data-platform="android"] .fa-menubar { flex: 1 1 auto; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+
+:root[data-form="tablet"], :root[data-form="phone"] {
+  --ctl-sm: var(--touch-sm);
+  --ctl-md: var(--touch-md);
+  --ctl-lg: var(--touch-lg);
+  --title-h: var(--touch-title-h);
+}
+
+:root[data-form="phone"] #app {
+  grid-template-columns: minmax(0, 1fr) 0;
+  grid-template-areas: "top top" "main main" "dock dock" "status status";
+}
+:root[data-form="phone"] .fa-side { display: none; }
+:root[data-form="phone"] .fa-top-mid { display: none; }
+:root[data-form="phone"] .fa-wordmark { font-size: 0; gap: 0; }
+:root[data-form="phone"] .fa-status [data-status="address"], :root[data-form="phone"] .fa-status [data-status="version"] { display: none; }
+
+.fa-termux { grid-template-rows: auto auto auto auto minmax(0, 1fr); }
+.fa-termux p { margin: 0; color: var(--ink-soft); }
+.fa-termux-said { min-height: calc(2 * var(--fs-13) * var(--line)); }
+.fa-termux-steps { margin: 0; padding-left: var(--sp-5); color: var(--ink); }
+.fa-termux-steps[hidden] { display: none; }
+.fa-termux-act { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.fa-termux-act .btn[hidden] { display: none; }
+.fa-termux-agents { display: flex; flex-wrap: wrap; gap: var(--sp-2); min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; }

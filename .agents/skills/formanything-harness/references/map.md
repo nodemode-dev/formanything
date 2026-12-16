@@ -27,7 +27,11 @@ Where each part lives and which sub-skill covers changing it. The tree wins over
 | `frontend/src/styles/tokens.css` | every colour, space, size and layer | GPL | `add-a-pane` |
 | `frontend/src/strings.ts`, `icons.ts`, `engine.ts` | every sentence, every icon, the one engine client | GPL | `add-a-pane` |
 | `frontend/src/dock/` | the family's dock module, copied unchanged; reached through the dock adapter | the family's own | never edited |
-| `src-tauri/` | the Tauri 2 desktop shell | GPL | `freeze-and-ship` |
+| `src-tauri/` | the Tauri 2 desktop shell; `src/titlebar.rs` decides FormAnything's own titlebar on Linux and Windows and keeps the Linux setting for the desktop's | GPL | `freeze-and-ship` |
+| `frontend/src/shell/titlebar.ts`, `menus.ts`, `native-menu.ts`, `command-sets.ts` | the one command list feeding the in-window menus (Linux, Windows, Android with a keyboard), the macOS global menu bar, keys, the palette and the Assistant; the caption buttons and resize edges | GPL | `add-a-pane` |
+| `backend/app/services/providers.py`, `backend/app/routers/providers.py`, `frontend/src/providers.ts`, `frontend/src/panes/prefs/providers.ts`, `frontend/src/assistant/` | the language model providers (keys in a 0600 file in the data folder) and the Assistant tab that runs the window's commands | GPL | `add-an-operation`, `add-a-pane` |
+| `backend/app/services/formportal_paths.py` | FormPortal's data root, apps folder and install records, read as FormPortal reads them; finds formMCP | GPL | `add-an-operation` |
+| `android/`, `setup/build_android`, `setup/android_wheels.py`, `setup/notices_android.py`, `backend/formanything_android.py`, `backend/requirements_android.txt`, `frontend/src/shell/android.ts` | the Android app: Chaquopy runs the engine, a WebView shows the window; `Termux.kt` and `EngineProvider.kt` are the family's shared files, copied unchanged but for the package line; `paths.android()` guards what cannot run there | GPL | `freeze-and-ship` |
 | `kit/CONTRACT.md`, `kit/schema/`, `kit/tools/` | the Form App Contract, its schemas, the checker and maker, the hash tool | Apache-2.0 | `change-the-kit` |
 | `kit/template/` | the app every new project is made from | Apache-2.0 | `change-the-kit` |
 | `kit/kit.sha256` | the hash of every kit file | Apache-2.0 | `change-the-kit` |

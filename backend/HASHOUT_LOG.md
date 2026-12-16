@@ -2,7 +2,7 @@
 
 Living log for the engine (Python, FastAPI). Source files stay comment-free; what they would have said lives here, newest entry first.
 
-Current build version: v0.12.2
+Current build version: v0.13.0
 
 ## Map
 
@@ -40,6 +40,54 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
     services/claude_code.py   the 0600 MCP config file with formanything_tab and formmcp, the Claude Code tab
     services/chat.py          the stream-JSON conversation, permission answers, replay
 ```
+
+---
+
+## The engine on Android · 0.13.0 (formanything_android.py, requirements_android.txt, app/services/paths.py, app/services/kit_tool.py, app/services/errors.py, app/services/build_steps.py, app/services/terminal.py, app/services/sources.py, app/services/submit_git.py)
+
+`formanything_android.py` is FormPDF's entry with FormAnything's names: it picks a free port, sets `FORMANYTHING_HOME` to the app's private storage, `FORMANYTHING_PLATFORM=android` and `FORMANYTHING_RESOURCES` to the extracted resources, starts uvicorn on h11 and wsproto in a thread and answers the address and the window key. `requirements_android.txt` pins the engine's packages at the desktop's versions, without the PTY, websockets and uvloop parts that have no Android build.
+
+`paths.android()` is the one test. With it the kit's tool runs in the engine (`kit_tool._inline`: `runpy` with the tool's own `argv`, its output captured, one call at a time, since there is no Python executable to start), so New, Check and the kit's fixes work. What needs a program Android lacks answers the new code `not_on_android` (409) with `paths.ON_ANDROID`, one sentence that says to do that step on a computer: terminal tabs (and `available()` is false, so the dock offers none), source pulls, Submit's git steps. Build's steps are refused by `build_steps.blocked` before anything is asked, as every other missing tool is.
+
+---
+
+## OpenCode's address follows OpenCode's current documentation · 0.13.0 (app/services/providers.py)
+
+The OpenCode preset (id `opencode-zen`, kept so stored settings still match) is labelled "OpenCode" and its address is `https://opencode.ai/inference/openai/v1`. Its model list is read from `https://opencode.ai/inference/v1/models` and its Anthropic-native models are sent to `https://opencode.ai/inference/anthropic/v1/messages`, by `_endpoint`, which maps those two paths only for that address; `gpt-` models still use `/responses` and the rest `/chat/completions` under it. A stored `/zen/v1` address is replaced by the preset's own when it is read, as every hosted preset's is, and the old address still answers. OpenCode Go stays at `https://opencode.ai/zen/go/v1`.
+
+---
+
+## OpenCode and Ollama join the dock's programs, and Grok is Grok Build · 0.13.0 (app/services/agent_programs.py, app/services/terminal.py, app/routers/agents.py, app/services/follow.py, app/services/trust.py, setup/agents.py)
+
+The family's dock list (sprint contract C3) adds OpenCode (`opencode`) and Ollama (`ollama`) and names xAI's program Grok Build. The shared finder `agent_lookup.py` is held to its hash, so the two programs are added with its own `register` from `agent_programs.py`, with their install commands and folders, and Grok's title is set there; nothing in the shared file changes.
+
+An OpenCode tab reaches the engine as `formanything_tab`, as every other tab does, but OpenCode reads MCP servers from `mcp.servers` in its own settings shape, not from an `mcpServers` file the lending code knows. Writing into the project's `opencode.json` would change a file of the person's app, so the tab gets a private settings file instead: `AgentTokens/opencode-<random>.json` in the data folder, mode 0600, named by `OPENCODE_CONFIG` in the tab's environment. It holds no token: the server's environment refers to the tab's own variables (`{env:FORMANYTHING_TAB_TOKEN}` and the two addresses), which only that tab has. The file goes when the tab closes or fails to start. OpenCode gets a first message typed once it is ready, as Grok Build does.
+
+An Ollama tab runs `ollama run` with the model chosen for Ollama in Preferences, Providers, or the first model `ollama list` shows, or `ollama list` when there is none; it needs no MCP entry and no token. When the program is not on this computer but an Ollama server answers at the Ollama provider's address, its status note says so and points at Providers, since Ollama on another computer or in Termux is reached by its address.
+
+`./formanything agents install` also registers the formanything server (and formMCP) for OpenCode, in `~/.config/opencode/opencode.json` under `mcp.servers`, leaving a server of the same name it did not write alone. OpenCode is not an arm of the launcher (`./formanything opencode`), because every arm needs its scripts and its `.bat` twin; the dock starts it.
+
+---
+
+## Language model providers and the assistant's turns · 0.13.0 (app/services/providers.py, app/routers/providers.py, app/services/settings.py)
+
+FormAnything had no language model of its own: Chat runs Claude Code. The family's provider setting (sprint contract C2) gives it one, for the assistant only. The setting is kept in `settings.json` under `providers` (`active` and `list`, every preset plus the person's own entries, each with `key_ref` `provider:<id>`) and `assistant` (`enabled`, false until the person turns it on). `settings.update` now keeps those two sections when it writes the window's own settings, which it used to drop as unknown keys, and `set_section` writes one section and emits `providers.changed` or `assistant.changed` with no values in it.
+
+The nine presets and their addresses are the contract's. Ollama and LM Studio are the local presets: their address can be changed, to any `http://` or `https://` address, so an Ollama on another computer or in Termux on a phone works. Every other preset keeps its own address. A provider of the person's own must have a name and an `https://` address, or `http://` on their network. `normalised` repairs whatever is stored: unknown ids and duplicates are dropped, missing presets come back, an `active` that names nothing falls back to OpenCode Zen.
+
+Keys: FormAnything has no keychain use and no encrypted secrets file. Its secrets (the agent token, a dock tab's MCP file) are files in the data folder that only the person's account can read, so the keys are kept the same way, in `provider-keys.json`, mode 0600, written through a temporary file and a rename. That works unchanged on Android, where the data folder is the app's private storage. A key is never returned to the window (only whether one is saved and its last four characters), never logged, and sent only to its provider's address, and only over https or to this device.
+
+The endpoint per model follows the contract: OpenCode Zen sends `gpt-` models to `/responses`, models its list marks as Anthropic-style to `/messages`, everything else to `/chat/completions`; Anthropic uses its Messages API; every other preset uses chat completions. The model list is asked once per address and kept for the engine's life.
+
+Every route is the window's alone (`window_key.require`, reads included, since the model list sends the key). The assistant is a loop between the engine and the window: `POST /api/assistant/ask` takes the question and the window's own command list, gives the model one tool, `run_command`, whose `id` is one of those commands, and answers with the model's text and the commands it asked for; the window runs them through its command list and `POST /api/assistant/answer` sends what each one said. A conversation lives in the engine's memory for at most 12 steps and 30 idle minutes, eight at a time. The engine never runs a command itself, so the assistant can do nothing the person could not do from a menu, and every command that asks for consent still asks.
+
+---
+
+## formMCP is found where FormPortal installed it · 0.13.0 (app/services/formportal_paths.py, app/services/claude_code.py, setup/agents.py)
+
+FormAnything starts one other Form app: formMCP, the family's hub, which every agent tab and `agents install` adds beside the formanything server. It looked on PATH and in a few home folders only, so a formMCP that FormPortal installed into a custom apps folder (formVFX #57) was never found and the hub was left out without a word.
+
+`formportal_paths.py` is the family's one reading of FormPortal's records (sprint contract C1): `portal_root()` (`FORMPORTAL_ROOT`, then the system's place, with the old macOS identifier read while FormPortal has not moved it), `apps_folder(product)` (`app_folders[product]`, then `apps_folder`, then `<root>/apps`, blanks skipped), `install_path(product, channel)` (what `installed.json` records as `installs[].current.path`) and `is_portal_install`, which compares against the chosen folder plus the product and never against `<root>/apps` alone. FormAnything adds `program(product, names)`: the recorded install for stable, then beta, then nightly, and the named executable in it (the path itself, or a file of that name up to four folders down, for a folder install or an app bundle). Both `hub_command` functions ask it last, after the places they already knew, so nothing that worked before changes. The setup script loads the same file by its path, so there is one copy.
 
 ---
 

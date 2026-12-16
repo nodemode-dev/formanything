@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.13.0 · 2026-12-15
+
+FormAnything for Android, your own language model provider with an Assistant, OpenCode and Ollama in the agent dock, and FormAnything's own titlebar on Linux and Windows.
+
+### New
+- Android: FormAnything runs on Android 14 and newer, on tablets, Samsung DeX, Chromebooks and phones, with the same window and engine inside the app. A wide window with a mouse gets the desktop layout, a tablet gets touch-sized controls, a phone gets one column. Ideas, New, Spec, Check, Docs and Preferences work as on a computer; Build, Submit's git steps, source pulls and terminal tabs say they need a computer.
+- Android: the agent dock lists Claude Code, Codex, OpenCode and Grok Build when Termux has them and starts each in a Termux session, and shows the two Termux settings it needs until they are done. Share text to FormAnything to start an idea with it.
+- Preferences, Providers: choose OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio or your own OpenAI-compatible provider, give its key and pick a model from its own list. The key is kept in FormAnything's data folder, readable only by you, and sent only to that provider.
+- Assistant: a new tab in the agent dock, off until you turn it on in Preferences, Providers. Ask it in words and it runs FormAnything's own commands for you, the ones the menus and keys run.
+- Agent dock: OpenCode and Ollama join the programs, with Install buttons. An OpenCode tab is connected to FormAnything's tools; Ollama opens the model you chose. `./formanything agents install` sets OpenCode up too.
+- Linux and Windows: FormAnything draws its own titlebar, with the menus, the open app's name, and minimise, maximise or restore and close. Drag it to move the window, double-click to maximise, resize from any edge.
+- Linux: Preferences, Look, Use the desktop's titlebar brings the desktop's own titlebar back, with the menus in the row under it.
+- A Window menu: Minimise, Maximise or Restore, the agent dock, the Assistant and the dock's side.
+
+### Changed
+- Grok is called Grok Build everywhere.
+- The agent dock's items moved from View to the new Window menu.
+
+### Fixed
+- macOS: the menus never show inside the window, even when the menu bar at the top of the screen cannot be built.
+- formMCP is found where FormPortal installed it, also in an apps folder you chose in FormPortal, so agent tabs and `agents install` reach every Form app's tools.
+
 ## v0.12.2 · 2026-12-14
 
 Two fixes for the window on macOS.

@@ -311,6 +311,15 @@
   --ask-who-h: calc(2 * var(--fs-16) * 1.35);
   --ask-note-h: calc(3 * var(--fs-12) * var(--line));
   --ask-more-h: 32vh;
+  --assist-state-h: calc(var(--fs-12) * var(--line));
+  --assist-who-w: 10ch;
+  --caption-w: 46px;
+  --touch-sm: 36px;
+  --touch-md: 40px;
+  --touch-lg: 48px;
+  --touch-title-h: 52px;
+  --edge-w: 4px;
+  --edge-corner: 10px;
   --trust-line-w: 36ch;
   --trust-row-h: 44px;
   --missed-line-w: 22ch;

@@ -5,9 +5,9 @@
                    tools over stdio, and write agents/manifest.json and skills/formanything-driving/references/tools.md
                    from that answer; --check changes nothing and exits 1 on any drift or failed gate
   check            the same as sync --check
-  install [--user] [--dry-run] [claude|codex|cursor|antigravity|grok ...]
-                   register the formanything server (and formMCP when it is installed) with the five agent programs for
-                   this user account (Grok in ~/.grok/config.toml), and copy the packs an agent uses into their skills
+  install [--user] [--dry-run] [claude|codex|cursor|antigravity|grok|opencode ...]
+                   register the formanything server (and formMCP when it is installed) with the six agent programs for
+                   this user account (Grok Build in ~/.grok/config.toml, OpenCode in ~/.config/opencode/opencode.json), and copy the packs an agent uses into their skills
                    folders; files are backed up before they change, and a second run changes nothing
   status           what is set up on this computer, client by client
   allowed          the read-only tools, as Claude Code names them, that ./formanything claude lets run without asking
@@ -54,11 +54,13 @@ MANIFEST = ROOT / "agents" / "manifest.json"
 DRIVING = "formanything-driving"
 REFERENCE = SKILLS / DRIVING / "references" / "tools.md"
 ENGINE = ROOT / "backend" / "formanything_engine.py"
+PORTAL_PATHS = ROOT / "backend" / "app" / "services" / "formportal_paths.py"
 ROUTERS = ROOT / "backend" / "app" / "routers"
 DOCK_DIR = ROOT / "frontend" / "src" / "dock"
 ADAPTER = ROOT / "frontend" / "src" / "dock-adapter.ts"
 LAUNCH = str(ROOT / ("formanything.bat" if os.name == "nt" else "formanything"))
 CLIENTS = ("claude", "codex", "cursor", "antigravity", "grok")
+REGISTERS = (*CLIENTS, "opencode")
 HUB = "formmcp"
 HUB_PLACES = (".local/bin/formmcp", ".cargo/bin/formmcp", "Applications/formMCP.app/Contents/MacOS/formmcp")
 HUB_READS = ("family_apps", "suggest_app", "app_tools", "app_resources", "read_app_resource", "app_prompts", "get_app_prompt", "extensions_list")
@@ -597,7 +599,17 @@ def hub_command() -> list[str] | None:
     for p in [home / c for c in HUB_PLACES] + [Path(s) for s in HUB_SYSTEM] + [ROOT.parent / "formMCP" / "formmcp", ROOT.parent / "formmcp" / "formmcp"]:
         if p.is_file() and os.access(p, os.X_OK):
             return [str(p), "mcp"]
-    return None
+    portal = portal_paths().program(HUB, (HUB,))
+    return [str(portal), "mcp"] if portal else None
+
+
+def portal_paths():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("formportal_paths", PORTAL_PATHS)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def own_server() -> list:
@@ -706,7 +718,7 @@ def install_codex(home: Path, dry: bool, said: list) -> None:
 
 
 def install_grok(home: Path, dry: bool, said: list) -> None:
-    said.append("Grok:")
+    said.append("Grok Build:")
     cfg = home / ".grok" / "config.toml"
     text = cfg.read_text(encoding="utf-8") if cfg.is_file() else ""
     new = text
@@ -721,6 +733,38 @@ def install_grok(home: Path, dry: bool, said: list) -> None:
     if new != text and not dry:
         backup(cfg)
         write(cfg, new)
+    copy_packs(home / ".agents" / "skills", dry, said)
+
+
+def install_opencode(home: Path, dry: bool, said: list) -> None:
+    said.append("OpenCode:")
+    cfg = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config") / "opencode" / "opencode.json"
+    try:
+        data = json.loads(cfg.read_text(encoding="utf-8") or "{}") if cfg.is_file() else {}
+    except (OSError, ValueError):
+        data = None
+    box = data.get("mcp", {}) if isinstance(data, dict) else None
+    held = box.get("servers", {}) if isinstance(box, dict) else None
+    if not isinstance(held, dict):
+        said.append(f"  {cfg} is not an OpenCode settings file FormAnything can read; left alone")
+        return
+    changed = False
+    for name, (cmd, args) in servers().items():
+        entry = {"type": "local", "command": [cmd, *args]}
+        have = held.get(name)
+        if have == entry:
+            said.append(f"  MCP server {name} already in {cfg}")
+        elif isinstance(have, dict) and (have.get("command") or [None])[-1:] != args[-1:]:
+            said.append(f"  {cfg} has a server named {name} that FormAnything did not write; left alone")
+        else:
+            said.append(f"  MCP server {name} -> {cfg}")
+            held[name] = entry
+            changed = True
+    if changed and not dry:
+        backup(cfg)
+        data.setdefault("$schema", "https://opencode.ai/config.json")
+        data.setdefault("mcp", {})["servers"] = held
+        write(cfg, json.dumps(data, indent=2) + "\n")
     copy_packs(home / ".agents" / "skills", dry, said)
 
 
@@ -876,13 +920,13 @@ def install(rest: list[str]) -> int:
     if unknown:
         print(f"agents: unknown option {', '.join(unknown)} (--user or --dry-run)", file=sys.stderr)
         return 2
-    which = [a for a in rest if not a.startswith("-")] or list(CLIENTS)
-    bad = [w for w in which if w not in CLIENTS]
+    which = [a for a in rest if not a.startswith("-")] or list(REGISTERS)
+    bad = [w for w in which if w not in REGISTERS]
     if bad:
-        print(f"agents: unknown agent program {', '.join(bad)} (claude, codex, cursor, antigravity or grok)", file=sys.stderr)
+        print(f"agents: unknown agent program {', '.join(bad)} (claude, codex, cursor, antigravity, grok or opencode)", file=sys.stderr)
         return 2
     home, said = Path(os.environ.get("HOME") or Path.home()), []
-    steps = {"claude": install_claude, "codex": install_codex, "cursor": install_cursor, "antigravity": install_antigravity, "grok": install_grok}
+    steps = {"claude": install_claude, "codex": install_codex, "cursor": install_cursor, "antigravity": install_antigravity, "grok": install_grok, "opencode": install_opencode}
     for w in which:
         steps[w](home, dry, said)
     hub_note(said)

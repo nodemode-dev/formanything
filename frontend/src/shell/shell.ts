@@ -1,6 +1,7 @@
 import { buildPaneHost, discoverPanes, hasPane, hashPane, initialPane, mountAll, onPaneChange, paneIsStep, showPane } from './panes';
 import { buildSidebar, markCurrent } from './sidebar';
 import { mountTopBar } from './topbar';
+import { mountAndroid } from './android';
 import { mountThemeSwitch } from './theme';
 import { mountStatusBar } from './status';
 import { mountDesktopEntry } from './desktop-entry';
@@ -34,6 +35,7 @@ const REVEAL_WAIT_MS = 600;
 
 let theDock: WindowDock['dock'] | null = null;
 let theProgram: WindowDock['program'] | null = null;
+let theAssistant: WindowDock['assistant'] | null = null;
 let keeper: FocusKeeper | null = null;
 const dockWatchers = new Set<() => void>();
 
@@ -60,6 +62,10 @@ const dockApi: DockApi = {
     if (!theDock) return Promise.resolve(false);
     theDock.toggle(true);
     return theDock.install(kind);
+  },
+  assistant: () => {
+    keeper?.wantDock();
+    theAssistant?.();
   },
   side: () => theDock?.side() ?? 'bottom',
   storedSide: () => theDock?.storedSide() ?? 'bottom',
@@ -119,6 +125,7 @@ export function boot(): void {
   palette.mount();
   mountKeys({ paletteOpen: palette.isOpen, togglePalette: palette.open });
   mountTopBar(goHome);
+  mountAndroid((text) => openPane('idea', { words: text }));
   mountThemeSwitch();
   mountStatusBar();
   mountDesktopEntry();
@@ -130,6 +137,7 @@ export function boot(): void {
   const made = windowDock(ctx);
   theDock = made.dock;
   theProgram = made.program;
+  theAssistant = made.assistant;
   const focus = keepFocus({ dockOpen: () => made.dock.isOpen(), isDockChord });
   keeper = focus;
   const paintDock = mountDockItem(dockApi, made.terminals, dockChord());

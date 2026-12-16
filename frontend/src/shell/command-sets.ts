@@ -14,16 +14,17 @@ import { focusMenubar } from './menubar';
 import { wantsNativeMenus, refreshNativeMenus } from './native-menu';
 import { RECENT_SLOTS } from './menus';
 import { flashNote } from './topbar';
+import { canUseWindow, minimizeWindow, toggleMaximizeWindow } from './titlebar';
 import type { Project } from './projects';
 
 const slug = (text: string): string => text.toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
 import type { Command, Keys } from './commands';
 import { DOCK_CHORD } from './commands';
-import type { PaneDef, PaneGroup, ShellContext } from './types';
+import type { InstallKind, PaneDef, PaneGroup, ShellContext } from './types';
 
 const SIDEBAR: PaneGroup[] = ['studio', 'steps', 'foot'];
 const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
-const INSTALLS: Array<['claude' | 'codex' | 'cursor' | 'antigravity' | 'grok', string]> = [['claude', 'Claude Code'], ['codex', 'Codex'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['grok', 'Grok']];
+const INSTALLS: Array<[InstallKind, string]> = [['claude', 'Claude Code'], ['codex', 'Codex'], ['opencode', 'OpenCode'], ['grok', 'Grok Build'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['ollama', 'Ollama']];
 const OWN_KEYS: Record<string, Keys> = { prefs: { mod: true, code: 'Comma', label: ',' }, idea: { alt: true, code: 'Digit0', label: '0' } };
 
 function focusLater(sel: string): void {
@@ -138,6 +139,11 @@ const MC = {
   about: 'About FormAnything',
   aboutDetail: 'Docs, from the start',
   menu: 'Open the menus from the keyboard',
+  minimize: 'Minimise the window',
+  maximize: 'Maximise or restore the window',
+  appOnly: 'Only in the desktop app',
+  assistant: 'Ask the assistant',
+  assistantDetail: "The agent dock's Assistant tab, with the provider chosen in Preferences, Providers",
   menuNative: 'The menus are in the menu bar at the top of the screen',
 };
 
@@ -395,6 +401,24 @@ function helpCommands(ctx: ShellContext): Command[] {
       run: () => ctx.openPane('docs'),
     },
     {
+      id: 'window.minimize',
+      group: 'window',
+      icon: 'minimize',
+      title: () => MC.minimize,
+      menu: () => 'Minimise',
+      blocked: () => (canUseWindow() ? '' : MC.appOnly),
+      run: minimizeWindow,
+    },
+    {
+      id: 'window.maximize',
+      group: 'window',
+      icon: 'maximize',
+      title: () => MC.maximize,
+      menu: () => 'Maximise or Restore',
+      blocked: () => (canUseWindow() ? '' : MC.appOnly),
+      run: toggleMaximizeWindow,
+    },
+    {
       id: 'window.menu',
       group: 'window',
       icon: 'command',
@@ -429,6 +453,15 @@ export function windowCommands(ctx: ShellContext, defs: PaneDef[], palette: () =
       keys: DOCK_CHORD,
       owner: 'dock',
       run: () => ctx.dock.toggle(),
+    },
+    {
+      id: 'agents.assistant',
+      group: 'agents',
+      icon: 'assistant',
+      title: () => MC.assistant,
+      menu: () => 'Assistant',
+      detail: () => MC.assistantDetail,
+      run: () => ctx.dock.assistant(),
     },
     ...INSTALLS.map(([kind, name]): Command => ({
       id: `agents.install.${kind}`,

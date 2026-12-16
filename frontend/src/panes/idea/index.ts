@@ -336,6 +336,15 @@ export function mountIdea(el: HTMLElement, ctx: ShellContext, mode: IdeaMode): (
     const ready = typeof args.idea === 'string' && args.idea !== m.current()?.idea ? m.select(args.idea) : Promise.resolve();
     const show = ['proposed', 'round', 'found', 'reviews'].includes(String(args.show)) ? (args.show as Show) : null;
     if (show) void ready.then(() => window.requestAnimationFrame(() => rounds.show(show)));
+    if (typeof args.words === 'string' && args.words.trim() && mode === 'studio') {
+      const shared = args.words.trim().slice(0, MAX.words);
+      void ready.then(() => {
+        if (words.value.trim()) return;
+        words.value = shared;
+        words.dispatchEvent(new Event('input', { bubbles: true }));
+        words.focus();
+      });
+    }
   });
   const offEngine = ctx.engine.watch((s) => {
     if (s.state !== 'up') return;

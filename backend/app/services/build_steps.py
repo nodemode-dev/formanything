@@ -547,6 +547,8 @@ def takes_config(root: Path, launcher: str) -> bool:
 
 
 def blocked(step: str, found: dict | None) -> str | None:
+    if paths.android():
+        return "Android has no Node, Python or Rust for the build to run: build the app on a computer"
     if not found:
         return None
     missing = [found["needs"][n]["reason"] for n in BY_NAME[step].needs if n in found["needs"] and not found["needs"][n].get("ok")]

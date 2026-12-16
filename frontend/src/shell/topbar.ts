@@ -10,6 +10,7 @@ import { mountMenubar } from './menubar';
 import { buildNativeMenus, refreshNativeMenus, wantsNativeMenus } from './native-menu';
 import { onPaneChange, onPopout } from './panes';
 import { settings } from './settings';
+import { mountTitlebar } from './titlebar';
 
 const NOTE_MS = 8000;
 const T = {
@@ -19,7 +20,9 @@ const T = {
   dockClosed: 'Open the agent dock',
   prefs: 'Preferences',
   noProject: 'No project open',
+  noMenus: 'The menu bar could not be built. Every command is in Search (Cmd+K).',
 };
+const NATIVE_RETRY_MS = 1000;
 
 let flash: (text: string) => void = () => undefined;
 
@@ -71,7 +74,7 @@ function mountTools(): void {
 function mountNative(): void {
   if (!wantsNativeMenus()) return;
   queueMicrotask(() => {
-    buildNativeMenus().catch(() => document.documentElement.classList.remove('has-native-menus'));
+    buildNativeMenus().catch(() => window.setTimeout(() => void buildNativeMenus().catch(() => flashNote(T.noMenus)), NATIVE_RETRY_MS));
   });
   settings.watch(refreshNativeMenus);
 }
@@ -79,6 +82,7 @@ function mountNative(): void {
 export function mountTopBar(goHome: () => void): void {
   for (const el of document.querySelectorAll('.fa-top [data-action="home"]')) el.addEventListener('click', goHome);
   mountTools();
+  mountTitlebar();
   mountMenubar();
   mountNative();
   const skip = qs<HTMLAnchorElement>(document, '.fa-skip');

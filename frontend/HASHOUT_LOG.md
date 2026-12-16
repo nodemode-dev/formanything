@@ -2,7 +2,7 @@
 
 Living log for the window: the shell, the shared styles, the engine client, the build files and the panes. Source files stay comment-free; what they would have said lives here. Newest entry first.
 
-Current build version: v0.12.2
+Current build version: v0.13.0
 
 ## Org-navi-map
 
@@ -35,6 +35,46 @@ frontend/
     └── panes/<name>/     one folder per pane, found by the shell (home, new, project, check, build: its style sheet is styles/build.css, its gate line is shared with project and check;
                           docs and prefs at the sidebar's foot)
 ```
+
+---
+
+## The window on Android: form factors, the app bar, the Termux tab · 0.13.0 (index.html, src/shell/android.ts, src/assistant/termux.ts, src/styles/android.css, src/dock-adapter.ts, src/panes/idea/index.ts, src/shell/shell.ts, src/main.ts, src/styles/tokens.css, src/icons.ts)
+
+The Android shell sets `window.__FORM_PLATFORM__` before any script, so the boot script in `index.html` writes `data-platform` and `data-form` on the root before the first paint, and `android.ts` keeps them in step on `form-platform`. The layouts are the contract's order: `desktop` is the desktop layout; `tablet` is the same layout with touch-sized controls (`--touch-*` tokens raise the control heights and the bar); `phone` is one column, with the sidebar and the bar's centre left out and every pane reached from the commands. On Android the top bar is the app bar. The revised contract C4 shows the full menu row on every form factor, with or without a keyboard, so it is never hidden there: on a narrow window it scrolls sideways inside the bar instead of wrapping or pushing the tools out. The bar's last button, shown only on Android, opens the command palette as the overflow menu, the same command list the menus read. (The first version hid the row unless a desktop-wide window had a hardware keyboard; review against the revised contract removed that.)
+
+The dock on Android offers no terminal, Chat or computer program (none of them runs there) and two app tabs instead: Assistant and Termux agents. The Termux tab asks the app's bridge which agents Termux has and lists only those, each with a Start button; until Termux, its permission and `allow-external-apps` are in place it shows the steps and an Allow button. Every bridge call is answered through one callback with a token and times out after 20 seconds, so a missing answer never leaves the tab waiting.
+
+Text shared to the app arrives as `__formanythingShare(text)` and opens Ideas with `{ words }`, which the Idea pane now takes when its words are empty.
+
+---
+
+## The titlebar row: caption buttons, resize edges, a Window menu · 0.13.0 (index.html, src/shell/titlebar.ts, src/shell/topbar.ts, src/shell/menus.ts, src/shell/command-sets.ts, src/panes/prefs/look.ts, src/styles/topbar.css, src/styles/tokens.css, src/icons.ts)
+
+The top bar already was the family's row: the mark, the menus from the command table, the centred project name and the tools. Contract C4 makes it the window's titlebar on Linux and Windows, so it gains the three caption buttons at the far right (`.fa-caption`) and eight resize edges (`.fa-edges`), both in `index.html` from the first paint and shown only under `:root.has-own-titlebar`, which the boot script sets from the shell's `__FORMANYTHING_TITLEBAR` before anything is drawn. Empty bar space was already a drag region, and Tauri's drag region toggles maximise on a double click. The glyph of the middle button follows `isMaximized` on every resize, and the edges do nothing while the window is maximised. The title stays centred: the side reserve of the bar grows by the three buttons.
+
+The boot script gives `has-own-titlebar` only where the shell is Tauri, the platform is not a Mac and the shell's `__FORMANYTHING_TITLEBAR` is not `mac`, so a Mac never gets the caption buttons for a frame before `mountTitlebar` runs (a review found that flash and the jump of the centred title it caused).
+
+`has-desktop-titlebar` is the Linux setting "Use the desktop's titlebar" (Preferences, Look, shown only where the shell says the setting exists): the desktop's own titlebar comes back above and this row, with the menus, is the row under it, with no caption buttons. It switches without a restart.
+
+The menus gain Window (Minimise, Maximise or Restore, the agent dock, the Assistant, the dock's side), so the bar reads File, Edit, View, Project, Build, Window, Help. Minimise and Maximise are commands like any other, so the palette, the keys, the macOS menu and the assistant reach them too; in a browser they say "Only in the desktop app".
+
+macOS: a failure to build the global menu bar used to take `has-native-menus` off, which showed the in-window menus on a Mac. The menus are never drawn in a window on macOS now; the build is tried once more after a second, and if that fails too the bar says that every command is in Search.
+
+---
+
+## The Assistant tab drives the window's own commands · 0.13.0 (src/assistant/index.ts, src/styles/assistant.css, src/dock-adapter.ts, src/shell/shell.ts, src/shell/types.ts, src/shell/command-sets.ts, src/shell/menus.ts, src/panes/prefs/index.ts, src/styles/tokens.css)
+
+Contract C2 gives an app with no language model feature a small assistant that calls the app's command list through the model's tool calls. FormAnything's command list is the one table in `src/shell/commands.ts` that the menus, keys, palette and macOS menu already read, so the assistant reads it too: the question goes to the engine with every command that is not hidden (its id, title, detail and why it is blocked now), the model answers with the commands it wants, and the window runs each one through `run(id)`, the same call a menu item makes, and tells the model what happened ("Ran ...", or the command's own reason it cannot run now). The palette, the menu key and the assistant's own command are left out of what it may run. It can do nothing a person could not do from a menu, and a command that asks the person still asks.
+
+It lives in the agent dock as an app tab (`tabs().own`, dock clause 2.1.0), so the shared dock folder is unchanged. The tab is always there (C3's `providers` entry is offered everywhere); while the assistant is off it says so and its button opens Preferences at Providers, which now honours `{ section }` when it is opened. View, Assistant and the palette's "Ask the assistant" (`agents.assistant`) open the dock at that tab. The log keeps the last 60 lines and the status line has its height reserved, so a turn never moves the input.
+
+---
+
+## Preferences, Providers · 0.13.0 (src/providers.ts, src/panes/prefs/providers.ts, src/panes/prefs/index.ts, src/icons.ts)
+
+The family's provider setting (contract C2) is a section of Preferences after Where tools are: the assistant's switch, the provider (every preset, the person's own entries, and "Your own provider" to add one), its name for an own entry, its address (read only for a hosted preset), the model (typed, or picked from the provider's own list by List models) and the key. The key box never shows a key: its placeholder says whether one is saved and its last four characters. Choosing a provider saves it as the active one at once; Save keeps an edited address or model. Every row is in the page from the first paint and only its value or `hidden` changes, so nothing moves when another provider is chosen.
+
+`src/providers.ts` is the one client of `/api/providers` (contract C2's TypeScript helper name), read with the window key and refreshed on the engine's `providers` and `assistant` events, so Preferences and the dock's Assistant tab always show the same choice.
 
 ---
 

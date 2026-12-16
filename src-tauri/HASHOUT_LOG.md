@@ -2,7 +2,7 @@
 
 Living log for the desktop shell (Tauri 2). Source files stay comment-free; what they would have said lives here, newest entry first.
 
-Current build version: v0.12.2
+Current build version: v0.13.0
 
 ## Map
 
@@ -26,6 +26,14 @@ src-tauri/
 ```
 
 Icons: the owner's, in `icons/` since 0.4.0. The first desktop build, its times and its bundles: `#first-build`.
+
+---
+
+## FormAnything's own titlebar on Linux and Windows, the desktop's as a Linux setting · 0.13.0 (src/titlebar.rs, src/lib.rs, build.rs, capabilities/default.json)
+
+The family's menus and titlebar contract (C4, from discussion #43): on Linux and Windows the main window has no decorations and the window draws one row with the icon, the menus, the centred title and its own minimise, maximise or restore and close; macOS keeps its traffic lights and the global menu bar and never draws menus in the window. The decision is made before the window is built, because changing decorations after the first paint on some Linux compositors resizes the window under the person: `titlebar::decorated()` is true on macOS (the overlay style of 0.12.2 is unchanged) and on Linux when the person chose the desktop's titlebar, and false otherwise.
+
+The Linux choice is `titlebar.json` (`{"desktop": true|false}`) in FormAnything's data folder, found with the same `engine_start::data_folder` the error message uses, so `FORMANYTHING_HOME` moves it too. It is the shell's file, not the engine's settings, because it is read before the engine starts. `titlebar_set` writes it and calls `set_decorations` on the running window, so the switch counts at once; on Windows and macOS it changes nothing and says so. The shell tells the page which titlebar it has with `window.__FORMANYTHING_TITLEBAR` (`own`, `desktop` or `mac`) in an initialization script, so the page's first paint already has the right row. The capability adds resize dragging (the page's edges), `is_maximized` (the maximise or restore glyph) and the two commands.
 
 ---
 

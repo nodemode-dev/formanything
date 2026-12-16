@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="formanything_background">#000000</color>
+
+    <style name="Theme.Formanything" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/formanything_background</item>
+        <item name="android:statusBarColor">@color/formanything_background</item>
+        <item name="android:navigationBarColor">@color/formanything_background</item>
+        <item name="colorPrimary">@color/formanything_background</item>
+        <item name="colorAccent">#F97316</item>
+    </style>
+</resources>

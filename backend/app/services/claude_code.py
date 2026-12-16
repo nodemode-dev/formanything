@@ -6,7 +6,7 @@ import sys
 import threading
 from pathlib import Path
 
-from app.services import agent_programs, paths, terminal
+from app.services import agent_programs, formportal_paths, paths, terminal
 
 TAB_SERVER = "formanything_tab"
 HUB = "formmcp"
@@ -39,7 +39,8 @@ def hub_command() -> list[str] | None:
         candidate = Path.home() / place / HUB
         if candidate.is_file() and os.access(candidate, os.X_OK):
             return [str(candidate), "mcp"]
-    return None
+    portal = formportal_paths.program(HUB, (HUB,))
+    return [str(portal), "mcp"] if portal else None
 
 
 def tab_env(port: int, token: str) -> dict:

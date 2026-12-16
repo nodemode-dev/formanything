@@ -32,6 +32,8 @@ The dock opens from the Agents item in the status bar or with Ctrl+J (Cmd+J on a
 
 ## A first message from the window
 
+Since 0.13.0 the adapter also lists OpenCode (`opencode`) and Ollama (`ollama`) as further kinds (module clause 2.2.0: listed in `tabs().builtin`, reported by `agentStatus()` with their `label`), names Grok "Grok Build" through the adapter's strings, and adds two app tabs with `tabs().own`: Assistant everywhere and, on Android, Termux agents, where `builtin` is empty. The shared module is unchanged. An OpenCode tab gets `formanything_tab` from a private 0600 settings file in `AgentTokens/`, named by `OPENCODE_CONFIG`, with `{env:NAME}` references only, removed when the tab closes; an Ollama tab runs `ollama run` with the model chosen for Ollama in Preferences, Providers, and needs no server.
+
 The window's guide and the Idea pane open a tab with a text for the agent: FormAnything's own text for a stage (`stage_prompt`) or its ideation prompt (`idea_prompt`). Every one of the five programs takes it (Grok typed into its tab once it is ready, as it takes none on its line), through `POST /api/claude/tab` for Claude Code and `POST /api/agents/tab` with `prompt` for the other three, in the form each program reads, as one argument and never through a shell:
 
 | Program | How the text reaches it |

@@ -7,8 +7,17 @@ HOME_ENV = "FORMANYTHING_HOME"
 DIST_ENV = "FORMANYTHING_DIST"
 
 
+PLATFORM_ENV = "FORMANYTHING_PLATFORM"
+RESOURCES_ENV = "FORMANYTHING_RESOURCES"
+ON_ANDROID = "{what} are not available on Android: they run programs that Android does not have. Do this step on a computer."
+
+
 def frozen() -> bool:
     return bool(getattr(sys, "frozen", False))
+
+
+def android() -> bool:
+    return os.environ.get(PLATFORM_ENV) == "android"
 
 
 def backend_dir() -> Path:
@@ -20,7 +29,7 @@ def repo_root() -> Path:
 
 
 def resource_dir() -> Path:
-    meipass = getattr(sys, "_MEIPASS", None)
+    meipass = getattr(sys, "_MEIPASS", None) or os.environ.get(RESOURCES_ENV)
     if meipass:
         return Path(meipass)
     return repo_root()

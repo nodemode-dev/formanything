@@ -151,6 +151,7 @@
       "name": "formanything-driving",
       "sub_skills": [
         "agent-dock",
+        "android-providers-menus",
         "build-step",
         "build-the-app",
         "check-and-fix",
@@ -192,9 +193,11 @@
       "shell",
       "claude",
       "codex",
+      "opencode",
+      "grok",
       "cursor",
       "antigravity",
-      "grok",
+      "ollama",
       "agent"
     ]
   },
