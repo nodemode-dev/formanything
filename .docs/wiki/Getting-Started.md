@@ -1,8 +1,21 @@
 # Getting started
 
-## What you need
+## Install the released app
 
-Node 20.19, or 22.12 or newer, and Python 3.12 or newer. A desktop build also needs Rust and, on Linux, the WebKitGTK 4.1 development files; see [[Building]]. You do not need an agent program to use the window, but each of the five (Claude Code, Codex, Cursor, Antigravity, Grok) works in it once installed and signed in, and the dock's Install buttons install a missing one in a tab where you see the maker's command.
+The current release is v0.13.0. Download it from https://formai.tools/download/ (the download index) or install it with FormPortal. Each release carries:
+
+| System | Files |
+| --- | --- |
+| macOS | dmg for Apple silicon (arm64) and for Intel (x64) |
+| Windows x64 | setup.exe (NSIS), msi, and a portable zip |
+| Linux x64 | AppImage, deb and rpm |
+| Android 14 or later, arm64 | `formanything-0.13.0-android-arm64.apk` |
+
+The APK installs on 64-bit Arm devices with Android 14 or later: download it on the device and allow the browser or file manager to install it when Android asks. The Android app is new in v0.13.0 and has not been run on a physical device by the developers; [[Manual-Android]] says what it can and cannot do, and [[Android]] how it is built. The Linux desktop packages are unsigned, and nothing in FormAnything was run on macOS or Windows (see the manual's "What is not proven").
+
+## What you need to run from source
+
+Node 20.19, or 22.12 or newer, and Python 3.12 or newer. A desktop build also needs Rust and, on Linux, the WebKitGTK 4.1 development files; see [[Manual-Building]]. You do not need an agent program to use the window, but Claude Code, Codex, Cursor, Antigravity, Grok Build and OpenCode each work in it once installed and signed in, and the dock's Install buttons install a missing one in a tab where you see the maker's command.
 
 ## Install and start
 
@@ -13,7 +26,14 @@ cd formanything
 ./formanything
 ```
 
-`./formanything` starts the engine on 127.0.0.1:8269 and the window on http://localhost:6269. On Windows use `formanything_oc_install.bat` and `formanything.bat`; no `.bat` was run when this page was written.
+`./formanything` starts the engine on 127.0.0.1:8269 and the window on http://localhost:6269. On Windows use `formanything_oc_install.bat` and `formanything.bat`; no .bat file was run when this page was written.
+
+| System | Install | Run in development | Desktop window from source | Build the desktop app |
+| --- | --- | --- | --- | --- |
+| macOS and Linux | `./formanything_oc_install` | `./formanything` (or `./formanything boot`) | `./formanything desktop dev` | `./build_app` |
+| Windows | `formanything_oc_install.bat` | `formanything.bat` | `formanything.bat desktop dev` | `build_app.bat` |
+
+`./formanything install-desktop` adds what the desktop build needs (Rust and Tauri checks, PyInstaller). `./formanything help` lists every command.
 
 `./formanything doctor` checks the toolchain, the installs and the ports before anything else, one line each marked ok or warn. A `warn` for `pyinstaller` is normal until `./formanything install-desktop` has run, and a warning that a port is in use means a FormAnything is already running there.
 
@@ -27,7 +47,7 @@ FORMANYTHING_HOME=/tmp/fa-try FORMANYTHING_PORT=9160 ./formanything serve
 
 ## Make a first app from an idea
 
-With no project open the window opens on **Ideas**. Write what you want to make, and either press **Work it out with an agent** (sign in to Claude Code, Codex, Cursor, Antigravity or Grok once in a terminal first) or fill in the brief yourself. Press **Settle the brief**: New opens with its fields filled in, and **Create app** makes the app and keeps the brief with it. Then the guide line under the project toolbar hands each stage to the agent. [[From-an-Idea]] has the path in short.
+With no project open the window opens on **Ideas**. Write what you want to make, and either press **Work it out with an agent** (sign in to Claude Code, Codex, Cursor, Antigravity or Grok Build once in a terminal first) or fill in the brief yourself. Press **Settle the brief**: New opens with its fields filled in, and **Create app** makes the app and keeps the brief with it. Then the guide line under the project toolbar hands each stage to the agent. [[Manual-From-an-Idea]] has the path in short.
 
 ## Make a first app without an idea
 
@@ -50,4 +70,4 @@ With no window open the first command is refused as `no_window`, because the com
 
 ## Where to go next
 
-[[The-Steps]] takes the app through Family, Spec, Check, Build and Submit.
+[[Manual-The-Steps]] takes the app through Family, Spec, Check, Build and Submit. [[User-Manual]] is the way into the whole manual, and [[Architecture]] explains how FormAnything itself is put together.
