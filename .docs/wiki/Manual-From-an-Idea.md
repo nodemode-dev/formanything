@@ -18,7 +18,7 @@ An app made before briefs, or by an earlier FormAnything, has no brief. In Ideas
 
 ## The brief
 
-A brief is a name, an id, a kind, a one-line summary, who it is for, what it stands in for (empty for an original app), rules every stage keeps, and an ordered list of what a person must be able to do. It is kept as JSON under `ideas/` in the data folder, never inside an app and never in `kit/`. An app made before briefs existed has no brief: Idea lists it as "Made before briefs" and offers **Write this project's brief**. From a terminal: `./formanything cli idea start`, `list`, `read`, `write`, `item`, `prompt`, `project`; `./formanything cli stage list` and `stage prompt <project> --stage <stage>` print where a project is and the text for a stage.
+A brief is a name, an id, a kind, a one-line summary, who it is for, what it stands in for (empty for an original app), rules every stage keeps, and an ordered list of what a person must be able to do. It is kept as JSON in the ideas folder of the data folder, never inside an app and never in `kit/`. An app made before briefs existed has no brief: Idea lists it as "Made before briefs" and offers **Write this project's brief**. From a terminal: `./formanything cli idea start`, `list`, `read`, `write`, `item`, `prompt`, `project`; `./formanything cli stage list` and `stage prompt <project> --stage <stage>` print where a project is and the text for a stage.
 
 ## Trust
 
@@ -31,3 +31,5 @@ While an agent works the window goes to the page its work concerns, and the stat
 ## What was not seen
 
 No signed-in agent took anyone through this path: the agent's side was a stand-in calling the same operations, and real unsigned program tabs showed that each received its text. Nothing was run on macOS or Windows.
+
+The guide's program menu offers Claude Code, Codex, Cursor, Antigravity and Grok Build (the menu still lists it as Grok in v0.13.0). On Android, Ideas and the brief work as on a computer, and text shared to FormAnything from another app becomes the words of a new idea; see [[Manual-Android]].

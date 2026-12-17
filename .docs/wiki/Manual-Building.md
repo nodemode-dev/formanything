@@ -33,7 +33,7 @@ An app made from the template starts with no icons, and Cargo check and the desk
 
 ## Where tools are found
 
-Build finds Node, Python and Cargo in FormAnything's own path, in the path your shell gives and in the usual install folders such as `/opt/homebrew/bin` and `/usr/local/bin`. This matters on a Mac: a program started from the Dock has only `/usr/bin:/bin:/usr/sbin:/sbin`. When a tool is not found the reason lists every folder looked in. To name one yourself, open Preferences, **Where tools are**, and give the folder or the file for Node or Python; a wrong one is refused with a sentence and a right one counts at once. The same path reaches Doctor, every step and the app's own launcher.
+Build finds Node, Python and Cargo in FormAnything's own path, in the path your shell gives and in the usual install folders such as /opt/homebrew/bin and /usr/local/bin. This matters on a Mac: a program started from the Dock has only /usr/bin:/bin:/usr/sbin:/sbin. When a tool is not found the reason lists every folder looked in. To name one yourself, open Preferences, **Where tools are**, and give the folder or the file for Node or Python; a wrong one is refused with a sentence and a right one counts at once. The same path reaches Doctor, every step and the app's own launcher.
 
 ## Steps done outside FormAnything
 
@@ -50,8 +50,8 @@ A step you or an agent ran in a terminal shows as **Found on this computer, made
 
 A desktop build needs Rust, a C compiler and linker and, on Linux, the WebKitGTK 4.1, libsoup 3, GTK 3 and D-Bus development files; `./formanything doctor` names each. On Linux the build makes a `.deb`, an `.rpm` and an AppImage, unsigned. The Bundles card in the Build pane lists them after a desktop build, and says when another app's build has emptied the shared folder. The Rust build folder can be set in the pane (or in the engine's environment) so several apps share one.
 
-A first Linux desktop build was made on 27 November 2026 and each bundle was started once under a virtual display. For 0.7.0 formcompiler's own Linux build sequence was run on a cold Rust folder and took 2636 seconds (about 44 minutes), making a `.deb` of 32,164,662 bytes, an `.rpm` of 39,540,793 and an AppImage of 110,799,352; run under a virtual display the app showed its splash and Home, answered `frozen: true`, opened tabs for all four agent programs, and closing the window left no process. Plan for a long first build on a computer with no earlier Rust output. Nothing was built or run on macOS or Windows. `build_app.bat` and the other `.bat` files were read and not run.
+A first Linux desktop build was made on 27 November 2026 and each bundle was started once under a virtual display. For 0.7.0 formcompiler's own Linux build sequence was run on a cold Rust folder and took 2636 seconds (about 44 minutes), making a `.deb` of 32,164,662 bytes, an `.rpm` of 39,540,793 and an AppImage of 110,799,352; run under a virtual display the app showed its splash and Home, answered `frozen: true`, opened tabs for all four agent programs, and closing the window left no process. Plan for a long first build on a computer with no earlier Rust output. Nothing was built or run on macOS or Windows. `build_app.bat` and the other .bat files were read and not run.
 
 ## Releases
 
-A release is made by a maintainer, not by FormAnything. See `.docs/BRANCHING.md` and `docs/RELEASE.md`.
+A release is made by a maintainer, not by FormAnything. See `.docs/BRANCHING.md`, `docs/RELEASE.md` and [[Releasing]]. The Build pane's section of the manual is "Build" in `docs/MANUAL.md`. On Android, Build's steps are refused before anything is asked, because Android has no Node, Python or Rust to run them; see [[Manual-Android]].

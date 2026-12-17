@@ -4,7 +4,7 @@ Each entry below is a message or a state seen while running FormAnything for the
 
 ## `no_window`
 
-"FormAnything asks the person before an agent runs New app, and no FormAnything window is open to ask." The command line and every agent count as agents, so a call that runs a program, brings code from the network or writes outside FormAnything's data folder needs the window open to ask you. `--local` does not help: it runs the call in its own process, where no window can be open. Open the window and call again, or do the step in the window itself, where nothing asks. Related codes are `declined` (you chose Deny; the agent should stop) and `unanswered` (nobody answered in two minutes).
+"FormAnything asks the person before an agent runs New app, and no FormAnything window is open to ask." The command line and every agent count as agents, so a call that runs a program, brings code from the network or writes outside FormAnything's data folder needs the window open to ask you. `--local` does not help: it runs the call in its own process, where no window can be open. Open the window and call again, or do the step in the window itself, where nothing asks. Related codes are `declined` (you chose Deny; the agent should stop) and `unanswered` (nobody answered in 90 seconds).
 
 ## "FormAnything is already open in another window"
 
@@ -23,7 +23,7 @@ The command line and the window agree only when they use the same data folder. `
 
 ## New says "Some fields need a change"
 
-The form names each problem under its field before anything is written. Seen: under Name for "Tide Chart", "One word of letters and digits, starting with a letter, 2 to 40 characters: FormDemo, not Form Demo."; under Id for an id already made, "The id tidechart is already used by", the folder's path and "choose another id." Choose another id or folder, and never empty a folder to make room. The command line and the tools say the same as refusals (`tool_failed` with the kit's sentence, `id_taken`, `folder_exists`; `references/errors.md` in the driving pack lists them).
+The form names each problem under its field before anything is written. Seen: under Name for "Tide Chart", "One word of letters and digits, starting with a letter, 2 to 40 characters: FormDemo, not Form Demo."; under Id for an id already made, "The id tidechart is already used by", the folder's path and "choose another id." Choose another id or folder, and never empty a folder to make room. The command line and the tools say the same as refusals (`tool_failed` with the kit's sentence, `id_taken`, `folder_exists`; `skills/formanything-driving/references/errors.md` lists them).
 
 ## An agent is told "Settling a brief is the person's own step"
 
@@ -47,7 +47,7 @@ It names the argument that matched nothing, such as `no project has the id nothe
 
 ## Build says Node or Python was not found
 
-The reason ends with where FormAnything looked, for example "Node 22.12 or newer was not found (FormAnything looked in its own path, your shell's path and the usual install folders: ...): install it from https://nodejs.org, or say where it is in Preferences, Where tools are". A program started from the Dock on a Mac has only the short path `/usr/bin:/bin:/usr/sbin:/sbin`, and FormAnything adds your shell's path and `/usr/local/bin`, `/opt/homebrew/bin` and the version managers' folders. If yours is elsewhere, give its folder or file in Preferences, **Where tools are**; a path that is not there, a file that will not run, Node older than 22.12 or Python older than 3.12 is refused with a sentence.
+The reason ends with where FormAnything looked, for example "Node 22.12 or newer was not found (FormAnything looked in its own path, your shell's path and the usual install folders: ...): install it from https://nodejs.org, or say where it is in Preferences, Where tools are". A program started from the Dock on a Mac has only the short path /usr/bin:/bin:/usr/sbin:/sbin, and FormAnything adds your shell's path and /usr/local/bin, /opt/homebrew/bin and the version managers' folders. If yours is elsewhere, give its folder or file in Preferences, **Where tools are**; a path that is not there, a file that will not run, Node older than 22.12 or Python older than 3.12 is refused with a sentence.
 
 ## A Build step says Found, not Passed
 
@@ -59,7 +59,7 @@ Cargo check and Desktop build say "Not ready" until the app has an icon set unde
 
 ## The status bar says "1 missed question"
 
-A question waited two minutes with nobody to answer, so nothing ran and the agent was told so. Open the card: it says what was asked. **Allow when it asks again** lets the same step run once, with the same arguments, if the same program asks again within 30 minutes. It is kept only while the engine runs. If the agent has not asked again, tell it to ask once more.
+A question waited 90 seconds with nobody to answer, so nothing ran and the agent was told so. Open the card: it says what was asked. **Allow when it asks again** lets the same step run once, with the same arguments, if the same program asks again within 30 minutes. It is kept only while the engine runs. If the agent has not asked again, tell it to ask once more.
 
 ## An app you made says to restart the engine
 
@@ -75,8 +75,20 @@ The dialog says what to do. A data folder that cannot be written: make it writab
 
 ## Submit says the project is not ready
 
-Each missing item says what fixes it. A new app has no git repository, so the first items read "The app's folder is not a git repository. Make it one, push it to a public GitHub repository, and come back.", and the screenshot and the credit are missing until you add them. See [[Submitting]].
+Each missing item says what fixes it. A new app has no git repository, so the first items read "The app's folder is not a git repository. Make it one, push it to a public GitHub repository, and come back.", and the screenshot and the credit are missing until you add them. See [[Manual-Submitting]].
+
+## Android: a step says it needs a computer
+
+Build, Submit's git steps, pulling a family app's source, terminal tabs and Chat need programs Android does not have (Node, Python as a program, Rust, git). They answer `not_on_android` with one sentence; Build's steps are refused before anything is asked. Do those steps in FormAnything on a computer. Ideas, New, Spec, Check, the kit's fixes, Docs, Preferences and the Assistant work on Android.
+
+## Android: the Termux agents tab shows setup steps
+
+The tab lists Claude Code, Codex, OpenCode and Grok Build only when Termux has them. Until Termux is installed, FormAnything is allowed to run commands in it (**Allow running commands in Termux**), and `allow-external-apps=true` is in Termux's properties file (in the .termux folder of Termux's home), the tab shows those steps instead. Cursor and Antigravity have no Android build and never appear.
+
+## The Assistant does not answer
+
+It is off until you tick **Turn the assistant on** in Preferences, Providers, and needs a provider, a model (**List models** fills it) and, for a hosted provider, a saved key. Ollama and LM Studio can be at any address on your network; the hosted presets' addresses are fixed.
 
 ## Windows and macOS
 
-Nothing here was run on Windows or macOS, and no `.bat` file was run. Treat anything written for them as unproven until a run says otherwise.
+Nothing here was run on Windows or macOS, and no .bat file was run. Treat anything written for them as unproven until a run says otherwise.
