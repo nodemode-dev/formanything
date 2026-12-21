@@ -24,6 +24,14 @@ kit/template/src-tauri/gen/
 kit/template/src-tauri/permissions/
 kit/template/src-tauri/engine/
 kit/template/src-tauri/binaries/
+kit/stacks/*/files/engine/bin/
+kit/stacks/*/files/engine/target/
+kit/stacks/*/files/frontend/node_modules/
+kit/stacks/*/files/frontend/dist/
+kit/stacks/*/files/src-tauri/target/
+kit/stacks/*/files/src-tauri/gen/
+kit/stacks/*/files/src-tauri/binaries/
+kit/stacks/*/files/src-tauri/engine/
 .DS_Store
 *.log
 *.p12
