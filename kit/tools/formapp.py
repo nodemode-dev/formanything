@@ -1409,8 +1409,12 @@ def app_hue(app: App) -> str | None:
     return m.group(1).lower() if m else None
 
 
+def finder_file(app: App) -> str:
+    return "backend/app/services/agent_lookup.py" if app.stack() == BASE_STACK else "setup/agent_lookup.py"
+
+
 def finder_version(app: App) -> tuple[int, ...] | None:
-    m = re.search(r"^VERSION\s*=\s*[\"']([0-9.]+)[\"']", app.text("backend/app/services/agent_lookup.py") or "", re.MULTILINE)
+    m = re.search(r"^VERSION\s*=\s*[\"']([0-9.]+)[\"']", app.text(finder_file(app)) or "", re.MULTILINE)
     return version_tuple(m.group(1)) if m else None
 
 
@@ -1478,8 +1482,8 @@ def check_family(app: App, r: Report) -> None:
     if dock_v is not None and dock_v < FAMILY_DOCK_MIN:
         r.fail("6.21", f"the dock module is {dm.get('version')}, older than 2.3.1", "frontend/src/dock/MANIFEST.json", json_line(app.text("frontend/src/dock/MANIFEST.json"), "version"))
     finder = finder_version(app)
-    if app.is_file("backend/app/services/agent_lookup.py") and (finder is None or finder < FINDER_MIN):
-        r.fail("6.21", "the agent finder is older than 1.2.0", "backend/app/services/agent_lookup.py", line_of(app.text("backend/app/services/agent_lookup.py"), r"^VERSION"))
+    if app.is_file(finder_file(app)) and (finder is None or finder < FINDER_MIN):
+        r.fail("6.21", "the agent finder is older than 1.2.0", finder_file(app), line_of(app.text(finder_file(app)), r"^VERSION"))
     if app.name:
         if "grok" not in launcher_arms(app.text(app.name) or ""):
             r.fail("6.22", "the launcher has no grok arm", app.name)
@@ -2223,8 +2227,11 @@ def load_stack(stack_id: str, stacks: Path = STACKS_DIR) -> dict:
         raise NewError(f"{path}: {faults[0]}")
     if data["id"] != stack_id:
         raise NewError(f"{path} names the id {data['id']!r}, not its folder's")
-    for rel in [*data.get("without", []), *data.get("locks", [])]:
-        if any(p in ("", ".", "..") for p in rel.rstrip("/").split("/")):
+    copies = data.get("copy", {})
+    if any(not isinstance(to, str) for to in copies.values()):
+        raise NewError(f"{path}: copy names a file for each file")
+    for rel in [*data.get("without", []), *data.get("locks", []), *copies, *copies.values()]:
+        if "\\" in rel or any(p in ("", ".", "..") for p in rel.rstrip("/").split("/")):
             raise NewError(f"{path}: {rel!r} is not a path inside the app")
     return data
 
@@ -2241,6 +2248,11 @@ def lay_over(template: Path, data: dict, stack: dict, stacks: Path = STACKS_DIR)
             raise NewError(f"the {stack['id']} kit leaves out {gone}, which the template does not hold")
     kinds = {rel: kind for rel, kind in base if not under(rel, without)}
     sources = {rel: template / rel for rel in kinds}
+    for rel, to in stack.get("copy", {}).items():
+        kind = dict(base).get(rel)
+        if kind is None:
+            raise NewError(f"the {stack['id']} kit copies {rel}, which the template does not hold")
+        kinds[to], sources[to] = kind, template / rel
     files = stacks / stack["id"] / "files"
     if files.is_symlink() or (files.exists() and not files.is_dir()):
         raise NewError(f"{files} is not a folder; new never follows a link")
@@ -2255,7 +2267,7 @@ def lay_over(template: Path, data: dict, stack: dict, stacks: Path = STACKS_DIR)
 
 
 def stack_record(stack: dict) -> str:
-    return json.dumps({k: v for k, v in stack.items() if k not in ("without", "locks")}, indent=2, ensure_ascii=False) + "\n"
+    return json.dumps({k: v for k, v in stack.items() if k not in ("without", "copy", "locks")}, indent=2, ensure_ascii=False) + "\n"
 
 
 STACK_HINTS = {

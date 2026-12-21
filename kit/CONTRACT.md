@@ -212,7 +212,7 @@ A Form app carries the dock for four agent programs: Claude Code (program `claud
 
 Since the family's suite release of December 2026 the dock also carries Grok (program `grok`), which reads Claude Code's `.mcp.json` in the folder it starts in and its own `~/.grok/config.toml`. Clauses 6.17 to 6.19 still name four programs, as version 1 may not make them stricter; 6.21 and 6.22 ask for the rest.
 
-- **6.21** SHOULD, tool. The dock module is 2.3.1 or later (Grok's tab, and Install buttons for a program that is not installed) and the agent finder `backend/app/services/agent_lookup.py` is 1.2.0 or later (each program's install line, and starts on Windows that the command interpreter cannot misread).
+- **6.21** SHOULD, tool. The dock module is 2.3.1 or later (Grok's tab, and Install buttons for a program that is not installed) and the agent finder `backend/app/services/agent_lookup.py` (`setup/agent_lookup.py` in an app without the Python engine) is 1.2.0 or later (each program's install line, and starts on Windows that the command interpreter cannot misread).
 - **6.22** SHOULD, tool. Grok is the fifth agent program: the launcher and its batch twin have a `grok` arm, the agents script's install registers the server under `[mcp_servers.<id>]` in `~/.grok/config.toml`, and when the manifest says `dock.present`, `dock.tabs` names `grok` and `frontend/src/dock-adapter.ts` offers it.
 
 ## 7. Versions

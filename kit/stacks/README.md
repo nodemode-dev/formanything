@@ -15,7 +15,7 @@ Every Form app has the same window, menus, settings, agent dock and desktop shel
 
 `../template/` is the whole Python kit and the base of every other one, so the window exists once. A kit's folder holds `STACK.json` and a `files/` tree. `formapp.py new --stack <id>`
 
-1. takes the template's files, leaving out the paths in the kit's `without`;
+1. takes the template's files, leaving out the paths in the kit's `without`, and writes the files in `copy` to their second place;
 2. lays the kit's `files/` over them, a file of the kit winning over the template's;
 3. replaces the names, ports, summary and licence in all of them, by the map in `../template/TEMPLATE.json`;
 4. writes `setup/stack.json` into the app: the kit's own description, from which `validate` knows where the engine is (the table in section 4 of `../CONTRACT.md`).

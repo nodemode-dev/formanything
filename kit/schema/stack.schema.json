@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/nodemode-dev/formanything/blob/main/kit/schema/stack.schema.json",
   "title": "Form app starter kit",
-  "description": "stacks/<id>/STACK.json in the kit: one starter kit, what it is good for and what of the template its files/ folder replaces. tools/formapp.py new writes the same object, without `without` and `locks`, into a new app as setup/stack.json, where validate reads which engine the app has.",
+  "description": "stacks/<id>/STACK.json in the kit: one starter kit, what it is good for and what of the template its files/ folder replaces. tools/formapp.py new writes the same object, without `without`, `copy` and `locks`, into a new app as setup/stack.json, where validate reads which engine the app has.",
   "type": "object",
   "additionalProperties": false,
   "required": ["format", "format_version", "id", "name", "summary", "good_for", "not_for", "languages", "engine", "needs", "mcp"],
@@ -26,6 +26,7 @@
     },
     "needs": {"type": "object", "description": "The toolchains the kit needs beside Node and the desktop shell's own, by name, with the lowest version of each."},
     "without": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1, "pattern": "^[^/\\\\][^\\\\]*$"}, "description": "Files and folders of the template this kit leaves out before its own files are laid over it."},
+    "copy": {"type": "object", "description": "Files of the template written to another place as well, by their path in the template: a file the kit needs from a folder it leaves out, so it exists once in the kit."},
     "locks": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1, "pattern": "^[^/\\\\][^\\\\]*$"}, "description": "Lock files among the kit's own, where only the id is replaced, beside every Cargo.lock, go.sum and package-lock.json."},
     "mcp": {
       "type": "object",
