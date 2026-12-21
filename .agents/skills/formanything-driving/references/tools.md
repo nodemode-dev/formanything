@@ -4,7 +4,7 @@ Written by `./formanything agents sync` from the answer of FormAnything's own MC
 (`./formanything mcp`, `tools/list`). Never edit it by hand: change the engine, then run the sync;
 `./formanything agents check` fails while this file and the server differ.
 
-60 tools: 35 only read, 25 can change something, 18 of which wait for the person's approval in the
+62 tools: 37 only read, 25 can change something, 18 of which wait for the person's approval in the
 window.
 
 ## What the server tells an agent first
@@ -35,13 +35,13 @@ start, which always ask. Leave that choice to the person: never ask them to trus
 - `formanything_projects_list` (reads only): The projects FormAnything remembers, newest opened
   first, each with its folder, version, licence and kind, and whether the folder is still there.
   limit gives only the newest few (the recent projects).
-- `formanything_projects_new` (can change something): Make a new Form app from the kit's template in
-  [folder]/[id] and add it to the projects. The app starts Apache-2.0 unless another licence is
-  chosen: one of the registry's eight (projects_licences lists them) or any other SPDX id, which is
-  allowed and marked for the owners' decision, never refused. The kit writes the chosen licence into
-  LICENSE and everywhere the app names it. Answers the project, the licence written, whether it is
-  copyleft, the note on review and the kit's own notes. Needs the person's approval in the
-  FormAnything window.
+- `formanything_projects_new` (can change something): Make a new Form app from one of the kit's
+  starter kits in [folder]/[id] and add it to the projects. The app starts Apache-2.0 unless another
+  licence is chosen: one of the registry's eight (projects_licences lists them) or any other SPDX
+  id, which is allowed and marked for the owners' decision, never refused. The kit writes the chosen
+  licence into LICENSE and everywhere the app names it. Answers the project, its starter kit
+  (stack), the licence written, whether it is copyleft, the note on review and the kit's own notes.
+  Needs the person's approval in the FormAnything window.
 - `formanything_projects_ports` (reads only): The window, preview and engine ports New gives an app
   when none are named: the first block from 6300 and 8300, in steps of ten, that no family app or
   known project uses and nothing on this computer listens on, so two made apps never share ports.
@@ -246,6 +246,14 @@ start, which always ask. Leave that choice to the person: never ask them to trus
   the family rule's verdict for this project (take, read or review); a part the rule says to read
   only is recorded all the same and the spec's checklist fails until it is gone. Pull the source
   first with source_get. Needs the person's approval in the FormAnything window.
+- `formanything_stacks_list` (reads only): The starter kits projects_new can make an app from, and
+  the default: each with its id, name, one-line summary, what it is good for and not for, its
+  languages and the toolchains it needs. Every kit has the same window, menus, dock and desktop
+  shell; only the engine differs.
+- `formanything_stacks_suggest` (reads only): The starter kit that suits an app, from what the
+  person wrote about it: {id, why}, why being one sentence that names the words it went by. It
+  matches plain words and runs no model. The person chooses; tell them the reason and that another
+  kit can be taken.
 - `formanything_stage_list` (reads only): Where the project is on FormAnything's path from an idea
   to a submission, worked out from its brief and its files: the idea, the app made, the
   specification, each item of the brief's current round, the round's review, the check, build and
@@ -343,12 +351,12 @@ Arguments:
 
 **New app**
 
-Make a new Form app from the kit's template in [folder]/[id] and add it to the projects. The app
-starts Apache-2.0 unless another licence is chosen: one of the registry's eight (projects_licences
-lists them) or any other SPDX id, which is allowed and marked for the owners' decision, never
-refused. The kit writes the chosen licence into LICENSE and everywhere the app names it. Answers the
-project, the licence written, whether it is copyleft, the note on review and the kit's own notes.
-Needs the person's approval in the FormAnything window.
+Make a new Form app from one of the kit's starter kits in [folder]/[id] and add it to the projects.
+The app starts Apache-2.0 unless another licence is chosen: one of the registry's eight
+(projects_licences lists them) or any other SPDX id, which is allowed and marked for the owners'
+decision, never refused. The kit writes the chosen licence into LICENSE and everywhere the app names
+it. Answers the project, its starter kit (stack), the licence written, whether it is copyleft, the
+note on review and the kit's own notes. Needs the person's approval in the FormAnything window.
 
 This tool can change something, waits for the person's approval in the window.
 
@@ -372,6 +380,9 @@ Arguments:
 - `window_port` (integer, optional): The window's development port, 1024 to 65535 (default, with
   engine_port: the block projects_ports proposes).
 - `engine_port` (integer, optional): The engine's port, 1024 to 65535.
+- `stack` (string, optional): The starter kit, what the engine is written in: python (the default),
+  go, rust or web (no engine process). stacks_suggest says which suits the idea, stacks_list what
+  each is good for.
 - `idea` (string, optional): A settled brief's idea id (idea_list): the new app's brief, tied to the
   project so the stages work through its items.
 
@@ -1186,6 +1197,33 @@ Arguments:
 - `path` (string, required): The file or folder inside that source, such as
   backend/app/core/guard.py.
 - `used_for` (string, required): What it is used for in this app, in a few words.
+
+## formanything_stacks_list
+
+**Starter kits**
+
+The starter kits projects_new can make an app from, and the default: each with its id, name,
+one-line summary, what it is good for and not for, its languages and the toolchains it needs. Every
+kit has the same window, menus, dock and desktop shell; only the engine differs.
+
+This tool reads only, the same call twice has the effect of one.
+
+No arguments.
+
+## formanything_stacks_suggest
+
+**Suggest a starter kit**
+
+The starter kit that suits an app, from what the person wrote about it: {id, why}, why being one
+sentence that names the words it went by. It matches plain words and runs no model. The person
+chooses; tell them the reason and that another kit can be taken.
+
+This tool reads only, the same call twice has the effect of one.
+
+Arguments:
+
+- `text` (string, optional): What the app is meant to do, in the person's own words.
+- `kind` (string, optional): The app's kind, one word, such as viewer or audio.
 
 ## formanything_stage_list
 

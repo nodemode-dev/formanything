@@ -35,6 +35,9 @@ RUST_MISSING = "cargo (Rust) was not found ({}): install Rust from https://rustu
 RUST_UNSET = "cargo at {} did not answer cargo --version, so Rust is not set up for this user: run rustup default stable, or install Rust from https://rustup.rs"
 NODE_MISSING = "Node 22.12 or newer was not found ({}): install it from https://nodejs.org, or say where it is in Preferences, Where tools are"
 PYTHON_MISSING = "Python 3.12 or newer was not found ({}): install it from https://www.python.org, or say where it is in Preferences, Where tools are"
+GO_MISSING = "Go 1.26 or newer was not found ({}), and this app's engine is written in it: install Go from https://go.dev/dl"
+GO_LEAST = (1, 26)
+STACK_NEEDS = {"go": "go", "rust": "rust"}
 _kit: dict = {"mod": None, "stamp": None}
 _kit_lock = threading.Lock()
 
@@ -77,6 +80,22 @@ def kit():
             spec.loader.exec_module(mod)
             _kit["mod"], _kit["stamp"] = mod, stamp
         return _kit["mod"]
+
+
+def stack(root: Path) -> str:
+    return kit().App(root).stack()
+
+
+def needs(step: str, root: Path | None) -> list[str]:
+    own = list(BY_NAME[step].needs)
+    extra = STACK_NEEDS.get(stack(root)) if root is not None and "python" in own else None
+    return own if extra is None or extra in own else [*own, extra]
+
+
+def machine_for(found: dict, root: Path) -> dict:
+    if stack(root) == "go":
+        return found
+    return {**found, "needs": {k: v for k, v in found["needs"].items() if k != "go"}}
 
 
 def _read(path: Path) -> str | None:
@@ -185,7 +204,7 @@ def catalogue(root: Path, pid: str) -> dict:
             "offered": offered,
             "line": line,
             "reason": reason,
-            "needs": list(step.needs),
+            "needs": needs(step.name, root),
             "serves": step.serves,
         })
     return {"launcher": name, "steps": rows}
@@ -301,8 +320,11 @@ def probe() -> dict:
     cargo = shutil.which("cargo", path=path)
     rv = _version([cargo, "--version"], env) if cargo else None
     found["rust"] = _at({"ok": bool(rv), "found": rv, "reason": RUST_UNSET.format(cargo) if cargo and not rv else RUST_MISSING.format(looked)}, cargo if rv else None, search)
+    go = shutil.which("go", path=path)
+    gv = _version([go, "version"], env) if go else None
+    found["go"] = _at({"ok": bool(gv) and _numbers(gv) >= GO_LEAST, "found": gv, "reason": GO_MISSING.format(looked)}, go if gv else None, search)
     if sys.platform.startswith("linux"):
-        pkg = shutil.which("pkg-config", path=path)
+        pkg =shutil.which("pkg-config", path=path)
         wv = _version([pkg, "--modversion", "webkit2gtk-4.1"], env) if pkg else None
         why = WEBVIEW_MISSING if pkg else NO_PKG_CONFIG
         found["webview"] = {"ok": bool(wv), "found": f"webkit2gtk-4.1 {wv}" if wv else None, "reason": why}
@@ -329,7 +351,7 @@ def machine() -> dict | None:
 
 def facts() -> dict:
     found = machine()
-    if found is None or found.get("search") != tool_paths.path() or found.get("chosen", {}) != tool_paths.chosen():
+    if found is None or "go" not in found["needs"] or found.get("search") != tool_paths.path() or found.get("chosen", {}) != tool_paths.chosen():
         found = probe()
         remember(found)
     return found
@@ -352,10 +374,11 @@ def _has_pyinstaller(venv: Path) -> bool:
 
 
 def unready(root: Path, step: str) -> str | None:
+    python = stack(root) == "python"
     if step == "run":
-        missing = [what for what, there in (("the engine's environment (backend/venv)", _venv(root)), ("the window's packages (frontend/node_modules)", (root / "frontend" / "node_modules").is_dir())) if not there]
+        missing = [what for what, there in (("the engine's environment (backend/venv)", _venv(root) or not python), ("the window's packages (frontend/node_modules)", (root / "frontend" / "node_modules").is_dir())) if not there]
         return f"{' and '.join(missing)} {'is' if len(missing) == 1 else 'are'} not installed; run Install first" if missing else None
-    if step == "freeze":
+    if step == "freeze" and python:
         venv = _venv(root)
         if venv is None:
             return "the engine's environment (backend/venv) is not installed; run Install first"
@@ -546,10 +569,10 @@ def takes_config(root: Path, launcher: str) -> bool:
     return any("--config" in (_read(root / rel) or "") for rel in (launcher, "setup/desktop_build", f"{launcher}.bat"))
 
 
-def blocked(step: str, found: dict | None) -> str | None:
+def blocked(step: str, found: dict | None, root: Path | None = None) -> str | None:
     if paths.android():
         return "Android has no Node, Python or Rust for the build to run: build the app on a computer"
     if not found:
         return None
-    missing = [found["needs"][n]["reason"] for n in BY_NAME[step].needs if n in found["needs"] and not found["needs"][n].get("ok")]
+    missing = [found["needs"][n]["reason"] for n in needs(step, root) if n in found["needs"] and not found["needs"][n].get("ok")]
     return "; ".join(missing) or None

@@ -67,9 +67,9 @@ register(
     Op("projects_list", "Projects", "The projects FormAnything remembers, newest opened first, each with its folder, version, licence and kind, and whether the folder is still there. limit gives only the newest few (the recent projects).", listing, [
         Param("limit", "integer", "Only the newest N projects.", minimum=1, maximum=1000),
     ], route=("GET", "/api/projects")),
-    Op("projects_new", "New app", "Make a new Form app from the kit's template in <folder>/<id> and add it to the projects. "
+    Op("projects_new", "New app", "Make a new Form app from one of the kit's starter kits in <folder>/<id> and add it to the projects. "
        "The app starts Apache-2.0 unless another licence is chosen: one of the registry's eight (projects_licences lists them) or any other SPDX id, which is allowed and marked for the owners' decision, never refused. "
-       "The kit writes the chosen licence into LICENSE and everywhere the app names it. Answers the project, the licence written, whether it is copyleft, the note on review and the kit's own notes.", new, [
+       "The kit writes the chosen licence into LICENSE and everywhere the app names it. Answers the project, its starter kit (stack), the licence written, whether it is copyleft, the note on review and the kit's own notes.", new, [
         Param("name", help="The app's display name: one word of 2 to 40 letters and digits, starting with a letter, such as FormDemo (\"Form Demo\" is refused).", required=True, positional=True),
         Param("id", help="The app's id: 2 to 32 lower-case letters and digits, starting with a letter, no hyphen, such as formdemo.", required=True, flag="--id"),
         Param("folder", help="An absolute path of the folder to make <folder>/<id> in.", required=True, local_path=True, cli_default="."),
@@ -80,6 +80,7 @@ register(
         Param("licence", help="The SPDX licence id: " + ", ".join(licences.LICENCES) + " (default " + licences.DEFAULT + "), or any other SPDX id, marked for the owners' decision.", flag="--licence"),
         Param("window_port", "integer", "The window's development port, 1024 to 65535 (default, with engine_port: the block projects_ports proposes).", minimum=1024, maximum=65535),
         Param("engine_port", "integer", "The engine's port, 1024 to 65535.", minimum=1024, maximum=65535),
+        Param("stack", help="The starter kit, what the engine is written in: python (the default), go, rust or web (no engine process). stacks_suggest says which suits the idea, stacks_list what each is good for."),
         Param("idea", help="A settled brief's idea id (idea_list): the new app's brief, tied to the project so the stages work through its items."),
     ], read_only=False, approval=True, precheck=new_ready, checks=False, route=("POST", "/api/projects/new")),
     Op("projects_ports", "Ports for a new app", "The window, preview and engine ports New gives an app when none are named: the first block from 6300 and 8300, in steps of ten, that no family app or known project uses and nothing on this computer listens on, so two made apps never share ports.", ports, [], route=("GET", "/api/new/ports"), cli=("projects", "ports")),

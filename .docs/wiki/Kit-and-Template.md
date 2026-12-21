@@ -7,20 +7,21 @@
 | Path | What lives there |
 | --- | --- |
 | `kit/CONTRACT.md` | the contract: twelve sections of numbered clauses, each MUST or SHOULD, each saying how it is checked |
-| `kit/tools/formapp.py` | the checker and the maker: `validate` (with `--json` and `--explain <clause>`), `entry`, `new`, `--version`. Python standard library only; it reads files and never runs anything from the folder it checks |
+| `kit/tools/formapp.py` | the checker and the maker: `validate` (with `--json` and `--explain <clause>`), `entry`, `stacks`, `new`, `--version`. Python standard library only; it reads files and never runs anything from the folder it checks |
 | `kit/tools/kit_hashes.py` | writes and checks `kit/kit.sha256` |
 | `kit/template/` | FormStarter, the smallest real Form app: a vanilla TypeScript and Vite window with the shell, palette and agent dock, a FastAPI engine with one document and an MCP server, a Tauri 2 shell, the launcher, skill packs and its registry entry |
 | `kit/template/TEMPLATE.json` | the rename map: the tokens in the order they are replaced, what is copied byte for byte, what is never copied, and the licence block |
+| `kit/stacks/` | the four starter kits: `python` (the template itself), `go`, `rust` and `web`. Each holds `STACK.json` and only the files that differ from the template; `kit/stacks/README.md` gives the rules |
 | `kit/family.json` | the family's apps as the kit knows them: id, name, hue and default ports, so `new` refuses a taken id, hue or port |
 | `kit/fixes.json` | the starter's faults fixed since apps were made from it, each with a probe that tells from an app's files that the fix is absent |
 | `kit/licences/` | the standard texts `new` writes for a licence other than Apache-2.0, the placeholder for an unlisted one, and `LICENCES.json` with the registry's eight |
-| `kit/schema/` | the JSON schemas of a submission's submission.json, the products row, the contract report and `TEMPLATE.json` |
+| `kit/schema/` | the JSON schemas of a submission's submission.json, the products row, the contract report, `TEMPLATE.json` and `STACK.json` |
 | `backend/app/services/kit_tool.py` | how the engine runs the kit's tool: as a separate Python on a computer, inside the engine with `runpy` on Android |
 | `backend/app/services/kit_fixes.py`, `backend/app/features/kit_fixes.py` | the fixes count the guide shows and the `formanything_kit_fixes` tool |
 
 ## How it works
 
-New calls `formapp.py new <dest> --id ... --name ...` with the person's choices. It copies the template into an empty folder, replaces every token of the rename map in text and in names, writes the chosen licence, and picks free ports from 6300 and 8300 when none are given. It installs and builds nothing; the new app's next step is its own installer.
+New calls `formapp.py new <dest> --id ... --name ...` with the person's choices. It copies the template into an empty folder with the chosen starter kit's files laid over it (`--stack`, python by default), replaces every token of the rename map in text and in names, writes the chosen licence, and picks free ports from 6300 and 8300 when none are given. The summary is escaped for each file's own language, so an apostrophe or a quote in it is fine. `setup/stack.json` in the new app names its kit, and the checker reads the engine's clauses by it. It installs and builds nothing; the new app's next step is its own installer.
 
 Check calls `formapp.py validate <app> --json` and keeps the report in the data folder. It exits 1 when a MUST clause fails. The report lists every MUST failure, every SHOULD that did not hold, what is left to the owners, and the licence it read. FormAnything keeps every MUST clause of its own contract, which CI checks with `python3 -I kit/tools/formapp.py validate .`.
 

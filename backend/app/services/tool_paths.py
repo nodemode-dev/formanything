@@ -36,10 +36,12 @@ def known() -> list[Path]:
     home = Path.home()
     out = [f for kind in agent_programs.PROGRAMS for f in agent_programs.folders(kind)]
     out += [home / ".cargo" / "bin", home / ".pyenv" / "shims", home / ".asdf" / "shims", home / ".local" / "share" / "mise" / "shims"]
+    if not WINDOWS:
+        out.append(Path("/usr/local/go/bin"))
     if WINDOWS:
         local = Path(os.environ.get("LOCALAPPDATA") or home / "AppData" / "Local")
         programs = Path(os.environ.get("ProgramFiles") or "C:\\Program Files")
-        out += _newest(local / "Programs" / "Python", "Python3*") + [programs / "nodejs"]
+        out += _newest(local / "Programs" / "Python", "Python3*") + [programs / "nodejs", programs / "Go" / "bin"]
     elif sys.platform == "darwin":
         out += [Path("/opt/homebrew/bin"), Path("/usr/local/bin"), Path("/opt/local/bin")]
         out += [d / "bin" for d in _newest(Path("/Library/Frameworks/Python.framework/Versions"), "3.*")]

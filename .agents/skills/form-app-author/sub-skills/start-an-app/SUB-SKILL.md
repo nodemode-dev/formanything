@@ -30,9 +30,10 @@ Write all of them down before running anything; `new` writes each one into dozen
 | identifier (`--identifier`) | `^[a-z0-9]+(\.[a-z0-9-]+)+$`. Default `ai.nodemode.[id]`, which is what the family's signing and FormPortal expect for a build in nodemode-dev (clause 4.6). | `ai.nodemode.formdemo` |
 | kind (`--kind`) | `^[a-z][a-z-]{1,23}$`, the catalogue group. Default the id without `form` (formdemo is `demo`), never the template's `starter`. | `charts` |
 | hue (`--hue`) | `#rrggbb`, the app's accent and its colour in FormPortal. Default one chosen from the id, at least 40 from every family app's hue in `kit/family.json`; a hue within 12 of a family app's is refused. | `#c5df90` |
-| summary (`--summary`) | One printable line of at most 160 characters, without quotes, backslashes, angle brackets, `&`, backticks, `$` or long dashes. | `Draws tide tables as charts you can print.` |
+| summary (`--summary`) | One printable line of at most 160 characters, without long dashes or pictographs. Apostrophes, quotes, backslashes and other signs are escaped for each file it is written into. | `Draws tide tables as charts you can print.` |
 | licence (`--licence`, or `--license`) | An SPDX id. Default `Apache-2.0`. The kit carries the full text of the eight on the registry's list (Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, GPL-3.0-only, GPL-3.0-or-later). Any other id is allowed and gets a placeholder `LICENSE` to replace, and the owners decide on it at review; the shape is a letter or digit, then 1 to 40 letters, digits, dots, plus signs and hyphens (`sub-skills/licences-and-notice/SUB-SKILL.md`). | `MIT` |
 | ports (`--window-port`, `--engine-port`) | 1024 to 65535. The preview takes the window port plus one (clause 4.18); the engine port must differ from both. Left out, the first block from 6300 and 8300, in steps of ten, that no app in `kit/family.json` uses. | 6310, 8310 |
+| starter kit (`--stack`) | `python` (the default), `go`, `rust` or `web`: what the engine is written in. The window, menus, settings, dock and desktop shell are the same in all four. `formapp.py stacks` lists what each is good for, and `stacks --for "what the app does"` suggests one with the reason. Choose before you make the app: another engine later means writing it again. | `go` |
 
 Names must be the app's own (clause 10.3): not taken in formcompiler's registry or FormPortal's products, not close to another product's name, and holding no other vendor's product or company name (clause 10.2, registry check 7). When you have a list of the family's ids, pass it with `--family-ids FILE` and `new` refuses a taken id.
 
@@ -57,7 +58,7 @@ Run it from the FormAnything checkout. The destination must not exist or must be
 `new` prints what it made and the next step, for example:
 
 ```
-made /home/me/src/formdemo: FormDemo (formdemo) from the FormStarter template
+made /home/me/src/formdemo: FormDemo (formdemo) from the FormStarter template, Python engine
   identifier ai.nodemode.formdemo · window 6310 · preview 6311 · engine 8310 · kind charts · hue #b0d879 · licence Apache-2.0
   270 files; nothing was installed, built or regenerated
 next: cd /home/me/src/formdemo && ./formdemo_oc_install, then ./formdemo doctor

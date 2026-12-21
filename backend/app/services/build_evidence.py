@@ -41,11 +41,12 @@ def _venv_python(root: Path) -> Path | None:
 
 
 def _install(root: Path) -> dict:
-    py = _venv_python(root)
     modules = root / "frontend" / "node_modules"
-    if py is None or not _real(modules, True):
-        return dict(NONE)
     lock = modules / ".package-lock.json"
+    if build_steps.stack(root) != "python":
+        return _row("frontend/node_modules", [_stamp(lock if lock.exists() else modules)]) if _real(modules, True) else dict(NONE)
+    if _venv_python(root) is None or not _real(modules, True):
+        return dict(NONE)
     return _row("backend/venv and frontend/node_modules", [_stamp(root / "backend" / "venv" / "pyvenv.cfg"), _stamp(lock if lock.exists() else modules)])
 
 
@@ -53,6 +54,8 @@ def _install_desktop(root: Path) -> dict:
     venv = root / "backend" / "venv"
     found = [p for p in [*venv.glob("lib/python3*/site-packages/PyInstaller"), venv / "Lib" / "site-packages" / "PyInstaller"] if _real(p, True)]
     tauri = [p for p in (root / "frontend" / "node_modules" / ".bin" / "tauri", root / "frontend" / "node_modules" / ".bin" / "tauri.cmd") if p.exists()]
+    if tauri and build_steps.stack(root) != "python":
+        return _row("the Tauri command line in frontend/node_modules", [_stamp(tauri[0])])
     if not found or not tauri:
         return dict(NONE)
     return _row("PyInstaller in backend/venv and the Tauri command line in frontend/node_modules", [_stamp(found[0]), _stamp(tauri[0])])

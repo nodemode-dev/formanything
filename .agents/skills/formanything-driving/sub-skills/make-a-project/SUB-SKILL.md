@@ -23,13 +23,18 @@ The engine passes the values to the kit's tool, and the kit's rules are stricter
 | id | Lower-case letters and digits only, starting with a letter, 2 to 32 characters. No hyphen: the template writes the id inside Python, Rust and tool names. | `tidechart` |
 | identifier | Reverse domain, lower case. Default `ai.nodemode.[id]`; an outside author uses their own domain. | `io.example.tidechart` |
 | kind | The catalogue group, 2 to 24 lower-case letters and hyphens. | `charts` |
-| summary | One plain line, at most 160 characters. No quotes, backslashes, angle brackets, `&`, backticks, `$`, long dashes or pictographs. | `Draws tide tables as charts you can print.` |
+| summary | One plain line, at most 160 characters. Apostrophes, quotes, backslashes and other signs are fine; no long dashes and no pictographs. | `Draws tide tables as charts you can print.` |
 | licence | Default `Apache-2.0`. One of the registry's eight (`Apache-2.0`, `MIT`, `BSD-2-Clause`, `BSD-3-Clause`, `ISC`, `MPL-2.0`, `GPL-3.0-only`, `GPL-3.0-or-later`; `formanything_projects_licences` lists them with the sentence on review and whether each is copyleft), or any other SPDX id, which is allowed and marked for the owners, never refused. Ask the person; do not choose for them. | `MIT` |
 | hue | The app's accent and its colour in FormPortal, `#rrggbb`. Left out, one far from every family app's hue; one within 12 of a family app's is refused. | `#c5df90` |
 | window port | 1024 to 65535; the preview takes the next port. | `6310` |
 | engine port | 1024 to 65535, not the window's or the preview's. | `8310` |
+| stack | The starter kit, what the engine is written in: `python` (the default), `go`, `rust` or `web`. | `go` |
 
 Names that are refused whatever the spelling: the template's own id, name and identifier, and any id a family app already uses. Never put another vendor's product or company name in the name, id or summary; the registry refuses it (POLICY check 7).
+
+### The starter kit
+
+Every kit gives the same window, menus, settings, agent dock and desktop shell; only the engine differs, and it cannot be swapped later without writing it again. So settle it before the app is made. `formanything_stacks_suggest` (or `./formanything cli stacks suggest "what the app does"`) reads the person's own words and answers one kit and the reason; `formanything_stacks_list` says what each is good for and not for. Tell the person the suggestion, the reason and the next best kit, and take what they choose. The suggestion matches plain words, so when the idea clearly says something it missed (a library that exists only in Python, a file of many gigabytes), say so. Go and Rust apps need that toolchain on the computer that builds them; Build says when it is missing.
 
 ### Ports
 
@@ -50,9 +55,9 @@ The app is made at `[folder]/[id]`. The parent folder must exist; `[folder]/[id]
      --window-port 6310 --engine-port 8310
    ```
 
-   Through MCP the same values go to `formanything_projects_new` as `name`, `id`, `folder` (an absolute path), `kind`, `summary`, `licence`, `hue`, `window_port` and `engine_port`; `references/tools.md` has every argument. Leave both ports out and the app gets the block `formanything_projects_ports` answers: the first from 6300 and 8300 that no family app, no other project and nothing running uses, so two made apps never clash.
+   Through MCP the same values go to `formanything_projects_new` as `name`, `id`, `folder` (an absolute path), `kind`, `summary`, `licence`, `hue`, `stack`, `window_port` and `engine_port`; `references/tools.md` has every argument. Leave both ports out and the app gets the block `formanything_projects_ports` answers: the first from 6300 and 8300 that no family app, no other project and nothing running uses, so two made apps never clash.
 
-   Making an app writes a new folder, so it waits for the person to allow it in the FormAnything window, from the MCP server and from the command line alike; with no window open it is refused as `no_window` (`connect`). Opening a folder that is not on the list yet waits the same way. The answer is `{project, files, licence, copyleft, note, kit_notes}`: the row, every file written, the licence written, whether it is copyleft (such an app cannot share code with the family's Apache-2.0 apps), the sentence about review when the licence is not Apache-2.0, and the kit's own notes. With a licence outside the eight, `LICENSE` is a placeholder: tell the person to replace the whole file with the licence's full text, because clause 8.1 fails on it until they do.
+   Making an app writes a new folder, so it waits for the person to allow it in the FormAnything window, from the MCP server and from the command line alike; with no window open it is refused as `no_window` (`connect`). Opening a folder that is not on the list yet waits the same way. The answer is `{project, stack, files, licence, copyleft, note, kit_notes}`: the row, every file written, the licence written, whether it is copyleft (such an app cannot share code with the family's Apache-2.0 apps), the sentence about review when the licence is not Apache-2.0, and the kit's own notes. With a licence outside the eight, `LICENSE` is a placeholder: tell the person to replace the whole file with the licence's full text, because clause 8.1 fails on it until they do.
 3. Read back what was made: `projects show [id]`, `projects tree [id]`, `projects file [id] README.md`. The tree leaves out installs and build output. Reading a file outside the project, a symbolic link or a binary file is refused.
 4. Check it at once (`check-and-fix`). A new app passes every MUST clause the tool checks; anything else means the values or the kit went wrong, and is worth reporting.
 5. Tell the person the next steps are the Family step (what the app may take from the family, `family-step`), the Spec step (`spec-step`), then Check and Build, where Doctor, Install and Run boot the app on its own ports (`build-step`). The new app's folder has no git repository yet; the Submit step needs one, committed and pushed to a public GitHub repository.

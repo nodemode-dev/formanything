@@ -11,7 +11,7 @@ FormAnything is live: the family's compiler builds it for macOS, Windows, Linux 
 | Area | State |
 | --- | --- |
 | Ideas, New, Spec, Check, Build and Submit in the window, on Linux | Stable, run on Linux in a browser and in the Linux desktop app |
-| The CLI and the MCP server (60 tools) | Stable |
+| The CLI and the MCP server (62 tools) | Stable |
 | The Form App Contract kit and the template | Stable; FormAnything keeps every MUST clause of its own contract |
 | macOS and Windows desktop apps | Released by formcompiler, **not run** by the developers on either system |
 | The agent dock with a signed-in agent | **Not seen**: the programs were started but never signed in |

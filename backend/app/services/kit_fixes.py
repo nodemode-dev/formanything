@@ -3,7 +3,7 @@ import os
 import re
 from pathlib import Path
 
-from app.services import paths, projects
+from app.services import build_steps, paths, projects
 
 LIST = "fixes.json"
 FORMAT = "form-app-kit-fixes"
@@ -87,9 +87,10 @@ def missing_in(root: Path) -> list[dict]:
     logs = None
     fixes = _list()
     every = _all(root) if fixes else []
+    other = build_steps.stack(root) != "python"
     for fix in fixes:
         probe = fix.get("probe")
-        if not isinstance(probe, dict):
+        if not isinstance(probe, dict) or (other and any(str(p).startswith("backend/") for p in probe.get("look") or [])):
             continue
         try:
             if _present(root, probe, every):

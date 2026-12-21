@@ -142,15 +142,16 @@ Beside the steps:
 An agent reaches FormAnything three ways: its MCP server, its skill packs and the agent dock in its window. All three use the same engine as the window and the command line, so a project made by an agent is on Home at once.
 
 ```sh
-./formanything mcp                          # MCP server on stdio; the running engine also answers POST /mcp
+./formanything run mcp                      # MCP server on stdio; run mcp --check says whether it answers
 ./formanything cli projects list            # the command line, JSON out; ./formanything cli --help lists it all
 ./formanything cli projects new FormDemo --id formdemo --folder ~/apps   # free ports, a hue and a kind of its own
+./formanything cli stacks suggest "syncs folders to a server"   # which starter kit suits an idea; new takes --stack go
 ./formanything cli check formdemo           # or a folder: ./formanything cli check ../some-app
 ./formanything agents install [--dry-run]   # register with Claude Code, Codex, Cursor, Antigravity and Grok
 ./formanything agents status                # program by program: installed, signed in, registered
 ```
 
-**What an agent can do.** One table of 72 operations answers the window, the command line and agents alike; 60 are MCP tools named `formanything_<operation>`, and the eleven that only the person runs (settling a brief, ticking an item, giving trust and the like), with the table itself, have none. Tools that only read say so (`readOnlyHint`) and run at once. The eighteen that run a program, bring code from the network, write outside FormAnything's data folder, decide where a build writes, stop a running build, forget a project, remove pulled source or check a folder outside the projects wait for the person to choose Deny, Allow once or, for an agent in one of the dock's tabs, Always allow in this project. The command line counts as an agent too: each command that waits says so in its `--help`, and is refused when no window is open. [`skills/formanything-driving/references/tools.md`](skills/formanything-driving/references/tools.md) lists every tool with its arguments.
+**What an agent can do.** One table of 74 operations answers the window, the command line and agents alike; 62 are MCP tools named `formanything_<operation>`, and the eleven that only the person runs (settling a brief, ticking an item, giving trust and the like), with the table itself, have none. Tools that only read say so (`readOnlyHint`) and run at once. The eighteen that run a program, bring code from the network, write outside FormAnything's data folder, decide where a build writes, stop a running build, forget a project, remove pulled source or check a folder outside the projects wait for the person to choose Deny, Allow once or, for an agent in one of the dock's tabs, Always allow in this project. The command line counts as an agent too: each command that waits says so in its `--help`, and is refused when no window is open. [`skills/formanything-driving/references/tools.md`](skills/formanything-driving/references/tools.md) lists every tool with its arguments.
 
 | Where | How |
 |---|---|

@@ -33,7 +33,7 @@ Every Form app is driven from its root by one launcher, `./[id]` (`[id].bat` on 
 
 | Command | What it does |
 | --- | --- |
-| `./[id] mcp` | The MCP server on stdio. When an engine of this app is running it bridges to it, so the window shows every change; otherwise it runs headless on the same data folder. |
+| `./[id] run mcp` (or `mcp`) | The MCP server on stdio; `run mcp --check` says on one line whether it answers and with how many tools. When an engine of this app is running it bridges to it, so the window shows every change; otherwise it runs headless on the same data folder. |
 | `./[id] agents sync` | Writes `agents/manifest.json` and `skills/[id]-driving/references/command-catalogue.md` from the catalogue and the live tool list, and mirrors `skills/` into `.claude/skills` and `.agents/skills`. |
 | `./[id] agents sync --check`, `./[id] agents check` | Changes nothing; exit 1 with one line per problem when the mirrors, the pack format, the MCP configs, the manifest, the command reference or the dock module's hashes have drifted. |
 | `./[id] agents install [client ...] [--dry-run]` | Registers the app's MCP server and copies the packs for the agent programs of this user; `--dry-run` says what it would change. |
@@ -62,8 +62,9 @@ Run from a FormAnything checkout (or from the registry's `kit/` copy, which is t
 
 | Command | What it does |
 | --- | --- |
-| `python3 -I kit/tools/formapp.py new DEST --id ID --name NAME [options]` | Makes a new app from the template. DEST must not exist or must be empty, and its parent folder must exist. |
+| `python3 -I kit/tools/formapp.py new DEST --id ID --name NAME [options]` | Makes a new app from a starter kit (`--stack python`, `go`, `rust` or `web`). DEST must not exist or must be empty, and its parent folder must exist. |
 | `python3 -I kit/tools/formapp.py validate FOLDER [--json] [--explain CLAUSE]` | The contract report, with a "to change" sentence under each finding; exit 1 when a MUST clause failed. `--explain` prints a clause's text, what the checker reads, what it found and what to change. |
+| `python3 -I kit/tools/formapp.py stacks [--for TEXT] [--kind KIND] [--json]` | The starter kits, what each is good for, and the one that suits TEXT with the reason. |
 | `python3 -I kit/tools/formapp.py entry FOLDER` | Prints the proposed `apps/[id].json` as the checker reads it. |
 | `python3 -I kit/tools/formapp.py --version` | The contract version the checker checks by (`Form App Contract 1`). |
 | `./formanything cli projects new NAME --id ID [--folder DIR] [options]` | The same `new`, through FormAnything's engine; the app is made at `DIR/ID` and added to the projects list. |
