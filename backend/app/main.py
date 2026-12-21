@@ -19,9 +19,19 @@ log = logging.getLogger("formanything")
 CORE = ("health", "window", "settings", "live")
 
 
+def keep_keys() -> None:
+    from app.services import form_secrets, provider_keys
+
+    try:
+        provider_keys.start()
+    except form_secrets.SecretsError as exc:
+        log.error("the provider keys cannot be reached: %s", exc)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     bus.attach(asyncio.get_running_loop())
+    keep_keys()
     bus.emit("engine.started", {"version": __version__})
     yield
     from app.services import runtime, terminal

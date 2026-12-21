@@ -189,8 +189,12 @@ nothing about you or your projects anywhere. It makes these requests, each only 
   package registries its own files name, as it would if you ran it yourself.
 - **The Assistant** (0.13.0, off until you turn it on in Preferences, Providers): your question and the list of the window's
   commands go to the one provider you chose, with your key, over https or to an address on your own network; List models
-  asks the same provider for its models. Keys are kept in the data folder's `provider-keys.json`, mode 0600, and are never
-  returned to the window, logged or sent anywhere else.
+  asks the same provider for its models. Keys are kept in the system's password store (macOS Keychain,
+  Windows Credential Manager, the Secret Service or KWallet on Linux), and only where there is none in `secrets.sealed`
+  in the data folder, sealed with AES-GCM under a key kept apart from it in your user config folder, or on Android in the
+  Android Keystore (0.14.0; the plain file of earlier versions is moved there at the first start and deleted). They are
+  never returned to the window, logged or sent anywhere else; `keys.json` holds only each key's last four characters. The
+  sealed file guards against a copied data folder, not against another program running as you.
 - **The agent dock** runs the agent programs you installed (Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity, Ollama) in your project's
   folder; what they send is theirs, under their own terms. Its Install button (0.11.0) runs, only when you press it, the
   maker's own published install line for that program in a visible tab (for Grok, `curl -fsSL https://x.ai/cli/install.sh | bash`),

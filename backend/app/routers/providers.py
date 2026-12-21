@@ -5,7 +5,7 @@ import time
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 
-from app.services import providers, settings, window_key
+from app.services import provider_keys, providers, settings, window_key
 
 STEPS = 12
 KEEP = 8
@@ -35,7 +35,7 @@ def _stored() -> tuple[dict, dict]:
 
 
 def _view(data: dict, assistant: dict) -> dict:
-    return {"providers": data, "assistant": assistant, "keys": providers.key_views(data),
+    return {"providers": data, "assistant": assistant, "keys": providers.key_views(data), "store": provider_keys.store(),
             "presets": [{"id": p.id, "name": p.name, "base_url": p.base_url, "local": p.local} for p in providers.PRESETS]}
 
 

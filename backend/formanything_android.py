@@ -31,7 +31,7 @@ def _environment(home: str, here: Path, port: int) -> Path:
     return data
 
 
-def start(home: str) -> str:
+def start(home: str, secrets_key) -> str:
     if _HELD.get("address"):
         return _HELD["address"]
     here = Path(__file__).resolve().parent
@@ -42,8 +42,9 @@ def start(home: str) -> str:
 
     log = logging.getLogger("formanything")
     from app.main import app
-    from app.services import window_key
+    from app.services import provider_keys, window_key
 
+    provider_keys.start(bytes(secrets_key))
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, loop="asyncio", http="h11", ws="wsproto",
                                            lifespan="on", log_level="info", access_log=False))
     failure: list[BaseException] = []
