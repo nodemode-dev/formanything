@@ -18,7 +18,8 @@ Every Form app has the same window, menus, settings, agent dock and desktop shel
 1. takes the template's files, leaving out the paths in the kit's `without`, and writes the files in `copy` to their second place;
 2. lays the kit's `files/` over them, a file of the kit winning over the template's;
 3. replaces the names, ports, summary and licence in all of them, by the map in `../template/TEMPLATE.json`;
-4. writes `setup/stack.json` into the app: the kit's own description, from which `validate` knows where the engine is (the table in section 4 of `../CONTRACT.md`).
+4. writes `.claude/skills` and `.agents/skills` as copies of the app's `skills/`, as `agents sync` does, so a kit ships a changed skill page once;
+5. writes `setup/stack.json` into the app: the kit's own description, from which `validate` knows where the engine is (the table in section 4 of `../CONTRACT.md`).
 
 The `python` kit has no `files/`: it is the template.
 

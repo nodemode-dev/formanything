@@ -290,10 +290,10 @@ STACK_LOOKS: dict[str, dict[str, tuple[str, str]]] = {
         "3.4": ("frontend/HASHOUT_LOG.md", "Add the log beside the code: a title, then one entry per decision saying why the code is as it is."),
         "4.1": ("a .ts file in the engine module's folder, frontend/index.html and frontend/src/main.ts", "Add the missing file; the kit's web stack has the smallest one that works."),
         "4.2": ("src-tauri/src/main.rs, the one program of an app with no engine process", "Keep the shell's program at src-tauri/src/main.rs."),
-        "4.3": ("every .rs file under src-tauri/src, for 0.0.0.0", "Remove every 0.0.0.0: whatever the shell serves, it serves to this computer alone."),
+        "4.3": ("every .rs file under src-tauri/, for 0.0.0.0", "Remove every 0.0.0.0: whatever the shell serves, it serves to this computer alone."),
         "4.11": ("whether frontend/package-lock.json and src-tauri/Cargo.lock are there", "Commit the lock files npm and cargo write."),
-        "4.17": ("every .rs file under src-tauri/src, for the word selfcheck", "Handle --selfcheck in the shell's program: print one JSON object and exit non-zero when something is missing."),
-        "6.3": ("mcp.transports in agents/manifest.json, and every .rs file under src-tauri/src for a quoted route /mcp", "Drop http from the transports the agents script writes, or serve /mcp from the shell."),
+        "4.17": ("every .rs file under src-tauri/, for the word selfcheck", "Handle --selfcheck in the shell's program: print one JSON object and exit non-zero when something is missing."),
+        "6.3": ("mcp.transports in agents/manifest.json, and every .rs file under src-tauri/ for a quoted route /mcp", "Drop http from the transports the agents script writes, or serve /mcp from the shell."),
         "8.4": ("each dependency of frontend/package.json, against the text of NOTICE.md", "Add a NOTICE.md row naming the dependency, its licence and where it is used."),
     },
 }
@@ -442,7 +442,7 @@ class App:
     def engine_sources(self) -> list[str]:
         stack, folder = self.stack(), self.engine_folder()
         if stack == "web":
-            return [f for f in self.files() if f.startswith("src-tauri/src/") and f.endswith(".rs")]
+            return [f for f in self.files() if f.startswith("src-tauri/") and f.endswith(".rs")]
         suffix = {"go": ".go", "rust": ".rs"}.get(stack, ".py")
         return [f for f in self.files() if f.startswith(folder + "/") and f.endswith(suffix) and not f.endswith("_test.go")]
 
@@ -2207,6 +2207,7 @@ def plan_copy(template: Path, data: dict) -> list[tuple[str, str]]:
 STACKS_DIR = Path(__file__).resolve().parent.parent / "stacks"
 STACK_FILE = "STACK.json"
 STACK_SCHEMA = "stack.schema.json"
+SKILL_MIRRORS = (".claude/skills", ".agents/skills")
 LOCK_NAMES = {"Cargo.lock", "go.sum", "package-lock.json"}
 
 
@@ -2263,6 +2264,12 @@ def lay_over(template: Path, data: dict, stack: dict, stacks: Path = STACKS_DIR)
                 raise NewError(f"the {stack['id']} kit holds {STACK_RECORD}, which new writes itself")
             kinds[rel] = "lock" if rel in locks or rel.rsplit("/", 1)[-1] in LOCK_NAMES else kind
             sources[rel] = files / rel
+    for rel in [r for r in kinds if under(r, list(SKILL_MIRRORS))]:
+        del kinds[rel], sources[rel]
+    for rel in [r for r in kinds if r.startswith("skills/")]:
+        for mirror in SKILL_MIRRORS:
+            to = mirror + rel[len("skills"):]
+            kinds[to], sources[to] = kinds[rel], sources[rel]
     return sorted(kinds.items()), sources
 
 
