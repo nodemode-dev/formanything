@@ -38,6 +38,18 @@ frontend/
 
 ---
 
+## Starter kits on New, and the family's gear, menus, settings, side panel and tour · 0.14.0 (index.html, src/panes/new/, src/panes/prefs/, src/shell/side-panel.ts, menubar.ts, menus.ts, command-sets.ts, shell.ts, types.ts, projects.ts, src/dock-tour.ts, src/dock-adapter.ts, src/providers.ts, src/icons.ts, src/strings.ts, src/styles/)
+
+New has a Starter kit row (`stacks.ts`): Python, Go, Rust, Web. The four names are in the page from the first paint and the engine's list fills in the sentences, so nothing moves. Half a second after the summary or the kind changes, the engine suggests a kit and says why; the suggestion is taken only until the person picks one, and then it is offered on a button. The file list on the right names the kit's own engine folder.
+
+Providers says where a key is kept from the engine's `store`, because keys no longer sit in a plain file.
+
+The menus had the 75% cap but nothing said there was more below: they now fade and show the pill. Preferences: the bend's radius is at most half the drop; the scroll spy rests 700 ms after a click instead of waiting for `scrollend`, which some web views never send, leaving the highlight dead; Home and End work on the list; the window moves by its head (`move.ts`) and remembers where; under 900 px the list is icons. The gear is FormDeck's.
+
+The sidebar is `--side-w` wide (232, from 180 to 420), read in the head script before the first paint; `--sidebar-w` is that or 0 when hidden, so the dock's limits need no change. The tour's flag is set when the tour starts (`dock-tour.ts`), Skip is its button, and Preferences, Agent dock and the Window menu show it again. `src/dock/` is unchanged.
+
+---
+
 ## The window on Android: form factors, the app bar, the Termux tab · 0.13.0 (index.html, src/shell/android.ts, src/assistant/termux.ts, src/styles/android.css, src/dock-adapter.ts, src/panes/idea/index.ts, src/shell/shell.ts, src/main.ts, src/styles/tokens.css, src/icons.ts)
 
 The Android shell sets `window.__FORM_PLATFORM__` before any script, so the boot script in `index.html` writes `data-platform` and `data-form` on the root before the first paint, and `android.ts` keeps them in step on `form-platform`. The layouts are the contract's order: `desktop` is the desktop layout; `tablet` is the same layout with touch-sized controls (`--touch-*` tokens raise the control heights and the bar); `phone` is one column, with the sidebar and the bar's centre left out and every pane reached from the commands. On Android the top bar is the app bar. The revised contract C4 shows the full menu row on every form factor, with or without a keyboard, so it is never hidden there: on a narrow window it scrolls sideways inside the bar instead of wrapping or pushing the tools out. The bar's last button, shown only on Android, opens the command palette as the overflow menu, the same command list the menus read. (The first version hid the row unless a desktop-wide window had a hardware keyboard; review against the revised contract removed that.)

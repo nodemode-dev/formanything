@@ -5,7 +5,8 @@ import type { MenuDef, SubDef } from './menus';
 
 const MENU_SHARE = 0.75;
 const MENU_PAD = 4;
-const CHEVRON = '<svg viewBox="0 0 8 12" aria-hidden="true"><path d="M2 1.5 6.5 6 2 10.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const MORE = '<div class="fa-menu-more" aria-hidden="true"><svg viewBox="0 0 12 8"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
+const CHEVRON ='<svg viewBox="0 0 8 12" aria-hidden="true"><path d="M2 1.5 6.5 6 2 10.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 interface Row {
   el: HTMLButtonElement;
@@ -190,6 +191,7 @@ function openMenu(key: string, keyboard: boolean, focusLast = false): void {
   setAttr(btn, 'aria-expanded', 'true');
   openKey = key;
   list.el.scrollTop = 0;
+  showMore(pop, true);
   if (keyboard) {
     const all = usable(list);
     (focusLast ? all[all.length - 1] : all[0])?.focus({ preventScroll: true });
@@ -216,6 +218,8 @@ function showSub(row: Row, keyboard: boolean): void {
   subPop.setAttribute('aria-label', row.sub.label);
   setAttr(row.el, 'aria-expanded', 'true');
   openSub = row.sub.sub;
+  list.el.scrollTop = 0;
+  showMore(subPop, true);
   if (keyboard) usable(list)[0]?.focus({ preventScroll: true });
 }
 
@@ -331,11 +335,24 @@ export function focusMenubar(): void {
   if (first?.dataset.menu) openMenu(first.dataset.menu, true);
 }
 
+function showMore(panel: HTMLElement, instant = false): void {
+  const list = panel.querySelector<HTMLElement>('.fa-menu-list:not([hidden])');
+  const more = !panel.hidden && !!list && list.scrollHeight - list.clientHeight - list.scrollTop > 1;
+  if (instant) panel.classList.add('no-fade');
+  panel.classList.toggle('has-more', more);
+  if (instant) {
+    void getComputedStyle(qs(panel, '.fa-menu-more')).opacity;
+    panel.classList.remove('no-fade');
+  }
+}
+
 function makePop(cls: string): HTMLElement {
   const el = document.createElement('div');
   el.className = cls;
   el.setAttribute('role', 'menu');
   el.hidden = true;
+  el.innerHTML = MORE;
+  el.addEventListener('scroll', () => showMore(el), { capture: true, passive: true });
   document.body.append(el);
   return el;
 }

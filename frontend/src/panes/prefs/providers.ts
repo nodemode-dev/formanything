@@ -7,7 +7,9 @@ import type { Provider, ProvidersView } from '../../providers';
 const NEW = '__new';
 const T = {
   title: 'Providers',
-  text: "The language model the assistant uses. Pick a provider, give its key and choose a model. The key is kept in FormAnything's data folder, readable only by you, and is sent only to that provider's address.",
+  text: "The language model the assistant uses. Pick a provider, give its key and choose a model. The key is sent only to that provider's address.",
+  storeSystem: "Keys are kept in this computer's password store, not in a file.",
+  storeFile: "This computer has no password store FormAnything can use, so keys are kept in a sealed file in its data folder.",
   assistant: 'Assistant',
   assistantToggle: 'Turn the assistant on',
   assistantHint: "Off until you turn it on. On, the agent dock has an Assistant tab: ask it in words and it runs FormAnything's own commands, the ones the menus and keys run.",
@@ -70,7 +72,7 @@ export const providersSection: PrefsSection = {
     <div class="prefs-row">
       <label class="prefs-label" for="prefs-provider-key">${esc(T.key)}</label>
       <div class="prefs-control field-line"><input id="prefs-provider-key" class="input mono" type="password" autocomplete="off" spellcheck="false" data-field="key"><button class="btn" type="button" data-act="key">${esc(T.keySave)}</button><button class="btn" type="button" data-act="unkey">${esc(T.keyRemove)}</button></div>
-      <p class="prefs-hint">${esc(T.keyHint)}</p>
+      <p class="prefs-hint">${esc(T.keyHint)} <span data-field="store">${esc(T.storeSystem)}</span></p>
     </div>
     <div class="prefs-row">
       <span class="prefs-label"></span>
@@ -143,6 +145,7 @@ export const providersSection: PrefsSection = {
     const paint = (v: ProvidersView) => {
       view = v;
       if (enabled.checked !== v.assistant.enabled) enabled.checked = v.assistant.enabled;
+      setText(qs(box, '[data-field="store"]'), v.store === 'file' ? T.storeFile : T.storeSystem);
       const first = !shown;
       if (!shown || (!draft && !v.providers.list.some((p) => p.id === shown))) shown = activeProvider(v)?.id ?? v.providers.list[0]?.id ?? '';
       paintOptions(v);

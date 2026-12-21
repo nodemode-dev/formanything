@@ -124,7 +124,12 @@
   min-height: var(--ctl-xl);
   padding: var(--sp-3) var(--sp-4);
   border-bottom: 1px solid var(--line-1);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
+.prefs-head:active { cursor: grabbing; }
 .prefs-head-icon { display: inline-flex; flex: none; color: var(--ink-soft); }
 .prefs-head-icon svg { width: var(--icon-s); height: var(--icon-s); }
 .prefs-head-text { flex: 1 1 auto; min-width: 0; }
@@ -285,6 +290,13 @@
 .seg-btn:hover:not(:disabled) { color: var(--text-primary); background: var(--hover); }
 .seg-btn[aria-checked="true"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--text-primary); }
 .seg-btn:disabled { opacity: 0.45; cursor: default; }
+
+@media (max-width: 900px) {
+  .prefs { --prefs-rail-w: 64px; }
+  .prefs-nav-list { align-items: center; }
+  .prefs-tab { justify-content: center; width: 40px; padding: 0; }
+  .prefs-tab-label, .prefs-fold { display: none; }
+}
 
 @container prefs-pages (max-width: 620px) {
   .prefs-row { grid-template-columns: minmax(0, 1fr); grid-template-areas: "label" "control" "hint"; }

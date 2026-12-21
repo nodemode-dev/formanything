@@ -11,6 +11,7 @@ import { errorText } from './format';
 import { guide, handStage, signedIn, watchGuide } from '../guide/store';
 import { G } from '../guide/strings';
 import { focusMenubar } from './menubar';
+import { sideHidden, toggleSide } from './side-panel';
 import { wantsNativeMenus, refreshNativeMenus } from './native-menu';
 import { RECENT_SLOTS } from './menus';
 import { flashNote } from './topbar';
@@ -471,6 +472,26 @@ export function windowCommands(ctx: ShellContext, defs: PaneDef[], palette: () =
       detail: () => C.installDetail(name),
       run: () => void ctx.dock.install(kind),
     })),
+    {
+      id: 'agents.tour',
+      group: 'agents',
+      icon: 'terminal',
+      title: () => C.tour,
+      menu: () => 'Show Agent Dock Tour Again',
+      run: () => {
+        if (ctx.dock.tour()) return;
+        ctx.dock.open();
+      },
+    },
+    {
+      id: 'window.side',
+      group: 'window',
+      icon: 'panes',
+      title: () => (sideHidden() ? C.sideShow : C.sideHide),
+      menu: () => (sideHidden() ? 'Show the Side Panel' : 'Hide the Side Panel'),
+      keys: { alt: true, shift: true, code: 'KeyB', label: 'B' },
+      run: toggleSide,
+    },
     {
       id: 'window.dockSide',
       group: 'window',

@@ -52,6 +52,11 @@
     root.setAttribute('data-platform', 'android');
     root.setAttribute('data-form', plat.form === 'desktop' || plat.form === 'tablet' ? plat.form : 'phone');  }
   else if (window.__TAURI_INTERNALS__ && !/Mac/.test(navigator.platform) && window.__FORMANYTHING_TITLEBAR !== 'mac') root.classList.add(window.__FORMANYTHING_TITLEBAR === 'desktop' ? 'has-desktop-titlebar' : 'has-own-titlebar');
+  try {
+    var sw = parseFloat(localStorage.getItem('formanything.sidePanel'));
+    if (sw >= 180 && sw <= 420) root.style.setProperty('--side-w', sw + 'px');
+    if (localStorage.getItem('formanything.sidePanelHidden') === '1') root.setAttribute('data-side', 'hidden');
+  } catch (e) {}
   var open = false, h = 300, w = 560, side = 'bottom';
   try {
     var dock = JSON.parse(localStorage.getItem('formanything.dock') || '{}');

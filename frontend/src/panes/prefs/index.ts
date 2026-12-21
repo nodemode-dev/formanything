@@ -12,9 +12,11 @@ import { keys } from './keys';
 import { trust } from './trust';
 import { tools } from './tools';
 import { providersSection } from './providers';
+import { dockSection } from './dock';
+import { movable } from './move';
 
 const P = S.prefs;
-const SECTIONS: PrefsSection[] = [look, licence, data, tools, providersSection, registry, keys, trust];
+const SECTIONS: PrefsSection[] = [look, licence, data, tools, providersSection, dockSection, registry, keys, trust];
 
 const KEPT = 'formanything.prefs.section';
 const FOLDED = 'formanything.prefs.rail';
@@ -87,9 +89,9 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const gap = F.left - R.right;
     const trunk = Math.round(R.right - F.left + gap * 0.45);
     const dy = py - ty;
-    const r = 10;
+    const r = Math.min(10, Math.abs(dy) / 2);
     const dir = dy > 0 ? 1 : -1;
-    const d = Math.abs(dy) < 2 * r
+    const d = r < 1
       ? `M ${sx} ${ty} H ${trunk} V ${py} H -7`
       : `M ${sx} ${ty} H ${trunk - r} a ${r} ${r} 0 0 ${dir > 0 ? 1 : 0} ${r} ${dir * r} V ${py - dir * r} a ${r} ${r} 0 0 ${dir > 0 ? 0 : 1} ${r} ${dir * r} H -7`;
     if (d !== wireD) {
@@ -129,7 +131,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const want = card.getBoundingClientRect().top - pages.getBoundingClientRect().top + pages.scrollTop - 12;
     const top = Math.max(0, Math.min(want, pages.scrollHeight - pages.clientHeight));
     if (Math.abs(top - pages.scrollTop) < 1) return;
-    spyQuiet = behavior === 'smooth' ? Infinity : performance.now() + SPY_QUIET_MS;
+    spyQuiet = performance.now() + SPY_QUIET_MS;
     pages.scrollTo({ top, behavior });
   };
   const show = (id: string, focus = false) => {
@@ -176,23 +178,22 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (tab?.dataset.id) show(tab.dataset.id);
   });
   list.addEventListener('keydown', (ev) => {
-    const step = ev.key === 'ArrowDown' ? 1 : ev.key === 'ArrowUp' ? -1 : 0;
-    if (!step) return;
-    ev.preventDefault();
     const at = SECTIONS.findIndex((s) => s.id === current);
-    show(SECTIONS[(at + step + SECTIONS.length) % SECTIONS.length].id, true);
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: SECTIONS.length - 1 }[ev.key];
+    if (to === undefined) return;
+    ev.preventDefault();
+    show(SECTIONS[(to + SECTIONS.length) % SECTIONS.length].id, true);
   });
   pages.addEventListener('scroll', spy, { passive: true });
-  pages.addEventListener('scrollend', () => {
-    if (spyQuiet === Infinity) spyQuiet = 0;
-  }, { passive: true });
   list.addEventListener('scroll', queueWire, { passive: true });
   qs(el, '.prefs-done').addEventListener('click', () => closePopout());
+  const settle = movable(frame, head, 'formanything.prefs.spot');
   const sized = new ResizeObserver(() => drawWire());
   sized.observe(frame);
   window.addEventListener('resize', queueWire);
   onPopout((id, open) => {
     if (id !== 'prefs' || !open) return;
+    settle();
     mark(current);
     scrollTo(current, 'auto');
     drawWire();
