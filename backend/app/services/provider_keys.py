@@ -60,6 +60,10 @@ def delete(name: str) -> None:
 
 
 def summary(name: str) -> tuple[bool, str]:
+    try:
+        start()
+    except form_secrets.SecretsError:
+        return False, ""
     return key_index.summary(name)
 
 
