@@ -22,10 +22,21 @@ src-tauri/
     ├── packaged.rs       where the engine is; `formanything cli` and `mcp`
     ├── reveal.rs         splash minimum, bar finish, fallback, rounded splash
     ├── traffic_lights.rs macOS lights in the 38 px row, set_window_title
+    ├── window_store.rs   the copy of the page's local storage, put back on a new port
     └── win_job.rs        the Windows job object that ends the engine with the shell
 ```
 
 Icons: the owner's, in `icons/` since 0.4.0. The first desktop build, its times and its bundles: `#first-build`.
+
+---
+
+## run mcp from the packaged app, the engine's folder on Windows, a copy of the window's memory · 0.14.0 (src/packaged.rs, src/window_store.rs, src/lib.rs, build.rs, capabilities/default.json, tauri.windows.conf.json)
+
+`packaged.rs` hands `run mcp` and `--mcp` to the engine beside `mcp` and `cli`; `run` alone is not handed on, so a later word stays free.
+
+`tauri.windows.conf.json` packs `binaries/formanything-engine-files` beside the engine's program: on Windows the engine is one folder, not one file that unpacks itself at each start.
+
+`window_store.rs` copies the page's local storage to `window-store.json` in the config folder and puts it back before any script. Local storage belongs to one port; the engine's port can change when another program holds it, and the theme, panel sizes and the dock tour's flag were then lost. The window key is never in local storage.
 
 ---
 

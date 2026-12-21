@@ -8,6 +8,7 @@ mod system_wayland;
 mod titlebar;
 mod traffic_lights;
 mod ui_scale;
+mod window_store;
 #[cfg(windows)]
 mod win_job;
 
@@ -141,6 +142,7 @@ fn open_main(handle: &tauri::AppHandle, url: &str, key: Option<&str>) -> bool {
                 tauri::webview::NewWindowResponse::Deny
             }
         });
+    let built = built.initialization_script(window_store::script(handle, &origin));
     let built = built.initialization_script(format!("window.__FORMANYTHING_TITLEBAR = {:?};", titlebar::mode()));
     let built = match key {
         Some(value) => built.initialization_script(format!("if (window.location.origin === {origin:?}) {{ window.__FORMANYTHING_WINDOW_KEY = {value:?}; }}")),
@@ -346,7 +348,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(Backend(Mutex::new(None)))
         .manage(Engine(Mutex::new(String::new())))
-        .invoke_handler(tauri::generate_handler![reveal::app_ready, engine_url, traffic_lights::set_window_title, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set, titlebar::titlebar_get, titlebar::titlebar_set])
+        .invoke_handler(tauri::generate_handler![reveal::app_ready, engine_url, traffic_lights::set_window_title, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set, titlebar::titlebar_get, titlebar::titlebar_set, window_store::window_store_set])
         .setup(|app| {
             let handle = app.handle().clone();
             #[cfg(target_os = "linux")]
