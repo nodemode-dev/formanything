@@ -49,6 +49,7 @@ if "%CLEAN%"=="1" (
   popd
   if exist backend\build\pyinstaller rmdir /s /q backend\build\pyinstaller
   if exist backend\dist-engine rmdir /s /q backend\dist-engine
+  if exist src-tauri\binaries\formanything-engine-files rmdir /s /q src-tauri\binaries\formanything-engine-files
   if exist src-tauri\binaries\formanything-engine* del /q src-tauri\binaries\formanything-engine*
 )
 call :step "building the window"

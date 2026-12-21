@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   frontend:
@@ -47,13 +47,19 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+            kit/template/backend/requirements.txt
+            kit/template/backend/requirements-dev.txt
       - name: Install
         run: python -m pip install -r backend/requirements.txt -r backend/requirements-dev.txt
       - name: Compile every module
-        run: python -m compileall -q backend/app backend/formanything_engine.py setup/agents.py
+        run: python -m compileall -q backend/app backend/formanything_engine.py backend/engine_start.py setup/agents.py
       - name: Self check (every router imports)
         run: python backend/formanything_engine.py --selfcheck
+      - name: The MCP server answers with no window open
+        run: ./formanything run mcp --check
       - name: Window authority and MCP tests
         env:
           PYTHON_KEYRING_BACKEND: keyring.backends.fail.Keyring
@@ -115,6 +121,12 @@ jobs:
         run: python3 -I kit/tools/kit_hashes.py --check
       - name: The checker starts
         run: python3 -I kit/tools/formapp.py --version
+      - name: An app made from each starter kit keeps every MUST clause
+        run: |
+          for kit in python go rust web; do
+            python3 -I kit/tools/formapp.py new "$RUNNER_TEMP/$kit" --id formzed --name FormZed --stack "$kit" --summary "It's a \"test\" of \\ and é"
+            python3 -I kit/tools/formapp.py validate "$RUNNER_TEMP/$kit"
+          done
       - name: FormAnything keeps every MUST clause of its own contract
         run: python3 -I kit/tools/formapp.py validate .
 
@@ -125,16 +137,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: System libraries the desktop shell links
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev
+      - name: Linux packages
+        timeout-minutes: 15
+        uses: nodemode-dev/formcompiler/actions/linux-packages@main
+        with:
+          packages: libwebkit2gtk-4.1-dev
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Stand-ins for the built window and the frozen engine the shell's build step looks for
         run: |
           mkdir -p frontend/dist

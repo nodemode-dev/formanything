@@ -6,6 +6,16 @@ Current build version: v0.13.0
 
 ---
 
+## One folder for the engine on Windows, run mcp, and the family's package action · 0.14.0 (freeze_backend, clean, clean.bat, desktop_dev, desktop_dev.bat, ../build_app.bat, ../formanything, ../formanything.bat, agents.py, ../.github/workflows/ci.yml)
+
+A one-file engine unpacks itself into `%TEMP%` at every start, and an antivirus can hold it there past the window's limit. On Windows the freeze is now one folder: the program goes to `src-tauri/binaries/formanything-engine-<target>.exe` and its files to `src-tauri/binaries/formanything-engine-files`, which `src-tauri/tauri.windows.conf.json` bundles beside it. The self-check runs on the program in `dist-engine`, where its folder is beside it under the right name. macOS and Linux keep one file. `clean` and `build_app.bat --clean` remove the folder, and the desktop development scripts freeze again when it is missing, since a checkout frozen by an earlier version has the program without it. PyInstaller collects keyring's submodules, because keyring finds its stores by name and a frozen engine without them would quietly use the sealed file.
+
+`./formanything run mcp` is the family's one spelling of the MCP command; `mcp` stays. The manifest says how an installed app starts it (`mcp.launch`): `agents sync` reads the program from `tauri.conf.json`'s `externalBin` and the words from `engine_start.py`, and only when the engine's `main()` begins with `engine_start.prepare()`, so the manifest cannot promise a command the program does not take.
+
+CI installs WebKitGTK through formcompiler's `linux-packages` action, which picks the fastest mirror and keeps the packages between runs. It is the family's own action and is named at `main`. The kit job makes an app from each starter kit, with a summary holding an apostrophe, quotes, a backslash and an accented letter, and checks it.
+
+---
+
 ## build_android, android_wheels.py, notices_android.py · 0.13.0 (build_android, android_wheels.py, notices_android.py)
 
 `build_android` is FormPDF's script with FormAnything's names (sprint contract C5): the window, the Android wheels no index publishes, the staged engine and resources, the notices, then Gradle, writing `release-dist/formanything-<version>-android-arm64.apk`. It stages one more thing than FormPDF: `formanything_res`, the kit (from `kit/kit.sha256`, as `freeze_backend` does), the skill packs, the manual and the window, which the engine reads from disk. `android_wheels.py` is FormPDF's unchanged but for its temporary folder's name; it builds pydantic-core, the one package FastAPI needs that publishes no Android wheel. `notices_android.py` is FormAnything's own: FormPDF's reads a notices module and kept licence texts this repository does not have, so this one lists the runtime and shell components by hand and every installed Python package from its own metadata, followed by the licence files the packages ship.
