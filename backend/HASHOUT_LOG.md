@@ -2,7 +2,7 @@
 
 Living log for the engine (Python, FastAPI). Source files stay comment-free; what they would have said lives here, newest entry first.
 
-Current build version: v0.13.0
+Current build version: v0.14.0
 
 ## Map
 
@@ -10,14 +10,15 @@ Current build version: v0.13.0
 backend/
 ├── requirements.txt          exact pins, purpose and licence per line
 ├── boot_backend(.bat)        development engine: venv, then uvicorn on 127.0.0.1:8269 with reload
-├── formanything_engine.py    the frozen sidecar's entry: --version, --selfcheck, cli, mcp, serve
+├── formanything_engine.py    the frozen sidecar's entry: --version, --selfcheck, cli, run mcp, serve
+├── engine_start.py           the family's first step of an engine: no WMI question, the MCP words, --check
 └── app/
     ├── __init__.py           __version__
     ├── main.py               the app, CORS, the two guards, every router found, the built window
     ├── operations.py         the one operations table: Op, Param, register, load, arguments, call (#operations)
     ├── op_routes.py          a feature's routes made from the table
     ├── features/             one module per feature declaring its operations: projects, project_files, check,
-    │                         contract, family, source, skills, spec, build, catalogue
+    │                         contract, family, source, skills, spec, build, catalogue, stacks
     ├── templates/spec/       SPEC.md and PROVENANCE.md, filled by spec_init
     ├── cli.py                the command line made from the table; writes go through a running engine's /mcp
     ├── mcp.py                the MCP server made from the table, on stdio (#mcp)
@@ -40,6 +41,30 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
     services/claude_code.py   the 0600 MCP config file with formanything_tab and formmcp, the Claude Code tab
     services/chat.py          the stream-JSON conversation, permission answers, replay
 ```
+
+---
+
+## Four starter kits to choose from · 0.14.0 (app/services/stacks.py, app/features/stacks.py, app/routers/stacks.py, app/services/projects.py, app/services/build_steps.py, app/services/build.py, app/services/build_evidence.py, app/services/kit_fixes.py, app/services/tool_paths.py)
+
+`stacks_list` and `stacks_suggest` run the kit's own `formapp.py stacks`, so the words, the reasons and the list exist once, in the kit, and an installed engine says what its kit says. The suggestion is a plain match of words with its reason in a sentence, never a model: it must work with no account, and the person has to be able to see why. `projects_new` takes `stack`, python when it is left out, and passes it to `new`.
+
+A made app says what its engine is in `setup/stack.json`; `build_steps.stack` reads it through the kit's `App`, so there is one reader. From it, each step that needs Python also needs Go or Rust (`needs`), Run and Engine freeze stop asking for `backend/venv` in an app that has none, and a kit fix that looks into `backend/` is passed over. Go is probed always but shown only for a Go app (`machine_for`), because a machine line that turns red over a tool no open project needs would send people to install it for nothing. The scripts in `setup/` stay Python in every kit, so Python stays a need of each.
+
+---
+
+## The provider keys moved into the system's password store · 0.14.0 (app/services/form_secrets.py, app/services/key_index.py, app/services/provider_keys.py, app/services/providers.py, app/routers/providers.py, app/main.py, formanything_android.py)
+
+0.13.0 kept them in `provider-keys.json`, mode 0600, because FormAnything had no key store; any program or backup that copied the data folder had them in plain text. They now go where FormVis and the rest of the family keep theirs: `form_secrets.py` (the family's file, unchanged) puts a key in the system's password store and, where there is none or it does not answer, into `secrets.sealed`, sealed with AES-GCM under a key in the user's config folder. `key_index.py` keeps `keys.json`, the names and last four characters, so Preferences, Providers never opens the password store and never raises its password question; a key is read the first time a request uses it and held for the session. `provider_keys.get` looks in that index first, so asking a local Ollama that has no key does not reach the store either. The index can be missing or older than the store (a key saved by a build without it, a data folder put back from a backup): the first question of a run then reads the store's list of names, never a key, merges it in once and marks the file (`.adopted`), so a saved key never looks lost.
+
+The old file is moved at the first start, before the engine serves, and deleted only when every key in it is kept (`_move_plain`); if the store refuses, the file stays, the log says so without naming a key, and the next start tries again. `GET /api/providers` says which store is in use (`store`: system or file). On Android the sealing key comes from the Android Keystore through `SecretKey.kt`, handed to `start`. Checked with keyring's fail backend: the plain file goes, no file in the data folder holds the key, the key still reads back, saving and removing work. Not checked here: a real Keychain, Credential Manager or Secret Service.
+
+---
+
+## The engine asks Windows nothing that can hang, and run mcp is its MCP command · 0.14.0 (engine_start.py, formanything_engine.py)
+
+**The pipe from the window (2026-12-21).** `own_stdin()`, called by `prepare()`, here and in the Python starter kit, moves stdin to a private descriptor and gives 0 the null device before anything loads. On Windows the C runtime locks descriptor 0 while a read waits; NumPy's OpenBLAS (its Fortran runtime looks at stdin as it loads), or a program that inherits the pipe, then waits for ever. This, not WMI, is what stopped FormWav 2.48.5: no report has shown the WMI hang described below, so that part is a precaution. GFORTRAN_STDIN_UNIT=-1 is set with `os.putenv`, so programs given a copy of `os.environ` do not get it. Checked on Linux with a shim that adds Windows' lock; not run on Windows.
+
+On Windows, Python 3.12's `platform` module asks WMI with no time limit, and on a PC whose WMI never answers an engine hung before it opened its port (FormWav 2.48.5). `engine_start.prepare()`, the family's file unchanged, is now the first call of `main()`: it turns that question off before any import of the app, and reads `run mcp`, `mcp` and `--mcp` as one command. `run mcp --check` starts the server the way an agent program does, asks it for its tools and prints one line. `watch_start` writes the place in the code to the log when the start takes more than 30 seconds, so the window's own message has something to show.
 
 ---
 

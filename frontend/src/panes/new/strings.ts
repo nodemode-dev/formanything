@@ -11,7 +11,16 @@ export const NB = {
   ideaHint: 'A settled idea fills in the name, id, kind and summary, and its brief stays with the app. Settle an idea in Ideas to see it here.',
   ideaOption: (name: string) => `${name} (settled)`,
   ideaPicked: (name: string) => `Filled in from the settled brief of ${name}.`,
+  kit: {
+    label: 'Starter kit',
+    first: [['python', 'Python'], ['go', 'Go'], ['rust', 'Rust'], ['web', 'Web']] as Array<[string, string]>,
+    hint: 'What the engine behind the window is written in. The window looks and works the same in every kit.',
+    folders: { python: 'backend', go: 'engine', rust: 'engine', web: 'frontend/src/engine' } as Record<string, string>,
+    whyEmpty:'Write a summary or a kind and FormAnything suggests one.',
+    use: (name: string) => `Use ${name}`,
+  },
   pv: {
+    stack: 'Starter kit',
     made: 'What will be made',
     files: 'Files',
     folder: 'Folder',
@@ -29,7 +38,7 @@ export const NB = {
     portsAuto: 'Proposed by the engine',
     portsText: (w: string, p: string, e: string) => `${w} · ${p} · ${e}`,
     blank: 'None, a blank app',
-    tree: ['{id}/', '  apps/{id}.json', '  backend/', '  frontend/', '  src-tauri/', '  AGENTS.md', '  NOTICE.md'],
+    tree: ['{id}/', '  apps/{id}.json', '  {engine}/', '  frontend/', '  src-tauri/', '  AGENTS.md', '  NOTICE.md'],
     note: 'Written from the family\'s template: it boots, and its contract check passes from the first run.',
   },
 };

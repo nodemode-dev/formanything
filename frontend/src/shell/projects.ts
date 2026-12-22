@@ -18,6 +18,7 @@ export interface NewProject {
   name: string;
   id: string;
   folder: string;
+  stack?: string;
   identifier?: string;
   kind?: string;
   summary?: string;

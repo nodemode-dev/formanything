@@ -2,7 +2,7 @@
 
 Living log for the window: the shell, the shared styles, the engine client, the build files and the panes. Source files stay comment-free; what they would have said lives here. Newest entry first.
 
-Current build version: v0.13.0
+Current build version: v0.14.0
 
 ## Org-navi-map
 
@@ -35,6 +35,18 @@ frontend/
     └── panes/<name>/     one folder per pane, found by the shell (home, new, project, check, build: its style sheet is styles/build.css, its gate line is shared with project and check;
                           docs and prefs at the sidebar's foot)
 ```
+
+---
+
+## Starter kits on New, and the family's gear, menus, settings, side panel and tour · 0.14.0 (index.html, src/panes/new/, src/panes/prefs/, src/shell/side-panel.ts, menubar.ts, menus.ts, command-sets.ts, shell.ts, types.ts, projects.ts, src/dock-tour.ts, src/dock-adapter.ts, src/providers.ts, src/icons.ts, src/strings.ts, src/styles/)
+
+New has a Starter kit row (`stacks.ts`): Python, Go, Rust, Web. The four names are in the page from the first paint and the engine's list fills in the sentences, so nothing moves. Half a second after the summary or the kind changes, the engine suggests a kit and says why; the suggestion is taken only until the person picks one, and then it is offered on a button. The file list on the right names the kit's own engine folder.
+
+Providers says where a key is kept from the engine's `store`, because keys no longer sit in a plain file.
+
+The menus had the 75% cap but nothing said there was more below: they now fade and show the pill. Preferences: the bend's radius is at most half the drop; the scroll spy rests 700 ms after a click instead of waiting for `scrollend`, which some web views never send, leaving the highlight dead; Home and End work on the list; the window moves by its head (`move.ts`) and remembers where; under 900 px the list is icons. The gear is FormDeck's.
+
+The sidebar is `--side-w` wide (232, from 180 to 420), read in the head script before the first paint; `--sidebar-w` is that or 0 when hidden, so the dock's limits need no change. The tour's flag is set when the tour starts (`dock-tour.ts`), Skip is its button, and Preferences, Agent dock and the Window menu show it again. `src/dock/` is unchanged.
 
 ---
 

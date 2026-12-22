@@ -7,6 +7,7 @@ cd "$FORMANYTHING_ROOT"
 [ -x frontend/node_modules/.bin/tauri ] || setup/install_frontend
 triple="$(fa_target_triple)" || fa_die "rustc not found; run ./formanything install-desktop"
 [ -f "src-tauri/binaries/formanything-engine-${triple}$(fa_exe)" ] || setup/freeze_backend
+if [ "$(fa_os)" = windows ] && [ ! -d src-tauri/binaries/formanything-engine-files ]; then setup/freeze_backend; fi
 booted=""
 if ! fa_listening "$FORMANYTHING_PORT" ||! fa_listening "$FORMANYTHING_WINDOW_PORT"; then
   setup/boot_all > /dev/null 2>&1 &

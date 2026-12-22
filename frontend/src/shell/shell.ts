@@ -1,5 +1,6 @@
-import { buildPaneHost, discoverPanes, hasPane, hashPane, initialPane, mountAll, onPaneChange, paneIsStep, showPane } from './panes';
+import { buildPaneHost, closePopout, discoverPanes, hasPane, hashPane, initialPane, mountAll, onPaneChange, paneIsStep, showPane } from './panes';
 import { buildSidebar, markCurrent } from './sidebar';
+import { mountSidePanel } from './side-panel';
 import { mountTopBar } from './topbar';
 import { mountAndroid } from './android';
 import { mountThemeSwitch } from './theme';
@@ -19,6 +20,7 @@ import { paneCommands, projectCommands, windowCommands } from './command-sets';
 import { palette } from '../palette/palette';
 import { mountKeys } from './keys';
 import { DOCK_RIGHT_MIN, dockChord, isChord as isDockChord, windowDock } from '../dock-adapter';
+import { setTourSeen } from '../dock-tour';
 import { keepFocus } from './focus';
 import { announceChecks } from './announce';
 import type { FocusKeeper } from './focus';
@@ -66,6 +68,15 @@ const dockApi: DockApi = {
   assistant: () => {
     keeper?.wantDock();
     theAssistant?.();
+  },
+  tour: () => {
+    setTourSeen(false);
+    if (!theDock?.isOpen()) return false;
+    closePopout();
+    setTourSeen(true);
+    keeper?.wantDock();
+    void theDock.guide();
+    return true;
   },
   side: () => theDock?.side() ?? 'bottom',
   storedSide: () => theDock?.storedSide() ?? 'bottom',
@@ -122,6 +133,7 @@ export function boot(): void {
   commands.register(windowCommands(ctx, defs, () => palette.open()));
   buildPaneHost(defs);
   buildSidebar(ctx, openPane);
+  mountSidePanel();
   palette.mount();
   mountKeys({ paletteOpen: palette.isOpen, togglePalette: palette.open });
   mountTopBar(goHome);

@@ -255,12 +255,12 @@ def _doctor_lines(job: Job) -> None:
     found = build_steps.probe()
     build_steps.remember(found)
     job.add(f"{OWN}this computer, as FormAnything reads it:")
-    for need, row in found["needs"].items():
+    for need, row in build_steps.machine_for(found, job.root)["needs"].items():
         at = f" at {row['path']}, from {row.get('where') or 'the search'}" if row.get("path") else ""
         job.add(f"{OWN}  {need}: {row.get('found') or 'not found'}{at}")
     job.add(f"{OWN}{tool_paths.looked()}")
     for step in build_steps.STEPS:
-        why = build_steps.blocked(step.name, found)
+        why = build_steps.blocked(step.name, found, job.root)
         if why:
             job.add(f"{OWN}cannot run here: {step.title}, because {why}")
 
@@ -468,7 +468,7 @@ def _plan(pid: str, steps: str) -> tuple[Path, list[str], str, list[str], dict]:
     rows = {r["step"]: r for r in cat["steps"]}
     found = build_steps.facts()
     if steps == "all":
-        chosen = [n for n in build_steps.PIPELINE if rows.get(n, {}).get("offered") and not build_steps.blocked(n, found)]
+        chosen = [n for n in build_steps.PIPELINE if rows.get(n, {}).get("offered") and not build_steps.blocked(n, found, root)]
         if not chosen:
             raise OpError("not_offered", "The launcher offers no step that can run on this computer: run Doctor to see what is missing.", "steps")
     else:
@@ -476,7 +476,7 @@ def _plan(pid: str, steps: str) -> tuple[Path, list[str], str, list[str], dict]:
         if row is None or not row["offered"]:
             said = (row or {}).get("reason") or f"the contract has no {steps} step: choose one of {', '.join(CHOICES)}"
             raise OpError("not_offered", said[:1].upper() + said[1:] + ".", "steps")
-        why = build_steps.blocked(steps, found)
+        why = build_steps.blocked(steps, found, root)
         if why:
             raise OpError("cannot_run_here", f"{row['title']} cannot run here: {why}. Run Doctor again once it is installed.", "steps")
         why = build_steps.unready(root, steps)
@@ -565,10 +565,10 @@ def overview(pid: str) -> dict:
         rec = _record(row["step"], kept.get(row["step"]), live)
         if isinstance(rec.get("bundles"), list):
             rec["bundles"] = [{**b, "present": Path(str(b.get("path", ""))).exists()} for b in rec["bundles"] if isinstance(b, dict)]
-        rows.append({**row, **rec, "evidence": seen.get(row["step"], dict(build_evidence.NONE)), "blocked": build_steps.blocked(row["step"], found) if row["offered"] else None, "unready": build_steps.unready(root, row["step"]) if row["offered"] else None})
+        rows.append({**row, **rec, "evidence": seen.get(row["step"], dict(build_evidence.NONE)), "blocked": build_steps.blocked(row["step"], found, root) if row["offered"] else None, "unready": build_steps.unready(root, row["step"]) if row["offered"] else None})
     rust = {**build_steps.rust_options(), "bundles_in": [str(p / "release" / "bundle") for p in build_steps.bundle_roots(root)], "prefix": build_steps.env_prefix(root)}
     bundles = seen.get("desktop-build", {}).get("bundles") or []
-    return {"id": pid, "launcher": cat["launcher"], "steps": rows, "running": live.step if live else None, "build": job.view() if job else None, "machine": found, "bundles": bundles, "ports": build_steps.ports(root), "rust": rust, "limits": build_steps.limits()}
+    return {"id": pid, "launcher": cat["launcher"], "steps": rows, "running": live.step if live else None, "build": job.view() if job else None, "machine": build_steps.machine_for(found, root), "bundles": bundles, "ports": build_steps.ports(root), "rust": rust, "limits": build_steps.limits()}
 
 
 def status(pid: str, step: str | None = None, since: int = 0, lines: int | None = None) -> dict:

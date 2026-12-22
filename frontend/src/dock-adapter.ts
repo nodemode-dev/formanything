@@ -12,6 +12,7 @@ import { A, mountAssistant } from './assistant';
 import { mountTermux, TX } from './assistant/termux';
 import { onAndroid } from './shell/android';
 import { icon } from './icons';
+import { DOCK_KEY, setTourSeen } from './dock-tour';
 
 type Extra = 'antigravity' | 'grok' | 'opencode' | 'ollama';
 type Kind = Exclude<PtyKind, 'agent'> | Extra;
@@ -25,7 +26,6 @@ interface ProgramRow { installed?: boolean; version?: string | null; install?: s
 interface Status { contract?: string; programs?: Partial<Record<Listed, ProgramRow>> }
 interface ChatStatus extends ProgramRow { running: boolean; state: string; session: string | null; mode?: ChatMode; folder?: string | null; formmcp?: boolean }
 
-export const DOCK_KEY = 'formanything.dock';
 export const DOCK_SIZES = { minHeight: 140, maxHeightShare: 0.7, defaultHeight: 300, minWidth: 320, maxWidthShare: 0.6, defaultWidth: 560 };
 export const DOCK_RIGHT_MIN = 960;
 const CONTRACT_MAJOR = '2.';
@@ -209,6 +209,7 @@ export function windowDock(ctx: ShellContext): WindowDock {
       chatPlaceholder: S.dock.chatPlaceholder,
       tourAskBody: S.dock.tourAskBody,
       grok: 'Grok Build',
+      tourClose: 'Skip',
       tourInstalledBody: `Claude Code is installed. The robot button here opens it; the first time, it may ask you to sign in. ${ALL_AGENTS}`,
       tourReadyBody: `Claude Code is installed and signed in. The robot button here opens it when you want it to take on a bigger job. ${ALL_AGENTS}`,
     },
@@ -224,7 +225,11 @@ export function windowDock(ctx: ShellContext): WindowDock {
       message: (err) => (held && errorKind(err) === 'refused' ? S.shell.heldElsewhere : err instanceof EngineError ? err.message : null),
       kind: errorKind,
     },
-    firstRun: () => true,
+    firstRun: () => {
+      if (document.querySelector('.fa-popout-root:not([hidden]), dialog[open]')) return false;
+      setTourSeen(true);
+      return true;
+    },
     terminal: {
       list: async () => {
         const listed = await engine.read<Listing>('/api/terminal');

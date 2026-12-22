@@ -8,6 +8,7 @@ import com.chaquo.python.android.AndroidPlatform
 import java.util.concurrent.Executors
 
 private const val MCP_PATH = "/mcp"
+private const val KEY_ALIAS = "formanything-secrets"
 private const val WATCH_MS = 3000L
 
 class Engine(private val context: Context) {
@@ -36,9 +37,14 @@ class Engine(private val context: Context) {
         starting = true
         worker.execute {
             val result = runCatching {
-                if (!Python.isStarted()) Python.start(AndroidPlatform(context))
-                val said = Python.getInstance().getModule("formanything_android")
-                    .callAttr("start", Files.home(context).absolutePath).toString()
+                val key = FormSecretKey.load(context, KEY_ALIAS)
+                val said = try {
+                    if (!Python.isStarted()) Python.start(AndroidPlatform(context))
+                    Python.getInstance().getModule("formanything_android")
+                        .callAttr("start", Files.home(context).absolutePath, key).toString()
+                } finally {
+                    key.fill(0)
+                }
                 val parts = said.split("\n", limit = 2)
                 require(parts.size == 2 && parts[0].startsWith("http://127.0.0.1:")) { "the engine gave no address" }
                 EngineProvider.publish(parts[0], parts[1], MCP_PATH)

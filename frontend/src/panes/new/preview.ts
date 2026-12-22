@@ -7,6 +7,8 @@ export interface PreviewValues {
   folder: string;
   identifier: string;
   kind: string;
+  stack: string;
+  stackName: string;
   summary: string;
   licence: string;
   window_port: string;
@@ -17,6 +19,7 @@ const ROWS: Array<[string, string]> = [
   ['folder', NB.pv.folder],
   ['identifier', NB.pv.identifier],
   ['kind', NB.pv.kind],
+  ['stack', NB.pv.stack],
   ['licence', NB.pv.licence],
   ['ports', NB.pv.ports],
   ['idea', NB.pv.idea],
@@ -54,10 +57,11 @@ export function paintPreview(box: HTMLElement, v: PreviewValues, ideaName: strin
   line(box, 'folder', folder, !v.folder);
   line(box, 'identifier', v.identifier || `ai.nodemode.${id}`, !v.identifier);
   line(box, 'kind', v.kind || NB.pv.none, !v.kind);
+  line(box, 'stack', v.stackName, false);
   line(box, 'licence', v.licence || NB.pv.none, !v.licence);
   const w = Number(v.window_port);
   const ports = v.window_port || v.engine_port ? NB.pv.portsText(v.window_port || NB.pv.auto, Number.isInteger(w) && w > 0 ? String(w + 1) : NB.pv.auto, v.engine_port || NB.pv.auto) : NB.pv.portsAuto;
   line(box, 'ports', ports, !(v.window_port || v.engine_port));
   line(box, 'idea', ideaName || NB.pv.blank, !ideaName);
-  NB.pv.tree.forEach((t, i) => setText(qs(box, `[data-tree="${i}"]`), t.replaceAll('{id}', id)));
+  NB.pv.tree.forEach((t, i) => setText(qs(box, `[data-tree="${i}"]`), t.replaceAll('{id}', id).replace('{engine}', NB.kit.folders[v.stack] ?? 'backend')));
 }

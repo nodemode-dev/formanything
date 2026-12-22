@@ -20,9 +20,9 @@ The checkout passes `verify`. For desktop work: Rust stable, the Tauri system li
 ./formanything freeze
 ```
 
-`setup/freeze_backend` builds the window if `frontend/dist` is missing, copies `kit/` without installs or build output into `backend/build/kit`, and freezes `backend/formanything_engine.py` with PyInstaller (one file) carrying the built window as `frontend_dist` and the kit as `kit`. It writes `src-tauri/binaries/formanything-engine-[target triple]` and runs that file's `--selfcheck` with a scratch data folder; the freeze fails if the self-check does. `FORMANYTHING_TARGET` sets the triple when `rustc` is absent.
+`setup/freeze_backend` builds the window if `frontend/dist` is missing, copies `kit/` without installs or build output into `backend/build/kit`, and freezes `backend/formanything_engine.py` with PyInstaller (one file; on Windows one program and its folder, `formanything-engine-files`, because a one-file engine unpacks itself at every start and an antivirus can hold it there) carrying the built window as `frontend_dist` and the kit as `kit`. It writes `src-tauri/binaries/formanything-engine-[target triple]` and runs that file's `--selfcheck` with a scratch data folder; the freeze fails if the self-check does. `FORMANYTHING_TARGET` sets the triple when `rustc` is absent.
 
-The frozen engine answers the same entry points as the source one: `--selfcheck`, `--version`, `cli ...`, `mcp`, and serving. It carries no Python of its own for the kit's tool, so `--selfcheck` reports `kit_python`: the interpreter `projects new` and `check` would start, or that none was found.
+The frozen engine answers the same entry points as the source one: `--selfcheck`, `--version`, `cli ...`, `run mcp` (with `--check`; `mcp` stays), and serving. It carries no Python of its own for the kit's tool, so `--selfcheck` reports `kit_python`: the interpreter `projects new` and `check` would start, or that none was found.
 
 ## The desktop app
 

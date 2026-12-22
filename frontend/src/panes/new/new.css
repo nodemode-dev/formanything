@@ -15,6 +15,12 @@
   line-height: var(--line);
 }
 .new-licence-pick { flex: 1; min-width: 0; }
+.new-kit .segbar { justify-self: start; align-self: flex-start; }
+.new-kit-hint { height: calc(2 * 1em * var(--line)); overflow: hidden; }
+.new-kit-why { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; height: var(--ctl-md); color: var(--text-secondary); font-size: var(--fs-12); }
+.new-kit-why span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.new-kit-why .btn { flex: none; }
+.new-kit-why .btn[hidden] { display: none; }
 .new-actions {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

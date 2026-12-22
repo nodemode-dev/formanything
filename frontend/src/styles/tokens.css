@@ -199,7 +199,8 @@
   --status-problems-w: 22ch;
   --status-dock-w: 14ch;
   --status-version-w: 21ch;
-  --sidebar-w: 216px;
+  --side-w: 232px;
+  --sidebar-w: var(--side-w);
   --main-min-w: 560px;
   --dock-side-min-w: 320px;
   --nav-h: 34px;

@@ -13,7 +13,7 @@
   grid-template-columns: minmax(0, 1fr) 0;
   grid-template-areas: "top top" "main main" "dock dock" "status status";
 }
-:root[data-form="phone"] .fa-side { display: none; }
+:root[data-form="phone"] :is(.fa-side, .fa-side-seam, .fa-side-tab) { display: none; }
 :root[data-form="phone"] .fa-top-mid { display: none; }
 :root[data-form="phone"] .fa-wordmark { font-size: 0; gap: 0; }
 :root[data-form="phone"] .fa-status [data-status="address"], :root[data-form="phone"] .fa-status [data-status="version"] { display: none; }

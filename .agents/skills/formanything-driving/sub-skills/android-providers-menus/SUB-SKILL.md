@@ -1,6 +1,6 @@
 ---
 name: android-providers-menus
-description: "FormAnything 0.13.0 on Android, its language model providers and Assistant, and its menus and titlebar. Use when the person runs FormAnything on an Android tablet, phone, DeX or Chromebook and asks what works there, wants an agent through Termux, chooses or sets up a provider (OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio or their own), turns the Assistant on, or asks where the menus are on Linux, Windows or macOS and how to get the desktop's own titlebar back on Linux."
+description: "FormAnything 0.14.0 on Android, its language model providers and Assistant, and its menus and titlebar. Use when the person runs FormAnything on an Android tablet, phone, DeX or Chromebook and asks what works there, wants an agent through Termux, chooses or sets up a provider (OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio or their own), turns the Assistant on, or asks where the menus are on Linux, Windows or macOS and how to get the desktop's own titlebar back on Linux."
 ---
 
 # android-providers-menus
@@ -24,7 +24,7 @@ None. The facts here are the app's; read `references/tools.md` for the tools the
 ## Providers and the Assistant
 
 - Preferences, Providers holds the provider: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, and any number of the person's own OpenAI-compatible providers (name, address, key, model). List models fills the model from the provider's own list.
-- Keys stay in FormAnything's data folder, readable only by the person's account, and are sent only to that provider's address. Never ask the person to paste a key into a chat or a file.
+- Keys are kept in the computer's password store, or in a sealed file where there is none (on Android, sealed under the Android Keystore), and are sent only to that provider's address. Never ask the person to paste a key into a chat or a file.
 - The Assistant (a tab of the agent dock, and View, Assistant) is off until the person turns it on there. It runs only the window's own commands, the ones the menus and keys run; anything that asks for approval still asks.
 
 ## Menus and titlebar

@@ -1,17 +1,14 @@
 from __future__ import annotations
 
 import json
-import os
 import re
-import threading
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
 
 from app import __version__
-from app.services import paths
+from app.services import form_secrets, provider_keys
 
-KEYS_FILE = "provider-keys.json"
 ANTHROPIC_VERSION = "2023-06-01"
 MAX_TOKENS = 2048
 PLAIN_ID = re.compile(r"^[A-Za-z0-9-]{1,48}$")
@@ -109,61 +106,37 @@ def find(data: dict, pid: str | None = None) -> dict | None:
     return next((p for p in data["list"] if p["id"] == want), None)
 
 
-_keys_lock = threading.Lock()
-
-
-def _keys_path():
-    return paths.home() / KEYS_FILE
-
-
-def _read_keys() -> dict:
-    try:
-        data = json.loads(_keys_path().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return {k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, str)} if isinstance(data, dict) else {}
-
-
-def _write_keys(keys: dict) -> None:
-    target = _keys_path()
-    part = target.with_name(target.name + f".part-{os.getpid()}")
-    with os.fdopen(os.open(part, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
-        f.write(json.dumps(keys, indent=2, sort_keys=True))
-    os.chmod(part, 0o600)
-    os.replace(part, target)
-
-
 def key_set(pid: str, key: str) -> None:
     if not PLAIN_ID.match(pid):
         raise ProviderError(f"{pid!r} is not a provider id")
     key = key.strip()
     if not key or any(c.isspace() for c in key) or len(key) > 4096:
         raise ProviderError("That does not look like a key.")
-    with _keys_lock:
-        keys = _read_keys()
-        keys[key_ref(pid)] = key
-        _write_keys(keys)
+    try:
+        provider_keys.put(key_ref(pid), key)
+    except (form_secrets.SecretsError, OSError) as exc:
+        raise ProviderError(f"The key could not be saved: {exc}") from None
 
 
 def key_clear(pid: str) -> None:
-    with _keys_lock:
-        keys = _read_keys()
-        if keys.pop(key_ref(pid), None) is not None:
-            _write_keys(keys)
+    try:
+        provider_keys.delete(key_ref(pid))
+    except (form_secrets.SecretsError, OSError) as exc:
+        raise ProviderError(f"The key could not be removed: {exc}") from None
 
 
 def _key(pid: str) -> str | None:
-    with _keys_lock:
-        return _read_keys().get(key_ref(pid))
+    try:
+        return provider_keys.get(key_ref(pid))
+    except (form_secrets.SecretsError, OSError) as exc:
+        raise ProviderError(f"The saved key could not be read: {exc}") from None
 
 
 def key_views(data: dict) -> list[dict]:
-    with _keys_lock:
-        keys = _read_keys()
     out = []
     for p in data["list"]:
-        key = keys.get(key_ref(p["id"]))
-        out.append({"id": p["id"], "present": bool(key), "last4": key[-4:] if key and len(key) >= 8 else None})
+        present, last4 = provider_keys.summary(key_ref(p["id"]))
+        out.append({"id": p["id"], "present": present, "last4": last4 or None})
     return out
 
 

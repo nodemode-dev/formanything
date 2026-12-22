@@ -2,3 +2,5 @@ fastapi==0.141.1   # the engine's HTTP framework; MIT
 uvicorn[standard]==0.53.0   # the server and its websocket support; BSD-3-Clause
 ptyprocess==0.7.0; sys_platform != "win32"   # the dock's terminal tabs on macOS and Linux; ISC
 pywinpty==3.0.5; sys_platform == "win32"   # the dock's terminal tabs on Windows (ConPTY); MIT
+keyring==25.7.0   # the provider keys, in the system's password store; MIT
+cryptography==51.0.1   # the sealed file for those keys where there is no password store; Apache-2.0 OR BSD-3-Clause

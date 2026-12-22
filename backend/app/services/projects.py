@@ -6,7 +6,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.services import kit_tool, licences, paths, settings
+from app.services import kit_tool, licences, paths, settings, stacks
 from app.services.bus import bus
 from app.services.errors import OpError
 
@@ -351,6 +351,9 @@ def validate_new(body) -> dict:
     licence = (licences.spelled(given) if isinstance(given, str) else given) or settings.get().get("licence") or licences.DEFAULT
     if not licences.well_formed(licence):
         raise OpError("invalid_licence", licences.SHAPE, "licence")
+    stack = body.get("stack") or stacks.BASE
+    if stack not in stacks.IDS:
+        raise OpError("bad_request", f"Choose the starter kit from {', '.join(stacks.IDS)}, or leave it out for {stacks.BASE}.", "stack")
     window_port = _port(body, "window_port")
     engine_port = _port(body, "engine_port")
     if window_port is None and engine_port is None:
@@ -367,7 +370,7 @@ def validate_new(body) -> dict:
             raise OpError("id_taken", f"The brief {idea} already belongs to the project {held['project']}: start a new idea for another app.", "idea")
         if held["state"] != "settled":
             raise OpError("bad_request", f"The brief {idea} is not settled yet: settle it in Ideas first, or make the app without it.", "idea")
-    return {"name": name, "id": pid, "parent": parent.resolve(), "identifier": identifier or None, "kind": kind or None, "summary": summary, "licence": licence, "hue": hue.lower() if hue else None, "window_port": window_port, "engine_port": engine_port, "idea": idea}
+    return {"name": name, "id": pid, "parent": parent.resolve(), "identifier": identifier or None, "kind": kind or None, "summary": summary, "licence": licence, "hue": hue.lower() if hue else None, "window_port": window_port, "engine_port": engine_port, "stack": stack, "idea": idea}
 
 
 def create(body) -> dict:
@@ -381,7 +384,7 @@ def create(body) -> dict:
     if dest.is_symlink() or (dest.exists() and (not dest.is_dir() or any(dest.iterdir()))):
         raise OpError("folder_exists", f"{dest} already exists and is not an empty folder: choose another folder or id.", "folder")
     args = ["new", str(dest), f"--id={pid}", f"--name={spec['name']}"]
-    for flag, key in (("--identifier", "identifier"), ("--kind", "kind"), ("--summary", "summary"), ("--licence", "licence"), ("--hue", "hue"), ("--window-port", "window_port"), ("--engine-port", "engine_port")):
+    for flag, key in (("--identifier", "identifier"), ("--kind", "kind"), ("--summary", "summary"), ("--licence", "licence"), ("--hue", "hue"), ("--window-port", "window_port"), ("--engine-port", "engine_port"), ("--stack", "stack")):
         if spec[key] is not None:
             args.append(f"{flag}={spec[key]}")
     code, made, err = kit_tool.run([*args, "--json"])
@@ -407,7 +410,7 @@ def create(body) -> dict:
     said = licences.notes(written)
     if licences.copyleft(written) and any("copyleft" in n for n in kit_notes):
         said = said[:1]
-    return {"project": project, "files": files, "licence": written, "copyleft": licences.copyleft(written), "note": " ".join(said) or None, "kit_notes": kit_notes, "brief": tied}
+    return {"project": project, "stack": spec["stack"], "files": files, "licence": written, "copyleft": licences.copyleft(written), "note": " ".join(said) or None, "kit_notes": kit_notes, "brief": tied}
 
 
 def _report_file(pid: str) -> Path:

@@ -54,6 +54,8 @@ MANIFEST = ROOT / "agents" / "manifest.json"
 DRIVING = "formanything-driving"
 REFERENCE = SKILLS / DRIVING / "references" / "tools.md"
 ENGINE = ROOT / "backend" / "formanything_engine.py"
+STARTER = ROOT / "backend" / "engine_start.py"
+TAURI = ROOT / "src-tauri" / "tauri.conf.json"
 PORTAL_PATHS = ROOT / "backend" / "app" / "services" / "formportal_paths.py"
 ROUTERS = ROOT / "backend" / "app" / "routers"
 DOCK_DIR = ROOT / "frontend" / "src" / "dock"
@@ -241,6 +243,19 @@ def dock() -> dict:
     return {"present": True, "positions": positions, "tabs": tabs}
 
 
+def server_launch() -> dict | None:
+    try:
+        bundled = json.loads(TAURI.read_text(encoding="utf-8"))["bundle"]["externalBin"]
+        entry, start = ENGINE.read_text(encoding="utf-8"), STARTER.read_text(encoding="utf-8")
+    except (OSError, ValueError, KeyError):
+        return None
+    program = next((Path(b).name for b in bundled if Path(b).name == ENGINE.stem.replace("_", "-")), None)
+    words = re.search(r'(?m)^MCP_WORDS = \((\[[^\]]+\])', start)
+    if not program or not words or not re.search(r"(?m)^def main\(\)[^\n]*:\n    engine_start\.prepare\(\)", entry):
+        return None
+    return {"binary": program, "args": json.loads(words.group(1))}
+
+
 def manifest(tools: list[dict]) -> str:
     names = [t["name"] for t in tools]
     doc = {
@@ -252,6 +267,7 @@ def manifest(tools: list[dict]) -> str:
             "read_only": [t["name"] for t in tools if read_only(t)],
             "approval_gated": [t["name"] for t in tools if approval_gated(t)],
             "transports": transports(),
+            "launch": server_launch(),
         },
         "skills": [{"name": n, "sub_skills": sub_skills(n)} for n in packs()],
         "dock": dock(),
@@ -275,6 +291,8 @@ def manifest_problems(text: str) -> list[str]:
             out.append(f"agents/manifest.json: {where} repeats a name")
     if not mcp["tools"]:
         out.append("agents/manifest.json: the MCP server lists no tool")
+    if not mcp["launch"]:
+        out.append("agents/manifest.json: mcp.launch is empty, because tauri.conf.json bundles no engine or its entry no longer starts with engine_start.prepare()")
     for p in doc["dock"]["positions"]:
         if p not in ("left", "right", "bottom", "floating"):
             out.append(f"agents/manifest.json: dock position {p!r} is not one the manifest knows")

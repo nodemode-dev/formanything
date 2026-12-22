@@ -5,6 +5,8 @@ cd /d "%~dp0"
 set "CMD=%~1"
 if /i "%CMD%"=="cli" goto :engine
 if /i "%CMD%"=="mcp" goto :engine
+if /i "%CMD%"=="--mcp" goto :engine
+if /i "%CMD%"=="run" if /i "%~2"=="mcp" goto :engine
 if /i "%CMD%"=="agents" goto :agents
 if /i "%CMD%"=="claude" goto :agents
 if /i "%CMD%"=="codex" goto :agents
@@ -54,7 +56,7 @@ exit /b 0
 :usage
 echo formanything.bat [command]
 echo   boot ^| install [--lite] ^| install-desktop ^| backend ^| frontend ^| build ^| serve ^| freeze
-echo   desktop dev ^| desktop build [--config FILE] ^| cli ... ^| mcp ^| agents sync^|check^|install^|status ^| doctor ^| clean [--all] ^| version ^| help
+echo   desktop dev ^| desktop build [--config FILE] ^| cli ... ^| run mcp [--check] ^| mcp ^| agents sync^|check^|install^|status ^| doctor ^| clean [--all] ^| version ^| help
 echo   claude^|codex^|cursor^|antigravity^|grok [--in ^<folder or project id^>] [args]
 echo   a first message for that program: put it in FORMANYTHING_MESSAGE, or in a file named by FORMANYTHING_MESSAGE_FILE, not on this line
 exit /b 0

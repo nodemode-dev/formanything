@@ -1,13 +1,13 @@
 # The window and the menus
 
-This page names every part of FormAnything's window and every menu item, as v0.13.0 shows them. The sections "The window", "The project workspace" and "The menus" of `docs/MANUAL.md` say the same at more length.
+This page names every part of FormAnything's window and every menu item, as v0.14.0 shows them. The sections "The window", "The project workspace" and "The menus" of `docs/MANUAL.md` say the same at more length.
 
 ## The parts of the window
 
 | Part | What is in it |
 | --- | --- |
 | Title bar | at the left the mark and the menus; in the middle the open project's name, and a sentence when something needs saying (for example that this window can only look); at the right **Home**, **Search** (the command palette), **the agent dock**, **the theme** (dark and light) and **Preferences**. On Windows and Linux, then Minimise, Maximise or Restore and Close |
-| Sidebar | the mark, the name and "by nodemode.ai"; **Home**, **Ideas** and **Projects** (each with a count), **Family**; the group **Learn** with **Docs**; **Preferences** and **Help** at the foot |
+| Sidebar | the mark, the name and "by nodemode.ai"; **Home**, **Ideas** and **Projects** (each with a count), **Family**; the group **Learn** with **Docs**; **Preferences** and **Help** at the foot. Drag its edge to make it 180 to 420 pixels wide; the arrow on the edge hides and shows it |
 | Project workspace | the toolbar with the project chip (switch, open, make or close a project) and the steps **Overview**, **Brief**, **Family**, **Spec**, **Check**, **Build**, with **Submit** at the right; the guide line; three columns whose side widths you drag (double-click a splitter to reset); and the bottom panel with **Problems**, **Build Log** and **Activity** |
 | Status bar | the engine and its version, the open project, the pane or file, the last check's problems, **Follow**, **Agents** (with the number of tabs), missed questions, a trust in force, and FormAnything's version |
 
@@ -40,6 +40,7 @@ Undo (Ctrl+Z), Redo (Ctrl+Shift+Z), Cut (Ctrl+X), Copy (Ctrl+C), Paste (Ctrl+V) 
 | --- | --- |
 | Search (the command palette) | Ctrl+K |
 | Switch to Light Theme, or Switch to Dark Theme | Alt+Shift+T |
+| Hide the Side Panel, or Show the Side Panel | Alt+Shift+B |
 | Show the Bottom Panel, or Fold the Bottom Panel | |
 | Zoom In, Zoom Out, Actual Size | Ctrl+=, Ctrl+-, Ctrl+0 |
 | Follow the agent, or Stop following the agent | Alt+Shift+F |
@@ -56,7 +57,7 @@ The launcher's steps for the open app: **Doctor**, **Install**, **Desktop Toolch
 
 ### Window
 
-**Minimise**, **Maximise or Restore**, **Agent Dock** (Ctrl+J), **Assistant**, and **Move the Dock to the Right** or **Move the Dock to the Bottom** (Alt+Shift+D). This menu is new in v0.13.0; the dock's items used to be in View.
+**Minimise**, **Maximise or Restore**, **Agent Dock** (Ctrl+J), **Assistant**, and **Move the Dock to the Right** or **Move the Dock to the Bottom** (Alt+Shift+D), and **Show the Agent Dock Tour Again**. This menu is new in v0.13.0; the dock's items used to be in View.
 
 ### Help
 

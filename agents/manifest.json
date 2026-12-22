@@ -54,6 +54,8 @@
       "formanything_spec_write",
       "formanything_spec_undo",
       "formanything_spec_borrow",
+      "formanything_stacks_list",
+      "formanything_stacks_suggest",
       "formanything_stage_list",
       "formanything_stage_prompt",
       "formanything_stage_item",
@@ -95,6 +97,8 @@
       "formanything_skills_list",
       "formanything_skills_read",
       "formanything_spec_read",
+      "formanything_stacks_list",
+      "formanything_stacks_suggest",
       "formanything_stage_list",
       "formanything_stage_prompt",
       "formanything_submit_status",
@@ -125,7 +129,14 @@
     "transports": [
       "stdio",
       "http"
-    ]
+    ],
+    "launch": {
+      "binary": "formanything-engine",
+      "args": [
+        "run",
+        "mcp"
+      ]
+    }
   },
   "skills": [
     {

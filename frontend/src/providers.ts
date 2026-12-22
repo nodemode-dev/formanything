@@ -28,6 +28,7 @@ export interface ProvidersView {
   assistant: { enabled: boolean };
   keys: ProviderKey[];
   presets: Preset[];
+  store?: 'system' | 'file';
 }
 
 export interface ModelRow {

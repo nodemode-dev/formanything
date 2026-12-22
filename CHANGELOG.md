@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.14.0 · 2026-12-21
+
+Four starter kits to make an app from, your provider keys in the computer's password store, and the family's side panel, menus and Preferences.
+
+### New
+- New: choose what your app's engine is written in. Python suits documents, data, AI and imaging; Go suits servers, sync and networking and starts at once; Rust suits speed, large files and graphics, with the engine inside the app itself; Web has no engine at all and also works as a page on a website. The window, menus, settings and desktop app are the same in all four; Web has no agent dock, because nothing there could run a program.
+- New suggests a starter kit from your summary and kind and says why in a sentence. What you pick yourself is kept. Agents and the command line can ask for the same: `./formanything cli stacks suggest "what the app does"`.
+- Build asks for Go or Rust only when the open app's engine needs it.
+- Every app made from now on has the family's menu bar and long menus, the wired Preferences, the side panel, the splash, a tour that shows once, and a safe place for keys. An app made earlier finds the same under Kit fixes, with how to bring it in.
+- The side panel can be dragged from 180 to 420 pixels wide and hidden with its arrow or Alt+Shift+B, and stays as you left it.
+- `./formanything run mcp` starts the MCP server, and `./formanything run mcp --check` says on one line whether it answers. `./formanything mcp` still works.
+
+### Changed
+- Provider keys are kept in the computer's password store (Keychain, Credential Manager, Secret Service or KWallet), or in a sealed file where there is none; on Android they are sealed under the Android Keystore. Keys you saved in 0.13.0 are moved there the first time FormAnything starts, and the old file is deleted. Preferences, Providers says where they are.
+- Preferences can be moved by its head, its list marks the right section again after a click, and its button is the family's gear.
+- Long menus fade at the bottom and show an arrow when there is more below.
+- The agent dock's tour shows once. Preferences, Agent dock, or the Window menu shows it again.
+- The theme, sizes and the tour are kept when the engine's port changes.
+
+### Fixed
+- An app's summary may hold apostrophes, quotes, backslashes and other signs. An apostrophe used to break the new app's window build, and the others were refused.
+- Windows: two ways a start could hang are closed, here and in apps made with the Python starter kit. The engine no longer asks a Windows service (WMI) that may never answer, and nothing it loads or starts can wait on the pipe to its window, which stopped FormWav on one PC. Neither was reported for FormAnything.
+- Windows: the engine is one folder beside the app and no longer unpacks itself at every start, where an antivirus could hold it too long.
+
 ## v0.13.0 · 2026-12-15
 
 FormAnything for Android, your own language model provider with an Assistant, OpenCode and Ollama in the agent dock, and FormAnything's own titlebar on Linux and Windows.

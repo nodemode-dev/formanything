@@ -3,6 +3,7 @@ import './new.css';
 import { chooseFolder, errorField, errorText, esc, icon, inDesktop, qs, setAttr, setText, S } from '../../shell';
 import { paintPreview, previewHtml } from './preview';
 import { ideaPickHtml, mountIdeaPick, pickName } from './ideas';
+import { mountStackPick, stackPickHtml } from './stacks';
 import type { NewProject, PaneDef, ShellContext } from '../../shell';
 import { FIELDS, identifierFrom, idFrom, problems } from './rules';
 import type { FieldName } from './rules';
@@ -99,7 +100,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
         <form class="new-form" novalidate>
           <div class="new-fields">
             <section class="studio-step"><div class="section-title"><span class="studio-num">1</span>${esc(NB.stepIdea)}</div>${ideaPickHtml()}</section>
-            <section class="studio-step"><div class="section-title"><span class="studio-num">2</span>${esc(NB.stepApp)}</div><div class="new-grid">${group(['name', 'id', 'kind', 'identifier', 'summary', 'licence', 'hue'])}</div></section>
+            <section class="studio-step"><div class="section-title"><span class="studio-num">2</span>${esc(NB.stepApp)}</div><div class="new-grid">${group(['name', 'id', 'kind', 'identifier', 'summary'])}${stackPickHtml()}${group(['licence', 'hue'])}</div></section>
             <section class="studio-step"><div class="section-title"><span class="studio-num">3</span>${esc(NB.stepWhere)}</div><div class="new-grid">${group(['folder', 'window_port', 'engine_port'])}</div></section>
             <datalist id="new-kinds"></datalist>
             <div class="new-actions">
@@ -146,8 +147,12 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   let fromName = '';
   const preview = qs(el, '.new-preview');
 
+  const stackPick = mountStackPick(el, ctx, () => refresh());
+
   function refresh(): void {
-    paintPreview(preview, values(), fromIdea ? fromName || fromIdea : '');
+    const vals = values();
+    stackPick.about(vals.summary, vals.kind);
+    paintPreview(preview, { ...vals, stack: stackPick.id(), stackName: stackPick.name() }, fromIdea ? fromName || fromIdea : '');
   }
 
   function fillFrom(brief: Partial<Record<'name' | 'id' | 'kind' | 'summary', string>> & { idea: string }): void {
@@ -176,7 +181,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   });
 
   function body(vals: Record<FieldName, string>): NewProject {
-    const out: NewProject & { idea?: string } = { name: vals.name, id: vals.id, folder: vals.folder, licence: vals.licence };
+    const out: NewProject & { idea?: string } = { name: vals.name, id: vals.id, folder: vals.folder, stack: stackPick.id(), licence: vals.licence };
     if (fromIdea) out.idea = fromIdea;
     if (vals.identifier) out.identifier = vals.identifier;
     if (vals.kind) out.kind = vals.kind;
@@ -339,6 +344,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       tried = false;
       fromIdea = '';
       ideaPick.set('');
+      stackPick.reset();
       refresh();
       void propose();
       ctx.openPane('project', { from: 'new', id: made.id });
@@ -385,6 +391,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     tried = false;
     showErrors({});
     ideaPick.set('');
+    stackPick.reset();
     refresh();
     setText(status, NB.madeElsewhere(made));
   });
@@ -407,10 +414,13 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
     void propose();
     void loadLicences();
+    stackPick.load();
     offerKinds();
   });
   const offEngine = ctx.engine.watch((s) => {
-    if (s.state === 'up') void loadLicences();
+    if (s.state !== 'up') return;
+    void loadLicences();
+    stackPick.load();
   });
   const offSettings = ctx.settings.watch((st) => {
     preferred = st.values?.licence ?? '';
@@ -424,6 +434,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     offOpen();
     offProjects();
     offTied();
+    stackPick.stop();
     ideaPick.stop();
   };
 }

@@ -14,10 +14,12 @@ if sys.stdout is None:
 if sys.stderr is None:
     sys.stderr = open(os.devnull, "w", encoding="utf-8")
 
+import engine_start
+
 APP = "formanything"
 PORT_NAME = "engine.port"
 DEFAULT_PORT = "8269"
-LIBRARIES = ("fastapi", "uvicorn", "starlette", "pydantic", "websockets")
+LIBRARIES = ("fastapi", "uvicorn", "starlette", "pydantic", "websockets", "keyring", "cryptography")
 
 
 def selfcheck() -> int:
@@ -134,7 +136,8 @@ def serve() -> int:
         print(f"{APP} cannot use its data folder: {err}", file=sys.stderr)
         return 5
     startup.keep_errors(logs)
-    log = logging.getLogger(APP)
+    starting = engine_start.watch_start(APP)
+    log =logging.getLogger(APP)
     if startup.alone():
         beside = startup.app_beside(Path(sys.executable))
         if beside is not None and startup.open_app(beside):
@@ -171,6 +174,7 @@ def serve() -> int:
     runtime.start_logging(data)
     window_key.announce()
     announce_port(server, data, remember)
+    starting.set()
     try:
         server.run()
     finally:
@@ -179,6 +183,7 @@ def serve() -> int:
 
 
 def main() -> int:
+    engine_start.prepare()
     args = sys.argv[1:]
     if "--version" in args:
         from app import __version__
