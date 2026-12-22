@@ -145,7 +145,7 @@ fn api(app: &Arc<App>, request: &Request) -> Answer {
             _ => Err(missing()),
         };
     }
-    let kinds = || lookup::PROGRAMS.iter().map(|p| p.key);
+    let kinds = || -> Vec<&str> { ["shell"].into_iter().chain(lookup::PROGRAMS.iter().map(|p| p.key)).chain(["agent"]).collect() };
     match (method, path) {
         ("GET", "health") => Ok(json!({ "ok": true, "app": APP_ID, "version": VERSION, "started": app.started, "restart": false, "data": app.config.mark() })),
         ("GET", "capabilities") => Ok(capabilities(app)),
@@ -165,7 +165,7 @@ fn api(app: &Arc<App>, request: &Request) -> Answer {
         ("GET", "mcp/bridge/questions") => Ok(app.consent.questions()),
         ("POST", "mcp/bridge/result") => consent_result(app, &request.fields()?),
         ("GET", "terminal") => Ok(json!({ "terminals": app.terminals.list(), "contract": programs::CONTRACT, "available": true })),
-        ("GET", "terminal/contract") => Ok(json!({ "contract": programs::CONTRACT, "available": true, "kinds": ["shell"].into_iter().chain(kinds()).chain(["agent"]).collect::<Vec<_>>() })),
+        ("GET", "terminal/contract") => Ok(json!({ "contract": programs::CONTRACT, "available": true, "kinds": kinds() })),
         ("POST", "terminal") => open_shell(app, &request.fields()?),
         ("POST", "terminal/agent") => open_agent(app, &request.fields()?),
         ("GET", "agents/status") => {
@@ -286,7 +286,7 @@ fn live_socket(app: &App, request: &Request, reader: BufReader<TcpStream>) -> Op
         }
         out.close();
     });
-    while receiver.next().is_some() {}
+    while receiver.message().is_some() {}
     sender.close();
     None
 }
@@ -310,7 +310,7 @@ fn terminal_socket(app: &App, id: &str, request: &Request, reader: BufReader<Tcp
         }
         out.close();
     });
-    while let Some(text) = receiver.next() {
+    while let Some(text) = receiver.message() {
         let Ok(message) = serde_json::from_str::<Value>(&text) else { continue };
         match message["type"].as_str() {
             Some("input") => session.write(message["data"].as_str().unwrap_or_default()),
@@ -338,7 +338,7 @@ fn chat_socket(app: &App, request: &Request, reader: BufReader<TcpStream>) -> Op
         }
         out.close();
     });
-    while receiver.next().is_some() {}
+    while receiver.message().is_some() {}
     sender.close();
     None
 }

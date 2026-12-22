@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## The Rust kit's engine compiles · 0.14.0 (stacks/rust/files/engine/src/routes.rs, src/ws.rs)
+
+The kit was written while the build slot was full, and its only compile stopped at `routes.rs`: the terminal contract's list of kinds held `collect::<Vec<_>>()` inside a `json!` object, and the macro cannot read what follows a bare `["shell"]` there. The list is made by the closure `kinds` before the macro now. Clippy, which the kit's own `ci.yml` runs with warnings as errors, also refused `Receiver::next` in `ws.rs`, because the name promises an iterator: it is `message` now. Nothing an agent or the window sees changed. An app made with `new --stack rust` was then built through its own launcher and run: its nine tools and its answer to `initialize` are equal to the Python kit's, field by field.
+
 ## Four starter kits over one template · 0.14.0 (stacks/, schema/stack.schema.json, tools/formapp.py, CONTRACT.md)
 
 Some apps want another engine than Python: a sync tool a small static program, a codec speed, a calculator none at all. Copying the template once per language would have meant four windows to keep the same, and the window is what makes a Form app one. So `template/` stays the whole Python kit and the only window, and `stacks/<id>/` holds just what differs, laid over it by `new --stack`. The overlay is planned by the same function as the template (`plan_copy`), so its links are refused, its caches never copied and its binaries copied byte for byte by the same rules, and writing is the one exclusive, no-follow write there was before. `without` that names nothing in the template stops `new`: a renamed template file would otherwise come back into a Go app without a word.

@@ -101,7 +101,7 @@ impl Receiver {
         Some((head[0] & 0x80 != 0, head[0] & 0x0f, body))
     }
 
-    pub fn next(&mut self) -> Option<String> {
+    pub fn message(&mut self) -> Option<String> {
         let mut whole: Vec<u8> = Vec::new();
         let mut open = false;
         loop {
