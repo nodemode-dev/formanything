@@ -2,7 +2,7 @@
 
 Living log for the engine (Python, FastAPI). Source files stay comment-free; what they would have said lives here, newest entry first.
 
-Current build version: v0.13.0
+Current build version: v0.14.0
 
 ## Map
 
@@ -61,6 +61,8 @@ The old file is moved at the first start, before the engine serves, and deleted 
 ---
 
 ## The engine asks Windows nothing that can hang, and run mcp is its MCP command · 0.14.0 (engine_start.py, formanything_engine.py)
+
+**The pipe from the window (2026-12-21).** `own_stdin()`, called by `prepare()`, here and in the Python starter kit, moves stdin to a private descriptor and gives 0 the null device before anything loads. On Windows the C runtime locks descriptor 0 while a read waits; NumPy's OpenBLAS (its Fortran runtime looks at stdin as it loads), or a program that inherits the pipe, then waits for ever. This, not WMI, is what stopped FormWav 2.48.5: no report has shown the WMI hang described below, so that part is a precaution. GFORTRAN_STDIN_UNIT=-1 is set with `os.putenv`, so programs given a copy of `os.environ` do not get it. Checked on Linux with a shim that adds Windows' lock; not run on Windows.
 
 On Windows, Python 3.12's `platform` module asks WMI with no time limit, and on a PC whose WMI never answers an engine hung before it opened its port (FormWav 2.48.5). `engine_start.prepare()`, the family's file unchanged, is now the first call of `main()`: it turns that question off before any import of the app, and reads `run mcp`, `mcp` and `--mcp` as one command. `run mcp --check` starts the server the way an agent program does, asks it for its tools and prints one line. `watch_start` writes the place in the code to the log when the start takes more than 30 seconds, so the window's own message has something to show.
 

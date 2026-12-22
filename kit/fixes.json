@@ -526,19 +526,19 @@
     {
       "id": "engine-start-windows",
       "since": "0.14.0",
-      "title": "On some Windows PCs the app never opens",
-      "sees": "On a Windows PC whose WMI service does not answer, the splash stays and the window never comes, with nothing in the engine's log: Python's platform module asks WMI with no time limit while the engine loads.",
+      "title": "On Windows two things can hold the app's start for ever",
+      "sees": "The splash stays and the window never comes, with nothing in the engine's log. One cause stopped FormWav on a PC: while a thread waits in a read of the engine's stdin, a library that looks at stdin as it loads (NumPy's OpenBLAS does), or a program that inherits the pipe, waits for ever. The other has not been reported: Python's platform module asks Windows' WMI service with no time limit while the engine loads.",
       "files": ["backend/engine_start.py", "backend/formstarter_engine.py", "src-tauri/src/engine_start.rs", "src-tauri/src/engine.rs"],
       "how": [
         "Copy backend/engine_start.py from the template unchanged beside the engine's entry.",
-        "In the entry, import engine_start at the top, and make engine_start.prepare() the first line of main(), before anything of the app is imported.",
+        "In the entry, import engine_start at the top, and make engine_start.prepare() the first line of main(), before anything of the app is imported. It turns the WMI question off and moves the stdin pipe to a private place; read the pipe through sys.stdin, never through descriptor 0 or the standard input handle.",
         "Once the engine's log is open, starting = engine_start.watch_start(\"<the log's name>\"), and starting.set() just before the server runs: a start that takes over 30 seconds then writes where it stands.",
         "The shell gives up after 90 seconds and shows the engine's last log lines and the log's path (src-tauri/src/engine_start.rs in the template); if yours waits without a limit, take it over.",
         "Check: the engine's --selfcheck and a normal start still work. Log it in backend/HASHOUT_LOG.md and src-tauri/HASHOUT_LOG.md."
       ],
       "probe": {
         "look": ["backend/*.py"],
-        "present": ["engine_start\\.prepare\\("]
+        "present": ["engine_start\\.prepare\\(", "def own_stdin\\("]
       }
     },
     {

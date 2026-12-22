@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## The engine's pipe is kept apart from what it loads · 0.14.0 (template/backend/engine_start.py, fixes.json engine-start-windows)
+
+A tester's stacks showed what stopped FormWav 2.48.5 on Windows: a thread waiting in a read of stdin held the C runtime's lock on descriptor 0, and OpenBLAS's Fortran runtime needed it while NumPy loaded. The template has no such thread, but an app made from it may add one, and its MCP server reads the same pipe, so `prepare()` now moves the pipe away before anything loads. The WMI hang the same file closes was never reported; `fixes.json` says so. The probe asks for `own_stdin` too, so an app holding the earlier file is told. The Go, Rust and Web kits load no such library and are unchanged.
+
 ## The Rust and Web launchers compile only when their code changed · 0.14.0 (stacks/rust/files/setup/stack.sh, stacks/web/files/setup/stack.sh)
 
 `./<app> run mcp` asked cargo to build at every start. With a full home that costs a third of a second, but an agent may start the server with a home of its own: cargo found no packages there, fetched them all and compiled everything again, and the server gave no answer in 90 seconds although the program was built. `app_engine_fresh` now lets a start go straight to the program when nothing under its sources is newer than `target/.built`, as the Go kit does. The stamp takes its time before the compile starts, not after, so a file saved while cargo works counts as newer; folders count too, so a deleted file is noticed. The Web kit's list includes `catalogue.json`, which is compiled in. The `.bat` twins still ask cargo each time, since a batch file cannot compare file times safely.
