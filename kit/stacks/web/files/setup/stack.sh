@@ -4,9 +4,17 @@ app_engine_program() { printf '%s\n' "$FORMSTARTER_ROOT/src-tauri/agent/target/r
 app_cargo_ok() { app_rust_env; command -v cargo >/dev/null 2>&1; }
 app_engine_compile() { ( cd "$FORMSTARTER_ROOT/src-tauri/agent" && env -u CARGO_TARGET_DIR cargo build --release --locked --quiet ) >&2; }
 app_engine_installed() { [ -x "$(app_engine_program)" ]; }
+app_engine_fresh() {
+  local a="$FORMSTARTER_ROOT/src-tauri/agent" listed="$FORMSTARTER_ROOT/frontend/src/engine/catalogue.json"
+  app_engine_installed && [ -f "$a/target/.built" ] && [ -z "$(find "$a/src" "$a/Cargo.toml" "$a/Cargo.lock" "$listed" -newer "$a/target/.built" 2>/dev/null | head -1)" ]
+}
 app_engine_ready() {
+  local built="$FORMSTARTER_ROOT/src-tauri/agent/target/.built"
+  if app_engine_fresh; then return 0; fi
   if app_cargo_ok; then
+    mkdir -p "${built%/*}" && : > "$built.new"
     app_engine_compile || app_die "the agent program did not compile"
+    mv -f "$built.new" "$built"
   elif ! app_engine_installed; then
     app_die "the MCP server and the command line need $APP_AGENT_NEEDS when they run from source: https://rustup.rs. The window needs none"
   fi

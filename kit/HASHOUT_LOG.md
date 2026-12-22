@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## The Rust and Web launchers compile only when their code changed · 0.14.0 (stacks/rust/files/setup/stack.sh, stacks/web/files/setup/stack.sh)
+
+`./<app> run mcp` asked cargo to build at every start. With a full home that costs a third of a second, but an agent may start the server with a home of its own: cargo found no packages there, fetched them all and compiled everything again, and the server gave no answer in 90 seconds although the program was built. `app_engine_fresh` now lets a start go straight to the program when nothing under its sources is newer than `target/.built`, as the Go kit does. The stamp takes its time before the compile starts, not after, so a file saved while cargo works counts as newer; folders count too, so a deleted file is noticed. The Web kit's list includes `catalogue.json`, which is compiled in. The `.bat` twins still ask cargo each time, since a batch file cannot compare file times safely.
+
 ## The Rust kit's engine compiles · 0.14.0 (stacks/rust/files/engine/src/routes.rs, src/ws.rs)
 
 The kit was written while the build slot was full, and its only compile stopped at `routes.rs`: the terminal contract's list of kinds held `collect::<Vec<_>>()` inside a `json!` object, and the macro cannot read what follows a bare `["shell"]` there. The list is made by the closure `kinds` before the macro now. Clippy, which the kit's own `ci.yml` runs with warnings as errors, also refused `Receiver::next` in `ws.rs`, because the name promises an iterator: it is `message` now. Nothing an agent or the window sees changed. An app made with `new --stack rust` was then built through its own launcher and run: its nine tools and its answer to `initialize` are equal to the Python kit's, field by field.
