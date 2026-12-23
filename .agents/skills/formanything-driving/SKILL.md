@@ -4,7 +4,7 @@ description: "Drives FormAnything, the Form family's app studio, through its for
 license: GPL-3.0-only
 metadata:
   product: FormAnything
-  pack-version: "0.14.0"
+  pack-version: "0.14.1"
   audience: operating agent
 ---
 
@@ -85,7 +85,7 @@ For a whole app from an idea, follow the loop above and load each sub-skill as i
 
 ## Versions
 
-This pack is written for FormAnything 0.14.0: 62 tools, fourteen of them waiting for the person, with ideas and their rounds, the stage texts with the review, the project workspace's steps (Overview, Brief, Family, Spec, Check, Build, Submit) in the window, the agent dock's seven programs and its Assistant, and the Android app. 0.14.0 added `stacks_list` and `stacks_suggest` (the starter kits) and the `stack` argument of `projects_new`; 0.13.0 added no tool and had 60. 0.10.0 changed the window's layout and look, not the tools; 0.9.0 had the same 60. 0.8.0 had 55 tools, without `idea_propose`, `kit_fixes`, `missed_list`, `icon_state` and `build_tools`. 0.7.0 and 0.6.0 had 42 tools, without the `idea_`, `stage_` and `trust_` tools. 0.5.0 had 41 tools, without `build_options`. 0.4.0 had 40 tools, without `projects_licences`; 0.3.0 had 27 tools and no `family_rights`, `source_search_all`, `spec_write`, `spec_undo`, `spec_borrow`, `build_steps` or `submit_` tools, and ran a build as one job. If a tool this pack names is missing, the FormAnything in use is older or its engine started before an update (`connect`): use what exists and tell the person.
+This pack is written for FormAnything 0.14.1: 62 tools, fourteen of them waiting for the person, with ideas and their rounds, the stage texts with the review, the project workspace's steps (Overview, Brief, Family, Spec, Check, Build, Submit) in the window, the agent dock's seven programs and its Assistant, and the Android app. 0.14.0 added `stacks_list` and `stacks_suggest` (the starter kits) and the `stack` argument of `projects_new`; 0.13.0 added no tool and had 60. 0.10.0 changed the window's layout and look, not the tools; 0.9.0 had the same 60. 0.8.0 had 55 tools, without `idea_propose`, `kit_fixes`, `missed_list`, `icon_state` and `build_tools`. 0.7.0 and 0.6.0 had 42 tools, without the `idea_`, `stage_` and `trust_` tools. 0.5.0 had 41 tools, without `build_options`. 0.4.0 had 40 tools, without `projects_licences`; 0.3.0 had 27 tools and no `family_rights`, `source_search_all`, `spec_write`, `spec_undo`, `spec_borrow`, `build_steps` or `submit_` tools, and ran a build as one job. If a tool this pack names is missing, the FormAnything in use is older or its engine started before an update (`connect`): use what exists and tell the person.
 
 ## References
 

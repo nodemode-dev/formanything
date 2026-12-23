@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.14.1 · 2026-12-23
+
+A small fix release: right-click behaves like an app's, here and in every app made from now on.
+
+### Fixed
+- Right-clicking the window no longer opens the browser's menu (Back, Refresh, Save as, Print). Text fields and the terminal keep Cut, Copy and Paste.
+- Apps made from now on start with the same fix, whichever starter kit they use, and their own right-click menus work as before, now also while text is selected. An app made earlier finds it under Kit fixes, with how to bring it in.
+
 ## v0.14.0 · 2026-12-21
 
 Four starter kits to make an app from, your provider keys in the computer's password store, and the family's side panel, menus and Preferences.
