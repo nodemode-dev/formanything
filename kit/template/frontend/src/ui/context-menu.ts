@@ -18,7 +18,7 @@ export function contextMenu(host: HTMLElement, label: string, itemsFor: (target:
 
   host.addEventListener('contextmenu', (e) => {
     const target = e.target;
-    if (!(target instanceof Element) || target.closest(TEXT) || !(window.getSelection()?.isCollapsed ?? true)) return;
+    if (!(target instanceof Element) || target.closest(TEXT)) return;
     const next = itemsFor(target);
     if (!next) return;
     e.preventDefault();

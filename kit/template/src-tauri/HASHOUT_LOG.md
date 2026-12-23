@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the desktop shell, newest first. Read before editing.
 
+## The crash page has no browser menu · kit fix right-click-menu (src/window_state.rs)
+
+The macOS crash page is a string with no module of the window's, so it carries the one line that stops a right-click from opening the web view's menu; Reload there would only load the string again.
+
 ## The engine's start in its own files; the window's titlebar and memory (src/engine.rs, engine_start.rs, titlebar.rs, window_store.rs, main.rs, desktop_entry.rs, build.rs, capabilities/default.json)
 
 `engine.rs` starts, watches and stops the engine and is all a kit with another kind of engine replaces. `engine_start.rs` is the family's: 90 seconds for the address, then a message with the log's last lines and its path. The message is shown from a thread of its own, because a blocking dialog on the main thread never drew. `stays_home` compares `tauri://localhost` by its text: that scheme's origin is opaque and reads "null".

@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## A right-click does not open the browser's menu · 0.14.1 (template/frontend/src/ui/browser-menu.ts, template/frontend/src/ui/context-menu.ts, template/frontend/src/main.ts, template/frontend/public/splash.html, template/src-tauri/src/window_state.rs, stacks/web/files/frontend/src/main.ts, fixes.json right-click-menu)
+
+A right-click in any Form app opened the web view's menu (Back, Refresh, Save as, Print), and every app made from the template began with it. The template takes the family's `browser-menu.ts` whole, and its entry, its splash and its macOS crash page use it. The Web kit brings its own entry, so it has the call too; the other kits use the template's. The template's own right-click menu opens with text selected too: it used to leave that to the browser's Copy. The probe looks for the call, `hideBrowserMenu()`, and not the name, because the file alone does nothing.
+
 ## The engine's pipe is kept apart from what it loads · 0.14.0 (template/backend/engine_start.py, fixes.json engine-start-windows)
 
 A tester's stacks showed what stopped FormWav 2.48.5 on Windows: a thread waiting in a read of stdin held the C runtime's lock on descriptor 0, and OpenBLAS's Fortran runtime needed it while NumPy loaded. The template has no such thread, but an app made from it may add one, and its MCP server reads the same pipe, so `prepare()` now moves the pipe away before anything loads. The WMI hang the same file closes was never reported; `fixes.json` says so. The probe asks for `own_stdin` too, so an app holding the earlier file is told. The Go, Rust and Web kits load no such library and are unchanged.

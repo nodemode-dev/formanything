@@ -593,6 +593,24 @@
         "look": ["frontend/index.html", "frontend/src/**/*.ts"],
         "present": ["overlay-root", "\\bbarFloor\\b|\\bPopupMenu\\b"]
       }
+    },
+    {
+      "id": "right-click-menu",
+      "since": "0.14.1",
+      "title": "A right-click in the window opens the browser's menu",
+      "sees": "Right-clicking the window's background, a button or a panel opens the web view's own menu (Back, Refresh, Save as, Print), as if the app were a web page.",
+      "files": ["frontend/src/ui/browser-menu.ts", "frontend/src/ui/context-menu.ts", "frontend/src/main.ts", "frontend/public/splash.html", "src-tauri/src/window_state.rs"],
+      "how": [
+        "Copy the template's frontend/src/ui/browser-menu.ts byte for byte (the family's file) and call hideBrowserMenu(); once in the entry script of every page the app shows in a window of its own, right after the imports. It keeps the menu where text is typed and in the terminal, and leaves Android alone.",
+        "In a page with no script of the app's (public/splash.html, and the crash page in window_state.rs) add document.addEventListener('contextmenu', (e) => e.preventDefault()); in a script before the end of the body.",
+        "A frame is a page of its own: for one the window can reach, call hideBrowserMenu(frame.contentDocument) at each load of it. Leave out pages meant for other people's browsers.",
+        "If the app already hides the menu with a listener of its own on document or window, put the module in its place. The app's own right-click menus stay as they are, but one that steps aside while text is selected (ui/context-menu.ts did) must open there too, or nothing does.",
+        "Check: a right-click on the background, a button and a slider opens nothing, a text box and the terminal still offer Copy and Paste, and the app's own menus open. Log it in frontend/HASHOUT_LOG.md."
+      ],
+      "probe": {
+        "look": ["frontend/src/**/*.ts"],
+        "present": ["\\bhideBrowserMenu\\(\\)"]
+      }
     }
   ]
 }
