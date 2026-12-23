@@ -13,6 +13,8 @@ import './styles/lists.css';
 import './styles/ui.css';
 import './styles/palette.css';
 import './styles/android.css';
+import { hideBrowserMenu } from './shell/browser-menu';
 import { boot } from './shell/shell';
 
+hideBrowserMenu();
 boot();

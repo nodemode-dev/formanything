@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.14.0" src="https://img.shields.io/badge/version-0.14.0-eef0f4?style=flat-square">
+  <img alt="version 0.14.1" src="https://img.shields.io/badge/version-0.14.1-eef0f4?style=flat-square">
   <img alt="Python and FastAPI" src="https://img.shields.io/badge/engine-Python%20%2B%20FastAPI-3776ab?style=flat-square&logo=python&logoColor=white">
   <img alt="TypeScript and Vite" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square">
   <img alt="macOS, Windows, Linux, Android" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux%20%C2%B7%20Android-native-2f7bf5?style=flat-square">
   <img alt="License: GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.14.0" src="https://img.shields.io/badge/status-Live%20--%20v0.14.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.14.1" src="https://img.shields.io/badge/status-Live%20--%20v0.14.1-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -200,7 +200,7 @@ All FormAnything builds are compiled and released from [FormCompiler](https://gi
 FormAnything for Android is the same window and the same engine, run inside the app by Chaquopy, for Android 14 (API 34) and newer on 64-bit Arm: tablets, Samsung DeX, Chromebooks and phones. It takes the desktop layout on a wide window with a mouse, touch-sized controls on a tablet and one column on a phone. Ideas, New, the project's files, Spec, Check, Docs, Preferences and the Assistant work there; Build, Submit's git steps, source pulls, terminal tabs and Chat say they need a computer. The agent dock offers the Assistant and Termux agents: Claude Code, Codex, OpenCode and Grok Build run inside [Termux](https://termux.dev) when Termux has them. Share text to FormAnything to start an idea with it.
 
 ```sh
-setup/build_android 0.14.0    # release-dist/formanything-0.14.0-android-arm64.apk
+setup/build_android 0.14.1    # release-dist/formanything-0.14.1-android-arm64.apk
 ```
 
 It needs Java 17, the Android SDK, Node 22, Python 3.13 as `python3.13` and Rust with the `aarch64-linux-android` target. [`android/README.md`](android/README.md) says how it works and what it needs.
@@ -235,7 +235,7 @@ The first boot prints a one-time address with `#claim=`: open it once and that w
 `FORMANYTHING_HOME` moves the data folder. The contract checker needs only Python: `python3 -I kit/tools/formapp.py validate path/to/app`. The app icon is the owner's art: the six originals in `assets/app-icon/`, the desktop set in `src-tauri/icons/`, and the favicon, touch icon and mark in `frontend/public/`; none of it is redrawn. An app you make starts with no icons, and its desktop build waits for its own art.
 
 > [!IMPORTANT]
-> **Status:** Live, 0.14.0. Built and released for macOS, Windows and Linux (and, from 0.13.0, Android, first as an experimental build) by the family's compiler and installed and updated by FormPortal. It takes an app from an idea through New, Brief, Family, Spec, Check, Build and Submit, from the window, the command line or an agent in the dock. Not checked yet: every `.bat` file and the Windows rules for starting agent programs on a real Windows computer; a signed-in agent turn in each of the five programs; and a submission taken through to a merged registry pull request (Submit's checks and the hand-off preview were run against a clone of the registry on one computer). See [`CHANGELOG.md`](CHANGELOG.md).
+> **Status:** Live, 0.14.1. Built and released for macOS, Windows and Linux (and, from 0.13.0, Android, first as an experimental build) by the family's compiler and installed and updated by FormPortal. It takes an app from an idea through New, Brief, Family, Spec, Check, Build and Submit, from the window, the command line or an agent in the dock. Not checked yet: every `.bat` file and the Windows rules for starting agent programs on a real Windows computer; a signed-in agent turn in each of the five programs; and a submission taken through to a merged registry pull request (Submit's checks and the hand-off preview were run against a clone of the registry on one computer). See [`CHANGELOG.md`](CHANGELOG.md).
 
 **Contributing:** changes to the studio and the kit come here as pull requests into `main`; apps you made go to [formanything-registry](https://github.com/nodemode-dev/formanything-registry). See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 

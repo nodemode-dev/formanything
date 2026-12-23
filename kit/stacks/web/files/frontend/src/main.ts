@@ -1,4 +1,5 @@
 import './ui/boot-scale';
+import { hideBrowserMenu } from './ui/browser-menu';
 import { startApp } from './app';
 import './ui/themes';
 import './ui/interface-size';
@@ -16,5 +17,7 @@ import './ui/status';
 import './engine/ask';
 import './ui/prefs-keys';
 import { claimKey } from './io/api';
+
+hideBrowserMenu();
 
 void claimKey().finally(startApp);

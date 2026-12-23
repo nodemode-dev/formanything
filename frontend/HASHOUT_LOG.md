@@ -2,7 +2,7 @@
 
 Living log for the window: the shell, the shared styles, the engine client, the build files and the panes. Source files stay comment-free; what they would have said lives here. Newest entry first.
 
-Current build version: v0.14.0
+Current build version: v0.14.1
 
 ## Org-navi-map
 
@@ -29,7 +29,7 @@ frontend/
     │                     keyed lists, pane arguments, projects, checks, contract clauses (bundled, then the engine's),
     │                     folder choice, formats, live channel, the dock's status item, settings (the engine's),
     │                     commands (the one catalogue) and command-sets, keys (the one key listener), platform (a Mac
-    │                     or not, decided once), outside links,
+    │                     or not, decided once), outside links, browser-menu (no browser menu on right-click),
     │                     focus (where the person works, window or dock), announce (the two hidden live regions),
     │                     late (a busy state shown after 300 ms and held 250 ms)
     └── panes/<name>/     one folder per pane, found by the shell (home, new, project, check, build: its style sheet is styles/build.css, its gate line is shared with project and check;
@@ -37,6 +37,10 @@ frontend/
 ```
 
 ---
+
+## Right-click no longer opens the browser's menu · 0.14.1 (src/shell/browser-menu.ts, src/main.ts, public/splash.html)
+
+The window is a web page in a Tauri web view, so a right-click opened the browser's own menu (Back, Refresh, Save as, Print). `shell/browser-menu.ts` is the family's file, the same bytes in every app: one listener on `document`, in the bubble phase, so a menu of the window's own would run first. It keeps the menu only where text is typed. `closest("input")` alone would keep it on sliders, checkboxes and colour swatches too, so those types are named and left out. The terminal is kept because xterm moves its text box under the pointer, so the menu there is Cut, Copy and Paste. Android is skipped: a long press selects text there and no browser menu exists. The splash has no module of ours, so it carries the one line itself.
 
 ## Starter kits on New, and the family's gear, menus, settings, side panel and tour · 0.14.0 (index.html, src/panes/new/, src/panes/prefs/, src/shell/side-panel.ts, menubar.ts, menus.ts, command-sets.ts, shell.ts, types.ts, projects.ts, src/dock-tour.ts, src/dock-adapter.ts, src/providers.ts, src/icons.ts, src/strings.ts, src/styles/)
 

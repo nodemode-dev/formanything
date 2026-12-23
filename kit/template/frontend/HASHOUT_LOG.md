@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## Right-click does not open the browser's menu · kit fix right-click-menu (src/ui/browser-menu.ts, src/ui/context-menu.ts, src/main.ts, public/splash.html)
+
+The window is a web page in a web view, so a right-click opened the browser's own menu (Back, Refresh, Save as, Print). `browser-menu.ts` is the family's file, copied whole: one listener on `document`, in the bubble phase, so the app's own menus (`context-menu.ts`) run first. Those open with text selected too: they used to step aside there for the browser's Copy, and with that menu hidden a right-click opened nothing. The module keeps the browser's menu only where text is typed. `closest("input")` alone would keep it on sliders, checkboxes and colour swatches too, so those types are named and left out. The terminal is kept because xterm moves its text box under the pointer, so the menu there is Cut, Copy and Paste. Android is skipped: a long press selects text there and no browser menu exists. The splash has no module, so it carries the one line itself. A second window, or a frame the window can reach, needs its own call.
+
 ## One menu, wired Preferences, a side panel that moves, keys, and one file that reaches the engine (src/ui/menu.ts, menubar.ts, native-menu.ts, context-menu.ts, dropdown.ts, titlebar.ts, settings-window.ts, prefs.ts, prefs-agents.ts, prefs-keys.ts, side-panel.ts, src/dock-tour.ts, src/about.ts, src/io/transport.ts, preferences.ts, keys.ts, src/app.ts, src/main.ts, src/styles/)
 
 `PopupMenu` in `menu.ts` is the only menu: the menu bar, its popout menus, right-click menus and selects all use it, so each has the 75% height cap, the fade and pill when there is more below, the flip at the window's edge, arrows, type-ahead and Escape one level at a time. A `pointerenter` counts only when the pointer has moved, because a menu opened by key under a resting mouse opened a submenu by itself. On a Mac the same command table makes the system's menu bar.

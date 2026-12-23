@@ -1,6 +1,6 @@
 [package]
 name = "formanything"
-version = "0.14.0"
+version = "0.14.1"
 description = "FormAnything desktop shell"
 authors = ["NodeAgentc, Inc."]
 license = "GPL-3.0-only"

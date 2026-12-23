@@ -2,7 +2,7 @@
 
 FormAnything is the Form family's app studio. You and an agent program make a whole Form app in it, and you can start with nothing but an idea: work it out into a brief, then start from a template that already boots, write the spec clean room, check it against the Form App Contract, build it, and prepare its submission to formanything-registry. It never pushes, signs or opens the pull request; you run the last commands yourself.
 
-**Current version:** v0.14.0 · **Stack:** Python and FastAPI engine, vanilla TypeScript and Vite window, Tauri 2 desktop shell, Kotlin and Chaquopy Android shell · **Platforms:** Linux, macOS and Windows (released, only Linux run), Android (in testing)
+**Current version:** v0.14.1 · **Stack:** Python and FastAPI engine, vanilla TypeScript and Vite window, Tauri 2 desktop shell, Kotlin and Chaquopy Android shell · **Platforms:** Linux, macOS and Windows (released, only Linux run), Android (in testing)
 
 FormAnything is live: the family's compiler builds it for macOS, Windows, Linux and Android, and FormPortal installs and updates it. The full walk through the window is `docs/MANUAL.md`, which the window itself shows under Docs; the wiki's user manual follows it.
 

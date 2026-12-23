@@ -51,6 +51,7 @@ frontend/                 the window: vanilla TypeScript and Vite
   src/styles/*.css        one sheet per part, values from tokens only
   src/ui/icons.ts         inline currentColor SVG (4.10)
   src/ui/dom.ts           patchList, setText, setHidden and the other in-place patchers
+  src/ui/browser-menu.ts  no browser menu on right-click but where text is typed; the family's file, copied unchanged
   src/ui/*.ts             topbar, menu, side panel, notes view, status, palette, dialogs, themes
   src/io/*.ts             the engine client with the window key, the live channel, the catalogue store
   src/dock/               the shared agent dock, copied unchanged, MANIFEST.json and CONTRACT.md (6.14)
