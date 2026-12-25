@@ -268,7 +268,7 @@ export const S = {
     copyFailed: 'Not copied',
     logLabel: (title: string) => `The log of ${title}`,
     runTitle: 'Run',
-    runLead: "Run starts the app's own engine and window on the ports its files set, after checking nothing already listens there.",
+    runLead: "Run starts the app's own engine and window on the ports its files set, after checking nothing already listens there. An app with an engine gives its key to one window for each run: press Open once, then reload that window instead of opening another.",
     rows: { address: 'Address', window: 'Window port', engine: 'Engine port', identifier: 'Identifier', version: 'Version' },
     notRunning: 'Not running',
     starting: 'Starting',

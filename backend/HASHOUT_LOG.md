@@ -44,6 +44,15 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## Run's address carries the app's key, and a step ends with its command · 0.15.1 (app/services/build.py, app/features/build.py, app/features/projects.py)
+
+- Since kit 0.11.0 a made app's window needs the one-time code its launcher prints, and Build gave an address of its own making, so the app opened with nothing in it. `_opens` takes the address with `#claim=` from the step's own lines, and falls back to the plain one (older apps, and Web apps, which have no engine). It is `Job.opens`, held in memory while Run serves; `steps.json`, the log's own line and the summary keep the plain address, because the code is worth nothing after the run.
+- `_spawn` read the output until every holder of the pipe closed it, so a tool that leaves a server behind in a session of its own (a compiler cache, a build daemon) kept its step running for ever, and a cancel could not reach it. A thread reads now and the step waits for its command: two seconds more for the last lines (five after a cancel, so the hard stop comes first), then the group is signalled, one second more, and the step goes on. The thread keeps reading and drops what comes, so the process left behind meets neither a closed nor a full pipe. The log and the sentence say that it is still running.
+- The Web kit has nothing to freeze, so the self-check is skipped for it when no engine was made; every other kit still fails there.
+- Forget is refused while a step or Run is going, before anybody is asked: the row is what `cancel` and `status` found the project by. Both now look at the running job first, so a row lost another way (the app's id changed on disk) still leaves a Stop.
+
+---
+
 ## Four starter kits to choose from · 0.14.0 (app/services/stacks.py, app/features/stacks.py, app/routers/stacks.py, app/services/projects.py, app/services/build_steps.py, app/services/build.py, app/services/build_evidence.py, app/services/kit_fixes.py, app/services/tool_paths.py)
 
 `stacks_list` and `stacks_suggest` run the kit's own `formapp.py stacks`, so the words, the reasons and the list exist once, in the kit, and an installed engine says what its kit says. The suggestion is a plain match of words with its reason in a sentence, never a model: it must work with no account, and the person has to be able to see why. `projects_new` takes `stack`, python when it is left out, and passes it to `new`.

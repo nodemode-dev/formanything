@@ -38,6 +38,12 @@ frontend/
 
 ---
 
+## Run's card opens the app with its key · 0.15.1 (src/panes/build/index.ts, src/panes/build/steps.ts, src/strings.ts)
+
+The address the engine gives for Run may end in `#claim=` and a code. The Address row and Open use it whole, since a copied address without the code opens an app that answers nothing; the row cuts it with an ellipsis and has it in its tooltip, so nothing moves. The step's own line and the sentence under it show `plainAddress`. The code works for one window, so the card's lead says to press Open once and reload that window.
+
+---
+
 ## Right-click no longer opens the browser's menu · 0.14.1 (src/shell/browser-menu.ts, src/main.ts, public/splash.html)
 
 The window is a web page in a Tauri web view, so a right-click opened the browser's own menu (Back, Refresh, Save as, Print). `shell/browser-menu.ts` is the family's file, the same bytes in every app: one listener on `document`, in the bubble phase, so a menu of the window's own would run first. It keeps the menu only where text is typed. `closest("input")` alone would keep it on sliders, checkboxes and colour swatches too, so those types are named and left out. The terminal is kept because xterm moves its text box under the pointer, so the menu there is Cut, Copy and Paste. Android is skipped: a long press selects text there and no browser menu exists. The splash has no module of ours, so it carries the one line itself.

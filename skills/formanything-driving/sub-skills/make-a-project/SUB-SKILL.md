@@ -68,7 +68,7 @@ The app is made at `[folder]/[id]`. The parent folder must exist; `[folder]/[id]
 
 ### Forgetting
 
-`projects forget [id]` takes the project off the list and answers `files_deleted: 0`. Nothing in FormAnything deletes a project's files. If the person wants the folder gone, they delete it themselves; say so plainly.
+`projects forget [id]` takes the project off the list and answers `files_deleted: 0`. While a build step or the running app of the project is still going it is refused as `build_busy`: stop it first. Nothing in FormAnything deletes a project's files. If the person wants the folder gone, they delete it themselves; say so plainly.
 
 ## Common issues
 

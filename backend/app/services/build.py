@@ -24,6 +24,8 @@ LINE_MAX = 4000
 FLUSH = 0.25
 BATCH = 200
 STOP_WAIT = 5.0
+LEFT_WAIT = 2.0
+SETTLE_WAIT = 1.0
 RECORD_WAIT = 2.0
 READ_MAX = 5000
 TAIL = 80
@@ -33,6 +35,7 @@ UP_WAIT = 300
 SELFCHECK_WAIT = 120
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]")
 CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+CLAIM = r"#claim=[A-Za-z0-9_-]{16,128}(?![A-Za-z0-9_-])"
 _lock = threading.Lock()
 _records_lock = threading.Lock()
 _jobs: dict[str, "Job"] = {}
@@ -91,7 +94,9 @@ class Job:
         self.ports = ports
         self.step: str | None = None
         self.address: str | None = None
+        self.opens: str | None = None
         self.up = False
+        self.left = False
         self.state = "running"
         self.started_at = _now()
         self.ended_at: str | None = None
@@ -110,12 +115,13 @@ class Job:
 
     def view(self) -> dict:
         with self.lock:
-            return {"job": self.id, "id": self.pid, "folder": str(self.root), "launcher": self.launcher, "state": self.state, "steps": list(self.steps), "step": self.step, "started_at": self.started_at, "ended_at": self.ended_at, "total_lines": self.total, "address": self.address, "up": self.up, "ports": self.ports}
+            return {"job": self.id, "id": self.pid, "folder": str(self.root), "launcher": self.launcher, "state": self.state, "steps": list(self.steps), "step": self.step, "started_at": self.started_at, "ended_at": self.ended_at, "total_lines": self.total, "address": self.opens or self.address, "up": self.up, "ports": self.ports}
 
     def begin(self, step: str) -> None:
         self.flush()
         with self.lock:
             self.step = step
+            self.left = False
             self.lines, self.first, self.total = [], 0, 0
             self.batch, self.batch_from = [], 0
 
@@ -175,6 +181,7 @@ def launcher(root: Path, pid: str) -> list[str]:
 
 
 OWN = "[formanything] "
+LEFT_SAID = "but a process it started is still running"
 FAIL_RE = re.compile(r"^\s*FAIL\s+(.+)$")
 SAID_RES = (
     re.compile(r"^\[[a-z0-9-]+\] error: (.+)$"),
@@ -232,17 +239,23 @@ def _answers(port: int, path: str = "/") -> bool:
     return False
 
 
+def _opens(job: Job, address: str) -> str:
+    keyed = re.compile(re.escape(address) + CLAIM)
+    return next((m.group(0) for line in reversed(job.tail(KEEP)) if (m := keyed.search(line))), address)
+
+
 def _watch(job: Job, proc: subprocess.Popen) -> None:
     window, engine = job.ports.get("window"), job.ports.get("engine")
     end = time.monotonic() + UP_WAIT
     while proc.poll() is None and not job.cancelled:
         if window and _answers(window) and (not engine or _answers(engine, "/api/health")):
             address = f"http://localhost:{window}/"
+            opens = _opens(job, address)
             with job.lock:
-                job.up, job.address = True, address
+                job.up, job.address, job.opens = True, address, opens
             job.add(f"{OWN}the app answers at {address}" + (f" with its engine on 127.0.0.1:{engine}" if engine else ""))
             job.flush()
-            bus.emit("build.step", {"id": job.pid, "job": job.id, "step": job.step, "state": "running", "address": address, "up": True})
+            bus.emit("build.step", {"id": job.pid, "job": job.id, "step": job.step, "state": "running", "address": opens, "up": True})
             return
         if time.monotonic() > end:
             job.add(f"{OWN}nothing answered on port {window} after {took(UP_WAIT)}; the app keeps running until it is stopped")
@@ -265,6 +278,13 @@ def _doctor_lines(job: Job) -> None:
             job.add(f"{OWN}cannot run here: {step.title}, because {why}")
 
 
+def _listen(job: Job, proc: subprocess.Popen) -> None:
+    with proc.stdout as pipe:
+        for raw in pipe:
+            if job.proc is proc:
+                job.add(raw.decode("utf-8", "replace").rstrip("\r\n"))
+
+
 def _spawn(job: Job, argv: list[str], cwd: Path, env: dict, what: str, serves: bool = False, limit: float | None = None) -> int | None:
     if job.cancelled:
         return None
@@ -282,11 +302,18 @@ def _spawn(job: Job, argv: list[str], cwd: Path, env: dict, what: str, serves: b
         timer = threading.Timer(limit, _overdue, args=(job, proc, what, limit))
         timer.daemon = True
         timer.start()
-    for raw in proc.stdout:
-        job.add(raw.decode("utf-8", "replace").rstrip("\r\n"))
+    listener = threading.Thread(target=_listen, args=(job, proc), name=f"formanything-build-log-{job.pid}", daemon=True)
+    listener.start()
     code = proc.wait()
     if timer is not None:
         timer.cancel()
+    listener.join(STOP_WAIT if job.cancelled else LEFT_WAIT)
+    if listener.is_alive():
+        _stop(proc, job.cancelled)
+        listener.join(SETTLE_WAIT)
+    if listener.is_alive():
+        job.left = True
+        job.add(f"{OWN}{what} ended, but a process it started is still running with this step's output open: FormAnything goes on without it, and what it writes from here on is not in this log")
     job.proc = None
     _stop(proc, False)
     return code
@@ -365,7 +392,8 @@ def _step(job: Job, name: str) -> str:
                 job.add(f"{OWN}note: {note}")
         job.add(f"$ {command}")
         code = _spawn(job, argv, cwd, env, "the launcher" if step.runs == "launcher" else step.words[0], serves=step.serves)
-        if name == "freeze" and code == 0 and not job.cancelled:
+        engineless = name == "freeze" and build_steps.stack(job.root) == "web" and build_steps.frozen_engine(job.root) is None
+        if name == "freeze" and code == 0 and not job.cancelled and not engineless:
             code = _selfcheck(job, env)
         if name == "desktop-build" and code == 0 and not job.cancelled:
             made = _made(job, wall - 1)
@@ -380,11 +408,13 @@ def _step(job: Job, name: str) -> str:
         if state == "failed":
             summary = said(step.title, job.tail(TAIL), code)
         elif state == "cancelled":
-            summary = f"{step.title} was stopped after {took(seconds)}, with every process it started{', because the engine stopped' if job.engine_stopping else ''}."
+            summary = f"{step.title} was stopped after {took(seconds)}, {LEFT_SAID if job.left else 'with every process it started'}{', because the engine stopped' if job.engine_stopping and not job.left else ''}."
         elif step.serves and job.up:
-            summary = f"Ran at {job.address} for {took(seconds)}, then stopped{' with the engine' if job.engine_stopping else ''}."
+            summary = f"Ran at {job.address} for {took(seconds)}, then stopped{' with the engine' if job.engine_stopping else ''}{f', {LEFT_SAID}' if job.left else ''}."
+        elif engineless:
+            summary = "Nothing to freeze: this app has no engine process."
         elif name == "freeze" and state == "passed":
-            summary = f"Frozen in {took(seconds)}, and the frozen engine answered its own self-check."
+            summary =f"Frozen in {took(seconds)}, and the frozen engine answered its own self-check."
         elif made:
             summary = f"Made {len(made)} unsigned {'bundle' if len(made) == 1 else 'bundles'} in {took(seconds)}: {', '.join(b['name'] for b in made)}."
         job.add(f"{OWN}{step.title} {state} after {took(seconds)}" + (f", exit code {code}" if code is not None else ""))
@@ -533,7 +563,7 @@ def _record(name: str, kept: dict | None, live: "Job | None") -> dict:
         out["summary"] = "The engine stopped while this step ran, so the step was stopped with it."
     if live is not None:
         if live.step == name:
-            out["state"], out["lines"], out["address"] = "running", live.total, live.address
+            out["state"], out["lines"], out["address"] = "running", live.total, live.opens or live.address
         elif name in live.steps and live.steps.index(name) > live.steps.index(live.step or live.steps[0]):
             out["state"] = "waiting"
     return out
@@ -572,7 +602,8 @@ def overview(pid: str) -> dict:
 
 
 def status(pid: str, step: str | None = None, since: int = 0, lines: int | None = None) -> dict:
-    projects.find(pid)
+    if _live(pid) is None:
+        projects.find(pid)
     if step is not None and step not in BY_NAME:
         raise OpError("bad_request", f"Choose step from {', '.join(build_steps.NAMES)}.", "step")
     with _lock:
@@ -597,10 +628,10 @@ def status(pid: str, step: str | None = None, since: int = 0, lines: int | None 
 
 
 def cancel(pid: str) -> dict:
-    projects.find(pid)
     with _lock:
         job = _jobs.get(pid)
     if job is None or job.state != "running":
+        projects.find(pid)
         return {"cancelled": False, "build": job.view() if job else None}
     job.cancelled = True
     proc = job.proc

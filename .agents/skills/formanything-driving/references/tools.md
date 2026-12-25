@@ -58,7 +58,8 @@ start, which always ask. Leave that choice to the person: never ask them to trus
   kind, bundle identifier, the window, preview and engine ports its files set, when it was opened
   and whether its folder is still there.
 - `formanything_projects_forget` (can change something): Remove a project from the list. No file is
-  deleted or moved. Needs the person's approval in the FormAnything window.
+  deleted or moved. Refused as build_busy while one of its build steps, or the app that Run serves,
+  is running. Needs the person's approval in the FormAnything window.
 - `formanything_icon_state` (reads only): Whether the app has its icon set under src-tauri/icons
   (set), whether it is still FormAnything's plain square stand-in (stand_in), the sentence to show
   when it is not ready (said), the app's accent colour, and whether the app's window packages, which
@@ -77,8 +78,10 @@ start, which always ask. Leave that choice to the person: never ask them to trus
   FormAnything did not run it (the installs, the built window, the frozen engine, the Rust build,
   the bundles); bundles lists every bundle found. machine says which file each tool is and where it
   was found, or where FormAnything looked (chosen is what Where tools are holds, build_tools). Also
-  the app's ports, Run's address while it serves, where Rust builds (rust), and what the build
-  cannot do on this computer (limits: signing, notarising, other systems' bundles).
+  the app's ports, Run's address while it serves (one that ends in #claim= and a code gives the
+  app's key to the first window that opens it, once for each run, so leave it to the person unless
+  they ask you to open the app), where Rust builds (rust), and what the build cannot do on this
+  computer (limits: signing, notarising, other systems' bundles).
 - `formanything_build_start` (can change something): Run one build step in the project's folder,
   with a fixed argument list, no shell, and FormAnything's own settings and any signing keys removed
   from the environment: doctor, install (--lite), install-desktop, build (the window), freeze (the
@@ -445,8 +448,9 @@ Arguments:
 
 **Forget project**
 
-Remove a project from the list. No file is deleted or moved. Needs the person's approval in the
-FormAnything window.
+Remove a project from the list. No file is deleted or moved. Refused as build_busy while one of its
+build steps, or the app that Run serves, is running. Needs the person's approval in the FormAnything
+window.
 
 This tool can change something, may remove or replace something, waits for the person's approval in
 the window.
@@ -487,9 +491,10 @@ bytes, path). Each step also has evidence, read from the disk and never run: {fo
 a step whose output is there even if FormAnything did not run it (the installs, the built window,
 the frozen engine, the Rust build, the bundles); bundles lists every bundle found. machine says
 which file each tool is and where it was found, or where FormAnything looked (chosen is what Where
-tools are holds, build_tools). Also the app's ports, Run's address while it serves, where Rust
-builds (rust), and what the build cannot do on this computer (limits: signing, notarising, other
-systems' bundles).
+tools are holds, build_tools). Also the app's ports, Run's address while it serves (one that ends in #claim=
+and a code gives the app's key to the first window that opens it, once for each run, so leave it to
+the person unless they ask you to open the app), where Rust builds (rust), and what the build cannot
+do on this computer (limits: signing, notarising, other systems' bundles).
 
 This tool reads only, the same call twice has the effect of one.
 

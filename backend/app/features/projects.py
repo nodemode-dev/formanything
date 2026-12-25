@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from app.operations import Op, Param, register
-from app.services import licences, projects
+from app.services import build, licences, projects
 from app.services.errors import OpError
 
 P_ID = Param("id", help="The project's id (projects_list lists them).", required=True, positional=True)
@@ -50,7 +50,16 @@ def show(id: str) -> dict:
     return {"project": projects.find(id)}
 
 
+def forget_ready(id: str) -> None:
+    step = build.running_step(id)
+    if step is None:
+        return
+    row = build.build_steps.BY_NAME.get(step)
+    raise OpError("build_busy", f"{row.title if row else 'A build step'} is still running for {id}: stop it in Build first, then forget the project. Forgotten now, it would keep running with no Stop to end it.", "id")
+
+
 def forget(id: str) -> dict:
+    forget_ready(id)
     return projects.forget(id)
 
 
@@ -93,5 +102,5 @@ register(
         Param("path", help="The app's folder, an absolute path.", required=True, positional=True, local_path=True),
     ], read_only=False, approval=True, precheck=open_ready, asks=open_asks, checks=False, route=("POST", "/api/projects/open")),
     Op("projects_show", "Project", "One project's row: id, name, folder, version, licence, kind, bundle identifier, the window, preview and engine ports its files set, when it was opened and whether its folder is still there.", show, [P_ID], route=("GET", "/api/projects/{id}")),
-    Op("projects_forget", "Forget project", "Remove a project from the list. No file is deleted or moved.", forget, [P_ID], read_only=False, approval=True, destructive=True, route=("DELETE", "/api/projects/{id}")),
+    Op("projects_forget", "Forget project", "Remove a project from the list. No file is deleted or moved. Refused as build_busy while one of its build steps, or the app that Run serves, is running.", forget, [P_ID], read_only=False, approval=True, precheck=forget_ready, destructive=True, route=("DELETE", "/api/projects/{id}")),
 )

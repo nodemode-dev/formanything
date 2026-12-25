@@ -40,7 +40,7 @@ Where Rust builds is a setting for every project, not for one: `formanything_bui
 3. Start the next step that is offered and neither blocked nor unready, one at a time: `formanything_build_start` with `steps` set to that step. It answers at once. One step runs at a time for a project.
 4. Follow it: `formanything_build_status` with `id` (and `step` to read a step that is not the running one), `since` (0, then the `next` it answered) and `lines` (at most 5000). It answers `record` (state, exit code, duration, summary), `lines`, `next`, `total` and `log_file`. Poll every few seconds until the state has ended. The engine keeps each step's last log, so a step that ended before an engine restart is still readable.
 5. On `failed`, read the log (`build-the-app`) and fix the project, then start the same step again. On `passed`, go to the next.
-6. To try the app, `steps: "run"`. `build_steps` then gives Run's address while it serves. `formanything_build_cancel` with `id` stops it, or stops any running step (its whole process group, ended after five seconds).
+6. To try the app, `steps: "run"`. `build_steps` then gives Run's address while it serves. An address that ends in `#claim=` and a code gives the app's key to the first window that opens it, once for each run: leave it for the person unless they ask you to open the app. `formanything_build_cancel` with `id` stops it, or stops any running step (its whole process group, ended after five seconds).
 
 ## Refusals
 
