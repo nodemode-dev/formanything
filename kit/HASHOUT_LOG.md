@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## new plans every file before it makes the folder · 0.15.1 (tools/formapp.py)
+
+The launcher is a file at the root with the id as its name, so an app called `docs`, `agents`, `setup`, `skills`, `apps` or `engine` met the folder of that name halfway: the message was the system's "File exists", and a folder with some twenty entries stayed behind and stopped the second try. `planned_files` now works out every path and every file's bytes first, and refuses an id that is also a file or folder of the app, without regard to case because macOS and Windows have none. Windows device names are refused as ids too. Only then is the folder made. When writing stops all the same, a full disk for one, `take_back` removes what this run made and nothing else; a folder that was there before stays.
+
 ## A file the app cannot use is never written over · 0.15.1 (template/backend/app/doc/document.py, stacks/go/files/engine/internal/doc/doc.go, stacks/rust/files/engine/src/document.rs, stacks/web/files/frontend/src/engine/, stacks/web/files/src-tauri/, fixes.json unread-file-kept)
 
 Every kit read a damaged, unreadable or newer `notes.json` as "no notes yet", and the next change wrote an empty document over it. Authors replace the notes with their own document in the same class, so the fault travelled into real apps. Now only a missing file is a new start. A damaged file is renamed to `notes.json.unreadable-<time>`, never over one that is there, and the app starts empty. A file that could not be read is probably good, and one from a newer version is good for that version, so neither is moved: the app refuses every change with a sentence until the file can be read or the app is updated. The version is read before the rest, since a newer file may have another shape. The Web kit's shell gets one command more, `set_aside`, which takes only the names the app keeps; as a page the entry moves inside the browser's storage. The probe looks for the old lines and not for the new ones, because an app with a document of its own has neither.

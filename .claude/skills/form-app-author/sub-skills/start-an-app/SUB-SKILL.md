@@ -25,7 +25,7 @@ Write all of them down before running anything; `new` writes each one into dozen
 
 | Name | Rule | Example |
 | --- | --- | --- |
-| id (`--id`) | `^[a-z][a-z0-9]{1,31}$`: lower-case letters and digits, no hyphen, because it is written inside Python and Rust names. It is the launcher, the registry name and the catalogue id. | `formdemo` |
+| id (`--id`) | `^[a-z][a-z0-9]{1,31}$`: lower-case letters and digits, no hyphen, because it is written inside Python and Rust names. It is the launcher, the registry name and the catalogue id, so it cannot be the name of a file or folder every app has at its root (`docs`, `agents`, `setup`, `skills`, `apps`) or of a Windows device (`con`, `nul`). | `formdemo` |
 | display name (`--name`) | One word of letters and digits starting with a letter, 2 to 40 characters. `FormDemo`, never `Form Demo`. | `FormDemo` |
 | identifier (`--identifier`) | `^[a-z0-9]+(\.[a-z0-9-]+)+$`. Default `ai.nodemode.[id]`, which is what the family's signing and FormPortal expect for a build in nodemode-dev (clause 4.6). | `ai.nodemode.formdemo` |
 | kind (`--kind`) | `^[a-z][a-z-]{1,23}$`, the catalogue group. Default the id without `form` (formdemo is `demo`), never the template's `starter`. | `charts` |

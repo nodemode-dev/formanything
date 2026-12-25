@@ -2492,6 +2492,7 @@ class Renamer:
 
 
 NEW_ID_RE = re.compile(r"^[a-z][a-z0-9]{1,31}\Z")
+DEVICE_ID_RE = re.compile(r"^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])\Z")
 DISPLAY_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{1,39}\Z")
 KIND_RE = re.compile(r"^[a-z][a-z-]{1,23}\Z")
 SUMMARY_BANNED = {EM_DASH, EN_DASH}
@@ -2693,6 +2694,8 @@ def new_values(args: argparse.Namespace, data: dict, taken: set[str], family: di
         raise NewError(f"the id {app_id!r} does not match the catalogue pattern ^[a-z][a-z0-9-]{{1,31}}$")
     if not NEW_ID_RE.match(app_id):
         raise NewError(f"the id {app_id!r} holds a hyphen: the template writes the id inside Python, Rust and tool names, so new takes lower-case letters and digits only")
+    if DEVICE_ID_RE.match(app_id):
+        raise NewError(f"the id {app_id!r} is a name Windows keeps for a device, so no file can carry it there: choose another")
     if app_id == base["id"]:
         raise NewError(f"the id {app_id!r} is the template's own")
     if app_id in taken:
@@ -2804,7 +2807,7 @@ def open_destination(dest: Path, kits: list[Path]) -> Path:
     return dest.resolve()
 
 
-def make_dirs(root: Path, rel_dir: str) -> None:
+def make_dirs(root: Path, rel_dir: str, made: list[Path]) -> None:
     at = root
     for part in [p for p in rel_dir.split("/") if p]:
         at = at / part
@@ -2812,11 +2815,12 @@ def make_dirs(root: Path, rel_dir: str) -> None:
             raise NewError(f"{at} became a symbolic link while new was writing")
         if not at.exists():
             os.mkdir(at)
+            made.append(at)
         elif not at.is_dir():
             raise NewError(f"{at} is not a folder")
 
 
-def write_new(sources: dict[str, Path], root: Path, plan: list[tuple[str, str]], renamer: Renamer, chosen: dict) -> list[str]:
+def planned_files(sources: dict[str, Path], plan: list[tuple[str, str]], renamer: Renamer, chosen: dict) -> list[tuple[str, bytes, int]]:
     overrides, added, edits = chosen["overrides"], chosen["added"], chosen["edits"]
     unplanned = sorted(set(edits) - {rel for rel, kind in plan if kind in ("renamed", "lock")})
     if unplanned:
@@ -2833,8 +2837,13 @@ def write_new(sources: dict[str, Path], root: Path, plan: list[tuple[str, str]],
     for out in added:
         if out in targets:
             raise NewError(f"{out} is written from the template's {targets[out]} and would be written again by new itself")
-    nofollow = getattr(os, "O_NOFOLLOW", 0)
-    written: list[str] = []
+    every = [*targets, *added]
+    plain = [out.lower() for out in every]
+    folders = {out[:at] for out in plain for at, sign in enumerate(out) if sign == "/"}
+    clash = next((out for out, low in zip(every, plain) if low in folders or plain.count(low) > 1), None)
+    if clash is not None:
+        app_id = renamer.values["id"]
+        raise NewError(f"the id {app_id} is the name of a file or folder every app has: choose another" if clash.lower() == app_id else f"{clash} would be written twice, or as a file and as a folder")
     jobs: list[tuple[str, bytes, int]] = []
     for rel, kind in plan:
         src = sources[rel]
@@ -2846,18 +2855,40 @@ def write_new(sources: dict[str, Path], root: Path, plan: list[tuple[str, str]],
             data = renamer.contents(text, kind, rel).encode("utf-8")
         jobs.append((renamer.rel(rel), data, src.lstat().st_mode & 0o777))
     jobs.extend((out, data, 0o644) for out, data in sorted(added.items()))
-    for out, data, mode in jobs:
-        target = root / out
-        make_dirs(root, out.rpartition("/")[0])
+    return jobs
+
+
+def take_back(made: list[Path]) -> None:
+    for path in reversed(made):
         try:
-            target.parent.resolve().relative_to(root)
-        except ValueError:
-            raise NewError(f"{out} would be written outside {root}")
-        fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | nofollow | getattr(os, "O_BINARY", 0), mode)
-        with os.fdopen(fd, "wb") as f:
-            f.write(data)
-        os.chmod(target, mode)
-        written.append(out)
+            if path.is_dir() and not path.is_symlink():
+                path.rmdir()
+            else:
+                path.unlink()
+        except OSError:
+            continue
+
+
+def write_new(root: Path, jobs: list[tuple[str, bytes, int]], made: list[Path]) -> list[str]:
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    written: list[str] = []
+    try:
+        for out, data, mode in jobs:
+            target = root / out
+            make_dirs(root, out.rpartition("/")[0], made)
+            try:
+                target.parent.resolve().relative_to(root)
+            except ValueError:
+                raise NewError(f"{out} would be written outside {root}")
+            fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | nofollow | getattr(os, "O_BINARY", 0), mode)
+            made.append(target)
+            with os.fdopen(fd, "wb") as f:
+                f.write(data)
+            os.chmod(target, mode)
+            written.append(out)
+    except BaseException:
+        take_back(made)
+        raise
     return sorted(written)
 
 
@@ -2878,8 +2909,10 @@ def cmd_new(args: argparse.Namespace) -> int:
         absent = sorted(set(overrides) - {rel for rel, _ in plan})
         if absent:
             raise NewError(f"{TEMPLATE_MAP} names {', '.join(absent)} as the licence file, but the template holds no such file")
+        jobs = planned_files(sources, plan, renamer, chosen)
+        fresh = not os.path.lexists(args.dest)
         root = open_destination(Path(args.dest), [template, STACKS_DIR])
-        files = write_new(sources, root, plan, renamer, chosen)
+        files = write_new(root, jobs, [root] if fresh else [])
     except (NewError, OSError) as e:
         if args.json:
             print(json.dumps({"error": str(e)}, ensure_ascii=False))
