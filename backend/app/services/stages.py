@@ -177,7 +177,7 @@ def _submit(pid: str) -> dict:
     yours = [r for r in rows if r["key"] not in PAPERS and r["key"] not in PERSONS and r["state"] == "missing"]
     mine = [r for r in rows if r["key"] in PERSONS and r["state"] == "missing"]
     kept = found.get("check") or {}
-    checked = bool(kept) and not found.get("stale", {}).get("check") and kept.get("ok") is True
+    checked = bool(kept) and not found.get("stale", {}).get("check") and kept.get("passed") is True
     return {"status": found, "papers": papers, "yours": yours, "mine": mine, "checked": checked}
 
 

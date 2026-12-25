@@ -44,6 +44,18 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## The projects lock lets go when its file cannot be made · 0.15.1 (app/services/projects.py)
+
+`_FileLock` takes the thread lock first and then makes `projects.lock`. Any error but "it exists" left the method with the thread lock held, so a full disk or a data folder that cannot be written once stopped every reader of the list until a restart. Whatever goes wrong now frees the thread lock, a lock file that could not be written is taken away again, and the refusal names the folder and the reason. On Windows opening a file that another process is just deleting is "access denied", so that is waited on like a held lock. A stale file that cannot be removed used to be tried again without a pause and without an end; it now meets the same five seconds.
+
+---
+
+## The guide reads the submission check's own word · 0.15.1 (app/services/stages.py)
+
+`_submit` looked for `ok` in the kept check, whose field is `passed`, so the last stage was never done and the sentence about the commands and the pull request was never shown.
+
+---
+
 ## One search for Python, and one environment for programs outside · 0.15.1 (app/services/kit_tool.py, app/services/runtime.py, app/services/tool_paths.py, app/services/build_steps.py, app/services/submit_check.py, app/services/submit_git.py, app/services/submit_handoff.py, app/services/sources.py)
 
 - The packaged engine ran the kit's tool with the first `python3` of its own path. From the Dock on a Mac that is Apple's, too old for `tomllib`, so New and Check failed while Build had found a good one. `kit_tool.python` asks `tool_paths` as Build does, so the version is checked and the person's choice counts; the answer is kept until the folders searched change or the file goes. `checker_python` looks through the same names and folders, and still takes only a Python that has `jsonschema`. A source run keeps its own interpreter.

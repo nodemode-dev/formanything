@@ -45,24 +45,45 @@ class _FileLock:
 
     def __enter__(self):
         _lock.acquire()
+        try:
+            self._take()
+        except BaseException:
+            _lock.release()
+            raise
+        return self
+
+    def _take(self) -> None:
         end = time.monotonic() + LOCK_WAIT
         while True:
             try:
                 fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-                os.write(fd, str(os.getpid()).encode())
-                os.close(fd)
-                return self
             except FileExistsError:
                 try:
                     if time.time() - self.path.stat().st_mtime > LOCK_STALE:
                         self.path.unlink()
                         continue
                 except OSError:
-                    continue
+                    pass
                 if time.monotonic() > end:
-                    _lock.release()
                     raise OpError("bad_request", "The projects list is busy with another change: try again in a moment.")
                 time.sleep(0.05)
+                continue
+            except OSError as exc:
+                if os.name == "nt" and isinstance(exc, PermissionError) and time.monotonic() <= end:
+                    time.sleep(0.05)
+                    continue
+                raise self._cannot(exc) from exc
+            try:
+                os.write(fd, str(os.getpid()).encode())
+            except OSError as exc:
+                os.close(fd)
+                self.path.unlink(missing_ok=True)
+                raise self._cannot(exc) from exc
+            os.close(fd)
+            return
+
+    def _cannot(self, exc: OSError) -> OpError:
+        return OpError("failed", f"The projects list could not be changed ({exc.strerror or exc}): see that the disk is not full and that FormAnything may write in {self.path.parent}, then try again.")
 
     def __exit__(self, *_exc) -> None:
         try:
