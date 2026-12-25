@@ -6,7 +6,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.services import kit_tool, licences, paths, settings, stacks
+from app.services import kit_tool, licences, paths, settings, stacks, summary_rule
 from app.services.bus import bus
 from app.services.errors import OpError
 
@@ -24,7 +24,6 @@ KIND_RE = re.compile(r"^[a-z][a-z-]{1,23}\Z")
 HUE_RE = re.compile(r"^#[0-9a-fA-F]{6}\Z")
 CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 NAME_MAX = 64
-SUMMARY_MAX = 200
 IDENTITY_MAX = 1024 * 1024
 _lock = threading.RLock()
 _UNSEEN = object()
@@ -364,7 +363,8 @@ def validate_new(body) -> dict:
     kind = body.get("kind")
     if kind not in (None, "") and (not isinstance(kind, str) or not KIND_RE.match(kind)):
         raise OpError("invalid_kind", "Write the kind as 2 to 24 lower-case letters and hyphens, such as viewer, or leave it empty.", "kind")
-    summary = _plain(body, "summary", "invalid_summary", SUMMARY_MAX, False)
+    summary = _plain(body, "summary", "invalid_summary", summary_rule.MAX, False)
+    summary_rule.check(summary or "", "invalid_summary")
     hue = body.get("hue")
     if hue not in (None, "") and (not isinstance(hue, str) or not HUE_RE.match(hue)):
         raise OpError("invalid_hue", "Write the hue as a colour #rrggbb, such as #5fd1b0, or leave it empty and the kit picks one no family app uses.", "hue")

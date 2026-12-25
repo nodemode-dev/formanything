@@ -44,6 +44,13 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## A brief is never larger than its reader takes, and one rule for the summary · 0.15.1 (app/services/brief.py, app/services/summary_rule.py, app/services/projects.py, app/services/idea_prompt.py, app/features/idea.py, app/features/projects.py)
+
+- The writer allowed 100 reviews of 4000 characters and 40 items, the reader refused a file over 256 KB: a brief with many long reviews was written once more and then gone from the guide, Brief and Ideas. `FILE_MAX` is 4 MB, above the 2 MB the limits come to at four bytes a sign, and `_write` measures before it writes, so nothing that is kept can be too large to read. A brief that was already past the old limit opens again as it is. Its person may have written a second one for the same project meanwhile, so a project's brief is the one started last (`_tied`): the one they see now stays, and the older one is in Ideas again.
+- The summary had three limits: 200 in the brief and in `validate_new`, 160 in the kit, New and the submission, and only the kit refused long dashes and pictographs. `summary_rule.check` holds the kit's rule for both, so an agent hears it at `idea_write` and not after the person has approved New. A brief kept with a longer summary still opens; it is asked to be shortened when it is settled for New, not when it belongs to an app already made.
+
+---
+
 ## The projects lock lets go when its file cannot be made · 0.15.1 (app/services/projects.py)
 
 `_FileLock` takes the thread lock first and then makes `projects.lock`. Any error but "it exists" left the method with the thread lock held, so a full disk or a data folder that cannot be written once stopped every reader of the list until a restart. Whatever goes wrong now frees the thread lock, a lock file that could not be written is taken away again, and the refusal names the folder and the reason. On Windows opening a file that another process is just deleting is "access denied", so that is waited on like a held lock. A stale file that cannot be removed used to be tried again without a pause and without an end; it now meets the same five seconds.

@@ -6,7 +6,7 @@ import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.services import paths
+from app.services import paths, summary_rule
 from app.services.bus import bus
 from app.services.errors import OpError
 
@@ -28,8 +28,8 @@ PROPOSE_MAX = 20
 REVIEWS_MAX = 100
 NOTES_MAX = 4000
 IDEAS_MAX = 200
-FILE_MAX = 256 * 1024
-LIMITS = {"words": 2000, "summary": 200, "instead_of": 120, "who_for": 300, "rules": 2000, "title": 120, "detail": 600, "evidence": 600, "notes": NOTES_MAX}
+FILE_MAX = 4 * 1024 * 1024
+LIMITS = {"words": 2000, "summary": summary_rule.MAX,"instead_of": 120, "who_for": 300, "rules": 2000, "title": 120, "detail": 600, "evidence": 600, "notes": NOTES_MAX}
 LINES = ("summary", "instead_of", "title")
 BLOCKS = ("words", "who_for", "rules", "detail", "evidence", "notes")
 FIELDS = ("name", "id", "kind", "summary", "instead_of", "who_for", "rules", "words")
@@ -70,10 +70,13 @@ def _read(place: Path) -> dict | None:
 
 
 def _write(place: Path, data: dict) -> None:
+    text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    if len(text.encode("utf-8")) > FILE_MAX:
+        raise OpError("bad_request", f"The brief would grow past {FILE_MAX // 1024 // 1024} MB, the most FormAnything reads, so this change was not kept: shorten or remove something first.", "idea")
     place.mkdir(parents=True, exist_ok=True)
     target = place / FILE
     tmp = target.with_name(f"{FILE}.{os.getpid()}.{threading.get_ident()}.tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.write_text(text, encoding="utf-8")
     os.replace(tmp, target)
 
 
@@ -161,10 +164,16 @@ def _all() -> list[dict]:
     return rows
 
 
+def _tied(rows: list[dict], project: str) -> dict | None:
+    return max((r for r in rows if r["project"] == project), key=lambda r: (r["created_at"] or "", r["idea"]), default=None)
+
+
 def _check_text(key: str, value) -> str:
     if not isinstance(value, str):
         raise OpError("bad_request", f"Write the {key.replace('_', ' ')} as text.", key)
     value = value.strip()
+    if key == "summary":
+        return summary_rule.check(value)
     limit = LIMITS[key]
     if len(value) > limit:
         raise OpError("bad_request", f"The {key.replace('_', ' ')} is at most {limit} characters: shorten it.", key)
@@ -234,9 +243,9 @@ def start(words: str = "", project: str | None = None) -> dict:
     with _lock:
         rows = _all()
         if project is not None:
-            for row in rows:
-                if row["project"] == project:
-                    return row
+            held = _tied(rows, project)
+            if held is not None:
+                return held
         if len(rows) >= IDEAS_MAX:
             raise OpError("bad_request", f"FormAnything keeps at most {IDEAS_MAX} ideas: remove an old idea's folder from the data folder's {FOLDER} folder first.")
         while True:
@@ -331,6 +340,8 @@ def settle(idea: str) -> dict:
         view = _shape(data)
         if view["missing"]:
             raise OpError("bad_request", "The brief still needs " + ", ".join(view["missing"]) + " before it is settled.", "idea")
+        if not view["project"]:
+            summary_rule.check(view["summary"])
         data["state"] = "settled"
         return _save(place, data, "settled")
 
@@ -357,13 +368,12 @@ def tie(idea: str, project: str) -> dict:
 def _of_project(project_id: str) -> tuple[Path, dict] | None:
     if not isinstance(project_id, str) or not PROJECT_RE.match(project_id):
         return None
-    for row in _all():
-        if row["project"] == project_id:
-            place = _root() / row["idea"]
-            data = _read(place)
-            if data is not None:
-                return place, data
-    return None
+    row = _tied(_all(), project_id)
+    if row is None:
+        return None
+    place = _root() / row["idea"]
+    data = _read(place)
+    return None if data is None else (place, data)
 
 
 def read_brief(project_id: str) -> dict | None:

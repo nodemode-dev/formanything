@@ -374,7 +374,8 @@ Arguments:
   (default: the kit's).
 - `kind` (string, optional): The catalogue kind, 2 to 24 lower-case letters and hyphens (default:
   the id without form, never the template's starter).
-- `summary` (string, optional): One sentence on what the app does.
+- `summary` (string, optional): One sentence on what the app does, at most 160 characters, without
+  long dashes or emoji.
 - `hue` (string, optional): The app's hue, its accent and its colour in FormPortal, #rrggbb
   (default: one the kit picks from the id, far from every family app's hue).
 - `licence` (string, optional): The SPDX licence id: Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause,
@@ -778,7 +779,8 @@ Arguments:
   when not given.
 - `kind` (string, optional): The kind of work it does, 2 to 24 lower-case letters and hyphens, such
   as viewer.
-- `summary` (string, optional): One line, at most 200 characters, on what the app does.
+- `summary` (string, optional): One line, at most 160 characters, on what the app does, without long
+  dashes or emoji.
 - `instead_of` (string, optional): What a person uses today that this app stands in for, at most 120
   characters; empty for an original app. The only field that may name another product.
 - `who_for` (string, optional): Who the app is for, at most 300 characters.

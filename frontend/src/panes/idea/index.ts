@@ -16,7 +16,7 @@ import { openAgent, PROGRAMS } from './agent';
 const SAVE_MS = 450;
 const LINES: TextField[] = ['name', 'id', 'kind', 'summary', 'instead_of'];
 const BLOCKS: TextField[] = ['who_for', 'rules'];
-const MAX: Record<TextField, number> = { words: 2000, name: 40, id: 32, kind: 24, summary: 200, instead_of: 120, who_for: 300, rules: 2000 };
+const MAX: Record<TextField, number> = { words: 2000, name: 40, id: 32, kind: 24, summary: 160, instead_of: 120, who_for: 300, rules: 2000 };
 
 function field(key: TextField, wide: boolean, p: string): string {
   const f = I.fields[key];

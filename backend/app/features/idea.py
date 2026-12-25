@@ -7,7 +7,7 @@ TEXT = {
     "name": "The app's name: one word, Form and a noun, 2 to 40 letters and digits, such as FormDemo. The id is made from it.",
     "id": "The app's id, 2 to 32 lower-case letters and digits; made from the name when not given.",
     "kind": "The kind of work it does, 2 to 24 lower-case letters and hyphens, such as viewer.",
-    "summary": "One line, at most 200 characters, on what the app does.",
+    "summary": f"One line, at most {brief.LIMITS['summary']} characters, on what the app does, without long dashes or emoji.",
     "instead_of": "What a person uses today that this app stands in for, at most 120 characters; empty for an original app. The only field that may name another product.",
     "who_for": "Who the app is for, at most 300 characters.",
     "rules": "What every stage must respect, such as a licence rule, at most 2000 characters.",
