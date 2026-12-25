@@ -108,7 +108,7 @@ You do not need to know how to build software. An agent program beside you (Clau
 <table>
   <tr>
     <td width="33%" valign="top"><h4>The steps</h4>Ideas · New · Overview and Brief · Family · Spec · Check · Build · Submit · the guide · Follow · rounds and the review · the app's icon · kit fixes</td>
-    <td width="33%" valign="top"><h4>For agents</h4>72 operations · 60 MCP tools · the command line · three skill packs · the agent dock with five programs · Always allow in this project · missed questions</td>
+    <td width="33%" valign="top"><h4>For agents</h4>74 operations · 62 MCP tools · the command line · three skill packs · the agent dock with seven programs · Always allow in this project · missed questions</td>
     <td width="33%" valign="top"><h4>The kit (Apache-2.0)</h4>The Form App Contract · its checker <code>formapp.py</code> · schemas · the template FormStarter · <code>family.json</code> · <code>fixes.json</code> · <code>kit.sha256</code></td>
   </tr>
 </table>

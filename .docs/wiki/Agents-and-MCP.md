@@ -1,6 +1,6 @@
 # Agents and MCP
 
-An agent program reaches FormAnything three ways: the dock in the window, the MCP server, and the command line. All three use the engine the window uses, so what an agent does is in the window at once. The MCP server has 60 tools (35 only read, 18 wait for the person), listed in `agents/manifest.json`, over two transports: stdio (`./formanything mcp`) and HTTP on the engine's `/mcp`, which the dock's tabs use. The server is `backend/app/mcp.py`, the tools are made from the one table of operations in `backend/app/operations.py`, and the routes are in `backend/app/routers/mcp.py`. The user-facing page is [[Manual-Agent-Dock]].
+An agent program reaches FormAnything three ways: the dock in the window, the MCP server, and the command line. All three use the engine the window uses, so what an agent does is in the window at once. The MCP server has 62 tools (37 only read, 18 wait for the person), listed in `agents/manifest.json`, over two transports: stdio (`./formanything mcp`) and HTTP on the engine's `/mcp`, which the dock's tabs use. The server is `backend/app/mcp.py`, the tools are made from the one table of operations in `backend/app/operations.py`, and the routes are in `backend/app/routers/mcp.py`. The user-facing page is [[Manual-Agent-Dock]].
 
 ## The programs
 
