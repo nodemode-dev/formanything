@@ -6,6 +6,7 @@ How to read a clause:
 
 - **MUST** clauses are kept by every app. One MUST that fails stops a submission.
 - **SHOULD** clauses are kept unless there is a reason, which the author gives in the submission's `README.md`. A SHOULD that does not hold is reported and does not stop anything.
+- When the checker starts to look where it did not look before, what it finds there against a **MUST** clause is reported with the SHOULD findings and marked as a warning for now, so an app that passed goes on passing. The clause is broken all the same: put it right.
 - **tool** means `tools/formapp.py validate` checks the clause and names the file and line. **review** means an owner checks it when the submission is reviewed. Some clauses are both: the tool checks what it can read, the owner the rest.
 - `<app>` is the app's registry name: the file name of its launcher, of its registry entry and of its releases. `<id>` is `<app>` in lower case.
 
@@ -96,7 +97,7 @@ An app made by `tools/formapp.py new` keeps `setup/stack.json`, which names the 
 
 - **4.1** MUST, tool. `backend/app/main.py`, `frontend/index.html` and `frontend/src/main.ts` exist.
 - **4.2** MUST, tool. The engine's frozen entry, `backend/<id>_engine.py`, exists: the file the desktop build freezes into the program beside the window.
-- **4.3** MUST, tool. The engine binds to `127.0.0.1` by default: its frozen entry names `127.0.0.1` and never `0.0.0.0`.
+- **4.3** MUST, tool. The engine binds to `127.0.0.1` by default: its frozen entry names `127.0.0.1` and never `0.0.0.0`. A longer number that only contains it, such as a version in a browser's user agent, is no address.
 - **4.4** MUST, tool. `frontend/vite.config.ts` (or `.mts`, `.js`, `.mjs`) has a `server` block and a `preview` block, and each sets `port` to a number (or to a constant the file sets to a number, plus or minus a number), `host: false` and `strictPort: true`. No `host` anywhere in the file is anything but `false`.
 - **4.5** MUST, tool. `src-tauri/tauri.conf.json` has `productName`, an `identifier` matching `^[a-z0-9]+(\.[a-z0-9-]+)+$`, a `version` (section 7), and `build.frontendDist` set to `../frontend/dist`.
 - **4.6** SHOULD, tool. The identifier is `ai.nodemode.<id>`, which is what the family's signing and FormPortal expect for an app built in `nodemode-dev`.
@@ -104,7 +105,7 @@ An app made by `tools/formapp.py new` keeps `setup/stack.json`, which names the 
 - **4.8** MUST, tool. The window is dark by default and themeable: `frontend/index.html` puts a `data-theme` attribute on `<html>` and boots the theme in an inline script before the module script, so the first paint is already in the right theme.
 - **4.9** SHOULD, tool. The shell's first window is a hidden splash (`splash.html`) and the main window is shown once it has painted.
 - **4.10** MUST, tool. Every entry of `dependencies` and `devDependencies` in `frontend/package.json` is pinned to one exact version (`1.2.3`, no range such as `^1.2.3`), and none is an icon library (no dependency whose name contains `icon`): icons are inline SVG drawn with `currentColor` from the app's own icon module, which SHOULD be `frontend/src/ui/icons.ts`.
-- **4.11** MUST, tool. Every line of `backend/requirements.txt` pins its package with `==`, and the lock files `frontend/package-lock.json` and `src-tauri/Cargo.lock` are in the tree.
+- **4.11** MUST, tool. Every line of `backend/requirements.txt` pins its package with `==`, its `--hash` values after it if the author wants them, on lines joined with a backslash or not. A line that points somewhere else (`-r`, `-c`, `-e` and their long forms) pins nothing; it is a warning for now. The lock files `frontend/package-lock.json` and `src-tauri/Cargo.lock` are in the tree.
 - **4.12** MUST, review. The engine owns all state and work; the window renders engine state and dispatches. Features are modules that register themselves (routers mounted from one list or found by `main.py`, panes found by the shell), not edits spread through a core.
 - **4.13** MUST, review. Zero DOM flash: every container exists in its final layout before the first paint and script fills it in place; a live container is patched, never rebuilt. Checked by a hard reload under 4x CPU and network throttling.
 - **4.14** MUST, review. Every engine route that changes something needs the window's key, unless it is on a short open list, and outside agents come in only through the MCP route (clause 6.3).
@@ -284,7 +285,7 @@ Agents do most of the work on a Form app, so the laws are written where they rea
 - **9.10** SHOULD, tool. No markdown file in the tree holds an en dash (U+2013).
 - **9.11** MUST, review. The laws are kept, not only written: the review reads the history and a sample of the code against them.
 
-The checker leaves out installed and generated folders: `node_modules`, `venv` and `.venv`, `target`, `dist`, `build`, `.git` and `__pycache__`.
+The checker leaves out installed and generated folders: `node_modules`, `venv` and `.venv`, `.git` and `__pycache__` anywhere, and a folder named `target`, `dist` or `build` where the kits write one (`dist`, `frontend/dist`, `backend/build`, `src-tauri/target`, `src-tauri/agent/target`, `engine/target`) or where the app's own `.gitignore` files name it. Any other folder of those three names is source and is read; until version 0.15.1 of the kit it was not, so what it holds is a warning for now.
 
 ## 10. Clean room and names
 

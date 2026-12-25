@@ -2,6 +2,16 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## The checker reads source folders called build, and a stricter check warns first · 0.15.1 (CONTRACT.md, tools/formapp.py)
+
+`target`, `dist` and `build` were left out at every depth, so a pane called `build` was never read, FormAnything's own among them, nor `backend/app/build` or `demos/build` in released apps. They are left out now only where the kits write them or where the app's `.gitignore` files name them (`is_output`, last rule wins, as git reads them). A fixed list of places alone would have read the build output of every app with another crate or an Android folder; the ignore files already say it. The checker still runs nothing, git included.
+
+The owner's rule is that an app which passes goes on passing, so what these folders hold against a MUST clause is reported as a SHOULD finding with the words "a warning for now" (`Report.warn`, `App.late`). The report keeps its shape: `level` is per finding, and the registry stops only on MUST. The files of these folders come last in `files()`, because `engine_line` answers with the first match and a warning must not hide a failure. A requirements line with `-r`, `-c` or `-e` passed although it pins nothing; it warns in the same way.
+
+Two refusals were wrong. `0.0.0.0` was found inside `Chrome/130.0.0.0`; it must stand alone now. A requirement with `--hash` values, the stricter way of pinning, was "not pinned", because lines were read one by one; `requirement_lines` joins what a backslash joins and keeps the first line's number.
+
+Run on 43 checkouts of the family with the old and the new checker: no app gained a MUST failure, none lost one, and no build folder of theirs holds a finding.
+
 ## About names the app's own licence · 0.15.1 (template/TEMPLATE.json, fixes.json about-licence)
 
 The licence in Help, About stands inside a sentence, so the keyed rename did not reach it and an MIT app said Apache-2.0. It is a licence statement like the others now; all four kits use the template's `help.ts`. The sentence is right in every Apache-2.0 app, which is the default, so a probe on it alone would have accused most apps: a probe may carry `when`, read like the probe itself, and concerns only the apps in which it holds. A reader that does not know `when` tells an Apache-2.0 app of a fix it does not need, which does no harm.
