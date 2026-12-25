@@ -1,3 +1,4 @@
+import errno
 import json
 import logging
 import os
@@ -134,7 +135,9 @@ def _keep_unread(target: Path) -> None:
         pass
     aside = target.with_name(f"{LIST_NAME}.unreadable-{time.strftime('%Y%m%d-%H%M%S')}")
     try:
-        os.replace(target, aside)
+        if aside.exists():
+            raise FileExistsError(errno.EEXIST, f"{aside.name} is there already")
+        os.rename(target, aside)
     except OSError as exc:
         raise OpError("failed", f"The projects list is damaged and could not be moved aside ({exc.strerror or exc}), so nothing was saved over it: move {target} away, then try again.") from exc
     log.warning("the projects list was damaged: it is kept as %s, and a new list was started", aside)
