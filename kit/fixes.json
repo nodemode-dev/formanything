@@ -666,6 +666,21 @@
         "look": ["frontend/src/**/*.ts"],
         "absent": ["with no account\\. Apache-2\\.0\\."]
       }
+    },
+    {
+      "id": "linux-packages",
+      "since": "0.15.1",
+      "title": "The Linux build of a Rust or Web app asks for one package in place of the needed list",
+      "sees": "Built by formcompiler or by the registry's candidate build on Linux, the app stops at install-desktop, because the web view's library is not there.",
+      "files": ["apps/formstarter.json"],
+      "how": [
+        "In apps/<app>.json set toolchain.linux_packages to \"libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf libdbus-1-dev\", with any package of the app's own after them. A value there replaces formcompiler's list and does not add to it; an empty one keeps that list.",
+        "Check: python3 -I kit/tools/formapp.py entry <folder> prints the whole list."
+      ],
+      "probe": {
+        "look": ["apps/*.json"],
+        "absent": ["\"linux_packages\"\\s*:\\s*\"libdbus-1-dev\""]
+      }
     }
   ]
 }

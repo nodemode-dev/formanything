@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## The Rust and Web entries name every Linux package · 0.15.1 (stacks/rust/files/apps/formstarter.json, stacks/web/files/apps/formstarter.json, fixes.json linux-packages)
+
+`toolchain.linux_packages` replaces formcompiler's list and does not add to it. The two kits wrote `libdbus-1-dev`, which their keyring crate needs, as if it were an addition, so a Linux build would have had no WebKitGTK. They give the whole list with it at the end. The Python and Go kits leave the field empty and keep formcompiler's own list.
+
 ## The checker reads source folders called build, and a stricter check warns first · 0.15.1 (CONTRACT.md, tools/formapp.py)
 
 `target`, `dist` and `build` were left out at every depth, so a pane called `build` was never read, FormAnything's own among them, nor `backend/app/build` or `demos/build` in released apps. They are left out now only where the kits write them or where the app's `.gitignore` files name them (`is_output`, last rule wins, as git reads them). A fixed list of places alone would have read the build output of every app with another crate or an Android folder; the ignore files already say it. The checker still runs nothing, git included.
