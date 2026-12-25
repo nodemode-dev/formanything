@@ -118,7 +118,7 @@ def _shown(line: str) -> str:
 
 
 def _scan(folder: Path, start: Path, pattern: re.Pattern, glob: str | None, room: int, context: int):
-    searched, found, full_stop = 0, [], False
+    searched, found, count, full_stop = 0, [], 0, False
     for rel, full, size in _walk(folder, start):
         if not _matches(rel, glob):
             continue
@@ -131,7 +131,7 @@ def _scan(folder: Path, start: Path, pattern: re.Pattern, glob: str | None, room
         for index, line in enumerate(lines):
             if not pattern.search(line):
                 continue
-            if len(found) + len(hits) >= room:
+            if count + len(hits) >= room:
                 full_stop = True
                 break
             hit = {"line": index + 1, "text": line.strip()[:LINE_SHOWN]}
@@ -142,6 +142,7 @@ def _scan(folder: Path, start: Path, pattern: re.Pattern, glob: str | None, room
             hits.append(hit)
         if hits:
             found.append((rel, hits))
+            count += len(hits)
         if full_stop:
             break
     return searched, found, full_stop

@@ -44,6 +44,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## The source search's limit counts matches · 0.15.1 (app/services/source_read.py)
+
+`_scan` compared the limit with the number of files that had a match, since `found` holds one entry for each file, so a limit of 60 gave up to 500 lines a file and `truncated` said false. It counts the matches of the finished files now.
+
+---
+
 ## A whole spec section fits in the question · 0.15.1 (app/operations.py, app/services/consent.py, app/features/spec.py, app/services/spec.py, frontend/src/styles/approval.css, frontend/src/styles/missed.css)
 
 The person must see every argument in full, so a question refused any argument over 2000 characters, and a Features section, which is always written whole, never fitted. The limit stays for every other argument; a parameter may now say how much of it is shown (`Param.shown_max`), and `spec_write`'s text says 60000, the section's own limit. In such a text line breaks are shown as line breaks, since a page of `\u000a` cannot be read; a gap of two or more empty lines still shows its `\u000a` marks, so nothing can be pushed out of sight. The details already scroll inside a fixed height, and a missed question's arguments do now too. `write_ready` checks the text before the person is asked: a text the section would refuse was refused only after they had read and allowed it.
