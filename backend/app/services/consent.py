@@ -1,4 +1,5 @@
 import json
+import re
 import secrets
 import threading
 import time
@@ -11,6 +12,7 @@ WAIT = 90.0
 MAX_WAITING = 4
 SHOW_MAX = 2000
 BLANK = frozenset((0x115F, 0x1160, 0x2800, 0x3164, 0xFFA0))
+GAP = re.compile(r"\n(?:[^\S\n]*\n){2,}")
 TOO_LONG = "An argument of this call is too long to show the person in full, so it was not asked and nothing was run. Send shorter arguments."
 BUSY = "{count} questions are already waiting for the person in the FormAnything window, so {title} was not asked. Wait for an answer, then try again."
 ANSWERS = ("allow", "deny", "always")
@@ -101,13 +103,16 @@ def clean_name(value) -> str:
     return "".join(c for c in text if c.isprintable())[:80]
 
 
-def _shown(value):
+def _shown(value, long: int | None = None):
     if isinstance(value, (int, float, bool)) or value is None:
         return value
     text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, sort_keys=True)
-    if len(text) > SHOW_MAX:
+    if len(text) > (long or SHOW_MAX):
         raise OpError("bad_request", TOO_LONG)
-    return "".join(c if c.isprintable() and ord(c) not in BLANK else "\\u%04x" % ord(c) for c in text)
+    keep = "\n" if long else ""
+    if long:
+        text = GAP.sub(lambda m: m.group(0).replace("\n", "\\u000a"), text)
+    return "".join(c if c in keep or (c.isprintable() and ord(c) not in BLANK) else "\\u%04x" % ord(c) for c in text)
 
 
 def target(op, args: dict) -> str:
@@ -199,6 +204,7 @@ def ask(op, args: dict, agent: str) -> None:
     now = time.time()
     shown_target = target(op, args)
     ask_text, why = trust.ask_words(op, args, shown_target, fixed)
+    long = {p.name: p.shown_max for p in op.params if p.shown_max}
     item = {
         "id": secrets.token_urlsafe(12),
         "tool": f"formanything_{op.name}",
@@ -208,7 +214,7 @@ def ask(op, args: dict, agent: str) -> None:
         "summary": op.summary,
         "agent": clean_name(agent) or "An agent",
         "project": str(args.get("id") or ""),
-        "arguments": {k: _shown(v) for k, v in args.items()},
+        "arguments": {k: _shown(v, long.get(k)) for k, v in args.items()},
         "at": now,
         "expires": now + WAIT,
         "who": _who(agent, tab),

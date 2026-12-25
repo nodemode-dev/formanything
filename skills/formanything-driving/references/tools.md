@@ -236,8 +236,8 @@ start, which always ask. Leave that choice to the person: never ask them to trus
   app stands in for, kept as alt_of in apps/products-row.json (at most 60 characters; empty means
   nothing). A missing section is added in its place. Give base, the section's base from spec_read,
   so a change made since is not overwritten. Each write can be undone with spec_undo while the
-  engine runs. Long dashes and emoji are refused. Needs the person's approval in the FormAnything
-  window.
+  engine runs. Long dashes, emoji and a code block that is not closed are refused. Needs the
+  person's approval in the FormAnything window.
 - `formanything_spec_undo` (can change something): Undo the last section write made through
   spec_write since the engine started, one step each call, putting the section back as it was.
   Refused when the section has been changed in another way since. Needs the person's approval in the
@@ -1156,8 +1156,8 @@ statement (the clean-room statement), sources and borrowed in spec/PROVENANCE.md
 one line saying what the app stands in for, kept as alt_of in apps/products-row.json (at most 60
 characters; empty means nothing). A missing section is added in its place. Give base, the section's
 base from spec_read, so a change made since is not overwritten. Each write can be undone with
-spec_undo while the engine runs. Long dashes and emoji are refused. Needs the person's approval in
-the FormAnything window.
+spec_undo while the engine runs. Long dashes, emoji and a code block that is not closed are refused.
+Needs the person's approval in the FormAnything window.
 
 This tool can change something, waits for the person's approval in the window.
 
@@ -1166,7 +1166,7 @@ Arguments:
 - `id` (string, required): The project's id (projects_list lists them).
 - `section` (one of `goal`, `non_goals`, `audience`, `instead_of`, `features`, `open_questions`,
   `statement`, `sources`, `borrowed`, required): Which section.
-- `text` (string, required): The section's new text; empty empties it.
+- `text` (string, required): The section's new text, at most 60000 characters; empty empties it.
 - `base` (string, optional): The section's base from spec_read; a section changed since is refused.
 
 ## formanything_spec_undo

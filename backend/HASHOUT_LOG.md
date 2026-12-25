@@ -44,6 +44,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## A whole spec section fits in the question · 0.15.1 (app/operations.py, app/services/consent.py, app/features/spec.py, app/services/spec.py, frontend/src/styles/approval.css, frontend/src/styles/missed.css)
+
+The person must see every argument in full, so a question refused any argument over 2000 characters, and a Features section, which is always written whole, never fitted. The limit stays for every other argument; a parameter may now say how much of it is shown (`Param.shown_max`), and `spec_write`'s text says 60000, the section's own limit. In such a text line breaks are shown as line breaks, since a page of `\u000a` cannot be read; a gap of two or more empty lines still shows its `\u000a` marks, so nothing can be pushed out of sight. The details already scroll inside a fixed height, and a missed question's arguments do now too. `write_ready` checks the text before the person is asked: a text the section would refuse was refused only after they had read and allowed it.
+
+---
+
 ## A code block left open cannot take in the sections after it · 0.15.1 (app/services/spec.py)
 
 Headings inside a code block are not sections, and a block counted as open until the next line of backticks, so one fence without its end put every later section inside the one being edited: the pane showed them empty, and the next save wrote the file without them. A section with such a block is refused now, before anything is written. A paper that already has one is read with the block ending at the next section: `_code_lines` pairs the fences, and a section's title that stands only inside a block ends that block, over and over until every title is found. A title that is also there outside the blocks stays code, so an example that shows `## Goal` is left alone. A line such as three backticks, a word and three backticks opens nothing; the preview reads it the same way. `spec_undo` keeps a step it refuses: it was dropped, so trying once lost it.

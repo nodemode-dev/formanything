@@ -610,12 +610,16 @@ def _write(root: Path, key: str, text: str | None) -> None:
     _save(target, _put(current["text"], meta["title"], text or "", order, meta.get("fallback", False)))
 
 
-def write(pid: str, section, text, base=None) -> dict:
-    if section not in SECTION:
+def checked(section, text) -> str:
+    if not isinstance(section, str) or section not in SECTION:
         raise OpError("bad_request", f"section is one of {', '.join(SECTION)}", "section")
+    return _clean_text(text, section)
+
+
+def write(pid: str, section, text, base=None) -> dict:
     if base is not None and not isinstance(base, str):
         raise OpError("bad_request", "base is the text the section's base was read as", "base")
-    clean = _clean_text(text, section)
+    clean = checked(section, text)
     root = projects.folder(pid)
     with _lock(pid):
         _exists, before = _current(root, section)

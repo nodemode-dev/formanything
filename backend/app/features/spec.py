@@ -28,10 +28,13 @@ def write(id=None, section=None, text=None, base=None) -> dict:
     return spec.write(id, section, text, base)
 
 
-def write_ready(id=None, **_) -> None:
+def write_ready(id=None, section=None, text=None, **_) -> None:
     if not isinstance(id, str):
         raise OpError("bad_request", "id is required", "id")
+    if text is None:
+        raise OpError("bad_request", "text is required (an empty text empties the section)", "text")
     projects.folder(id)
+    spec.checked(section, text)
 
 
 def undo(id: str) -> dict:
@@ -59,10 +62,10 @@ register(
     Op("spec_write", "Write a spec section", "Replace one section of the project's specification with new plain text (Markdown, no heading of level one or two). "
        "Sections: goal, non_goals, audience and features, open_questions in spec/SPEC.md; statement (the clean-room statement), sources and borrowed in spec/PROVENANCE.md; "
        "instead_of, the one line saying what the app stands in for, kept as alt_of in apps/products-row.json (at most 60 characters; empty means nothing). A missing section is added in its place. "
-       "Give base, the section's base from spec_read, so a change made since is not overwritten. Each write can be undone with spec_undo while the engine runs. Long dashes and emoji are refused.", write, [
+       "Give base, the section's base from spec_read, so a change made since is not overwritten. Each write can be undone with spec_undo while the engine runs. Long dashes, emoji and a code block that is not closed are refused.", write, [
         P_ID,
         Param("section", help="Which section.", required=True, enum=list(spec.SECTION)),
-        Param("text", help="The section's new text; empty empties it.", required=True),
+        Param("text", help=f"The section's new text, at most {spec.SECTION_MAX} characters; empty empties it.", required=True, shown_max=spec.SECTION_MAX),
         Param("base", help="The section's base from spec_read; a section changed since is refused."),
     ], read_only=False, approval=True, checks=False, precheck=write_ready, route=("POST", "/api/projects/{id}/spec/section"), cli=("spec", "write")),
     Op("spec_undo", "Undo the last spec edit", "Undo the last section write made through spec_write since the engine started, one step each call, putting the section back as it was. Refused when the section has been changed in another way since.", undo, [P_ID], read_only=False, approval=True, precheck=ready, route=("POST", "/api/projects/{id}/spec/undo"), cli=("spec", "undo")),
