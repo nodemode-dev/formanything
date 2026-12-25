@@ -595,6 +595,22 @@
       }
     },
     {
+      "id": "key-header",
+      "since": "0.15.1",
+      "title": "The engine refuses the app's own window when the app's id is not its name in lower case",
+      "sees": "An app such as FormDemo with the id demo opens with nothing in it, and an agent outside it gets no answer: the window and the bridge name the header that carries the key after the app's name, and the engine looks for one named after its id.",
+      "files": ["frontend/src/io/api.ts", "backend/app/automation/stdio.py", "backend/app/services/agent_programs.py", "engine/src/programs.rs", "engine/src/stdio.rs", "engine/internal/guard/guard.go"],
+      "how": [
+        "Name the headers after the id, in lower case, wherever the app sends or reads them: x-<id>-token, x-<id>-claim and x-<id>-agent. In the window that is claimKey and keyHeaders in frontend/src/io/api.ts.",
+        "In a Python app change HEADER in backend/app/services/agent_programs.py and the two headers in backend/app/automation/stdio.py; backend/app/core/guard.py already uses the id. In a Rust app change HEADER in engine/src/programs.rs and the agent header in engine/src/stdio.rs. In a Go app change Header and ClaimHeader in engine/internal/guard/guard.go in the same commit as the window, because there both sides used the name.",
+        "Check: start the app with ./<app> boot, open the address it prints, and see that Home counts the notes and New Note adds one. Log it in frontend/HASHOUT_LOG.md."
+      ],
+      "probe": {
+        "look": ["frontend/src/io/api.ts"],
+        "absent": ["(?is)'([a-z0-9]+)-token'.*?'x-(?!\\1-token')[a-z0-9]+-token'"]
+      }
+    },
+    {
       "id": "right-click-menu",
       "since": "0.14.1",
       "title": "A right-click in the window opens the browser's menu",

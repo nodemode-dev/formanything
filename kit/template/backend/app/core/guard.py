@@ -179,7 +179,7 @@ class Guard:
             if _same(headers.get(HEADER), AGENT_KEY):
                 await self.deny(scope, send, 403, 4403, SCOPED)
                 return
-            await self.deny(scope, send, 401, 4401, "A valid X-FormStarter-Token is required")
+            await self.deny(scope, send, 401, 4401, f"A valid {HEADER} is required")
             return
         mark = CALLER.set(scope.get("formstarter_caller", ""))
         try:

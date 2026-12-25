@@ -19,8 +19,8 @@ import (
 )
 
 const (
-	Header      = "X-FormStarter-Token"
-	ClaimHeader = "X-FormStarter-Claim"
+	Header      = "x-formstarter-token"
+	ClaimHeader = "x-formstarter-claim"
 	ClaimPath   = "/api/window/key"
 	AgentFile   = "agent.token"
 	keyEnv      = "FORMSTARTER_WINDOW_KEY_STDOUT"
@@ -212,7 +212,7 @@ func (g *Guard) Wrap(next http.Handler) http.Handler {
 				next.ServeHTTP(w, r)
 				return
 			}
-			deny(w, http.StatusUnauthorized, "A valid X-FormStarter-Token is required")
+			deny(w, http.StatusUnauthorized, "A valid "+Header+" is required")
 			return
 		}
 		socket := strings.EqualFold(r.Header.Get("Upgrade"), "websocket")
@@ -236,6 +236,6 @@ func (g *Guard) Wrap(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), callerKey{}, Agent)))
 			return
 		}
-		deny(w, http.StatusUnauthorized, "A valid X-FormStarter-Token is required")
+		deny(w, http.StatusUnauthorized, "A valid "+Header+" is required")
 	})
 }

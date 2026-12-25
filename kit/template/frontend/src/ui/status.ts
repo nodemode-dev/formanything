@@ -1,5 +1,5 @@
 import { onShellMounted } from '../app';
-import { api } from '../io/api';
+import { api, keyRefusal } from '../io/api';
 import { live, type LinkState } from '../io/live';
 import { VERSION } from '../version';
 import { docStore } from './doc-store';
@@ -42,7 +42,7 @@ onShellMounted(({ hosts }) => {
     if (tone !== 'error') timer = window.setTimeout(rest, CLEAR_AFTER_MS);
   };
   onNotice(({ text, tone }) => say(text, tone));
-  docStore.onFailure(() => say('The notes could not be read from the engine.', 'error'));
+  docStore.onFailure(() => say(keyRefusal() || 'The notes could not be read from the engine.', 'error'));
   live.onState((s) => { if (s === 'open' && message.dataset.tone === 'error') rest(); });
 
   const look = (): void => {

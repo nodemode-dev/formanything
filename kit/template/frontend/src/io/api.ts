@@ -43,13 +43,19 @@ export function token(): string {
 }
 
 const CLAIM = /(?:^#|&)claim=([A-Za-z0-9_-]{16,128})(?:&|$)/;
+let refusal = '';
+
+export function keyRefusal(): string {
+  return refusal;
+}
 
 export async function claimKey(): Promise<void> {
   const found = CLAIM.exec(location.hash);
   if (!found) return;
   history.replaceState(history.state, '', location.pathname + location.search);
   try {
-    const res = await request('/api/window/key', { method: 'POST', headers: { 'X-FormStarter-Claim': found[1] } });
+    const res = await request('/api/window/key', { method: 'POST', headers: { 'x-formstarter-claim': found[1] } });
+    if (res.status === 409) refusal = (await failure(res)).message;
     if (!res.ok) return;
     const body = (await res.json()) as { key?: unknown };
     if (typeof body.key === 'string' && /^[A-Za-z0-9_-]+$/.test(body.key)) {
@@ -63,7 +69,7 @@ export async function claimKey(): Promise<void> {
 
 export function keyHeaders(): Record<string, string> {
   const tok = token();
-  return tok ? { 'X-FormStarter-Token': tok } : {};
+  return tok ? { 'x-formstarter-token': tok } : {};
 }
 
 export function socketUrl(path: string): string {

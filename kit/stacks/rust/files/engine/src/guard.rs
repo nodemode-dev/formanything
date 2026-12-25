@@ -132,7 +132,7 @@ impl Guard {
             return Ok(Caller::Window);
         }
         let given = request.header(HEADER);
-        let refused = || Err((401, format!("A valid X-{APP_NAME}-Token is required")));
+        let refused = || Err((401, format!("A valid {HEADER} is required")));
         if path == CLAIM_PATH {
             let claimed = given.is_empty() && !self.claim.is_empty() && same(request.header(CLAIM_HEADER), &self.claim);
             return if claimed { Ok(Caller::Window) } else { refused() };
