@@ -170,6 +170,7 @@ export function mountItems(card: HTMLElement, m: Model, words: () => string, sha
   };
 
   function save(at: number, part: Part, node: HTMLInputElement): void {
+    if (shared.fresh()) return;
     const key = `item:${at}:${part}`;
     const idea = m.current()?.idea ?? null;
     const sent = node.value;

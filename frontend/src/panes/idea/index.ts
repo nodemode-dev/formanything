@@ -148,7 +148,7 @@ export function mountIdea(el: HTMLElement, ctx: ShellContext, mode: IdeaMode): (
   const slot = qs(el, '.idea-slot');
   let failed = false;
   let busy = false;
-  let fresh = false;
+  let fresh = 0;
 
   function showSaved(): void {
     const word = failed ? 'failed' : dirty.size || busy ? 'saving' : m.current() ? 'saved' : 'idle';
@@ -195,6 +195,7 @@ export function mountIdea(el: HTMLElement, ctx: ShellContext, mode: IdeaMode): (
   }
 
   function schedule(key: TextField): void {
+    if (fresh) return;
     const idea = m.current()?.idea ?? null;
     const sent = input(key).value;
     dirty.add(key);
@@ -202,7 +203,7 @@ export function mountIdea(el: HTMLElement, ctx: ShellContext, mode: IdeaMode): (
     showSaved();
   }
 
-  const items = mountItems(qs(el, '.idea-work'), m, () => words.value, { dirty, saves: pending, fresh: () => fresh, onTyped: showSaved, onSaved: (text) => { failed = !!text; showSaved(); } });
+  const items = mountItems(qs(el, '.idea-work'), m, () => words.value, { dirty, saves: pending, fresh: () => fresh > 0, onTyped: showSaved, onSaved: (text) => { failed = !!text; showSaved(); } });
   const rounds = mountRounds(qs(el, '.idea-work'), m, (text) => { failed = !!text; showSaved(); }, pending);
 
   function putAway(): void {
@@ -236,13 +237,13 @@ export function mountIdea(el: HTMLElement, ctx: ShellContext, mode: IdeaMode): (
   async function leave<T>(go: () => Promise<T>, still: () => boolean = () => true): Promise<T | null> {
     await pending.flush();
     if (!still()) return null;
-    putAway();
-    fresh = true;
+    if (!fresh) putAway();
+    fresh += 1;
     try {
       return await go();
     } finally {
-      fresh = false;
-      takeUp();
+      fresh -= 1;
+      if (!fresh) takeUp();
     }
   }
 
