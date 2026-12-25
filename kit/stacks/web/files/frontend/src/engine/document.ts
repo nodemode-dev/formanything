@@ -84,7 +84,7 @@ export class Document {
   private async keep(next: State): Promise<void> {
     if (this.refusal) throw new Refusal(422, this.refusal);
     await writeFiles({
-      'notes.json': { format: FORMAT, version: VERSION,revision: next.revision, next: next.next, notes: next.notes },
+      'notes.json': { format: FORMAT, version: VERSION, revision: next.revision, next: next.next, notes: next.notes },
       'history.json': { revision: next.revision, undo: next.undo, redo: next.redo },
     });
     this.state = next;

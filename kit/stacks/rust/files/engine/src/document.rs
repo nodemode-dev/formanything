@@ -127,7 +127,7 @@ impl Inner {
     }
 
     fn save(&self, folder: &Path) -> Result<(), String> {
-        let notes = json!({ "format": FORMAT, "version": VERSION,"revision": self.revision, "next": self.doc.next, "notes": views(&self.doc.notes) });
+        let notes = json!({ "format": FORMAT, "version": VERSION, "revision": self.revision, "next": self.doc.next, "notes": views(&self.doc.notes) });
         let steps = json!({ "revision": self.revision, "undo": step_views(&self.undo), "redo": step_views(&self.redo) });
         files::write(&folder.join(FILE), &files::pretty(&notes))
             .and_then(|()| files::write(&folder.join(HISTORY_FILE), &files::pretty(&steps)))

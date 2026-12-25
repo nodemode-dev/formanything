@@ -86,7 +86,7 @@
         ]
       },
       {"files": ["frontend/src/ui/help.ts"], "text": "with no account. Apache-2.0.", "with": "with no account. {id}."},
-      {"files": ["frontend/package-lock.json"], "text":"\"license\": \"Apache-2.0\",\n      \"dependencies\": {", "with": "\"license\": \"{id}\",\n      \"dependencies\": {"},
+      {"files": ["frontend/package-lock.json"], "text": "\"license\": \"Apache-2.0\",\n      \"dependencies\": {", "with": "\"license\": \"{id}\",\n      \"dependencies\": {"},
       {
         "files": ["src-tauri/tauri.conf.json"],
         "text": [

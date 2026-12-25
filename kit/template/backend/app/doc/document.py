@@ -88,7 +88,7 @@ class Document:
 
     def save(self) -> None:
         self._writable()
-        self._write(self.path, {"format": FORMAT, "version": VERSION,"revision": self.revision, "next": self.next_id, "notes": self.notes})
+        self._write(self.path, {"format": FORMAT, "version": VERSION, "revision": self.revision, "next": self.next_id, "notes": self.notes})
         self._write(self.history_path(), {"revision": self.revision, "undo": self.undo_stack, "redo": self.redo_stack})
 
     def snapshot(self) -> dict:
