@@ -36,6 +36,8 @@ interface Slot {
   elsewhere: boolean;
 }
 
+interface Draft { text: string; saved: string; base: string }
+
 function sectionHtml(key: SectionKey): string {
   const line = key === 'instead_of';
   const about = `aria-describedby="spec-hint-${key}${line ? ` spec-count-${key}` : ''} spec-error-${key}"`;
@@ -199,6 +201,40 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   let undoCount = 0;
   let pendingBorrow: { app: string; path: string } | null = null;
   const previewFrames = new Map<SectionKey, number>();
+  const drafts = new Map<string, Map<SectionKey, Draft>>();
+
+  function edited(slot: Slot): boolean {
+    return slot.known && slot.field.value !== slot.saved;
+  }
+
+  function shows(id: string): boolean {
+    return project?.id === id && data?.id === id;
+  }
+
+  function keepDrafts(): void {
+    if (!data) return;
+    const kept = new Map<SectionKey, Draft>();
+    for (const slot of slots.values()) {
+      if (edited(slot)) kept.set(slot.key, { text: slot.field.value, saved: slot.saved, base: slot.base });
+      setText(slot.error, '');
+    }
+    if (kept.size) drafts.set(data.id, kept);
+  }
+
+  function dropDraft(id: string, key: SectionKey, text: string): void {
+    const kept = drafts.get(id);
+    if (kept?.get(key)?.text !== text) return;
+    kept.delete(key);
+    if (!kept.size) drafts.delete(id);
+  }
+
+  function putBack(slot: Slot, draft: Draft): void {
+    slot.saved = draft.saved;
+    slot.base = draft.base;
+    slot.known = true;
+    slot.field.value = draft.text;
+    paintPreview(slot);
+  }
 
   function note(tone: string, glyph: string, text: string): void {
     const box = qs(el, '.spec-note');
@@ -326,7 +362,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   function take(section: Section, force: boolean): void {
     const slot = slots.get(section.key);
     if (!slot) return;
-    const dirty = slot.known && slot.field.value !== slot.saved;
+    const dirty = edited(slot) && slot.field.value !== section.text;
     if (dirty && !force) {
       slot.elsewhere = section.base !== slot.base;
       slot.present = section.present;
@@ -394,7 +430,14 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       state = 'ready';
       problem = '';
       undoCount = got.undo.count;
-      for (const section of got.sections) take(section, force || fresh);
+      const kept = drafts.get(got.id);
+      drafts.delete(got.id);
+      for (const section of got.sections) {
+        const draft = kept?.get(section.key);
+        const slot = slots.get(section.key);
+        if (draft && slot) putBack(slot, draft);
+        take(section, !draft && (force || fresh));
+      }
     } catch (err) {
       if (token !== loadToken) return;
       state = 'error';
@@ -406,6 +449,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
 
   async function save(slot: Slot): Promise<void> {
     if (!project || slot.saving || slot.field.disabled) return;
+    const at = project.id;
     const text = slot.field.value;
     slot.saving = true;
     slot.slow = false;
@@ -416,15 +460,19 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setText(slot.error, '');
     paintSlot(slot);
     try {
-      const got = await ctx.engine.post<WriteAnswer>(`/api/projects/${encodeURIComponent(project.id)}/spec/section`, { section: slot.key, text, base: slot.base }, WRITE_WAIT_MS);
-      slot.saved = got.text;
-      slot.base = got.base;
-      slot.elsewhere = false;
-      if (slot.field.value === text && got.text !== text) slot.field.value = got.text;
-      undoCount = got.undo;
+      const got = await ctx.engine.post<WriteAnswer>(`/api/projects/${encodeURIComponent(at)}/spec/section`, { section: slot.key, text, base: slot.base }, WRITE_WAIT_MS);
+      if (shows(at)) {
+        slot.saved = got.text;
+        slot.base = got.base;
+        slot.elsewhere = false;
+        if (slot.field.value === text && got.text !== text) slot.field.value = got.text;
+        undoCount = got.undo;
+      } else dropDraft(at, slot.key, text);
     } catch (err) {
-      setText(slot.error, errorField(err) === 'base' ? P.changedElsewhere : errorText(err));
-      if (errorField(err) === 'base') slot.elsewhere = true;
+      if (shows(at)) {
+        setText(slot.error, errorField(err) === 'base' ? P.changedElsewhere : errorText(err));
+        if (errorField(err) === 'base') slot.elsewhere = true;
+      }
     }
     window.clearTimeout(late);
     slot.saving = false;
@@ -437,25 +485,37 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
 
   async function undo(): Promise<void> {
     if (!project || busy) return;
+    const at = project.id;
+    const last = data?.undo.section;
+    const held = last ? slots.get(last) : undefined;
+    if (last && held && edited(held)) {
+      problem = P.undoUnsaved(P.titles[last]);
+      paintHead();
+      return;
+    }
     busy = true;
     paintHead();
+    let refused = '';
     try {
-      const got = await ctx.engine.post<WriteAnswer>(`/api/projects/${encodeURIComponent(project.id)}/spec/undo`, {}, WRITE_WAIT_MS);
-      undoCount = got.undo;
+      const got = await ctx.engine.post<WriteAnswer>(`/api/projects/${encodeURIComponent(at)}/spec/undo`, {}, WRITE_WAIT_MS);
       const slot = slots.get(got.section);
-      if (slot) {
+      if (shows(at)) undoCount = got.undo;
+      if (shows(at) && slot && !edited(slot)) {
         slot.field.value = got.text;
         slot.saved = got.text;
         slot.base = got.base;
         slot.elsewhere = false;
         paintPreview(slot);
       }
-      problem = '';
     } catch (err) {
-      problem = errorText(err);
+      refused = errorText(err);
     }
     busy = false;
     await load();
+    if (refused && shows(at) && state === 'ready') {
+      problem = refused;
+      paintHead();
+    }
     if (!document.activeElement || document.activeElement === document.body) (undoBtn.disabled ? el : undoBtn).focus({ preventScroll: true });
   }
 
@@ -491,7 +551,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       problem = errorText(err);
     }
     busy = false;
-    await load(true);
+    await load();
     const goal = slots.get('goal');
     if (document.activeElement === document.body || document.activeElement === initBtn) (initBtn.disabled && goal && !goal.field.disabled ? goal.field : el).focus({ preventScroll: true });
   });
@@ -563,6 +623,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const offProjects = ctx.projects.watch((s) => {
     const next = s.list.find((p) => p.id === s.currentId) ?? null;
     const changed = (next?.id ?? '') !== (project?.id ?? '') || next?.exists !== project?.exists;
+    if (changed) keepDrafts();
     project = next;
     if (changed) void load(true);
     else paintHead();
@@ -588,7 +649,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   });
 
   const guard = (ev: BeforeUnloadEvent) => {
-    if (unsaved()) ev.preventDefault();
+    if (unsaved() || drafts.size) ev.preventDefault();
   };
   window.addEventListener('beforeunload', guard);
 

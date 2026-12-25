@@ -38,6 +38,12 @@ frontend/
 
 ---
 
+## Spec text that is not saved stays with its project · 0.15.1 (src/panes/spec/index.ts, src/strings.ts)
+
+Opening another project filled every field from the new one and dropped what was typed. The typed text, with the saved text and the base it was typed over, is kept in memory by project before the project changes, and put back when that project is read again. It keeps its old base on purpose: with the base just read, a save would write over what an agent changed in the meantime, unseen. A field whose text equals what was read counts as saved. A save that ends after the project changed touches its own project's text, not the field on screen. Closing the page asks while any project has such text. Undo refuses while the section it would change has unsaved text, and its refusals stay on screen: the read after them used to clear them. Start the spec no longer replaces an instead-of line that is not saved.
+
+---
+
 ## What is typed in a brief is saved where it was typed · 0.15.1 (src/panes/idea/saves.ts, index.ts, items.ts, rounds.ts, ideas.ts, project.ts, model.ts)
 
 A field saves 450 ms after the last key. Anything pressed inside that time ran first: Remove and Move changed the places of the list and the waiting edit, sent by place, hit another item; opening another idea or project changed the current one and the waiting text went there; and the agent button failed on an item's key.

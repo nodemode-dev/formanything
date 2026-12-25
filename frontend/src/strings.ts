@@ -544,6 +544,7 @@ export const S = {
     undo: (n: number) => (n ? `Undo · ${n}` : 'Undo'),
     undoTitle: (section: string) => `Undo the last edit, to ${section}`,
     undoNone: 'Nothing to undo since the engine started.',
+    undoUnsaved: (section: string) => `Undo would change ${section}, which holds text that is not saved. Save it or revert it first.`,
     loading: 'Reading the spec.',
     noProjectNote: 'Open a project to see its specification and what the registry will ask for.',
     notStarted: 'This project has no spec yet. Start the spec writes spec/SPEC.md and spec/PROVENANCE.md from the templates.',
