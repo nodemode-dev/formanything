@@ -4,9 +4,9 @@ A release is a version a maintainer chooses; nothing in FormAnything's engine, w
 
 ## The release flow
 
-1. **The work.** Commits on a working branch (any name but `main`, `compile_v*` and `gh-pages`), one coherent change per commit, as nodemode-ai with no attribution line.
+1. **The work.** Commits on a working branch (any name but `main`, `compile_v*` and `gh-pages`), one coherent change per commit, with no attribution line: nodemode-ai's own work as nodemode-ai; a contributor's, a chat's or agent's work for one included, under the contributor's own name and GitHub email, never re-authored, re-signed, squashed or rebased.
 2. **The release commit.** Last on the branch: `chore(release): version x.y.z (x.y.z)`. It moves every version site at once (below) and writes the version's `CHANGELOG.md` section.
-3. **The pull request.** The maintainer's `fpush` signs the commits, pushes and opens the pull request into `main` with the PR text (title, then Summary, Commits, Version, Checks, Merging). `ci.yml` runs.
+3. **The pull request.** The maintainer's `fpush` signs the maintainer's own commits, pushes and opens the pull request into `main` with the PR text (title, then Summary, Commits, Version, Checks). `ci.yml` runs.
 4. **The merge.** With a merge commit, never squashed or rebase-merged, once the checks pass on an up to date branch and a maintainer approved it.
 5. **The build.** The maintainer runs `formai-build`, picks FormAnything, confirms and types `BUILD`. Only then does it create `compile_vx.y.z` at main's head, or move it there, and start formcompiler's release workflow. Nobody creates or pushes a `compile_v*` branch by hand.
 6. **The gate and the builds.** formcompiler reads the version from `src-tauri/tauri.conf.json`, requires it above the highest release and `ci.yml` green on the commit, then runs `./formanything install --lite`, `install-desktop` and `desktop build` on macOS (Apple silicon and Intel), Linux x64 and Windows x64, plus the experimental android extra, `setup/build_android "$FORMCOMPILER_VERSION"` (see [[Android]]). A failed experimental extra does not block the desktop release.

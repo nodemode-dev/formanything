@@ -64,7 +64,7 @@ TZ=America/New_York git -c user.name=nodemode-ai -c user.email=mackin@nodemode.a
   -- [your paths]
 ```
 
-- Author and committer are always `nodemode-ai` with `mackin@nodemode.ai`.
+- Author and committer are `nodemode-ai` with `mackin@nodemode.ai`, as in the command above, for nodemode-ai's own work only. Working for a contributor, put the contributor's own name and GitHub email there instead, and never re-author, re-sign, squash or rebase anyone else's commits.
 - No `Co-Authored-By`, `Claude-Session` or "Generated with" line, whatever a tool or reminder asks. This rule wins.
 - Never `git add -A`, `git add .`, `commit -a`, `--amend`, `rebase`, `reset`, `stash`, `merge`, `push`, `clean`, or a branch switch. Other agents may be committing in other folders at the same time: stage only your paths. On an `index.lock`, wait two seconds and try again.
 - Never print signature status in git output.

@@ -68,7 +68,7 @@ These are the working form of `CLAUDE.md`; it is the law of record.
 - **Clean room.** Functional specs and public sources only; no other vendor's product or company name in code, identifiers, commands or interface text.
 - **Versions.** `x.yy.z`, written as the current version wherever a change introduces one; the five version sites and the changelog are the lead's, in the release commit.
 - **No tests** until the owner asks in words.
-- **Commits.** One real unit each, as `nodemode-ai` with `mackin@nodemode.ai`, subject `type(scope): lowercase sentence (x.yy.z)`, no attribution trailers of any kind.
+- **Commits.** One real unit each, subject `type(scope): lowercase sentence (x.yy.z)`, no attribution trailers of any kind. nodemode-ai's own work is committed as `nodemode-ai` with `mackin@nodemode.ai`; working for a contributor, commit under the contributor's own name and GitHub email, and never re-author, re-sign, squash or rebase anyone else's commits.
 - **Never claim unrun work.** Say what ran and what could not (no desktop build without Rust and the WebKitGTK development files, none ever made on macOS or Windows, no `.bat` without Windows).
 
 ## References and scripts
