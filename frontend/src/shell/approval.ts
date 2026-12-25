@@ -24,6 +24,7 @@ interface Pending { windows?: number; pending?: Ask[] }
 export interface Trust { project: string; name: string; program: string; title: string; folder: string; given: number; in_force: boolean }
 interface Trusts { trusts?: Trust[] }
 type Choice = 'deny' | 'once' | 'always';
+const SETTLE_MS = 600;
 
 export const A = {
   asking: (who: string, project: string) => (project ? `${who} is asking, in ${project}` : `${who} is asking`),
@@ -68,6 +69,7 @@ class Question {
   private current = '';
   private busy = false;
   private timer = 0;
+  private settling = 0;
 
   constructor(private readonly ctx: ShellContext) {
     const d = document.createElement('dialog');
@@ -86,7 +88,7 @@ class Question {
         </div>
         <p class="fa-ask-error" role="alert"></p>
         <button class="fa-ask-toggle" type="button" aria-expanded="true" aria-controls="fa-ask-more">${esc(A.less)}</button>
-        <div class="fa-ask-more" id="fa-ask-more">
+        <div class="fa-ask-more" id="fa-ask-more" role="group" aria-label="${esc(A.given)}" tabindex="0">
           <dl class="fa-ask-facts"><dt>${esc(A.step)}</dt><dd data-fact="title"></dd><dt>${esc(A.tool)}</dt><dd data-fact="tool"></dd><dt>${esc(A.on)}</dt><dd data-fact="target"></dd></dl>
           <p class="fa-ask-summary"></p>
           <dl class="fa-ask-args"></dl>
@@ -166,7 +168,14 @@ class Question {
       setText(node, row ? (i % 2 ? shown(row[1]) : row[0]) : '');
     });
     setText(qs(d, '.fa-ask-error'), '');
+    const yes = d.querySelectorAll<HTMLButtonElement>('[data-choice="once"], [data-choice="always"]');
+    for (const b of yes) b.disabled = true;
+    window.clearTimeout(this.settling);
+    this.settling = window.setTimeout(() => {
+      for (const b of yes) b.disabled = false;
+    }, SETTLE_MS);
     if (!d.open) d.showModal();
+    for (const part of ['.fa-ask-box', '.fa-ask-more']) qs(d, part).scrollTop = 0;
     qs<HTMLButtonElement>(d, '[data-choice="deny"]').focus();
   }
 

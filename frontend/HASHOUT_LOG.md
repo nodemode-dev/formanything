@@ -38,6 +38,12 @@ frontend/
 
 ---
 
+## One click answers one question · 0.15.1 (src/shell/approval.ts)
+
+With two questions waiting, the next one was painted into the same dialog with its buttons in the same place, so the second click of a double click allowed a request nobody had read. Allow once and Always allow are disabled for 600 ms each time another question is shown, longer than the systems' usual double click. Deny and Escape work at once, because no is always safe. A new question also starts at the top of its text.
+
+---
+
 ## Spec text that is not saved stays with its project · 0.15.1 (src/panes/spec/index.ts, src/strings.ts)
 
 Opening another project filled every field from the new one and dropped what was typed. The typed text, with the saved text and the base it was typed over, is kept in memory by project before the project changes, and put back when that project is read again. It keeps its old base on purpose: with the base just read, a save would write over what an agent changed in the meantime, unseen. A field whose text equals what was read counts as saved. A save that ends after the project changed touches its own project's text, not the field on screen. Closing the page asks while any project has such text. Undo refuses while the section it would change has unsaved text, and its refusals stay on screen: the read after them used to clear them. Start the spec no longer replaces an instead-of line that is not saved.
