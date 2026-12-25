@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import re
 import threading
@@ -25,6 +26,7 @@ HUE_RE = re.compile(r"^#[0-9a-fA-F]{6}\Z")
 CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 NAME_MAX = 64
 IDENTITY_MAX = 1024 * 1024
+log = logging.getLogger("formanything")
 _lock = threading.RLock()
 _UNSEEN = object()
 _seen: dict = {"stamp": _UNSEEN}
@@ -119,8 +121,28 @@ def _load() -> list[dict]:
     return [r for r in rows if isinstance(r, dict) and isinstance(r.get("id"), str) and isinstance(r.get("path"), str)] if isinstance(rows, list) else []
 
 
+def _keep_unread(target: Path) -> None:
+    try:
+        data = json.loads(target.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and isinstance(data.get("projects"), list):
+            return
+    except FileNotFoundError:
+        return
+    except OSError as exc:
+        raise OpError("failed", f"The projects list could not be read ({exc.strerror or exc}), so nothing was saved over it: see that FormAnything may read {target}, then try again.") from exc
+    except ValueError:
+        pass
+    aside = target.with_name(f"{LIST_NAME}.unreadable-{time.strftime('%Y%m%d-%H%M%S')}")
+    try:
+        os.replace(target, aside)
+    except OSError as exc:
+        raise OpError("failed", f"The projects list is damaged and could not be moved aside ({exc.strerror or exc}), so nothing was saved over it: move {target} away, then try again.") from exc
+    log.warning("the projects list was damaged: it is kept as %s, and a new list was started", aside)
+
+
 def _save(rows: list[dict]) -> None:
     target = _list_file()
+    _keep_unread(target)
     tmp = target.with_name(f"{LIST_NAME}.{os.getpid()}.tmp")
     tmp.write_text(json.dumps({"format": FORMAT, "format_version": 1, "projects": rows}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     os.replace(tmp, target)

@@ -79,6 +79,8 @@ Headings inside a code block are not sections, and a block counted as open until
 
 `_FileLock` takes the thread lock first and then makes `projects.lock`. Any error but "it exists" left the method with the thread lock held, so a full disk or a data folder that cannot be written once stopped every reader of the list until a restart. Whatever goes wrong now frees the thread lock, a lock file that could not be written is taken away again, and the refusal names the folder and the reason. On Windows opening a file that another process is just deleting is "access denied", so that is waited on like a held lock. A stale file that cannot be removed used to be tried again without a pause and without an end; it now meets the same five seconds.
 
+A damaged `projects.json` read as an empty list, and the next project opened was saved over it. `_save` looks at the file first (`_keep_unread`): one that is no projects list is renamed to `projects.json.unreadable-<time>`, and one that cannot be read or moved stops the change with a sentence.
+
 ---
 
 ## The guide reads the submission check's own word, and lets an old failure go · 0.15.1 (app/services/stages.py)
