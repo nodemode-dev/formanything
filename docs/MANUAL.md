@@ -481,7 +481,7 @@ The dock is the panel where you work with agents. Open it with **Agents** in the
 **When an agent asks.** An agent may read anything at once. When it asks to run a program, bring code from the network or write outside FormAnything's own data folder (make an app, open a new folder, write the spec, pull source, start or stop a build step, change where Rust builds, prepare or check a submission), the window shows a question in the middle of the window. Its title says who is asking and in which project, such as "Claude Code in the dock is asking, in FormGarden", one plain sentence says what will happen ("Add a source to the app's list of sources: https://example.org/tides."), and "Why it asks" says why it asks. Writing the brief in Idea and reading anything never ask, since they write only inside FormAnything's own data folder.
 
 - **Deny** does not run it, and the agent is told no. Escape denies.
-- **Allow once** runs that one call; the next one asks again.
+- **Allow once** runs that one call; the next one asks again. When another question is already waiting, its Allow buttons come on after a moment, so a second click cannot answer it unread.
 - **Always allow in this project** runs this program's steps in this project without asking, from now on (below).
 - **More about this** opens the step's name, the tool, what it was asked to act on, the tool's own description and every argument, for when you want to be sure.
 
