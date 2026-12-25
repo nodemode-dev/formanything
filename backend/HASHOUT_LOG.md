@@ -44,6 +44,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## A code block left open cannot take in the sections after it · 0.15.1 (app/services/spec.py)
+
+Headings inside a code block are not sections, and a block counted as open until the next line of backticks, so one fence without its end put every later section inside the one being edited: the pane showed them empty, and the next save wrote the file without them. A section with such a block is refused now, before anything is written. A paper that already has one is read with the block ending at the next section: `_code_lines` pairs the fences, and a section's title that stands only inside a block ends that block, over and over until every title is found. A title that is also there outside the blocks stays code, so an example that shows `## Goal` is left alone. A line such as three backticks, a word and three backticks opens nothing; the preview reads it the same way. `spec_undo` keeps a step it refuses: it was dropped, so trying once lost it.
+
+---
+
 ## A brief is never larger than its reader takes, and one rule for the summary · 0.15.1 (app/services/brief.py, app/services/summary_rule.py, app/services/projects.py, app/services/idea_prompt.py, app/features/idea.py, app/features/projects.py)
 
 - The writer allowed 100 reviews of 4000 characters and 40 items, the reader refused a file over 256 KB: a brief with many long reviews was written once more and then gone from the guide, Brief and Ideas. `FILE_MAX` is 4 MB, above the 2 MB the limits come to at four bytes a sign, and `_write` measures before it writes, so nothing that is kept can be too large to read. A brief that was already past the old limit opens again as it is. Its person may have written a second one for the same project meanwhile, so a project's brief is the one started last (`_tied`): the one they see now stays, and the older one is in Ideas again.
