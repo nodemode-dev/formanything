@@ -3,7 +3,7 @@
   "format_version": 1,
   "about": [
     "Faults of the app template fixed after apps were made from it. Each entry says what a person sees while the fault is in an app, where the template now does it, and how to bring an app up to it, for an agent that has only the app and the entry.",
-    "probe tells, from the app's files and without running anything, that the fix is absent: look lists file patterns relative to the app's folder; the fix is present when every pattern in present matches somewhere in those files and no pattern in absent does.",
+    "probe tells, from the app's files and without running anything, that the fix is absent: look lists file patterns relative to the app's folder; the fix is present when every pattern in present matches somewhere in those files and no pattern in absent does. A probe with when, read the same way, concerns only the apps in which when holds.",
     "An app that does the same thing its own way, or that has no use for a fix, records it in any HASHOUT_LOG.md of the app with the words kit fix and the entry's id (kit fix palette-answer), saying how or why; a reader then counts the fix as present.",
     "The names in files are the template's (formstarter, FormStarter, FORMSTARTER_); in an app they carry the app's own id, name and prefix."
   ],
@@ -645,6 +645,26 @@
       "probe": {
         "look": ["**/document.py", "**/doc.go", "**/document.rs", "frontend/src/engine/document.ts"],
         "absent": ["data\\.get\\(\"format\"\\) != FORMAT:\\s+return\\b", "held\\.Format != format \\{\\s+return\\b", "read_json\\(&folder\\.join\\(FILE\\)\\)", "kept\\.format !== FORMAT\\) return\\b"]
+      }
+    },
+    {
+      "id": "about-licence",
+      "since": "0.15.1",
+      "title": "About names Apache-2.0 in an app under another licence",
+      "sees": "Help, About ends with \"Runs locally, with no account. Apache-2.0.\" although the app was made under another licence, such as MIT or GPL-3.0-only.",
+      "files": ["frontend/src/ui/help.ts"],
+      "how": [
+        "In frontend/src/ui/help.ts, in the About dialog, write the app's own licence id in place of Apache-2.0: the id in the license field of frontend/package.json.",
+        "Check: open Help, About, and it names the licence that is in LICENSE. Log it in frontend/HASHOUT_LOG.md."
+      ],
+      "probe": {
+        "when": {
+          "look": ["frontend/package.json"],
+          "present": ["\"license\"\\s*:"],
+          "absent": ["\"license\"\\s*:\\s*\"Apache-2\\.0\""]
+        },
+        "look": ["frontend/src/**/*.ts"],
+        "absent": ["with no account\\. Apache-2\\.0\\."]
       }
     }
   ]

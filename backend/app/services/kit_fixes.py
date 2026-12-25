@@ -93,6 +93,9 @@ def missing_in(root: Path) -> list[dict]:
         if not isinstance(probe, dict) or (other and any(str(p).startswith("backend/") for p in probe.get("look") or [])):
             continue
         try:
+            when = probe.get("when")
+            if isinstance(when, dict) and not _present(root, when, every):
+                continue
             if _present(root, probe, every):
                 continue
         except re.error:

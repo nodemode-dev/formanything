@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## About names the app's own licence · 0.15.1 (template/TEMPLATE.json, fixes.json about-licence)
+
+The licence in Help, About stands inside a sentence, so the keyed rename did not reach it and an MIT app said Apache-2.0. It is a licence statement like the others now; all four kits use the template's `help.ts`. The sentence is right in every Apache-2.0 app, which is the default, so a probe on it alone would have accused most apps: a probe may carry `when`, read like the probe itself, and concerns only the apps in which it holds. A reader that does not know `when` tells an Apache-2.0 app of a fix it does not need, which does no harm.
+
 ## new plans every file before it makes the folder · 0.15.1 (tools/formapp.py)
 
 The launcher is a file at the root with the id as its name, so an app called `docs`, `agents`, `setup`, `skills`, `apps` or `engine` met the folder of that name halfway: the message was the system's "File exists", and a folder with some twenty entries stayed behind and stopped the second try. `planned_files` now works out every path and every file's bytes first, and refuses an id that is also a file or folder of the app, without regard to case because macOS and Windows have none. Windows device names are refused as ids too. Only then is the folder made. When writing stops all the same, a full disk for one, `take_back` removes what this run made and nothing else; a folder that was there before stays.

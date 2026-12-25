@@ -44,6 +44,12 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## A kit fix can concern some apps only · 0.15.1 (app/services/kit_fixes.py)
+
+About's wrong licence is a fault in an MIT app and the truth in an Apache-2.0 one, and a probe could not tell them apart. A probe's `when` is read by the same `_present`; an app in which it does not hold is passed over.
+
+---
+
 ## The source search's limit counts matches · 0.15.1 (app/services/source_read.py)
 
 `_scan` compared the limit with the number of files that had a match, since `found` holds one entry for each file, so a limit of 60 gave up to 500 lines a file and `truncated` said false. It counts the matches of the finished files now.
