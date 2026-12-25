@@ -2,8 +2,7 @@ import { errorText, esc, icon, patchList, qs, setAttr, setText } from '../../she
 import type { KeyedSpec } from '../../shell';
 import { I } from './strings';
 import type { Brief, Item, Model } from './model';
-
-const SAVE_MS = 450;
+import type { Saves } from './saves';
 
 interface Row {
   at: number;
@@ -66,22 +65,52 @@ function groups(b: Brief | null): Group[] {
 
 interface Shared {
   dirty: Set<string>;
-  timers: Map<string, number>;
+  saves: Saves;
+  fresh(): boolean;
+  onTyped(): void;
   onSaved(error: string): void;
 }
 
-export function mountItems(card: HTMLElement, m: Model, words: () => string, shared: Shared): { paint(b: Brief | null): void } {
+export interface Draft {
+  key: string;
+  text: string;
+  was: string;
+}
+
+type Part = 'title' | 'detail';
+
+export interface Items {
+  paint(b: Brief | null): void;
+  draft(key: string): Draft | null;
+  retype(d: Draft): void;
+  clear(): void;
+}
+
+export function mountItems(card: HTMLElement, m: Model, words: () => string, shared: Shared): Items {
   const list = qs(card, '.idea-groups');
   const empty = qs(card, '.idea-items-empty');
   const add = qs<HTMLButtonElement>(card, '[data-act="add"]');
-  const { dirty, timers } = shared;
+  const { dirty, saves } = shared;
+  let moving = false;
 
-  async function change(run: () => Promise<Brief>): Promise<void> {
+  function boxOf(key: string): { at: number; part: Part; node: HTMLInputElement | null; was: string } {
+    const [, at, part] = key.split(':');
+    return {
+      at: Number(at),
+      part: part as Part,
+      node: list.querySelector<HTMLInputElement>(`li[data-at="${at}"] [data-part="${part}"]`),
+      was: m.current()?.items[Number(at)]?.[part as Part] ?? '',
+    };
+  }
+
+  async function change(run: () => Promise<Brief>): Promise<boolean> {
     try {
       await run();
       shared.onSaved('');
+      return true;
     } catch (err) {
       shared.onSaved(errorText(err));
+      return false;
     }
   }
 
@@ -109,7 +138,7 @@ export function mountItems(card: HTMLElement, m: Model, words: () => string, sha
       setText(qs(li, '.idea-item-n'), `${n}.`);
       for (const part of ['title', 'detail'] as const) {
         const node = qs<HTMLInputElement>(li, `[data-part="${part}"]`);
-        if (document.activeElement !== node && !dirty.has(`item:${r.at}:${part}`) && node.value !== r.item[part]) node.value = r.item[part];
+        if ((shared.fresh() || document.activeElement !== node) && !dirty.has(`item:${r.at}:${part}`) && node.value !== r.item[part]) node.value = r.item[part];
         setAttr(node, 'aria-label', part === 'title' ? I.itemTitle(n) : I.itemDetail(n));
         if (node.readOnly !== r.locked) node.readOnly = r.locked;
       }
@@ -140,30 +169,33 @@ export function mountItems(card: HTMLElement, m: Model, words: () => string, sha
     },
   };
 
-  function save(at: number, part: 'title' | 'detail', node: HTMLInputElement): void {
+  function save(at: number, part: Part, node: HTMLInputElement): void {
     const key = `item:${at}:${part}`;
+    const idea = m.current()?.idea ?? null;
+    const sent = node.value;
     dirty.add(key);
-    window.clearTimeout(timers.get(key));
-    timers.set(key, window.setTimeout(async () => {
-      timers.delete(key);
-      const sent = node.value;
+    saves.later(key, async () => {
+      const here = (): boolean => idea === null || m.current()?.idea === idea;
       const line = node.closest('li')?.querySelector('.idea-item-error') ?? null;
       try {
-        await m.item({ action: 'edit', index: at, [part]: sent }, words());
+        await m.item({ action: 'edit', index: at, [part]: sent }, words(), idea);
+        if (!here()) return;
         if (node.value === sent) dirty.delete(key);
         setText(line, '');
         shared.onSaved('');
       } catch (err) {
+        if (!here()) return;
         setText(line, errorText(err));
         shared.onSaved(errorText(err));
       }
-    }, SAVE_MS));
+    });
+    shared.onTyped();
   }
 
   list.addEventListener('input', (ev) => {
     const node = ev.target as HTMLInputElement;
     const li = node.closest<HTMLElement>('.idea-item');
-    const part = node.dataset.part as 'title' | 'detail' | undefined;
+    const part = node.dataset.part as Part | undefined;
     if (!li || !part || node.readOnly) return;
     ev.stopPropagation();
     save(Number(li.dataset.at), part, node);
@@ -172,15 +204,26 @@ export function mountItems(card: HTMLElement, m: Model, words: () => string, sha
   list.addEventListener('click', (ev) => {
     const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-act]');
     const li = btn?.closest<HTMLElement>('.idea-item');
-    if (!btn || !li || btn.getAttribute('aria-disabled') === 'true') return;
+    if (!btn || !li || moving || btn.getAttribute('aria-disabled') === 'true') return;
     const at = Number(li.dataset.at);
     const act = btn.dataset.act;
     const to = act === 'remove' ? Math.max(0, at - 1) : Number(btn.dataset.to);
-    const run = act === 'remove' ? () => m.item({ action: 'remove', index: at }, words()) : async () => (await m.person('order', { index: at, to })).brief;
-    void change(run).then(() => {
+    const own = act === 'remove' ? [`item:${at}:title`, `item:${at}:detail`] : [];
+    moving = true;
+    void saves.flush().then(async () => {
+      const unsaved = Array.from(dirty).find((key) => key.startsWith('item:') && !own.includes(key));
+      if (unsaved) {
+        boxOf(unsaved).node?.focus();
+        return;
+      }
+      const refused = own.filter((key) => dirty.delete(key));
+      const done = await change(act === 'remove' ? () => m.item({ action: 'remove', index: at }, words()) : async () => (await m.person('order', { index: at, to })).brief);
+      if (!done) for (const key of refused) dirty.add(key);
       const target = list.querySelector<HTMLElement>(`li[data-at="${to}"] [data-act="${act === 'remove' ? 'remove' : act}"]`);
       if (target && target.getAttribute('aria-disabled') !== 'true') target.focus();
       else (list.querySelector<HTMLElement>(`li[data-at="${to}"] .idea-item-title`) ?? add).focus();
+    }).finally(() => {
+      moving = false;
     });
   });
 
@@ -196,6 +239,19 @@ export function mountItems(card: HTMLElement, m: Model, words: () => string, sha
   });
 
   return {
+    draft(key) {
+      const box = boxOf(key);
+      return box.node ? { key, text: box.node.value, was: box.was } : null;
+    },
+    retype(d) {
+      const box = boxOf(d.key);
+      if (!box.node || box.node.readOnly || box.was !== d.was) return;
+      box.node.value = d.text;
+      save(box.at, box.part, box.node);
+    },
+    clear() {
+      for (const line of list.querySelectorAll('.idea-item-error')) setText(line, '');
+    },
     paint(b) {
       const locked = b?.state === 'settled';
       const all = groups(b);

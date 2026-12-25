@@ -38,6 +38,19 @@ frontend/
 
 ---
 
+## What is typed in a brief is saved where it was typed · 0.15.1 (src/panes/idea/saves.ts, index.ts, items.ts, rounds.ts, ideas.ts, project.ts, model.ts)
+
+A field saves 450 ms after the last key. Anything pressed inside that time ran first: Remove and Move changed the places of the list and the waiting edit, sent by place, hit another item; opening another idea or project changed the current one and the waiting text went there; and the agent button failed on an item's key.
+
+- `saves.ts` holds each waiting save with the function that sends it, and sends one after the other, so a save already on its way is waited for too. The idea and the text are taken when the key is pressed: a late save can only reach the idea it was typed in.
+- Remove, Up, Down, and accepting, dropping or moving a proposed item wait for the open saves. When an item's text was refused, the list is not moved: its box takes the focus and its line says why. A second press while one is running is ignored, since the places on screen are old by then. Settle stops when a field could not be saved.
+- Every change of idea goes through `leave`: send what waits, put away what was refused or not answered under its idea (`drafts`, in memory), clear the marks, then select. `takeUp` puts such text back when its idea is shown again and tries once more. Without this the refused text stayed in the box over the next idea. `fresh` is on only while the new idea is painted, so the box with the focus is filled too; while an idea is being made from the first words it is off, and typing is never touched.
+- When the brief of a newly opened project cannot be read, the pane lets go of the project before it.
+
+Items still have no ids: an edit made while an agent adds or removes an item above it goes by place.
+
+---
+
 ## Run's card opens the app with its key · 0.15.1 (src/panes/build/index.ts, src/panes/build/steps.ts, src/strings.ts)
 
 The address the engine gives for Run may end in `#claim=` and a code. The Address row and Open use it whole, since a copied address without the code opens an app that answers nothing; the row cuts it with an ellipsis and has it in its tooltip, so nothing moves. The step's own line and the sentence under it show `plainAddress`. The code works for one window, so the card's lead says to press Open once and reload that window.

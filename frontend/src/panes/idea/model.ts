@@ -69,8 +69,8 @@ export interface Model {
   current(): Brief | null;
   watch(cb: (b: Brief | null) => void): () => void;
   ensure(words: string): Promise<string>;
-  write(fields: Partial<Record<TextField, string>>, words: string): Promise<Brief>;
-  item(change: ItemChange, words: string): Promise<Brief>;
+  write(fields: Partial<Record<TextField, string>>, words: string, to?: string | null): Promise<Brief>;
+  item(change: ItemChange, words: string, to?: string | null): Promise<Brief>;
   select(id: string | null): Promise<void>;
   reload(): Promise<void>;
   startFor(project: string): Promise<Brief>;
@@ -155,12 +155,12 @@ export function model(ctx: ShellContext, keep = true): Model {
       return () => watchers.delete(cb);
     },
     ensure,
-    async write(fields, words) {
-      const id = await ensure(words);
+    async write(fields, words, to) {
+      const id = to ?? await ensure(words);
       return take((await ctx.engine.post<{ brief: Brief }>(path(id), fields)).brief);
     },
-    async item(change, words) {
-      const id = await ensure(words);
+    async item(change, words, to) {
+      const id = to ?? await ensure(words);
       return take((await ctx.engine.post<{ brief: Brief }>(path(id, '/items'), change)).brief);
     },
     async select(id) {

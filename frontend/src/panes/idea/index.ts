@@ -7,6 +7,8 @@ import { I } from './strings';
 import { model } from './model';
 import type { Brief, TextField } from './model';
 import { groupsHtml, mountItems } from './items';
+import type { Draft } from './items';
+import { saves } from './saves';
 import { mountRounds, proposedHtml, roundsHtml } from './rounds';
 import type { Show } from './rounds';
 import { mountIdeas } from './ideas';
@@ -136,7 +138,8 @@ export function mountIdea(el: HTMLElement, ctx: ShellContext, mode: IdeaMode): (
   const input = (key: TextField) => qs<HTMLInputElement | HTMLTextAreaElement>(el, `#${P}-${key}`);
   const all: TextField[] = ['words', ...LINES, ...BLOCKS];
   const dirty = new Set<string>();
-  const timers = new Map<string, number>();
+  const pending = saves(SAVE_MS);
+  const drafts = new Map<string, Draft[]>();
   const saved = qs(el, '.idea-saved');
   const stateChip = qs(el, '.idea-state');
   const need = qs(el, '.idea-need');
@@ -145,6 +148,7 @@ export function mountIdea(el: HTMLElement, ctx: ShellContext, mode: IdeaMode): (
   const slot = qs(el, '.idea-slot');
   let failed = false;
   let busy = false;
+  let fresh = false;
 
   function showSaved(): void {
     const word = failed ? 'failed' : dirty.size || busy ? 'saving' : m.current() ? 'saved' : 'idle';
@@ -170,17 +174,18 @@ export function mountIdea(el: HTMLElement, ctx: ShellContext, mode: IdeaMode): (
     setAttr(field, 'aria-hidden', sort() === 'original' ? 'true' : null);
   }
 
-  async function save(key: TextField): Promise<void> {
-    timers.delete(key);
-    const sent = input(key).value;
+  async function save(key: TextField, idea: string | null, sent: string): Promise<void> {
+    const here = (): boolean => idea === null || m.current()?.idea === idea;
     busy = true;
     try {
-      if (key === 'words' && !m.current()) await m.ensure(sent);
-      else await m.write({ [key]: sent }, words.value);
+      if (idea === null && key === 'words' && !m.current()) await m.ensure(sent);
+      else await m.write({ [key]: sent }, words.value, idea);
+      if (!here()) return;
       if (input(key).value === sent) dirty.delete(key);
       failed = false;
       fail(key, '');
     } catch (err) {
+      if (!here()) return;
       failed = true;
       fail(key, errorText(err));
     } finally {
@@ -190,27 +195,63 @@ export function mountIdea(el: HTMLElement, ctx: ShellContext, mode: IdeaMode): (
   }
 
   function schedule(key: TextField): void {
+    const idea = m.current()?.idea ?? null;
+    const sent = input(key).value;
     dirty.add(key);
-    window.clearTimeout(timers.get(key));
-    timers.set(key, window.setTimeout(() => void save(key), SAVE_MS));
+    pending.later(key, () => save(key, idea, sent));
     showSaved();
   }
 
-  function flush(): Promise<unknown> {
-    const waiting = Array.from(timers.keys()) as TextField[];
-    for (const key of waiting) window.clearTimeout(timers.get(key));
-    return Promise.all(waiting.map((key) => save(key)));
+  const items = mountItems(qs(el, '.idea-work'), m, () => words.value, { dirty, saves: pending, fresh: () => fresh, onTyped: showSaved, onSaved: (text) => { failed = !!text; showSaved(); } });
+  const rounds = mountRounds(qs(el, '.idea-work'), m, (text) => { failed = !!text; showSaved(); }, pending);
+
+  function putAway(): void {
+    const idea = m.current()?.idea ?? '';
+    const left = Array.from(dirty)
+      .map((key) => (key.startsWith('item:') ? items.draft(key) : { key, text: input(key as TextField).value, was: '' }))
+      .filter((d): d is Draft => d !== null);
+    if (left.length) drafts.set(idea, left);
+    else drafts.delete(idea);
+    dirty.clear();
+    items.clear();
+    for (const key of all) fail(key, '');
+    failed = false;
   }
 
-  const items = mountItems(qs(el, '.idea-work'), m, () => words.value, { dirty, timers, onSaved: (text) => { failed = !!text; showSaved(); } });
-  const rounds = mountRounds(qs(el, '.idea-work'), m, (text) => { failed = !!text; showSaved(); });
+  function takeUp(): void {
+    const b = m.current();
+    const left = drafts.get(b?.idea ?? '');
+    if (!left || b?.state === 'settled') return;
+    drafts.delete(b?.idea ?? '');
+    for (const d of left) {
+      if (d.key.startsWith('item:')) {
+        items.retype(d);
+        continue;
+      }
+      input(d.key as TextField).value = d.text;
+      schedule(d.key as TextField);
+    }
+  }
+
+  async function leave<T>(go: () => Promise<T>, still: () => boolean = () => true): Promise<T | null> {
+    await pending.flush();
+    if (!still()) return null;
+    putAway();
+    fresh = true;
+    try {
+      return await go();
+    } finally {
+      fresh = false;
+      takeUp();
+    }
+  }
 
   function paint(b: Brief | null): void {
     const locked = b?.state === 'settled';
     for (const key of all) {
       const node = input(key);
       const want = b ? b[key] : '';
-      if (document.activeElement !== node && !dirty.has(key) && node.value !== want) node.value = want;
+      if ((fresh || document.activeElement !== node) && !dirty.has(key) && node.value !== want) node.value = want;
       const lock = key !== 'words' && (locked || (key === 'id' && !!b?.project));
       if (node.readOnly !== lock) node.readOnly = lock;
     }
@@ -271,7 +312,8 @@ export function mountIdea(el: HTMLElement, ctx: ShellContext, mode: IdeaMode): (
       }
       return;
     }
-    await flush();
+    await pending.flush();
+    if (dirty.size) return;
     try {
       const done = await m.settle();
       if (!done.project) ctx.openPane('new', { from: 'idea', brief: done });
@@ -293,7 +335,7 @@ export function mountIdea(el: HTMLElement, ctx: ShellContext, mode: IdeaMode): (
   const agentNote = qs(el, '.idea-agent-note');
   const program = qs<HTMLSelectElement>(el, `#${P}-program`);
   qs(el, '[data-act="agent"]').addEventListener('click', async () => {
-    await flush();
+    await pending.flush();
     setText(agentNote, I.agentStarting);
     try {
       const id = await m.ensure(words.value);
@@ -305,25 +347,22 @@ export function mountIdea(el: HTMLElement, ctx: ShellContext, mode: IdeaMode): (
   });
 
   async function writeFor(project: Project): Promise<void> {
-    await flush();
-    const b = await m.startFor(project.id);
+    const b = await leave(() => m.startFor(project.id));
+    if (!b) return;
     const fields: Partial<Record<TextField, string>> = {};
     if (!b.name && /^[A-Za-z][A-Za-z0-9]{1,39}$/.test(project.name)) fields.name = project.name;
     if (!b.id && /^[a-z][a-z0-9]{1,31}$/.test(project.id)) fields.id = project.id;
     if (!b.kind && project.kind && /^[a-z][a-z-]{1,23}$/.test(project.kind)) fields.kind = project.kind;
-    if (Object.keys(fields).length) await m.write(fields, '');
+    if (Object.keys(fields).length) await m.write(fields, '', b.idea);
     words.focus();
   }
 
   const ideas = mode === 'studio'
-    ? mountIdeas(qs(el, '.idea-ideas'), ctx, m, writeFor, async () => {
-      await flush();
-      dirty.clear();
-      await m.select(null);
-      for (const key of all) fail(key, '');
+    ? mountIdeas(qs(el, '.idea-ideas'), ctx, m, writeFor, (id) => leave(() => m.select(id)), async () => {
+      await leave(() => m.select(null));
       words.focus();
     })
-    : mountProjectBrief(el, ctx, m, writeFor);
+    : mountProjectBrief(el, ctx, m, writeFor, (id, still) => leave(() => m.select(id), still));
 
   const kindList = qs<HTMLDataListElement>(el, `#${P}-kinds`);
   const offModel = m.watch(paint);
@@ -333,7 +372,8 @@ export function mountIdea(el: HTMLElement, ctx: ShellContext, mode: IdeaMode): (
     ideas.refresh();
   });
   const offOpen = ctx.onOpen(mode === 'studio' ? 'idea' : 'brief', (args) => {
-    const ready = typeof args.idea === 'string' && args.idea !== m.current()?.idea ? m.select(args.idea) : Promise.resolve();
+    const asked = typeof args.idea === 'string' && args.idea !== m.current()?.idea ? args.idea : null;
+    const ready = asked ? leave(() => m.select(asked)) : Promise.resolve();
     const show = ['proposed', 'round', 'found', 'reviews'].includes(String(args.show)) ? (args.show as Show) : null;
     if (show) void ready.then(() => window.requestAnimationFrame(() => rounds.show(show)));
     if (typeof args.words === 'string' && args.words.trim() && mode === 'studio') {
@@ -356,7 +396,7 @@ export function mountIdea(el: HTMLElement, ctx: ShellContext, mode: IdeaMode): (
     void kinds(ctx).then((found) => fillKinds(kindList, found));
   });
   return () => {
-    for (const t of timers.values()) window.clearTimeout(t);
+    void pending.flush();
     offProjects();
     offEngine();
     offOpen();
