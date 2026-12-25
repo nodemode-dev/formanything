@@ -1,5 +1,5 @@
 const APP_COMMANDS: &[&str] = &["app_ready", "set_window_title", "desktop_entry_status", "desktop_entry_set", "ui_scale_get", "ui_scale_set", "titlebar_get", "titlebar_set", "window_store_set"];
-const ENGINE_COMMANDS: &[&str] = &["read_file", "write_files", "place", "listen", "answer", "secret_read", "secret_write", "secret_remove"];
+const ENGINE_COMMANDS: &[&str] = &["read_file", "write_files", "set_aside", "place", "listen", "answer", "secret_read", "secret_write", "secret_remove"];
 
 fn main() {
     println!("cargo:rerun-if-changed=../frontend/src/engine/catalogue.json");

@@ -1,6 +1,7 @@
 import type { Note, NotesDoc } from '../io/api';
 import { publish } from './events';
-import { onOtherWindow, readFile, writeFiles } from './host';
+import { onOtherWindow, readFile, readText, setAside, writeFiles } from './host';
+import { Refusal } from './refusal';
 
 export interface Notes { notes: Note[]; next: number }
 type Step = [label: string, before: Note[], after: Note[]];
@@ -8,10 +9,13 @@ interface State extends Notes { revision: number; undo: Step[]; redo: Step[] }
 export interface Stepped { revision: number; labels: string[]; label: string }
 
 const FORMAT = 'formstarter-notes';
+const VERSION = 1;
 const HISTORY = 200;
 
 type Raw = Record<string, unknown>;
 const object = (v: unknown): Raw => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : {});
+const said = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+const parsed = (text: string): Raw => { try { return object(JSON.parse(text)); } catch { return {}; } };
 const count = (v: unknown, least: number): number => (typeof v === 'number' && Number.isSafeInteger(v) && v >= least ? v : least);
 const copy = (notes: Note[]): Note[] => notes.map((n) => ({ ...n }));
 const same = (a: Note[], b: Note[]): boolean => a.length === b.length && a.every((n, i) => n.id === b[i].id && n.text === b[i].text);
@@ -29,6 +33,7 @@ function stepsIn(v: unknown): Step[] {
 export class Document {
   private state: State = { notes: [], next: 1, revision: 0, undo: [], redo: [] };
   private line: Promise<unknown> = Promise.resolve();
+  private refusal = '';
 
   constructor() {
     this.line = this.load();
@@ -41,8 +46,29 @@ export class Document {
   }
 
   private async load(): Promise<void> {
-    const kept = object(await readFile('notes.json'));
-    if (kept.format !== FORMAT) return;
+    this.refusal = '';
+    let text: string | null;
+    try {
+      text = await readText('notes.json');
+    } catch (err) {
+      this.refusal = `notes.json could not be read (${said(err)}), so FormStarter saves nothing over it. Make the file readable or move it away, then start FormStarter again.`;
+      return;
+    }
+    if (text === null) return;
+    const kept = parsed(text);
+    if (kept.format === FORMAT && typeof kept.version === 'number' && kept.version > VERSION) {
+      this.refusal = 'notes.json was written by a newer FormStarter, so this one saves nothing over it. Update FormStarter, then start it again.';
+      return;
+    }
+    if (kept.format !== FORMAT || !Array.isArray(kept.notes) || notesIn(kept.notes).length !== kept.notes.length) {
+      try {
+        await setAside('notes.json');
+        console.warn('notes.json is damaged: it is kept beside the new one, and FormStarter starts with no notes');
+      } catch (err) {
+        this.refusal = `notes.json is damaged and could not be moved aside (${said(err)}), so FormStarter saves nothing over it. Move the file away, then start FormStarter again.`;
+      }
+      return;
+    }
     const steps = object(await readFile('history.json'));
     const revision = count(kept.revision, 0);
     const fits = steps.revision === revision;
@@ -56,8 +82,9 @@ export class Document {
   }
 
   private async keep(next: State): Promise<void> {
+    if (this.refusal) throw new Refusal(422, this.refusal);
     await writeFiles({
-      'notes.json': { format: FORMAT, version: 1, revision: next.revision, next: next.next, notes: next.notes },
+      'notes.json': { format: FORMAT, version: VERSION,revision: next.revision, next: next.next, notes: next.notes },
       'history.json': { revision: next.revision, undo: next.undo, redo: next.redo },
     });
     this.state = next;

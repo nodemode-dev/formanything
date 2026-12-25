@@ -1,16 +1,22 @@
 import copy
+import errno
 import json
+import logging
 import os
 import threading
+import time
 from pathlib import Path
 
+from app.cmd.registry import CommandError
 from app.core import config
 from app.doc import events
 
 FILE_NAME = "notes.json"
 HISTORY_NAME = "history.json"
 FORMAT = "formstarter-notes"
+VERSION = 1
 HISTORY = 200
+log = logging.getLogger("formstarter")
 
 
 class Document:
@@ -22,20 +28,28 @@ class Document:
         self.next_id = 1
         self.undo_stack: list[tuple[str, list[dict], list[dict]]] = []
         self.redo_stack: list[tuple[str, list[dict], list[dict]]] = []
+        self.refusal = ""
         self.load()
 
     def load(self) -> None:
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+            if not isinstance(data, dict) or data.get("format") != FORMAT:
+                raise ValueError(f"it is no {FORMAT} file")
+            if int(data.get("version") or 1) > VERSION:
+                self._refuse(f"{FILE_NAME} was written by a newer FormStarter, so this one saves nothing over it. Update FormStarter, then start it again.")
+                return
+            notes = [{"id": str(n["id"]), "text": str(n["text"])} for n in data["notes"]]
+            revision, next_id = int(data.get("revision") or 0), max(int(data.get("next") or 1), 1)
+        except FileNotFoundError:
             return
-        if not isinstance(data, dict) or data.get("format") != FORMAT:
+        except OSError as err:
+            self._refuse(f"{FILE_NAME} could not be read ({err.strerror or err}), so FormStarter saves nothing over it. Make the file readable or move it away, then start FormStarter again.")
             return
-        notes = data.get("notes")
-        if isinstance(notes, list):
-            self.notes = [{"id": str(n["id"]), "text": str(n["text"])} for n in notes if isinstance(n, dict) and "id" in n and "text" in n]
-        self.revision = int(data.get("revision") or 0)
-        self.next_id = max(int(data.get("next") or 1), 1)
+        except (ValueError, KeyError, TypeError) as err:
+            self._set_aside(err)
+            return
+        self.notes, self.revision, self.next_id = notes, revision, next_id
         try:
             steps = json.loads(self.history_path().read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -43,6 +57,25 @@ class Document:
         if isinstance(steps, dict) and steps.get("revision") == self.revision:
             self.undo_stack = [tuple(s) for s in steps.get("undo", []) if isinstance(s, list) and len(s) == 3]
             self.redo_stack = [tuple(s) for s in steps.get("redo", []) if isinstance(s, list) and len(s) == 3]
+
+    def _refuse(self, why: str) -> None:
+        self.refusal = why
+        log.warning("%s", why)
+
+    def _set_aside(self, err: Exception) -> None:
+        aside = self.path.with_name(f"{FILE_NAME}.unreadable-{time.strftime('%Y%m%d-%H%M%S')}")
+        try:
+            if aside.exists():
+                raise FileExistsError(errno.EEXIST, f"{aside.name} is there already")
+            os.rename(self.path, aside)
+        except OSError as stuck:
+            self._refuse(f"{FILE_NAME} is damaged and could not be moved aside ({stuck.strerror or stuck}), so FormStarter saves nothing over it. Move the file away, then start FormStarter again.")
+            return
+        log.warning("%s is damaged (%s): it is kept as %s, and FormStarter starts with no notes", FILE_NAME, err, aside)
+
+    def _writable(self) -> None:
+        if self.refusal:
+            raise CommandError(self.refusal)
 
     def history_path(self) -> Path:
         return self.path.with_name(HISTORY_NAME)
@@ -54,7 +87,8 @@ class Document:
         os.replace(part, path)
 
     def save(self) -> None:
-        self._write(self.path, {"format": FORMAT, "version": 1, "revision": self.revision, "next": self.next_id, "notes": self.notes})
+        self._writable()
+        self._write(self.path, {"format": FORMAT, "version": VERSION,"revision": self.revision, "next": self.next_id, "notes": self.notes})
         self._write(self.history_path(), {"revision": self.revision, "undo": self.undo_stack, "redo": self.redo_stack})
 
     def snapshot(self) -> dict:
@@ -76,6 +110,8 @@ class Document:
             before = copy.deepcopy(self.notes)
             try:
                 result = work(self)
+                if self.notes != before:
+                    self._writable()
             except BaseException:
                 self.notes = before
                 raise

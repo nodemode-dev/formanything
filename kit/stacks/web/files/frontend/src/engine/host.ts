@@ -11,10 +11,23 @@ async function invoke<T>(word: string, args: Record<string, unknown> = {}): Prom
   return core.invoke<T>(PLUGIN + word, args);
 }
 
+export async function readText(name: FileName): Promise<string | null> {
+  return inShell ? invoke<string | null>('read_file', { name }) : localStorage.getItem(STORE + name);
+}
+
 export async function readFile(name: FileName): Promise<unknown> {
-  const text = inShell ? await invoke<string | null>('read_file', { name }) : localStorage.getItem(STORE + name);
+  const text = await readText(name);
   if (!text) return null;
   try { return JSON.parse(text); } catch { return null; }
+}
+
+export async function setAside(name: FileName): Promise<void> {
+  if (inShell) {
+    await invoke('set_aside', { name });
+    return;
+  }
+  localStorage.setItem(`${STORE}${name}.unreadable-${Date.now()}`, localStorage.getItem(STORE + name) ?? '');
+  localStorage.removeItem(STORE + name);
 }
 
 export async function writeFiles(files: Partial<Record<FileName, unknown>>): Promise<void> {

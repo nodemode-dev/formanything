@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## A notes file the engine cannot use is never written over · kit fix unread-file-kept (app/doc/document.py)
+
+Anything that went wrong while `notes.json` was read counted as "no notes yet", and the next change saved an empty list over it. Only a missing file starts empty now. A damaged one is renamed to `notes.json.unreadable-<time>` and the log says so. One that cannot be read, or whose `version` is above `VERSION`, stays where it is: `refusal` holds the sentence, and `change` and `save` answer with it before anything changes. Raise `VERSION` whenever the format changes, so an older copy of the app leaves the file alone.
+
 ## The start asks Windows nothing that can hang; preferences and keys (engine_start.py, formstarter_engine.py, app/core/runtime.py, form_secrets.py, key_index.py, app/services/preferences.py, keys.py, app/routers/preferences.py, keys.py)
 
 `engine_start.prepare()` runs first in `main`: on Windows the `platform` module can ask WMI and wait there for minutes, before any window. It also moves the stdin pipe to a private descriptor and gives 0 the null device (`own_stdin`): while a read of the pipe waits, a library that looks at stdin as it loads, NumPy's OpenBLAS among them, or a program that inherits the pipe, waits for ever on Windows. Read the pipe through `sys.stdin` only. The log opens as soon as the data folder is claimed, before anything heavy loads, and says "still starting" after 30 seconds, so a slow start leaves a trace. `uvicorn.error` is not in the list of loggers given a handler, because it passes its lines up and each was written twice.

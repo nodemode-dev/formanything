@@ -32,6 +32,7 @@
     "core:webview:allow-set-webview-zoom",
     "engine:allow-read-file",
     "engine:allow-write-files",
+    "engine:allow-set-aside",
     "engine:allow-place",
     "engine:allow-listen",
     "engine:allow-answer",

@@ -4,10 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
 	"sync"
+	"time"
 
 	"formstarter-engine/internal/jsonx"
 	"formstarter-engine/internal/userfile"
@@ -17,6 +19,7 @@ const (
 	fileName    = "notes.json"
 	historyName = "history.json"
 	format      = "formstarter-notes"
+	version     = 1
 	kept        = 200
 )
 
@@ -87,6 +90,7 @@ type Document struct {
 	mu       sync.Mutex
 	folder   string
 	onChange func(revision int)
+	refusal  error
 	state
 }
 
@@ -105,11 +109,30 @@ func list(notes []Note) []Note {
 
 func (d *Document) load() {
 	raw, err := os.ReadFile(filepath.Join(d.folder, fileName))
-	if err != nil {
+	if errors.Is(err, os.ErrNotExist) {
 		return
 	}
+	if err != nil {
+		d.refuse("%s could not be read (%v), so FormStarter saves nothing over it. Make the file readable or move it away, then start FormStarter again.", fileName, err)
+		return
+	}
+	var kind struct {
+		Format  string `json:"format"`
+		Version int    `json:"version"`
+	}
 	var held saved
-	if json.Unmarshal(raw, &held) != nil || held.Format != format {
+	err = json.Unmarshal(raw, &kind)
+	switch {
+	case err == nil && kind.Format == format && kind.Version > version:
+		d.refuse("%s was written by a newer FormStarter, so this one saves nothing over it. Update FormStarter, then start it again.", fileName)
+		return
+	case err == nil && kind.Format != format:
+		err = fmt.Errorf("it is no %s file", format)
+	case err == nil:
+		err = json.Unmarshal(raw, &held)
+	}
+	if err != nil {
+		d.setAside(err)
 		return
 	}
 	d.notes, d.revision, d.next = held.Notes, held.Revision, max(held.Next, 1)
@@ -123,11 +146,32 @@ func (d *Document) load() {
 	}
 }
 
+func (d *Document) refuse(said string, a ...any) {
+	d.refusal = fmt.Errorf(said, a...)
+	slog.Warn(d.refusal.Error())
+}
+
+func (d *Document) setAside(why error) {
+	path := filepath.Join(d.folder, fileName)
+	aside := path + ".unreadable-" + time.Now().Format("20060102-150405")
+	_, err := os.Lstat(aside)
+	if err == nil {
+		err = fmt.Errorf("%s is there already", filepath.Base(aside))
+	} else {
+		err = os.Rename(path, aside)
+	}
+	if err != nil {
+		d.refuse("%s is damaged and could not be moved aside (%v), so FormStarter saves nothing over it. Move the file away, then start FormStarter again.", fileName, err)
+		return
+	}
+	slog.Warn("the notes file is damaged: it is kept aside, and FormStarter starts with no notes", "reason", why, "kept as", aside)
+}
+
 func (d *Document) save() error {
 	if err := os.MkdirAll(d.folder, 0o755); err != nil {
 		return err
 	}
-	body := saved{Format: format, Version: 1, Revision: d.revision, Next: d.next, Notes: list(d.notes)}
+	body := saved{Format: format, Version: version, Revision: d.revision, Next: d.next, Notes: list(d.notes)}
 	if err := userfile.Write(filepath.Join(d.folder, fileName), []byte(jsonx.Pretty(body)+"\n")); err != nil {
 		return err
 	}
@@ -147,6 +191,10 @@ func (w *Draft) NewID() string {
 }
 
 func (d *Document) commit(before state) error {
+	if d.refusal != nil {
+		d.state = before
+		return d.refusal
+	}
 	d.revision++
 	if err := d.save(); err != nil {
 		d.state = before

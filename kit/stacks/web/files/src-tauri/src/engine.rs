@@ -54,6 +54,11 @@ fn write_files(files: BTreeMap<String, String>) -> Result<(), String> {
     data::write(&engine_start::data_folder(), &files)
 }
 
+#[tauri::command(async)]
+fn set_aside(name: String) -> Result<(), String> {
+    data::set_aside(&engine_start::data_folder(), &name)
+}
+
 #[tauri::command]
 fn place() -> Value {
     let platform = match std::env::consts::OS {
@@ -115,7 +120,7 @@ pub fn manage(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry>
         std::process::exit(cli::main(&args));
     }
     let commands = tauri::plugin::Builder::<tauri::Wry>::new("engine")
-        .invoke_handler(tauri::generate_handler![read_file, write_files, place, listen, answer, secret_read, secret_write, secret_remove])
+        .invoke_handler(tauri::generate_handler![read_file, write_files, set_aside, place, listen, answer, secret_read, secret_write, secret_remove])
         .build();
     builder.manage(Shared::default()).plugin(commands)
 }

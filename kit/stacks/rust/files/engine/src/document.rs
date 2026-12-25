@@ -1,14 +1,17 @@
+use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use serde_json::{json, Value};
 
-use crate::files;
 use crate::registry::{Args, Command};
+use crate::{files, log, APP_NAME};
 
 const FILE: &str = "notes.json";
 const HISTORY_FILE: &str = "history.json";
 const FORMAT: &str = "formstarter-notes";
+const VERSION: u64 = 1;
 const HISTORY: usize = 200;
 
 #[derive(Clone, PartialEq)]
@@ -51,6 +54,7 @@ struct Inner {
     revision: u64,
     undo: Vec<Step>,
     redo: Vec<Step>,
+    refusal: Option<String>,
 }
 
 pub struct Document {
@@ -75,11 +79,44 @@ fn step_views(steps: &[Step]) -> Value {
     steps.iter().map(|s| json!([s.label, views(&s.before), views(&s.after)])).collect()
 }
 
+fn refused(said: String) -> Option<String> {
+    log::warn(&said);
+    Some(said)
+}
+
+fn set_aside(path: &Path) -> Option<String> {
+    let (y, mo, d, h, mi, s) = log::civil(log::now() as i64);
+    let aside = path.with_file_name(format!("{FILE}.unreadable-{y:04}{mo:02}{d:02}-{h:02}{mi:02}{s:02}"));
+    let moved = if aside.exists() { Err(ErrorKind::AlreadyExists.into()) } else { fs::rename(path, &aside) };
+    if let Err(e) = moved {
+        return refused(format!("{FILE} is damaged and could not be moved aside ({e}), so {APP_NAME} saves nothing over it. Move the file away, then start {APP_NAME} again."));
+    }
+    log::warn(&format!("{FILE} is damaged: it is kept as {}, and {APP_NAME} starts with no notes", aside.display()));
+    None
+}
+
 impl Inner {
     fn read(folder: &Path) -> Inner {
-        let mut inner = Inner { doc: Notes { notes: Vec::new(), next: 1 }, revision: 0, undo: Vec::new(), redo: Vec::new() };
-        let Some(data) = files::read_json(&folder.join(FILE)).filter(|d| d["format"] == FORMAT) else { return inner };
-        inner.doc.notes = read_notes(data.get("notes"));
+        let mut inner = Inner { doc: Notes { notes: Vec::new(), next: 1 }, revision: 0, undo: Vec::new(), redo: Vec::new(), refusal: None };
+        let path = folder.join(FILE);
+        let text = match fs::read_to_string(&path) {
+            Err(e) if e.kind() == ErrorKind::NotFound => return inner,
+            Err(e) if e.kind() != ErrorKind::InvalidData => {
+                inner.refusal = refused(format!("{FILE} could not be read ({e}), so {APP_NAME} saves nothing over it. Make the file readable or move it away, then start {APP_NAME} again."));
+                return inner;
+            }
+            read => read.unwrap_or_default(),
+        };
+        let data = serde_json::from_str::<Value>(&text).ok().filter(|d| d["format"] == FORMAT).unwrap_or_default();
+        if data["version"].as_u64().is_some_and(|v| v > VERSION) {
+            inner.refusal = refused(format!("{FILE} was written by a newer {APP_NAME}, so this one saves nothing over it. Update {APP_NAME}, then start it again."));
+            return inner;
+        }
+        let Some(notes) = data["notes"].as_array().and_then(|list| list.iter().map(Note::read).collect()) else {
+            inner.refusal = set_aside(&path);
+            return inner;
+        };
+        inner.doc.notes = notes;
         inner.revision = data["revision"].as_u64().unwrap_or(0);
         inner.doc.next = data["next"].as_u64().unwrap_or(1).max(1);
         if let Some(steps) = files::read_json(&folder.join(HISTORY_FILE)).filter(|s| s["revision"].as_u64() == Some(inner.revision)) {
@@ -90,7 +127,7 @@ impl Inner {
     }
 
     fn save(&self, folder: &Path) -> Result<(), String> {
-        let notes = json!({ "format": FORMAT, "version": 1, "revision": self.revision, "next": self.doc.next, "notes": views(&self.doc.notes) });
+        let notes = json!({ "format": FORMAT, "version": VERSION,"revision": self.revision, "next": self.doc.next, "notes": views(&self.doc.notes) });
         let steps = json!({ "revision": self.revision, "undo": step_views(&self.undo), "redo": step_views(&self.redo) });
         files::write(&folder.join(FILE), &files::pretty(&notes))
             .and_then(|()| files::write(&folder.join(HISTORY_FILE), &files::pretty(&steps)))
@@ -147,6 +184,11 @@ impl Document {
         if command.read_only || inner.doc.notes == before {
             inner.doc.notes = before;
             return Ok(Changed { result, revision: inner.revision, changed: false });
+        }
+        if let Some(why) = inner.refusal.clone() {
+            inner.doc.notes = before;
+            inner.doc.next = next;
+            return Err(why);
         }
         let after = inner.doc.notes.clone();
         inner.undo.push(Step { label: command.title.to_string(), before, after });

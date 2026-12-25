@@ -627,6 +627,25 @@
         "look": ["frontend/src/**/*.ts"],
         "present": ["\\bhideBrowserMenu\\(\\)"]
       }
+    },
+    {
+      "id": "unread-file-kept",
+      "since": "0.15.1",
+      "title": "A saved file the app cannot read is replaced by an empty one",
+      "sees": "When the app's own file is damaged, cannot be read for a moment or was written by a newer version, the app opens empty without a word, and the next change writes over the file, so the person's work in it is gone.",
+      "files": ["backend/app/doc/document.py", "engine/internal/doc/doc.go", "engine/src/document.rs", "frontend/src/engine/document.ts", "frontend/src/engine/host.ts", "src-tauri/src/engine.rs", "src-tauri/agent/src/data.rs", "src-tauri/build.rs", "src-tauri/capabilities/default.json"],
+      "how": [
+        "Find where the app reads its own document when it starts: in the template it is load in backend/app/doc/document.py (Python), internal/doc/doc.go (Go), Inner::read in src/document.rs (Rust) and load in frontend/src/engine/document.ts (Web). Only a file that is not there means a new start.",
+        "A file that is not what the app writes (cut off, not JSON, another format, a part of the wrong kind) is renamed to <name>.unreadable-<time>, never over a file that is there, with a line in the log; then the app starts empty.",
+        "A file that cannot be read, one whose version is above the app's own, and a damaged one that cannot be renamed stay where they are: the app keeps the sentence that says so, and every change is refused with it before anything is changed or saved.",
+        "Read the version before the rest, since a newer file may have another shape, and raise the version whenever the app's own format changes.",
+        "In a Web app take setAside and readText from host.ts and the set_aside command in the shell (engine.rs, data.rs, its name in build.rs and engine:allow-set-aside in the capability). Do the same for every other file the app keeps a person's work in.",
+        "Check with a copy of a real file: cut its last lines, start the app and add something, and the cut file is still there beside the new one; set its version one higher, and the change is refused and the file is as it was. Log it beside the code."
+      ],
+      "probe": {
+        "look": ["**/document.py", "**/doc.go", "**/document.rs", "frontend/src/engine/document.ts"],
+        "absent": ["data\\.get\\(\"format\"\\) != FORMAT:\\s+return\\b", "held\\.Format != format \\{\\s+return\\b", "read_json\\(&folder\\.join\\(FILE\\)\\)", "kept\\.format !== FORMAT\\) return\\b"]
+      }
     }
   ]
 }
