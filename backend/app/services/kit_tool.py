@@ -3,13 +3,12 @@ import io
 import json
 import os
 import runpy
-import shutil
 import subprocess
 import sys
 import threading
 from pathlib import Path
 
-from app.services import paths
+from app.services import paths, runtime
 from app.services.errors import OpError
 
 TOOL = Path("tools") / "formapp.py"
@@ -17,6 +16,7 @@ TIMEOUT = 300
 OUTPUT_CAP = 8 * 1024 * 1024
 PYTHON_ENV = "FORMANYTHING_PYTHON"
 _inline_lock = threading.Lock()
+_found: dict = {}
 
 
 def tool_path() -> Path:
@@ -32,11 +32,14 @@ def python() -> str:
         return chosen
     if not paths.frozen():
         return sys.executable
-    for name in ("python3", "python"):
-        found = shutil.which(name)
-        if found:
-            return found
-    raise OpError("python_missing", "the kit's tools need Python 3.12 or newer on this computer, and none was found")
+    from app.services import tool_paths
+
+    search = tool_paths.places()
+    if _found.get("search") != search or not os.path.isfile(_found.get("path") or ""):
+        _found.update(search=search, path=tool_paths.found("python", search)["path"])
+    if _found["path"]:
+        return _found["path"]
+    raise OpError("python_missing", f"FormAnything's kit needs Python 3.12 or newer, and none was found ({tool_paths.looked(search, short=True)}): install it from https://www.python.org, or say where it is in Preferences, Where tools are.")
 
 
 def _inline(args: list[str]) -> tuple[int, bytes, bytes]:
@@ -66,7 +69,7 @@ def run(args: list[str], timeout: int = TIMEOUT) -> tuple[int, dict | None, str]
         done = subprocess.CompletedProcess(args, code, stdout, stderr)
         return _read(done)
     command = [python(), "-I", str(tool_path()), *args]
-    env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
+    env = {k: v for k, v in runtime.outside_env().items() if not k.startswith("PYTHON")}
     env["PYTHONIOENCODING"] = "utf-8"
     try:
         done = subprocess.run(command, capture_output=True, timeout=timeout, env=env, stdin=subprocess.DEVNULL, shell=False, check=False)

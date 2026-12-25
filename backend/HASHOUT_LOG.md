@@ -44,6 +44,15 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
+## One search for Python, and one environment for programs outside · 0.15.1 (app/services/kit_tool.py, app/services/runtime.py, app/services/tool_paths.py, app/services/build_steps.py, app/services/submit_check.py, app/services/submit_git.py, app/services/submit_handoff.py, app/services/sources.py)
+
+- The packaged engine ran the kit's tool with the first `python3` of its own path. From the Dock on a Mac that is Apple's, too old for `tomllib`, so New and Check failed while Build had found a good one. `kit_tool.python` asks `tool_paths` as Build does, so the version is checked and the person's choice counts; the answer is kept until the folders searched change or the file goes. `checker_python` looks through the same names and folders, and still takes only a Python that has `jsonschema`. A source run keeps its own interpreter.
+- `runtime.outside_env()` is what a program that is not FormAnything's starts with. The one-file bootloader points `LD_LIBRARY_PATH` at its unpacked folder, and an AppImage's own launcher adds the folders under `APPDIR` before that, so the system's npm, git, cargo and Python loaded the package's OpenSSL and libstdc++. The value from before the bootloader comes back without the AppImage's folders, or the variable goes; the bootloader's `_PYI_` names go too. A source run keeps the person's own value. The dock's terminals and agents have their own functions and are not changed here.
+
+Checked with `sys.frozen` set in a source run; no packaged app was run.
+
+---
+
 ## Run's address carries the app's key, and a step ends with its command · 0.15.1 (app/services/build.py, app/features/build.py, app/features/projects.py)
 
 - Since kit 0.11.0 a made app's window needs the one-time code its launcher prints, and Build gave an address of its own making, so the app opened with nothing in it. `_opens` takes the address with `#claim=` from the step's own lines, and falls back to the plain one (older apps, and Web apps, which have no engine). It is `Job.opens`, held in memory while Run serves; `steps.json`, the log's own line and the summary keep the plain address, because the code is worth nothing after the run.

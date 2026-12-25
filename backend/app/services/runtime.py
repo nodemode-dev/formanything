@@ -4,8 +4,9 @@ import os
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from app.services import startup
+from app.services import paths, startup
 
+LIBRARY_VARS = ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH")
 LOG_NAME = "formanything-engine.log"
 LOG_FOLDER = "Logs"
 HANDLER = "formanything-file"
@@ -47,6 +48,20 @@ def stop_logging() -> None:
             if handler.get_name() == HANDLER:
                 logger.removeHandler(handler)
                 handler.close()
+
+
+def outside_env() -> dict:
+    env = {k: v for k, v in os.environ.items() if not k.startswith("_PYI_")}
+    bundle = env.get("APPDIR", "").rstrip("/")
+    for name in LIBRARY_VARS:
+        original = env.pop(f"{name}_ORIG", None)
+        if original is None and not paths.frozen():
+            continue
+        kept = [p for p in (original or "").split(os.pathsep) if p and not (bundle and f"{p}/".startswith(f"{bundle}/"))]
+        env.pop(name, None)
+        if kept:
+            env[name] = os.pathsep.join(kept)
+    return env
 
 
 def claim(data: Path) -> Path:

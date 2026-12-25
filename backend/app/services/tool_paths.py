@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from app.services import agent_programs, paths
+from app.services import agent_programs, paths, runtime
 from app.services.errors import OpError
 
 WINDOWS = os.name == "nt"
@@ -128,7 +128,7 @@ def _numbers(text: str) -> tuple[int, ...]:
 
 def version(kind: str, file: str) -> str | None:
     try:
-        done = subprocess.run([file, *ASK[kind]], capture_output=True, timeout=WAIT, stdin=subprocess.DEVNULL, shell=False, check=False)
+        done = subprocess.run([file, *ASK[kind]], env=runtime.outside_env(), capture_output=True, timeout=WAIT, stdin=subprocess.DEVNULL, shell=False, check=False)
     except (OSError, subprocess.SubprocessError):
         return None
     if done.returncode != 0:

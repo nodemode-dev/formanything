@@ -1,12 +1,11 @@
 import json
 import os
 import re
-import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 
-from app.services import kit_tool, licences, paths, submit, submit_body, submit_handoff
+from app.services import kit_tool, licences, paths, runtime, submit, submit_body, submit_handoff, tool_paths
 from app.services import submit_deps as deps
 from app.services import submit_git as gitfacts
 from app.services import submit_rules as rules
@@ -23,7 +22,7 @@ OUTPUT_CAP = 16 * 1024 * 1024
 
 def _probe(python: str) -> bool:
     try:
-        done = subprocess.run([python, "-I", "-c", "import jsonschema, tomllib"], capture_output=True, timeout=PROBE_WAIT, stdin=subprocess.DEVNULL, shell=False, check=False)
+        done = subprocess.run([python, "-I", "-c", "import jsonschema, tomllib"], env=runtime.outside_env(), capture_output=True, timeout=PROBE_WAIT, stdin=subprocess.DEVNULL, shell=False, check=False)
     except (OSError, subprocess.TimeoutExpired):
         return False
     return done.returncode == 0
@@ -42,10 +41,8 @@ def checker_python(clone: Path) -> str | None:
         import sys
 
         tried.append(sys.executable)
-    for name in ("python3", "python"):
-        found = shutil.which(name)
-        if found:
-            tried.append(found)
+    search = tool_paths.path()
+    tried += [found for name in tool_paths.NAMES["python"] if (found := tool_paths.which(name, search))]
     seen = set()
     for python in tried:
         if python in seen:
@@ -75,7 +72,7 @@ def run_registry(found: dict, folder: Path) -> dict:
     if '"--markdown"' in (sources.read(clone, "tools/check.py") or ""):
         command += ["--markdown", str(markdown)]
     command.append(str(folder))
-    env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON") and k != "GH_TOKEN"}
+    env = {k: v for k, v in runtime.outside_env().items() if not k.startswith("PYTHON") and k != "GH_TOKEN"}
     env["PYTHONIOENCODING"] = "utf-8"
     try:
         done = subprocess.run(command, cwd=clone, env=env, capture_output=True, timeout=CHECK_WAIT, stdin=subprocess.DEVNULL, shell=False, check=False)

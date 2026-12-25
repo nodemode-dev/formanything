@@ -11,7 +11,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.services import app_icon, kit_tool, paths, tool_paths
+from app.services import app_icon, kit_tool, paths, runtime, tool_paths
 from app.services.errors import OpError
 
 VITE_NAMES = ("ts", "mts", "js", "mjs")
@@ -269,7 +269,7 @@ def clashes(found: dict) -> list[dict]:
 
 
 def child_env() -> dict:
-    env = {k: v for k, v in os.environ.items() if not SECRET_RE.match(k) and k not in DROPPED and not SIGNING_RE.search(k)}
+    env = {k: v for k, v in runtime.outside_env().items() if not SECRET_RE.match(k) and k not in DROPPED and not SIGNING_RE.search(k)}
     env["PATH"] = tool_paths.path()
     env["PYTHONUNBUFFERED"] = "1"
     env.setdefault("NO_COLOR", "1")
