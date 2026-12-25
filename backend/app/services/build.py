@@ -414,7 +414,7 @@ def _step(job: Job, name: str) -> str:
         elif engineless:
             summary = "Nothing to freeze: this app has no engine process."
         elif name == "freeze" and state == "passed":
-            summary =f"Frozen in {took(seconds)}, and the frozen engine answered its own self-check."
+            summary = f"Frozen in {took(seconds)}, and the frozen engine answered its own self-check."
         elif made:
             summary = f"Made {len(made)} unsigned {'bundle' if len(made) == 1 else 'bundles'} in {took(seconds)}: {', '.join(b['name'] for b in made)}."
         job.add(f"{OWN}{step.title} {state} after {took(seconds)}" + (f", exit code {code}" if code is not None else ""))

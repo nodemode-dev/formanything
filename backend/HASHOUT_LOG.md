@@ -57,9 +57,11 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
 
 ---
 
-## The guide reads the submission check's own word · 0.15.1 (app/services/stages.py)
+## The guide reads the submission check's own word, and lets an old failure go · 0.15.1 (app/services/stages.py)
 
 `_submit` looked for `ok` in the kept check, whose field is `passed`, so the last stage was never done and the sentence about the commands and the pull request was never shown.
+
+A desktop step that failed held the guide on "A desktop step failed" even after a desktop build that passed: the freeze of every Web app left such a record. `_desktop` counts only failures that started after the last desktop build that passed.
 
 ---
 

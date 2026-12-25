@@ -154,10 +154,11 @@ def _run(rows: dict) -> dict:
 
 
 def _desktop(rows: dict, ev: dict | None = None) -> dict:
-    bad = _failed(rows, DESKTOP_STEPS)
+    made = rows.get("desktop-build") or {}
+    since = str(made.get("started_at") or "") if made.get("state") == "passed" else ""
+    bad = _failed({n: r for n, r in rows.items() if str(r.get("started_at") or "") >= since}, DESKTOP_STEPS)
     if bad:
         return {"state": "failed", "step": bad["step"], "said": f"{bad.get('title') or bad['step']} failed."}
-    made = rows.get("desktop-build") or {}
     if made.get("state") == "passed":
         return {"state": "done", "step": None, "said": "The desktop app was built."}
     if made.get("state") == "running":
