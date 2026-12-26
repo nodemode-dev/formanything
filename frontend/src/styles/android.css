@@ -4,7 +4,7 @@
 :root[data-platform="android"] .home-start-act [data-act="folder"] { display: none; }
 :root[data-platform="android"] .projects-table tr > :nth-child(4) { display: none; }
 
-:root[data-form="tablet"],:root[data-form="phone"] {
+:root[data-form="tablet"], :root[data-form="phone"] {
   --ctl-sm: var(--touch-sm);
   --ctl-md: var(--touch-md);
   --ctl-lg: var(--touch-lg);
@@ -16,7 +16,22 @@
   grid-template-areas: "top top" "main main" "dock dock" "status status";
 }
 :root[data-form="phone"] :is(.fa-side, .fa-side-seam, .fa-side-tab) { display: none; }
-:root[data-form="phone"] .fa-top-mid { display: none; }
+:root[data-form="phone"] .fa-top-mid:not([data-note]) { display: none; }
+:root[data-platform="android"] .fa-top-mid[data-note] {
+  position: fixed;
+  top: auto;
+  bottom: var(--sp-8);
+  z-index: var(--z-toast);
+  width: max-content;
+  max-width: calc(100vw - var(--sp-8));
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-md);
+  background: var(--float);
+  box-shadow: var(--shadow-pop);
+  pointer-events: none;
+}
+:root[data-platform="android"] .fa-top-note { color: var(--ink); font-size: var(--fs-13); white-space: normal; }
 :root[data-form="phone"] .fa-wordmark { font-size: 0; gap: 0; }
 :root[data-form="phone"] .fa-status [data-status="address"], :root[data-form="phone"] .fa-status [data-status="version"] { display: none; }
 
