@@ -1,6 +1,6 @@
 ---
 name: android-providers-menus
-description: "FormAnything 0.14.1 on Android, its language model providers and Assistant, and its menus and titlebar. Use when the person runs FormAnything on an Android tablet, phone, DeX or Chromebook and asks what works there, wants an agent through Termux, chooses or sets up a provider (OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio or their own), turns the Assistant on, or asks where the menus are on Linux, Windows or macOS and how to get the desktop's own titlebar back on Linux."
+description: "FormAnything 0.15.0 on Android, its language model providers and Assistant, and its menus and titlebar. Use when the person runs FormAnything on an Android tablet, phone, DeX or Chromebook and asks what works there, wants an agent through Termux, chooses or sets up a provider (OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio or their own), turns the Assistant on, or asks where the menus are on Linux, Windows or macOS and how to get the desktop's own titlebar back on Linux."
 ---
 
 # android-providers-menus

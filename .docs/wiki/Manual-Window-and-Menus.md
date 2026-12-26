@@ -1,6 +1,6 @@
 # The window and the menus
 
-This page names every part of FormAnything's window and every menu item, as v0.14.1 shows them. The sections "The window", "The project workspace" and "The menus" of `docs/MANUAL.md` say the same at more length.
+This page names every part of FormAnything's window and every menu item, as v0.15.0 shows them. The sections "The window", "The project workspace" and "The menus" of `docs/MANUAL.md` say the same at more length.
 
 ## The parts of the window
 

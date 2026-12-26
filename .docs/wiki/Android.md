@@ -21,7 +21,7 @@ FormAnything for Android (new in v0.13.0) is the same window and the same engine
 ## How the APK is built
 
 ```sh
-setup/build_android 0.14.1
+setup/build_android 0.15.0
 ```
 
 It needs Java 17 or newer, the Android SDK (`ANDROID_SDK_ROOT`), Node 22, Python 3.13 as python3.13 and Rust with the `aarch64-linux-android` target; it installs NDK 28.2 unless `NDK_HOME` names one. It builds the window, builds pydantic-core with `setup/android_wheels.py`, stages the engine and the resources (the kit from `kit/kit.sha256`, the skill packs, the manual and the window) as the package `formanything_res`, starts that engine with `setup/android_start_check`, and runs Gradle. The result is `release-dist/formanything-<version>-android-arm64.apk`, signed with the family's release key when `FORMAI_ANDROID_KEYSTORE`, `FORMAI_ANDROID_KEYSTORE_PASSWORD`, `FORMAI_ANDROID_KEY_ALIAS` and `FORMAI_ANDROID_KEY_PASSWORD` are set, and with the debug key otherwise. No program ships in `jniLibs`: FormAnything needs no FFmpeg.

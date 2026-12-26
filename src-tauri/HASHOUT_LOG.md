@@ -2,7 +2,7 @@
 
 Living log for the desktop shell (Tauri 2). Source files stay comment-free; what they would have said lives here, newest entry first.
 
-Current build version: v0.14.1
+Current build version: v0.15.0
 
 ## Map
 

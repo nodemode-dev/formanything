@@ -2,7 +2,7 @@
 
 Living log for FormAnything's Android shell. The Kotlin carries no comments; the reasons live here, anchored by file and symbol.
 
-Current build version: v0.14.1
+Current build version: v0.15.0
 
 ## Org navi map
 
