@@ -1,6 +1,6 @@
 # The window and the menus
 
-This page names every part of FormAnything's window and every menu item, as v0.14.1 shows them. The sections "The window", "The project workspace" and "The menus" of `docs/MANUAL.md` say the same at more length.
+This page names every part of FormAnything's window and every menu item, as v0.15.0 shows them. The sections "The window", "The project workspace" and "The menus" of `docs/MANUAL.md` say the same at more length.
 
 ## The parts of the window
 
@@ -27,6 +27,7 @@ On Linux and Windows the menus are in FormAnything's own title bar. On a Mac the
 | Start from an Idea | Alt+0 |
 | Open Folder | Alt+Shift+O |
 | Open Recent (the last eight projects, or No Recent Projects) | |
+| Save a Copy (only on Android, where Open Folder is left out) | |
 | Close Project | |
 | Preferences | Ctrl+, |
 

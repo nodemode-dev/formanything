@@ -192,6 +192,7 @@ export function mountIdeaCards(box: HTMLElement, ctx: ShellContext): () => void 
   });
 
   const offLive = ctx.live.on('idea', refresh);
+  const offOpened = ctx.live.on(ctx.live.opened, refresh);
   const offEngine = ctx.engine.watch((s) => {
     if (s.state === 'up') void load();
   });
@@ -199,6 +200,7 @@ export function mountIdeaCards(box: HTMLElement, ctx: ShellContext): () => void 
   return () => {
     window.clearTimeout(timer);
     offLive();
+    offOpened();
     offEngine();
     offProjects();
   };

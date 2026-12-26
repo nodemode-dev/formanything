@@ -2,7 +2,7 @@
 
 Living log for the engine (Python, FastAPI). Source files stay comment-free; what they would have said lives here, newest entry first.
 
-Current build version: v0.14.1
+Current build version: v0.15.0
 
 ## Map
 
@@ -57,6 +57,20 @@ A made app says what its engine is in `setup/stack.json`; `build_steps.stack` re
 0.13.0 kept them in `provider-keys.json`, mode 0600, because FormAnything had no key store; any program or backup that copied the data folder had them in plain text. They now go where FormVis and the rest of the family keep theirs: `form_secrets.py` (the family's file, unchanged) puts a key in the system's password store and, where there is none or it does not answer, into `secrets.sealed`, sealed with AES-GCM under a key in the user's config folder. `key_index.py` keeps `keys.json`, the names and last four characters, so Preferences, Providers never opens the password store and never raises its password question; a key is read the first time a request uses it and held for the session. `provider_keys.get` looks in that index first, so asking a local Ollama that has no key does not reach the store either. The index can be missing or older than the store (a key saved by a build without it, a data folder put back from a backup): the first question of a run then reads the store's list of names, never a key, merges it in once and marks the file (`.adopted`), so a saved key never looks lost.
 
 The old file is moved at the first start, before the engine serves, and deleted only when every key in it is kept (`_move_plain`); if the store refuses, the file stays, the log says so without naming a key, and the next start tries again. `GET /api/providers` says which store is in use (`store`: system or file). On Android the sealing key comes from the Android Keystore through `SecretKey.kt`, handed to `start`. Checked with keyring's fail backend: the plain file goes, no file in the data folder holds the key, the key still reads back, saving and removing work. Not checked here: a real Keychain, Credential Manager or Secret Service.
+
+---
+
+## Android: kept settings, a copy out of the app, and a start that says why it failed · 0.15.0 (formanything_android.py, app/services/window_store.py, app/routers/window_store.py, app/services/outbox.py, app/routers/outbox.py, app/services/projects.py, app/main.py, requirements_android.txt)
+
+**Settings.** A WebView keeps localStorage by address, and each start took a new port, so the panel sizes and the projects view were lost. `_steady_port` takes the last start's port when it is free (`window-port.txt`). `window_store.py` also keeps the entries in `window-store.json` (0600, 8 MB at most, replaced in one move), and `window_script()` puts them back before the page's first script and sends later changes to `PUT /api/window/store`. Entries with a secret-looking name, or holding the window key, the agent token or a tab's token, are left out. The route answers 404 off Android.
+
+**A copy out.** The app's private folder had no way out. `POST /api/android/outbox/projects/{id}` copies a project to `Outbox/<random>/<folder name>` for the shell's folder sheet, without symbolic links, one copy at a time; the outbox is emptied at each start. A new app always goes into `FormAnything/Projects` there, whatever folder is given, because a person cannot know a path inside the app.
+
+**Start.** `start` carries the lifespan's real error instead of exit code 3, answers the kept address only while the engine lives, and waits for a closing engine, so closing and opening the app in one process works. It takes no engine lock, so a kill leaves none behind. click and pycparser are now listed; they came in unlisted.
+
+Run: the Android packages' Python with Chaquopy's file placement and headless Chromium. Three starts with a kill between them, the second with its port taken: every entry back. A saved copy equal to the project by `diff -r`. pytest: 17 passed. Not on a device.
+
+If the kept port is taken between the check and the engine's own bind, that start fails and Try again picks a new one.
 
 ---
 

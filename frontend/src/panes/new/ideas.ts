@@ -78,6 +78,7 @@ export function mountIdeaPick(el: HTMLElement, ctx: ShellContext, onPick: (b: Pi
   });
 
   const offLive = ctx.live.on('idea', later);
+  const offOpened = ctx.live.on(ctx.live.opened, later);
   const offEngine = ctx.engine.watch((s) => {
     if (s.state === 'up') void load();
   });
@@ -97,6 +98,7 @@ export function mountIdeaPick(el: HTMLElement, ctx: ShellContext, onPick: (b: Pi
     stop() {
       window.clearTimeout(timer);
       offLive();
+      offOpened();
       offEngine();
     },
   };

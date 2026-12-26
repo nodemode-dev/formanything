@@ -11,5 +11,7 @@ export const PS = {
   copy: 'Copy Path',
   copied: 'Copied',
   copyLabel: (name: string) => `Copy the folder path of ${name}`,
+  save: 'Save a Copy',
+  saveLabel: (name: string) => `Save a copy of ${name}`,
   count: (n: number) => (n === 1 ? '1 project' : `${n} projects`),
 };

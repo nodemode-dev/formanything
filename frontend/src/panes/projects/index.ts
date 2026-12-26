@@ -1,6 +1,6 @@
 import '../home/studio.css';
 import './projects.css';
-import { ago, esc, icon, listState, patchList, qs, setAttr, setText } from '../../shell';
+import { ago, esc, icon, listState, onAndroid, patchList, qs, saveProjectCopy, setAttr, setText } from '../../shell';
 import type { KeyedSpec, PaneDef, Project, ProjectsState, ShellContext } from '../../shell';
 import { actOn, cardSpec } from '../home/cards';
 import { forgetIcons, kindHue, paintIcon } from '../home/art';
@@ -70,7 +70,7 @@ function rowSpec(ctx: ShellContext): KeyedSpec<Project> {
         <td class="mono projects-path"></td>
         <td class="projects-when"></td>
         <td class="projects-acts">
-          <button class="btn sm" type="button" data-act="copy"><span>${esc(PS.copy)}</span></button>
+          <button class="btn sm" type="button" data-act="copy"><span>${esc(onAndroid() ? PS.save : PS.copy)}</span></button>
           <button class="btn ghost icon sm" type="button" data-act="forget">${icon('close')}</button>
           <button class="btn primary sm" type="button" data-act="open">${esc(HI.open)}</button>
         </td>`;
@@ -95,7 +95,7 @@ function rowSpec(ctx: ShellContext): KeyedSpec<Project> {
       const forget = qs(tr, '[data-act="forget"]');
       setAttr(forget, 'aria-label', HI.forgetLabel(p.name));
       setAttr(forget, 'title', HI.forget);
-      setAttr(qs(tr, '[data-act="copy"]'), 'aria-label', PS.copyLabel(p.name));
+      setAttr(qs(tr, '[data-act="copy"]'), 'aria-label', onAndroid() ? PS.saveLabel(p.name) : PS.copyLabel(p.name));
     },
   };
 }
@@ -167,7 +167,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const what = btn?.dataset.act ?? (item.classList.contains('home-card') ? 'open' : '');
     if (what === 'copy') {
       const p = shown.find((x) => x.id === item.dataset.key);
-      if (p && btn) void copy(btn, p);
+      if (p && btn) void (onAndroid() ? saveProjectCopy(p) : copy(btn, p));
     } else if (what === 'open' || what === 'forget') void actOn(ctx, shown, item.dataset.key, what, acts);
   });
   cards.addEventListener('keydown', (ev) => {

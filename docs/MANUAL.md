@@ -502,6 +502,8 @@ FormAnything runs on Android 14 and newer, on tablets, Samsung DeX, Chromebooks 
 
 Ideas, New, the project's files, Spec, Check, Docs, Preferences and the Assistant work as on a computer. Build, Submit's git steps, pulling a family app's source, terminal tabs and Chat need programs Android does not have, and each says so: do those steps on a computer.
 
+Your apps are kept inside FormAnything, where other apps cannot see them, and removing FormAnything removes them. To take one out, open it, choose **File**, **Save a Copy** and pick a folder; FormAnything says when the copy is there, or how many files are missing. Copy that folder to a computer to build and submit the app. Your settings are kept when you close the app. If FormAnything cannot start, the screen says why and has a **Try again** button. The Android app was checked on a computer that imitates Android, not on a phone or tablet.
+
 The agent dock has two tabs there. **Assistant** is as above. **Termux agents** lists Claude Code, Codex, OpenCode and Grok Build when Termux has them, each with **Start**, which opens it in a Termux session. Termux needs two things once, and the tab shows them until they are done: allow FormAnything to run commands in Termux (**Allow running commands in Termux**), and add `allow-external-apps=true` to `~/.termux/termux.properties`. Ollama is reached by its address in Preferences, Providers. Cursor and Antigravity have no Android build.
 
 ## Missed questions

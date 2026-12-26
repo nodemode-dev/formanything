@@ -1,6 +1,8 @@
 import { S } from '../strings';
 import { paneGroup } from './sidebar';
 import { chooseFolder, inDesktop } from './folder';
+import { onAndroid } from './android';
+import { saveProjectCopy } from './save-copy';
 import { themeMode, toggleTheme } from './theme';
 import { zoomIn, zoomOut, zoomReset } from './ui-scale';
 import { hashPane } from './panes';
@@ -52,6 +54,7 @@ export function projectCommands(ctx: ShellContext): Command[] {
       title: () => C.openFolder,
       detail: () => C.openFolderDetail,
       keys: { alt: true, shift: true, code: 'KeyO', label: 'O' },
+      hidden: onAndroid,
       run: () => {
         if (!inDesktop()) {
           ctx.openPane('home');
@@ -71,6 +74,19 @@ export function projectCommands(ctx: ShellContext): Command[] {
             ctx.openPane('home');
           }
         });
+      },
+    },
+    {
+      id: 'project.saveCopy',
+      group: 'project',
+      icon: 'download',
+      title: () => C.saveCopy,
+      detail: () => C.saveCopyDetail,
+      hidden: () => !onAndroid(),
+      blocked: needProject,
+      run: () => {
+        const p = ctx.projects.current();
+        if (p) void saveProjectCopy(p);
       },
     },
     {
