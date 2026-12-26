@@ -16,6 +16,16 @@ def _free_port() -> int:
         return probe.getsockname()[1]
 
 
+def _runnable(folder: Path) -> None:
+    for path in folder.rglob("*"):
+        if path.suffix in (".pyc", ".rs") or not path.is_file() or os.access(path, os.X_OK):
+            continue
+        with open(path, "rb") as file:
+            script = file.read(2) == b"#!"
+        if script:
+            path.chmod(0o755)
+
+
 def _environment(home: str, port: int) -> Path:
     data = Path(home) / "FormAnything"
     data.mkdir(parents=True, exist_ok=True)
@@ -25,6 +35,7 @@ def _environment(home: str, port: int) -> Path:
     os.environ["FORMANYTHING_PLATFORM"] = "android"
     resources = Path(importlib.import_module("formanything_res").__file__).resolve().parent
     os.environ["FORMANYTHING_RESOURCES"] = str(resources)
+    _runnable(resources / "kit")
     dist = resources / "frontend_dist"
     if not (dist / "index.html").is_file():
         raise RuntimeError("the window's files are not in this build")
