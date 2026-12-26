@@ -9,8 +9,67 @@
   --ctl-md: var(--touch-md);
   --ctl-lg: var(--touch-lg);
   --title-h: var(--touch-title-h);
+  --ctl: var(--touch-sm);
+  --ctl-dialog: var(--touch-md);
+  --ctl-menu-row: var(--touch-sm);
+  --nav-h: var(--touch-sm);
+  --row: var(--touch-sm);
+  --tab-row-h: var(--touch-md);
+  --tree-row-h: var(--touch-sm);
+  --clause-h: var(--touch-sm);
+  --docs-toc-row-h: var(--touch-sm);
+  --statusbar-h: var(--touch-md);
+  --status-item-h: var(--touch-sm);
+  --splitter-w: var(--touch-reach);
 }
 
+:root:is([data-form="tablet"], [data-form="phone"]) .fa-nav { height: var(--touch-sm); }
+:root:is([data-form="tablet"], [data-form="phone"]) .fa-status button { min-width: var(--touch-sm); height: var(--touch-sm); }
+:root:is([data-form="tablet"], [data-form="phone"]) :is(.segbar, .seg) { height: auto; padding: 1px; }
+:root:is([data-form="tablet"], [data-form="phone"]) :is(.segbar > button, .seg-btn) { height: var(--touch-sm); }
+:root:is([data-form="tablet"], [data-form="phone"]) .home-start-link { min-height: var(--touch-sm); }
+:root:is([data-form="tablet"], [data-form="phone"]) :is(.prefs-check, .prefs-accent-pick) { min-height: var(--touch-sm); }
+:root:is([data-form="tablet"], [data-form="phone"]) .prefs-accent-pick input { width: var(--touch-sm); height: var(--touch-sm); }
+:root:is([data-form="tablet"], [data-form="phone"]) .fam-filter-input { height: var(--touch-sm); }
+:root:is([data-form="tablet"], [data-form="phone"]) .btn { min-width: var(--touch-sm); }
+:root:is([data-form="tablet"], [data-form="phone"]) .ck-d-kv .ck-d-where-row { height: var(--touch-sm); }
+:root:is([data-form="tablet"], [data-form="phone"]) .ck-d-where { min-width: var(--touch-sm); height: var(--touch-sm); }
+:root:is([data-form="tablet"], [data-form="phone"]) .ft-dock-tab-x { width: var(--touch-sm); height: var(--touch-sm); }
+
+:root:is([data-form="tablet"], [data-form="phone"]) :is(.fa-side-seam, .ft-dock-grip)::before { content: ""; position: absolute; inset: 0 calc(var(--touch-reach) / -2 + 3px); }
+:root:is([data-form="tablet"], [data-form="phone"]):not([data-ft-dock-side="right"]) .ft-dock-grip::before { inset: calc(6px - var(--touch-reach)) 0 0; }
+:root:is([data-form="tablet"], [data-form="phone"]) :is(.fa-dock-host, .ft-dock) { overflow: visible; }
+:root:is([data-form="tablet"], [data-form="phone"]) .ws-bsize { top: calc(4px - var(--touch-reach)); }
+:root:is([data-form="tablet"], [data-form="phone"]) .splitter.h::after { top: auto; bottom: 4px; }
+
+:root[data-form="tablet"] .fa-side-tab { grid-area: side; align-self: start; justify-self: end; width: var(--touch-sm); height: var(--touch-sm); margin: var(--sp-3) var(--sp-2) 0 0; border-left: 1px solid var(--line-2); border-radius: var(--radius-md); }
+:root[data-form="tablet"][data-side="hidden"] { --sidebar-w: calc(var(--touch-sm) + 2 * var(--sp-2)); }
+
+:root:is([data-form="tablet"], [data-form="phone"]) .ws-steps { flex: 0 1 auto; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+:root:is([data-form="tablet"], [data-form="phone"]) .ws-cols { grid-template-rows: minmax(0, 1fr); overflow-x: auto; overscroll-behavior-x: contain; }
+@container main (max-width: 860px) {
+  :root:is([data-form="tablet"], [data-form="phone"]) .fa-ws { --ws-bar-h: calc(2 * var(--touch-title-h)); --ws-guide-h: calc(2 * var(--touch-lg)); }
+  :root:is([data-form="tablet"], [data-form="phone"]) .fa-ws-bar { flex-wrap: wrap; align-content: space-evenly; }
+  :root:is([data-form="tablet"], [data-form="phone"]) .ws-steps { order: 1; flex: 1 1 100%; }
+  :root:is([data-form="tablet"], [data-form="phone"]) .fa-ws-guide .guide { flex-wrap: wrap; align-content: space-evenly; gap: 0; }
+  :root:is([data-form="tablet"], [data-form="phone"]) .fa-ws-guide .guide-line { flex: 1 1 100%; }
+  :root:is([data-form="tablet"], [data-form="phone"]) .fa-ws-guide .guide-acts { flex: 1 1 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  :root:is([data-form="tablet"], [data-form="phone"]) .fa-ws-guide .guide-tools { flex: none; }
+  :root:is([data-form="tablet"], [data-form="phone"]) .fa-ws-guide .guide-agent { flex: none; width: 15ch; }
+}
+
+:root[data-keyboard] { --statusbar-h: 0px; }
+:root[data-keyboard] .fa-status { border: 0; }
+:root[data-keyboard]:not([data-keyboard="dock"]):not([data-ft-dock-side="right"]) #app { --fa-dock-row: 0px; }
+:root[data-keyboard]:not([data-keyboard="dock"]):not([data-ft-dock-side="right"]) .fa-dock-host { overflow: hidden; }
+:root[data-keyboard="dock"]:not([data-ft-dock-side="right"]) #app { grid-template-rows: var(--title-h) 0 minmax(0, 1fr) 0; }
+:root[data-keyboard="dock"]:not([data-ft-dock-side="right"]) .fa-main { overflow: hidden; }
+:root[data-keyboard="main"] .fa-ws { --ws-guide-h: 0px; --ws-bottom-row: 0px; }
+:root[data-keyboard="main"] :is(.fa-ws-guide, .fa-ws-bottom) { overflow: hidden; border: 0; }
+
+:root[data-form="phone"] .fa-top [data-action="home"].fa-top-btn { display: none; }
+:root[data-form="phone"] .fa-top-r { gap: var(--sp-1); }
+:root[data-form="phone"] .fa-wordmark { min-width: var(--touch-sm); }
 :root[data-form="phone"] #app {
   grid-template-columns: minmax(0, 1fr) 0;
   grid-template-areas: "top top" "main main" "dock dock" "status status";

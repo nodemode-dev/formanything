@@ -1,6 +1,7 @@
 import { icon } from '../icons';
 import { qs, setAttr, setHtml } from './dom';
 import { run } from './commands';
+import { mountTyping } from './typing';
 
 export type FormFactor = 'desktop' | 'tablet' | 'phone';
 
@@ -79,6 +80,7 @@ export function mountAndroid(share: (text: string) => void): void {
   w.__formanythingShare = share;
   paint();
   window.addEventListener('form-platform', paint);
+  mountTyping();
   const more = qs<HTMLButtonElement>(document, '.fa-top [data-action="more"]');
   setHtml(more, icon('command'));
   setAttr(more, 'title', MORE);
