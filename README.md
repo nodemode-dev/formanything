@@ -197,7 +197,7 @@ All FormAnything builds are compiled and released from [FormCompiler](https://gi
 
 ## Android
 
-FormAnything for Android is the same window and the same engine, run inside the app by Chaquopy, for Android 14 (API 34) and newer on 64-bit Arm: tablets, Samsung DeX, Chromebooks and phones. It takes the desktop layout on a wide window with a mouse, touch-sized controls on a tablet and one column on a phone. Ideas, New, the project's files, Spec, Check, Docs, Preferences and the Assistant work there; Build, Submit's git steps, source pulls, terminal tabs and Chat say they need a computer. The agent dock offers the Assistant and Termux agents: Claude Code, Codex, OpenCode and Grok Build run inside [Termux](https://termux.dev) when Termux has them. Share text to FormAnything to start an idea with it.
+FormAnything for Android is the same window and the same engine, run inside the app by Chaquopy, for Android 14 (API 34) and newer on 64-bit Arm: tablets, Samsung DeX, Chromebooks and phones. It takes the desktop layout on a wide window with a mouse, touch-sized controls on a tablet and one column on a phone. Ideas, New, the project's files, Spec, Check, Docs, Preferences and the Assistant work there; Build, Submit's git steps, source pulls, terminal tabs and Chat say they need a computer. The agent dock offers the Assistant and Termux agents: Claude Code, Codex, OpenCode and Grok Build run inside [Termux](https://termux.dev) when Termux has them. Share text to FormAnything to start an idea with it. File, Save a Copy puts an app you made into a folder you choose. 0.15.0 was checked on a computer that imitates Android, not on a device.
 
 ```sh
 setup/build_android 0.14.1    # release-dist/formanything-0.14.1-android-arm64.apk

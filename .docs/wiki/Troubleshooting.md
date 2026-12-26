@@ -77,6 +77,10 @@ The dialog says what to do. A data folder that cannot be written: make it writab
 
 Each missing item says what fixes it. A new app has no git repository, so the first items read "The app's folder is not a git repository. Make it one, push it to a public GitHub repository, and come back.", and the screenshot and the credit are missing until you add them. See [[Manual-Submitting]].
 
+## Android: only {"detail": "Not Found"}
+
+Versions before v0.15.0 could not find their own window on Android. Install v0.15.0 or later. When a start fails for another reason, the screen gives it, with **Try again**; copy the text into an issue.
+
 ## Android: a step says it needs a computer
 
 Build, Submit's git steps, pulling a family app's source, terminal tabs and Chat need programs Android does not have (Node, Python as a program, Rust, git). They answer `not_on_android` with one sentence; Build's steps are refused before anything is asked. Do those steps in FormAnything on a computer. Ideas, New, Spec, Check, the kit's fixes, Docs, Preferences and the Assistant work on Android.

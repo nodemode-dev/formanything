@@ -41,3 +41,21 @@ Round two of the shared files: the provider no longer declares a permission of i
 ## 5. The provider keys are sealed under the Android Keystore · _v0.14.0 (SecretKey.kt, Engine.kt, backend/formanything_android.py, backend/requirements_android.txt)
 
 `SecretKey.kt` is the family's shared file, unchanged but for the package line: a 32-byte data key, wrapped by a Keystore key and kept outside backups. `Engine` unwraps it before Python starts, hands it to `formanything_android.start` and clears its own copy; the engine seals the provider keys with it in `secrets.sealed` (../backend/HASHOUT_LOG.md). A Keystore key or wrapped file that is missing alone stops the start with a sentence, because going on would replace the key and lose what it opens. `cryptography` 42.0.8 and `cffi` 1.17.1 are the versions Chaquopy's index carries, as in FormDeck. Not built or run here.
+
+## 6. The window opens, saves out, keeps its settings and can be tried again · _v0.15.0 (Engine.kt, MainActivity.kt, Files.kt, strings.xml, AndroidManifest.xml, settings.gradle.kts, backend/formanything_android.py)
+
+**The ticket (#22).** `extractPackages` unpacks a package only when Python imports it. `formanything_android.py` built the path of `formanything_res` without importing it, so the engine found no window and answered `{"detail": "Not Found"}`. It imports the package now and refuses to start without the window's `index.html`.
+
+**Files the APK lacked.** Gradle leaves `.gitignore` and `.gitattributes` out of every copy, so seven kit files were missing and an app made on Android broke clause 3.1. `settings.gradle.kts` takes those names off Gradle's default list, the only place Gradle allows it. Files from an APK also lose their executable bit (clause 2.1), so `_runnable` gives it back to the kit's `#!` files at start.
+
+**Chaquopy and the kit's `.py` files.** They survive: 17.2 writes the `.pyc` beside the `.py`, seen in a real `app.imy`. The `chaquopy {}` block is unchanged.
+
+**Start.** `Engine` keeps only a good start. A failed one shows the lifespan's own error with Try again; an old WebView gets no button, because trying again cannot help.
+
+**Saving.** `saveFolder(token, path)` opens Android's folder sheet and copies a folder, `save(token, path, name, mime)` opens the save sheet for one file; the window calls only the first so far. Both take only what is in `FormAnything/Outbox`. A cancel answers an empty string. Symbolic links are skipped. No storage permission is asked for.
+
+**Settings.** Each new WebView gets `window_script()` before its page loads (../backend/HASHOUT_LOG.md).
+
+**The rest.** The shell sends `form-resume` in onResume and pauses the WebView in onStop. A touch or pen screen no longer counts as a mouse. WebView's own usage statistics are off (`MetricsOptOut`).
+
+Run: the Kotlin and the release manifest compile with SDK 35, and Gradle's Python source task holds the seven files. Nothing was run on a device or emulator. Left open: a failed copy can leave an empty document where the person chose to save.

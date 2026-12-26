@@ -7,7 +7,7 @@ The engine is FormAnything's Python program: a FastAPI app on 127.0.0.1 that own
 | Path | What lives there |
 | --- | --- |
 | `backend/formanything_engine.py` | the desktop entry: `--version`, `--selfcheck` (every router imports), `cli`, `mcp`, `serve` |
-| `backend/formanything_android.py` | the Android entry: the data folder in the app's storage, the resources, a free port, uvicorn in a thread |
+| `backend/formanything_android.py` | the Android entry: the data folder in the app's storage, the resources, the last start's port when it is free, uvicorn in a thread, and the script that puts the window's settings back |
 | `backend/app/main.py` | the app, CORS, the two guards (origin and window key), every router, the built window |
 | `backend/app/operations.py` | the operations table: `Op`, `Param`, register, load, arguments, call |
 | `backend/app/op_routes.py` | each feature's HTTP routes, made from the table |

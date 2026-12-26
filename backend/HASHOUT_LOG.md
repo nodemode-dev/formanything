@@ -60,6 +60,20 @@ The old file is moved at the first start, before the engine serves, and deleted 
 
 ---
 
+## Android: kept settings, a copy out of the app, and a start that says why it failed · 0.15.0 (formanything_android.py, app/services/window_store.py, app/routers/window_store.py, app/services/outbox.py, app/routers/outbox.py, app/services/projects.py, app/main.py, requirements_android.txt)
+
+**Settings.** A WebView keeps localStorage by address, and each start took a new port, so the panel sizes and the projects view were lost. `_steady_port` takes the last start's port when it is free (`window-port.txt`). `window_store.py` also keeps the entries in `window-store.json` (0600, 8 MB at most, replaced in one move), and `window_script()` puts them back before the page's first script and sends later changes to `PUT /api/window/store`. Entries with a secret-looking name, or holding the window key, the agent token or a tab's token, are left out. The route answers 404 off Android.
+
+**A copy out.** The app's private folder had no way out. `POST /api/android/outbox/projects/{id}` copies a project to `Outbox/<random>/<folder name>` for the shell's folder sheet, without symbolic links, one copy at a time; the outbox is emptied at each start. A new app always goes into `FormAnything/Projects` there, whatever folder is given, because a person cannot know a path inside the app.
+
+**Start.** `start` carries the lifespan's real error instead of exit code 3, answers the kept address only while the engine lives, and waits for a closing engine, so closing and opening the app in one process works. It takes no engine lock, so a kill leaves none behind. click and pycparser are now listed; they came in unlisted.
+
+Run: the Android packages' Python with Chaquopy's file placement and headless Chromium. Three starts with a kill between them, the second with its port taken: every entry back. A saved copy equal to the project by `diff -r`. pytest: 17 passed. Not on a device.
+
+If the kept port is taken between the check and the engine's own bind, that start fails and Try again picks a new one.
+
+---
+
 ## The engine asks Windows nothing that can hang, and run mcp is its MCP command · 0.14.0 (engine_start.py, formanything_engine.py)
 
 **The pipe from the window (2026-12-21).** `own_stdin()`, called by `prepare()`, here and in the Python starter kit, moves stdin to a private descriptor and gives 0 the null device before anything loads. On Windows the C runtime locks descriptor 0 while a read waits; NumPy's OpenBLAS (its Fortran runtime looks at stdin as it loads), or a program that inherits the pipe, then waits for ever. This, not WMI, is what stopped FormWav 2.48.5: no report has shown the WMI hang described below, so that part is a precaution. GFORTRAN_STDIN_UNIT=-1 is set with `os.putenv`, so programs given a copy of `os.environ` do not get it. Checked on Linux with a shim that adds Windows' lock; not run on Windows.

@@ -6,6 +6,16 @@ Current build version: v0.14.1
 
 ---
 
+## The Android engine is started before every APK, and nothing that reports use can come in · 0.15.0 (android_start_check, no_telemetry.py, build_android, ../.github/workflows/ci.yml)
+
+The Android app was released with a window that could not open, because nothing had started its engine as Android does. `android_start_check` does it on a computer, with only `requirements_android.txt`: files where Chaquopy puts them (a package on disk only once imported, `.pyc` beside `.py`, no executable bits), no programs, no hard links. It opens the window, checks every kit file is there, walks the reading routes, makes and checks an app from each starter kit, closes and reopens, kills the engine and does it again. `build_android` runs it before Gradle (`FORMANYTHING_ANDROID_CHECK_PYTHON` names a ready Python), and CI's `android-start` job on Python 3.13.
+
+`no_telemetry.py` fails when a requirements file with all it pulls in, or an npm or Cargo lock, the kit's too, names a package that reports use. CI's `backend` job runs it.
+
+Run: the check from source, on a staged folder and on a real `app.imy`; it fails on the old faults. None among 2282 packages. Not run: `build_android` as a whole, the CI jobs, an APK.
+
+---
+
 ## One folder for the engine on Windows, run mcp, and the family's package action · 0.14.0 (freeze_backend, clean, clean.bat, desktop_dev, desktop_dev.bat, ../build_app.bat, ../formanything, ../formanything.bat, agents.py, ../.github/workflows/ci.yml)
 
 A one-file engine unpacks itself into `%TEMP%` at every start, and an antivirus can hold it there past the window's limit. On Windows the freeze is now one folder: the program goes to `src-tauri/binaries/formanything-engine-<target>.exe` and its files to `src-tauri/binaries/formanything-engine-files`, which `src-tauri/tauri.windows.conf.json` bundles beside it. The self-check runs on the program in `dist-engine`, where its folder is beside it under the right name. macOS and Linux keep one file. `clean` and `build_app.bat --clean` remove the folder, and the desktop development scripts freeze again when it is missing, since a checkout frozen by an earlier version has the program without it. PyInstaller collects keyring's submodules, because keyring finds its stores by name and a frozen engine without them would quietly use the sealed file.

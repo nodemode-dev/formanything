@@ -27,6 +27,7 @@ On Linux and Windows the menus are in FormAnything's own title bar. On a Mac the
 | Start from an Idea | Alt+0 |
 | Open Folder | Alt+Shift+O |
 | Open Recent (the last eight projects, or No Recent Projects) | |
+| Save a Copy (only on Android, where Open Folder is left out) | |
 | Close Project | |
 | Preferences | Ctrl+, |
 

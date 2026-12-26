@@ -19,6 +19,8 @@ None. The facts here are the app's; read `references/tools.md` for the tools the
 - Form factors: `desktop` (a window at least 1024 dp wide with a mouse or touchpad) keeps the desktop layout; `tablet` (at least 600 dp) has touch-sized controls; `phone` is one column. The menu row shows on every form factor, with or without a keyboard, and scrolls sideways when the window is too narrow for it; the top bar's last button also opens every command.
 - Works as on a computer: Ideas and the brief, New, the project's files, Spec, Check and the kit's fixes, Docs, Preferences, the Assistant. Sharing text to FormAnything starts a new idea with it.
 - Not on Android, each saying so in one sentence: Build's steps, Submit's git steps, pulling a family app's source, terminal tabs, Chat and the MCP server for outside agents. Do those on a computer.
+- Apps are kept in the app's private storage. File, Save a Copy puts the open one into a folder the person chooses with Android's sheet, for a computer to build and submit. New asks for no folder there, and Open Folder is not in the menu.
+- Settings survive a restart. A start that fails shows its reason and Try again. Versions before 0.15.0 showed only `{"detail": "Not Found"}`: update. 0.15.0 was not run on a device by its developers; say so when asked.
 - Agents: the dock's Termux agents tab lists Claude Code, Codex, OpenCode and Grok Build only when Termux reports them installed, each started in a Termux session. Termux needs two things once: the app allowed to run commands in Termux, and `allow-external-apps=true` in `~/.termux/termux.properties`. Cursor and Antigravity never appear on Android. Ollama is reached by its address as a provider.
 
 ## Providers and the Assistant
