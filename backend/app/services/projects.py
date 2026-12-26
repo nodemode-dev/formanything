@@ -334,7 +334,7 @@ def validate_new(body) -> dict:
     pid = body.get("id")
     if not isinstance(pid, str) or not NEW_ID_RE.match(pid):
         raise OpError("invalid_id", "Write the id as 2 to 32 lower-case letters and digits, starting with a letter, such as formdemo, with no hyphen: the template writes the id into Python, Rust and tool names.", "id")
-    parent = _absolute(body.get("folder"), "folder")
+    parent = paths.sub("Projects") if paths.android() else _absolute(body.get("folder"), "folder")
     if not parent.is_dir():
         raise OpError("invalid_folder", f"There is no folder at {parent}: make it first, or choose a folder that is there.", "folder")
     identifier = body.get("identifier")

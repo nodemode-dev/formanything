@@ -11,6 +11,8 @@ interface Platform {
 }
 
 interface Bridge {
+  save(token: string, path: string, name: string, mime: string): void;
+  saveFolder(token: string, path: string): void;
   termuxProbe(token: string): void;
   termuxAllow(token: string): void;
   termuxStart(token: string, id: string): void;
@@ -51,13 +53,13 @@ export function bridge(): Bridge | undefined {
   return (window as Win).FormanythingAndroid;
 }
 
-export function ask(send: (token: string) => void): Promise<string> {
+export function ask(send: (token: string) => void, waitMs = WAIT_MS): Promise<string> {
   const token = `t${++serial}`;
   return new Promise((done) => {
-    const timer = window.setTimeout(() => {
+    const timer = waitMs === 0 ? 0 : window.setTimeout(() => {
       waiting.delete(token);
       done('');
-    }, WAIT_MS);
+    }, waitMs);
     waiting.set(token, (text) => {
       window.clearTimeout(timer);
       done(text);

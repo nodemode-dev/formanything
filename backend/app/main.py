@@ -32,6 +32,10 @@ def keep_keys() -> None:
 async def lifespan(app: FastAPI):
     bus.attach(asyncio.get_running_loop())
     keep_keys()
+    if paths.android():
+        from app.services import outbox
+
+        outbox.clear()
     bus.emit("engine.started", {"version": __version__})
     yield
     from app.services import runtime, terminal

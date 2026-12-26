@@ -1,8 +1,10 @@
 .fa-top-more { display: none; }
 :root[data-platform="android"] .fa-top-more { display: inline-grid; }
 :root[data-platform="android"] .fa-menubar { flex: 1 1 auto; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+:root[data-platform="android"] .home-start-act [data-act="folder"] { display: none; }
+:root[data-platform="android"] .projects-table tr > :nth-child(4) { display: none; }
 
-:root[data-form="tablet"], :root[data-form="phone"] {
+:root[data-form="tablet"],:root[data-form="phone"] {
   --ctl-sm: var(--touch-sm);
   --ctl-md: var(--touch-md);
   --ctl-lg: var(--touch-lg);
