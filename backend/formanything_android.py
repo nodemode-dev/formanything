@@ -32,9 +32,32 @@ def _environment(home: str, port: int) -> Path:
     return data
 
 
+def _noting(app, failure: list[BaseException]):
+    async def noted(scope, receive, send):
+        try:
+            await app(scope, receive, send)
+        except BaseException as err:
+            if scope["type"] == "lifespan":
+                failure.append(err)
+            raise
+
+    return noted
+
+
+def _reason(failure: list[BaseException], port: int) -> str:
+    if not failure:
+        return "no reason given"
+    if isinstance(failure[0], SystemExit):
+        return f"exit code {failure[0].code}, most likely because port {port} could not be opened"
+    return f"{type(failure[0]).__name__}: {failure[0]}"
+
+
 def start(home: str, secrets_key) -> str:
-    if _HELD.get("address"):
+    if alive():
         return _HELD["address"]
+    if _HELD.get("thread"):
+        _HELD["thread"].join(10)
+    _HELD.clear()
     port = _free_port()
     data = _environment(home, port)
 
@@ -45,9 +68,9 @@ def start(home: str, secrets_key) -> str:
     from app.services import provider_keys, window_key
 
     provider_keys.start(bytes(secrets_key))
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, loop="asyncio", http="h11", ws="wsproto",
-                                           lifespan="on", log_level="info", access_log=False))
     failure: list[BaseException] = []
+    server = uvicorn.Server(uvicorn.Config(_noting(app, failure), host="127.0.0.1", port=port, loop="asyncio", http="h11", ws="wsproto",
+                                           lifespan="on", log_level="info", access_log=False, timeout_graceful_shutdown=3))
 
     def serve() -> None:
         try:
@@ -61,8 +84,10 @@ def start(home: str, secrets_key) -> str:
     deadline = time.monotonic() + START_LIMIT
     while not server.started:
         if failure or not thread.is_alive():
-            raise RuntimeError(f"the engine stopped before it served: {failure[0] if failure else 'no reason given'}")
+            thread.join(5)
+            raise RuntimeError(f"the engine stopped before it served: {_reason(failure, port)}")
         if time.monotonic() > deadline:
+            server.should_exit = True
             raise RuntimeError(f"the engine did not start within {int(START_LIMIT)} seconds")
         time.sleep(0.05)
     log.info("android engine serving on 127.0.0.1:%s with data in %s", port, data)
@@ -80,3 +105,4 @@ def stop() -> None:
     server = _HELD.get("server")
     if server is not None:
         server.should_exit = True
+    _HELD.pop("address", None)
