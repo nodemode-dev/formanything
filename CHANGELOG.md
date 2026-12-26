@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.15.0 · 2026-12-25
+
+FormAnything opens on Android, and an app you make there can be saved out of it. This was checked on a computer that imitates Android, not on a phone or tablet.
+
+### New
+- Android: File, Save a Copy puts the open app into a folder you choose, so you can build and submit it on a computer.
+- Android: when FormAnything cannot start, the screen gives the reason and a Try again button.
+
+### Changed
+- Android: New no longer asks for a folder path. Apps are kept inside FormAnything.
+- Android: the usage statistics that Google's web view can send are turned off.
+- Android: buttons are larger, and on narrow screens the steps and columns can be scrolled.
+
+### Fixed
+- Android: the app showed only "Not Found" instead of its window.
+- Android: panel sizes and other window settings were forgotten at each start.
+- Android: apps made there lacked a few files and failed the check.
+- Android: a menu closed when the keyboard appeared, and the keyboard could cover the field you typed in.
+- The window could stop following changes after a while in the background. It now catches up when you come back.
+
 ## v0.14.1 · 2026-12-23
 
 A small fix release: right-click behaves like an app's, here and in every app made from now on.

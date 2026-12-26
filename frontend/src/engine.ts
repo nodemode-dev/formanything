@@ -275,5 +275,6 @@ export function watchEngine(cb: (s: EngineStatus) => void): () => void {
 export function startEngineWatch(): void {
   window.addEventListener('focus', () => void checkEngine());
   window.addEventListener('online', () => void checkEngine());
+  window.addEventListener('form-resume', () => void checkEngine());
   void checkEngine();
 }

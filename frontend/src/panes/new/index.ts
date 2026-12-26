@@ -1,6 +1,6 @@
 import '../home/studio.css';
 import './new.css';
-import { chooseFolder, errorField, errorText, esc, icon, inDesktop, qs, setAttr, setText, S } from '../../shell';
+import { chooseFolder, errorField, errorText, esc, icon, inDesktop, onAndroid, qs, setAttr, setText, S } from '../../shell';
 import { paintPreview, previewHtml } from './preview';
 import { ideaPickHtml, mountIdeaPick, pickName } from './ideas';
 import { mountStackPick, stackPickHtml } from './stacks';
@@ -22,6 +22,7 @@ interface FieldView {
   numeric?: boolean;
   licence?: boolean;
   choose?: boolean;
+  fixed?: string;
 }
 
 interface LicenceRow {
@@ -43,7 +44,7 @@ function views(desktop: boolean): Record<FieldName, FieldView> {
   return {
     name: { label: N.name, hint: N.nameHint, max: 64 },
     id: { label: N.id, hint: N.idHint, mono: true, max: 32 },
-    folder: { label: N.folder, hint: desktop ? N.folderHintDesktop : N.folderHintBrowser, wide: true, mono: true, choose: desktop },
+    folder: onAndroid() ? { label: N.folder, hint: NB.folderHintAndroid, wide: true, fixed: NB.folderAndroid } : { label: N.folder, hint: desktop ? N.folderHintDesktop : N.folderHintBrowser, wide: true, mono: true, choose: desktop },
     identifier: { label: N.identifier, hint: N.identifierHint, mono: true, max: 128 },
     kind: { label: N.kind, hint: N.kindHint, mono: true, max: 24 },
     summary: { label: N.summary, hint: N.summaryHint, wide: true, max: 160 },
@@ -68,6 +69,7 @@ function fieldHtml(name: FieldName, v: FieldView): string {
     name === 'kind' ? 'list="new-kinds"' : '',
     v.placeholder ? `placeholder="${esc(v.placeholder)}"` : '',
     v.licence ? `readonly value="${esc(N.licenceValue)}"` : '',
+    v.fixed ? `readonly value="${esc(v.fixed)}"` : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -407,7 +409,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (args.from === 'idea' && brief && typeof brief.idea === 'string') {
       fillFrom(brief as Partial<Record<'name' | 'id' | 'kind' | 'summary', string>> & { idea: string });
       ideaPick.set(brief.idea);
-      setText(status, NB.fromBrief(input('name').value));
+      setText(status, (onAndroid() ? NB.ideaPicked : NB.fromBrief)(input('name').value));
       input('folder').focus();
     } else {
       input('name').focus();

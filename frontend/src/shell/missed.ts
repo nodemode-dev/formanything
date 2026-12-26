@@ -243,7 +243,10 @@ export function mountMissed(ctx: ShellContext): void {
   sign.addEventListener('click', () => card.open());
   const call = attention();
   let waiting = 0;
-  ctx.live.on(ctx.live.opened, () => void read());
+  ctx.live.on(ctx.live.opened, () => {
+    void read();
+    void ctx.engine.read<{ pending?: unknown[] }>('/api/consent/pending').then((got) => call((waiting = got?.pending?.length ?? 0)), () => undefined);
+  });
   ctx.live.on('missed', () => void read());
   ctx.live.on('consent', (event) => {
     if (event.name === 'consent.asked') call(++waiting);

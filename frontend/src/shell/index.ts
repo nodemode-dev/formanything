@@ -6,6 +6,8 @@ export { S } from '../strings';
 export type { ContractReport, Explained, Finding, ReviewItem, CheckRun, CheckState, ChecksApi } from './checks';
 export { CONTRACT, sectionOf, watchContract } from './contract';
 export { chooseFolder, inDesktop } from './folder';
+export { onAndroid } from './android';
+export { saveProjectCopy } from './save-copy';
 export { openOutside } from './outside';
 export { setTheme, themeMode } from './theme';
 export type { ThemeMode } from './theme';

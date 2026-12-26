@@ -14,5 +14,8 @@ dependencyResolutionManagement {
     }
 }
 
+org.apache.tools.ant.DirectoryScanner.removeDefaultExclude("**/.gitignore")
+org.apache.tools.ant.DirectoryScanner.removeDefaultExclude("**/.gitattributes")
+
 rootProject.name = "formanything-android"
 include(":app")

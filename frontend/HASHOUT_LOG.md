@@ -2,7 +2,7 @@
 
 Living log for the window: the shell, the shared styles, the engine client, the build files and the panes. Source files stay comment-free; what they would have said lives here. Newest entry first.
 
-Current build version: v0.14.1
+Current build version: v0.15.0
 
 ## Org-navi-map
 
@@ -35,6 +35,20 @@ frontend/
     └── panes/<name>/     one folder per pane, found by the shell (home, new, project, check, build: its style sheet is styles/build.css, its gate line is shared with project and check;
                           docs and prefs at the sidebar's foot)
 ```
+
+---
+
+## Android: Save a Copy, a live link that is checked, and room for fingers and the keyboard · 0.15.0 (src/shell/save-copy.ts, live.ts, typing.ts, android.ts, menubar.ts, menus.ts, command-sets.ts, checks.ts, missed.ts, src/engine.ts, src/panes/, src/styles/android.css, src/styles/tokens.css, src/strings.ts)
+
+**Save a Copy** (`project.saveCopy`, File menu and Search, Android only) has the engine copy the project, opens Android's folder sheet and speaks only when it answers: the saved name, or both counts when the copy is not whole. A cancel says nothing. `ask` takes a wait, and 0 means none, since a sheet can stay open long. Open Folder is hidden there because it needs a typed path, and New shows a fixed folder.
+
+**The live link** (every platform). A socket can be dead while it looks open. `live.ts` sends `ping` when the window comes back and after 17 s of silence while visible; no `pong` in 3 s replaces the socket. News from a replaced socket is ignored, and the panes that missed news read again when a link opens. App icons changed while the link was dead stay old until the next icon change or a reload.
+
+**Keyboard.** Android's keyboard only lowers the window. `typing.ts` tells that from a real resize, marks the part being typed in (`data-keyboard`) and keeps the field in view while the dock, guide, bottom panel and status bar give up their room. A menu stays open.
+
+**Fingers.** Controls are at least 36 px on tablet and phone (`--touch-reach` for edges). On narrow screens the steps and guide take a second row and the columns scroll sideways; they ran off the edge before. Notices sit above the status bar instead of hiding under the menus.
+
+Run on a computer only, against the Android engine: touch rules over 13 pages in four sizes (Chrome 159, two of them in Chrome 113), 168 keyboard checks on 28 fields, a relay that goes silent (missed news after about 3.3 s on return, 22 s when left alone; before, never), and Save a Copy with a stand-in shell. No device, no emulator, no real keyboard.
 
 ---
 
