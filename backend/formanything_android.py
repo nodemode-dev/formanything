@@ -1,3 +1,4 @@
+import importlib
 import logging
 import os
 import socket
@@ -15,28 +16,27 @@ def _free_port() -> int:
         return probe.getsockname()[1]
 
 
-def _environment(home: str, here: Path, port: int) -> Path:
+def _environment(home: str, port: int) -> Path:
     data = Path(home) / "FormAnything"
     data.mkdir(parents=True, exist_ok=True)
     os.environ["HOME"] = home
     os.environ["FORMANYTHING_HOME"] = str(data)
     os.environ["FORMANYTHING_PORT"] = str(port)
     os.environ["FORMANYTHING_PLATFORM"] = "android"
-    resources = here / "formanything_res"
-    if resources.is_dir():
-        os.environ["FORMANYTHING_RESOURCES"] = str(resources)
+    resources = Path(importlib.import_module("formanything_res").__file__).resolve().parent
+    os.environ["FORMANYTHING_RESOURCES"] = str(resources)
     dist = resources / "frontend_dist"
-    if (dist / "index.html").is_file():
-        os.environ["FORMANYTHING_DIST"] = str(dist)
+    if not (dist / "index.html").is_file():
+        raise RuntimeError("the window's files are not in this build")
+    os.environ["FORMANYTHING_DIST"] = str(dist)
     return data
 
 
 def start(home: str, secrets_key) -> str:
     if _HELD.get("address"):
         return _HELD["address"]
-    here = Path(__file__).resolve().parent
     port = _free_port()
-    data = _environment(home, here, port)
+    data = _environment(home, port)
 
     import uvicorn
 
