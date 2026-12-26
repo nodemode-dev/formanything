@@ -3,4 +3,7 @@
     <string name="app_name">FormAnything</string>
     <string name="engine_failed">FormAnything could not start its engine: %1$s</string>
     <string name="webview_old">FormAnything needs a newer Android System WebView. Update it from the Play Store, then open FormAnything again.</string>
+    <string name="save_failed">FormAnything could not save that file.</string>
+    <string name="download_unhandled">This download cannot be saved on Android yet.</string>
+    <string name="try_again">Try again</string>
 </resources>

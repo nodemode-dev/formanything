@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.hardware.input.InputManager
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import android.view.InputDevice
 import android.view.View
 import android.view.ViewGroup
@@ -18,8 +19,12 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -29,8 +34,12 @@ import androidx.webkit.ScriptHandler
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import org.json.JSONObject
+import java.io.File
+import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
+    private class Saving(val file: File, val name: String, val answer: (String) -> Unit)
+
     private lateinit var root: FrameLayout
     private var web: WebView? = null
     private var origin: String? = null
@@ -38,7 +47,10 @@ class MainActivity : AppCompatActivity() {
     private var loaded = false
     private var shared: String? = null
     private var choosing: ValueCallback<Array<Uri>>? = null
-    private var form = ""
+    private val io = Executors.newSingleThreadExecutor()
+    private var saving: Saving? = null
+    private var savingFolder: Saving? = null
+    private var told = ""
     private var platform: ScriptHandler? = null
     private var asking: String? = null
 
@@ -67,6 +79,55 @@ class MainActivity : AppCompatActivity() {
         callback.onReceiveValue(picked)
     }
 
+    private val saver = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val job = saving ?: return@registerForActivityResult
+        saving = null
+        val uri = result.data?.data
+        if (result.resultCode != RESULT_OK || uri == null) {
+            job.answer("")
+            return@registerForActivityResult
+        }
+        io.execute {
+            val ok = Files.copyOut(this, job.file, uri)
+            val label = if (ok) Files.displayName(this, uri) ?: job.name else ""
+            runOnUiThread {
+                if (!ok) saveFailed()
+                job.answer(label)
+            }
+        }
+    }
+
+    private val folderSaver = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val job = savingFolder ?: return@registerForActivityResult
+        savingFolder = null
+        val tree = result.data?.data
+        if (result.resultCode != RESULT_OK || tree == null) {
+            job.answer("")
+            return@registerForActivityResult
+        }
+        io.execute {
+            val got = Files.copyTree(this, job.file, tree)
+            val said = JSONObject().put("files", got.done).put("of", got.of).put("name", got.name).toString()
+            runOnUiThread { job.answer(said) }
+        }
+    }
+
+    private fun saveFailed() = Toast.makeText(this, R.string.save_failed, Toast.LENGTH_LONG).show()
+
+    private fun saveFile(file: File, name: String, mime: String, answer: (String) -> Unit) {
+        saving?.answer?.invoke("")
+        saving = Saving(file, name, answer)
+        val type = if (name.contains('.')) Files.mimeOf(name) else mime.ifBlank { "application/octet-stream" }
+        val ask = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type).putExtra(Intent.EXTRA_TITLE, name)
+        try {
+            saver.launch(ask)
+        } catch (_: ActivityNotFoundException) {
+            saving = null
+            saveFailed()
+            answer("")
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
@@ -83,12 +144,20 @@ class MainActivity : AppCompatActivity() {
             }
         })
         take(intent)
+        begin()
+    }
+
+    private fun begin() {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            say(getString(R.string.webview_old))
+            say(getString(R.string.webview_old), false)
             return
         }
-        (application as FormanythingApp).engine.whenReady { result ->
-            result.onSuccess { open(it) }.onFailure { say(getString(R.string.engine_failed, it.message ?: it.javaClass.simpleName)) }
+        val engine = (application as FormanythingApp).engine
+        engine.whenReady { result ->
+            if (isDestroyed) return@whenReady
+            result.onSuccess { address ->
+                engine.windowScript { kept -> if (!isDestroyed) open(address, kept) }
+            }.onFailure { say(getString(R.string.engine_failed, it.message ?: it.javaClass.simpleName)) }
         }
     }
 
@@ -105,10 +174,17 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         (getSystemService(INPUT_SERVICE) as InputManager).registerInputDeviceListener(devices, null)
+        web?.onResume()
         reform()
     }
 
+    override fun onResume() {
+        super.onResume()
+        web?.evaluateJavascript("window.dispatchEvent(new CustomEvent('form-resume'));", null)
+    }
+
     override fun onStop() {
+        web?.onPause()
         (getSystemService(INPUT_SERVICE) as InputManager).unregisterInputDeviceListener(devices)
         super.onStop()
     }
@@ -119,14 +195,19 @@ class MainActivity : AppCompatActivity() {
             it.destroy()
         }
         web = null
+        io.shutdown()
         super.onDestroy()
     }
 
     private fun pointer(): Boolean = InputDevice.getDeviceIds().any { id ->
-        InputDevice.getDevice(id)?.let { !it.isVirtual && (it.supportsSource(InputDevice.SOURCE_MOUSE) || it.supportsSource(InputDevice.SOURCE_TOUCHPAD)) } == true
+        InputDevice.getDevice(id)?.let {
+            !it.isVirtual && !it.supportsSource(InputDevice.SOURCE_TOUCHSCREEN) && !it.supportsSource(InputDevice.SOURCE_STYLUS) &&
+                (it.supportsSource(InputDevice.SOURCE_MOUSE) || it.supportsSource(InputDevice.SOURCE_TOUCHPAD))
+        } == true
     }
 
-    private fun keyboard(): Boolean = resources.configuration.keyboard == Configuration.KEYBOARD_QWERTY
+    private fun keyboard(): Boolean = resources.configuration.keyboard == Configuration.KEYBOARD_QWERTY &&
+        resources.configuration.hardKeyboardHidden != Configuration.HARDKEYBOARDHIDDEN_YES
 
     private fun formFactor(): String {
         val wide = resources.configuration.screenWidthDp
@@ -138,27 +219,40 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun platformScript(): String =
-        "window.__FORM_PLATFORM__ = Object.freeze({os: \"android\", form: \"$form\", keyboard: ${keyboard()}});"
+        "window.__FORM_PLATFORM__ = Object.freeze({os: \"android\", form: \"${formFactor()}\", keyboard: ${keyboard()}});"
 
     private fun reform() {
-        val now = formFactor()
-        if (now == form) return
-        form = now
         val view = web ?: return
         val here = origin ?: return
+        val now = platformScript()
+        if (now == told) return
+        told = now
         platform?.remove()
-        platform = WebViewCompat.addDocumentStartJavaScript(view, platformScript(), setOf(here))
-        view.evaluateJavascript("${platformScript()}window.dispatchEvent(new CustomEvent('form-platform'));", null)
+        platform = WebViewCompat.addDocumentStartJavaScript(view, now, setOf(here))
+        view.evaluateJavascript("${now}window.dispatchEvent(new CustomEvent('form-platform'));", null)
     }
 
-    private fun say(text: String) {
-        root.removeAllViews()
-        root.addView(TextView(this).apply {
+    private fun say(text: String, again: Boolean = true) {
+        val gap = (24 * resources.displayMetrics.density).toInt()
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(gap, gap, gap, gap)
+        }
+        column.addView(TextView(this).apply {
             setTextColor(Color.rgb(237, 237, 237))
             textSize = 16f
-            setPadding(48, 48, 48, 48)
+            setTextIsSelectable(true)
             this.text = text
         })
+        if (again) column.addView(Button(this).apply {
+            setText(R.string.try_again)
+            setOnClickListener {
+                isEnabled = false
+                begin()
+            }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = gap })
+        root.removeAllViews()
+        root.addView(ScrollView(this).apply { addView(column) })
     }
 
     private fun take(intent: Intent?) {
@@ -173,7 +267,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun open(address: Engine.Address) {
+    private fun open(address: Engine.Address, kept: String) {
         origin = address.origin
         val view = WebView(this)
         web = view
@@ -193,9 +287,14 @@ class MainActivity : AppCompatActivity() {
             userAgentString = "$userAgentString FormAnything-Android/${BuildConfig.VERSION_NAME}"
         }
         WebViewCompat.addDocumentStartJavaScript(view, "window.__FORMANYTHING_WINDOW_KEY = ${JSONObject.quote(address.key)};", setOf(address.origin))
-        form = formFactor()
-        platform = WebViewCompat.addDocumentStartJavaScript(view, platformScript(), setOf(address.origin))
+        if (kept.isNotEmpty()) WebViewCompat.addDocumentStartJavaScript(view, kept, setOf(address.origin))
+        told = platformScript()
+        platform = WebViewCompat.addDocumentStartJavaScript(view, told, setOf(address.origin))
         view.addJavascriptInterface(Bridge(), "FormanythingAndroid")
+        view.setDownloadListener { url, _, _, mime, _ ->
+            Log.w("FormAnything", "a download nobody handles: $mime ${url.substringBefore(':').take(20)}")
+            Toast.makeText(this, R.string.download_unhandled, Toast.LENGTH_LONG).show()
+        }
         view.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (ours(request.url)) return false
@@ -243,6 +342,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+        root.removeAllViews()
         root.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         view.loadUrl(Uri.parse(address.origin).buildUpon().path("/").build().toString())
     }
@@ -268,6 +368,36 @@ class MainActivity : AppCompatActivity() {
     }
 
     inner class Bridge {
+        @JavascriptInterface
+        fun save(token: String, path: String, name: String, mime: String) = onOurs(token) {
+            val file = Files.inside(this@MainActivity, path)?.takeIf { it.isFile }
+            if (file == null) {
+                saveFailed()
+                done(token, "")
+                return@onOurs
+            }
+            saveFile(file, Files.saveName(name, file.name), mime) { done(token, it) }
+        }
+
+        @JavascriptInterface
+        fun saveFolder(token: String, path: String) = onOurs(token) {
+            val folder = Files.inside(this@MainActivity, path)?.takeIf { it.isDirectory }
+            if (folder == null) {
+                saveFailed()
+                done(token, "")
+                return@onOurs
+            }
+            savingFolder?.answer?.invoke("")
+            savingFolder = Saving(folder, folder.name) { done(token, it) }
+            try {
+                folderSaver.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE))
+            } catch (_: ActivityNotFoundException) {
+                savingFolder = null
+                saveFailed()
+                done(token, "")
+            }
+        }
+
         @JavascriptInterface
         fun termuxProbe(token: String) = onOurs(token) {
             Termux.probe(this@MainActivity) { state -> done(token, state.json()) }
