@@ -99,6 +99,9 @@ function start(): void {
     const id = (ev.data as { id?: unknown } | null)?.id;
     if (typeof id === 'string') void reread(id);
   });
+  live.on(live.opened, () => {
+    for (const was of runs.values()) if (was.state !== 'idle') void reread(was.id);
+  });
   live.on('agents', (ev) => {
     const d = ev.data as { operation?: unknown; project?: unknown; ok?: unknown } | null;
     if (d?.operation !== 'check' || typeof d.project !== 'string' || !d.project || mine.has(d.project)) return;

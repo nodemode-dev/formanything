@@ -332,7 +332,11 @@ export function mountIdea(el: HTMLElement, ctx: ShellContext, mode: IdeaMode): (
     if (d && d.idea === m.current()?.idea) void m.reload();
     ideas.refresh();
   });
-  const offOpen = ctx.onOpen(mode === 'studio' ? 'idea' : 'brief', (args) => {
+  const offOpened = ctx.live.on(ctx.live.opened, () => {
+    if (m.current()) void m.reload();
+    ideas.refresh();
+  });
+  const offOpen =ctx.onOpen(mode === 'studio' ? 'idea' : 'brief', (args) => {
     const ready = typeof args.idea === 'string' && args.idea !== m.current()?.idea ? m.select(args.idea) : Promise.resolve();
     const show = ['proposed', 'round', 'found', 'reviews'].includes(String(args.show)) ? (args.show as Show) : null;
     if (show) void ready.then(() => window.requestAnimationFrame(() => rounds.show(show)));
@@ -361,6 +365,7 @@ export function mountIdea(el: HTMLElement, ctx: ShellContext, mode: IdeaMode): (
     offEngine();
     offOpen();
     offLive();
+    offOpened();
     offModel();
     ideas.stop();
   };
