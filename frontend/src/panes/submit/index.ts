@@ -581,6 +581,9 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const data = event.data as { id?: string } | null;
     if (shown && data?.id === shown.id && !busy) void readAll();
   });
+  const offOpened = ctx.live.on(ctx.live.opened, () => {
+    if (shown && !busy) void readAll();
+  });
   const offOpen = ctx.onOpen('submit', () => {
     if (shown && !busy) void readAll();
   });
@@ -602,6 +605,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     offProjects();
     offLive();
     offChecked();
+    offOpened();
     offOpen();
     offAgent();
   };

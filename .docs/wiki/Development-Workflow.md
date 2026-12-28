@@ -20,12 +20,13 @@ How changes are made to FormAnything: the conventions, what CI checks, and where
 
 ## What CI runs
 
-`.github/workflows/ci.yml` runs on pull requests, on pushes to `main` and `compile_v*`, and by hand, in six jobs on ubuntu-24.04:
+`.github/workflows/ci.yml` runs on pull requests, on pushes to `main` and `compile_v*`, and by hand, in seven jobs on ubuntu-24.04:
 
 | Job | Checks |
 | --- | --- |
 | `frontend` | `npm ci`, `npm run typecheck`, `npm run build` |
-| `backend` | the engine's requirements, `python -m compileall` over the engine, `backend/formanything_engine.py --selfcheck`, the pytest suites of FormAnything and of the template |
+| `backend` | the engine's requirements, `python -m compileall` over the engine, `backend/formanything_engine.py --selfcheck`, the pytest suites of FormAnything and of the template, and `setup/no_telemetry.py`: no package that reports use |
+| `android-start` | `setup/android_start_check` on Python 3.13 with only the Android packages: the engine starts as it would inside the app, and again after a kill |
 | `scripts` | `bash -n` on every shell script and the executable bit in git |
 | `agents` | `./formanything agents check`: the manifest, tool reference and skill mirrors match the MCP server |
 | `kit` | `python3 -I kit/tools/kit_hashes.py --check`, the checker starts, and `python3 -I kit/tools/formapp.py validate .` (FormAnything keeps every MUST clause of its own contract) |

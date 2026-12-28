@@ -1,3 +1,4 @@
+import importlib
 import logging
 import os
 import socket
@@ -9,34 +10,86 @@ START_LIMIT = 90.0
 _HELD: dict = {}
 
 
-def _free_port() -> int:
+def _free_port(port: int = 0) -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        probe.bind(("127.0.0.1", 0))
+        if port:
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        probe.bind(("127.0.0.1", port))
         return probe.getsockname()[1]
 
 
-def _environment(home: str, here: Path, port: int) -> Path:
+def _runnable(folder: Path) -> None:
+    for path in folder.rglob("*"):
+        if path.suffix in (".pyc", ".rs") or not path.is_file() or os.access(path, os.X_OK):
+            continue
+        with open(path, "rb") as file:
+            script = file.read(2) == b"#!"
+        if script:
+            path.chmod(0o755)
+
+
+def _steady_port(folder: Path) -> int:
+    folder.mkdir(parents=True, exist_ok=True)
+    kept = folder / "window-port.txt"
+    try:
+        port = int(kept.read_text(encoding="utf-8"))
+        if 1024 <= port <= 65535:
+            return _free_port(port)
+    except (OSError, ValueError):
+        pass
+    port = _free_port()
+    try:
+        kept.write_text(str(port), encoding="utf-8")
+    except OSError:
+        pass
+    return port
+
+
+def _environment(home: str, port: int) -> Path:
     data = Path(home) / "FormAnything"
     data.mkdir(parents=True, exist_ok=True)
     os.environ["HOME"] = home
     os.environ["FORMANYTHING_HOME"] = str(data)
     os.environ["FORMANYTHING_PORT"] = str(port)
     os.environ["FORMANYTHING_PLATFORM"] = "android"
-    resources = here / "formanything_res"
-    if resources.is_dir():
-        os.environ["FORMANYTHING_RESOURCES"] = str(resources)
+    resources = Path(importlib.import_module("formanything_res").__file__).resolve().parent
+    os.environ["FORMANYTHING_RESOURCES"] = str(resources)
+    _runnable(resources / "kit")
     dist = resources / "frontend_dist"
-    if (dist / "index.html").is_file():
-        os.environ["FORMANYTHING_DIST"] = str(dist)
+    if not (dist / "index.html").is_file():
+        raise RuntimeError("the window's files are not in this build")
+    os.environ["FORMANYTHING_DIST"] = str(dist)
     return data
 
 
+def _noting(app, failure: list[BaseException]):
+    async def noted(scope, receive, send):
+        try:
+            await app(scope, receive, send)
+        except BaseException as err:
+            if scope["type"] == "lifespan":
+                failure.append(err)
+            raise
+
+    return noted
+
+
+def _reason(failure: list[BaseException], port: int) -> str:
+    if not failure:
+        return "no reason given"
+    if isinstance(failure[0], SystemExit):
+        return f"exit code {failure[0].code}, most likely because port {port} could not be opened"
+    return f"{type(failure[0]).__name__}: {failure[0]}"
+
+
 def start(home: str, secrets_key) -> str:
-    if _HELD.get("address"):
+    if alive():
         return _HELD["address"]
-    here = Path(__file__).resolve().parent
-    port = _free_port()
-    data = _environment(home, here, port)
+    if _HELD.get("thread"):
+        _HELD["thread"].join(10)
+    _HELD.clear()
+    port = _steady_port(Path(home) / "FormAnything")
+    data = _environment(home, port)
 
     import uvicorn
 
@@ -45,9 +98,9 @@ def start(home: str, secrets_key) -> str:
     from app.services import provider_keys, window_key
 
     provider_keys.start(bytes(secrets_key))
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, loop="asyncio", http="h11", ws="wsproto",
-                                           lifespan="on", log_level="info", access_log=False))
     failure: list[BaseException] = []
+    server = uvicorn.Server(uvicorn.Config(_noting(app, failure), host="127.0.0.1", port=port, loop="asyncio", http="h11", ws="wsproto",
+                                           lifespan="on", log_level="info", access_log=False, timeout_graceful_shutdown=3))
 
     def serve() -> None:
         try:
@@ -61,13 +114,23 @@ def start(home: str, secrets_key) -> str:
     deadline = time.monotonic() + START_LIMIT
     while not server.started:
         if failure or not thread.is_alive():
-            raise RuntimeError(f"the engine stopped before it served: {failure[0] if failure else 'no reason given'}")
+            thread.join(5)
+            raise RuntimeError(f"the engine stopped before it served: {_reason(failure, port)}")
         if time.monotonic() > deadline:
+            server.should_exit = True
             raise RuntimeError(f"the engine did not start within {int(START_LIMIT)} seconds")
         time.sleep(0.05)
     log.info("android engine serving on 127.0.0.1:%s with data in %s", port, data)
-    _HELD.update(server=server, thread=thread, address=f"http://127.0.0.1:{port}\n{window_key.KEY}")
+    _HELD.update(server=server, thread=thread, data=data, address=f"http://127.0.0.1:{port}\n{window_key.KEY}")
     return _HELD["address"]
+
+
+def window_script() -> str:
+    if not _HELD.get("address"):
+        return ""
+    from app.services import window_store
+
+    return window_store.script(_HELD["data"], _HELD["address"].split("\n", 1)[0])
 
 
 def alive() -> bool:
@@ -80,3 +143,4 @@ def stop() -> None:
     server = _HELD.get("server")
     if server is not None:
         server.should_exit = True
+    _HELD.pop("address", None)

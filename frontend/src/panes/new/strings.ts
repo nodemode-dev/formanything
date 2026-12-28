@@ -6,6 +6,8 @@ export const NB = {
   stepIdea: 'Start from',
   stepApp: 'The app',
   stepWhere: 'Where it goes',
+  folderAndroid: 'Projects',
+  folderHintAndroid: 'The app is kept inside FormAnything. Save a Copy, in the File menu, puts it in a folder you choose.',
   idea: 'An idea to start from',
   ideaBlank: 'Nothing, a blank app',
   ideaHint: 'A settled idea fills in the name, id, kind and summary, and its brief stays with the app. Settle an idea in Ideas to see it here.',

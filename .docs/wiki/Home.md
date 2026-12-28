@@ -17,7 +17,7 @@ FormAnything is live: the family's compiler builds it for macOS, Windows, Linux 
 | The agent dock with a signed-in agent | **Not seen**: the programs were started but never signed in |
 | Assistant and language model providers | New in v0.13.0, **in testing** |
 | Go, Rust and Web starter kits | New in v0.14.0, **in testing**: a Go and a Web app were made, built and checked on Linux; the Rust kit passes the contract check and its window builds, and its engine is not proven yet; no desktop package of any has been run |
-| Android app | New in v0.13.0, **in testing**: built in the release, never run on a device; Build, Submit's git steps and terminals need a computer; no ACTION_CREATE_DOCUMENT save path |
+| Android app | New in v0.13.0, **in testing**: its window did not open before v0.15.0; the fix was checked on a computer that imitates Android, not on a device. Build, Submit's git steps and terminals need a computer; Save a Copy takes an app out |
 | A submission through to a merged registry pull request | **Not done yet** |
 
 ## Where to go

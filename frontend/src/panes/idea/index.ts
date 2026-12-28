@@ -372,6 +372,10 @@ export function mountIdea(el: HTMLElement, ctx: ShellContext, mode: IdeaMode): (
     if (d && d.idea === m.current()?.idea) void m.reload();
     ideas.refresh();
   });
+  const offOpened = ctx.live.on(ctx.live.opened, () => {
+    if (m.current()) void m.reload();
+    ideas.refresh();
+  });
   const offOpen = ctx.onOpen(mode === 'studio' ? 'idea' : 'brief', (args) => {
     const asked = typeof args.idea === 'string' && args.idea !== m.current()?.idea ? args.idea : null;
     const ready = asked ? leave(() => m.select(asked)) : Promise.resolve();
@@ -402,6 +406,7 @@ export function mountIdea(el: HTMLElement, ctx: ShellContext, mode: IdeaMode): (
     offEngine();
     offOpen();
     offLive();
+    offOpened();
     offModel();
     ideas.stop();
   };

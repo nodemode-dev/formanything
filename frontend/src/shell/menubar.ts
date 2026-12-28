@@ -1,7 +1,9 @@
+import { onAndroid } from './android';
 import { keyParts, run } from './commands';
 import { qs, setAttr, setText } from './dom';
 import { entryState, M, MENUS, SEP, SYSTEM_ITEMS } from './menus';
 import type { MenuDef, SubDef } from './menus';
+import { heightOnly } from './typing';
 
 const MENU_SHARE = 0.75;
 const MENU_PAD = 4;
@@ -373,6 +375,7 @@ export function mountMenubar(): void {
     else openMenu(btn.dataset.menu!, keyboard);
   });
   bar.addEventListener('pointerover', (ev) => {
+    if (ev.pointerType === 'touch') return;
     const btn = (ev.target as Element).closest<HTMLElement>('button[data-menu]');
     if (btn && openKey && openKey !== btn.dataset.menu) openMenu(btn.dataset.menu!, byKeys);
   });
@@ -415,5 +418,13 @@ export function mountMenubar(): void {
     if (!pop.contains(t) && !subPop.contains(t) && !bar.contains(t)) closeMenus();
   });
   window.addEventListener('blur', () => closeMenus());
-  window.addEventListener('resize', () => closeMenus());
+  const same = heightOnly();
+  window.addEventListener('resize', () => {
+    if (!same() || !onAndroid()) return closeMenus();
+    const btn = openKey ? bar.querySelector<HTMLElement>(`[data-menu="${openKey}"]`) : null;
+    if (!btn) return;
+    closeSub();
+    place(pop, btn.getBoundingClientRect().left, bar.getBoundingClientRect().bottom + 1);
+    showMore(pop, true);
+  });
 }
