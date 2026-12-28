@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from app import __version__
-from app.services import family, licences, paths
+from app.services import family, licences, paths, runtime
 from app.services.bus import bus
 from app.services.errors import OpError
 
@@ -63,7 +63,7 @@ def _git() -> str:
 
 
 def _run(args: list[str], cwd: Path | None = None, timeout: int = CLONE_WAIT) -> subprocess.CompletedProcess:
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env = {k: v for k, v in runtime.outside_env().items() if not k.startswith("GIT_")}
     env.update({"GIT_TERMINAL_PROMPT": "0", "GIT_ASKPASS": "", "GCM_INTERACTIVE": "never", "LC_ALL": "C"})
     try:
         return subprocess.run([_git(), *args], cwd=cwd, env=env, capture_output=True, timeout=timeout, stdin=subprocess.DEVNULL, shell=False, check=False)

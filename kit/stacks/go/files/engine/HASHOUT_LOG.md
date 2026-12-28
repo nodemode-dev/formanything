@@ -2,6 +2,10 @@
 
 Why the engine is as it is, newest entry first.
 
+## A notes file the engine cannot use is never written over · kit fix unread-file-kept (internal/doc/doc.go)
+
+- **Only a missing `notes.json` starts empty.** A damaged one is renamed to `notes.json.unreadable-<time>` and the log says so. One that cannot be read, or whose version is above `version`, stays where it is: `refusal` holds the sentence and `commit` answers with it before anything is saved. The version is read on its own first, since a newer file may have another shape. Raise `version` whenever the format changes.
+
 ## 2026-12-21 · 0.1.0 · the engine is one Go program
 
 - **The window cannot tell it from the Python engine.** Routes, events, sentences, file formats and exit codes are the template's. `notes.json`, `history.json`, `preferences.json` and `agents.json` read the same in both.

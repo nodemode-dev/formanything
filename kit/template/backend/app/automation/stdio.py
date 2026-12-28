@@ -116,9 +116,9 @@ def forward(url: str, token: str, text: str, version: str = "", agent: str = "")
     req = urllib.request.Request(url + "/mcp", data=text.encode("utf-8"), method="POST")
     req.add_header("Content-Type", "application/json")
     req.add_header("Accept", "application/json")
-    req.add_header("X-FormStarter-Token", token)
+    req.add_header("x-formstarter-token", token)
     if agent:
-        req.add_header("X-FormStarter-Agent", agent)
+        req.add_header("x-formstarter-agent", agent)
     if version:
         req.add_header("MCP-Protocol-Version", version)
     try:

@@ -33,7 +33,7 @@ In the desktop app; as a page in a browser the same files are entries of that br
 
 | File | What it is |
 | --- | --- |
-| `notes.json`, `history.json` | The document with its revision, and the undo and redo steps. |
+| `notes.json`, `history.json` | The document with its revision, and the undo and redo steps. A `notes.json` the app cannot use is never written over: a damaged one is kept as `notes.json.unreadable-<time>`, and with one that cannot be read or comes from a newer version every change is refused. |
 | `preferences.json` | What must outlive the window's own storage. |
 | `agents.json` | The person's standing choice for outside agents. |
 | `keys.json` | Which keys are saved and their last four characters, never a key; the keys are in the computer's password store. |

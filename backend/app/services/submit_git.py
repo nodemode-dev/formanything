@@ -1,11 +1,10 @@
-import os
 import re
 import shutil
 import subprocess
 import tarfile
 from pathlib import Path
 
-from app.services import paths
+from app.services import paths, runtime
 from app.services.errors import OpError
 
 WAIT = 60
@@ -23,7 +22,7 @@ def git() -> str | None:
 
 
 def env() -> dict:
-    out = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    out = {k: v for k, v in runtime.outside_env().items() if not k.startswith("GIT_")}
     out.update({"GIT_TERMINAL_PROMPT": "0", "GIT_ASKPASS": "", "GCM_INTERACTIVE": "never", "LC_ALL": "C", "GIT_OPTIONAL_LOCKS": "0"})
     return out
 

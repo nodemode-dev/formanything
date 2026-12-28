@@ -38,7 +38,7 @@ Set them in the shell. The engine reads no `.env` file. The tree is the authorit
 
 | File | Purpose |
 | --- | --- |
-| `notes.json` | The document: format `formstarter-notes`, its revision, the next id and the notes. Written whole and moved into place, so a crash never leaves half a file. |
+| `notes.json` | The document: format `formstarter-notes`, its revision, the next id and the notes. Written whole and moved into place, so a crash never leaves half a file. One the engine cannot use is never written over: a damaged file is kept as `notes.json.unreadable-<time>`, and with one that cannot be read or comes from a newer version every change is refused. |
 | `agent.token` | The outside agents' key of this start, mode 0600, sent as the header `x-formstarter-token` by the stdio bridge and `cli`. It is good only for `/mcp`; the window key is never written to disk. |
 | `engine.lock` | The pid of the engine that holds the folder, so a second engine on the same folder refuses to start. |
 | `engine.port` | The running engine's pid and port; the stdio MCP server and `cli` read it to bridge to that engine. |

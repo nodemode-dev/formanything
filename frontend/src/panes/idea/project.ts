@@ -5,7 +5,7 @@ import type { Brief, Model } from './model';
 
 type None = 'reading' | 'none' | 'project' | null;
 
-export function mountProjectBrief(el: HTMLElement, ctx: ShellContext, m: Model, write: (p: Project) => Promise<void>): { refresh(): void; stop(): void } {
+export function mountProjectBrief(el: HTMLElement, ctx: ShellContext, m: Model, write: (p: Project) => Promise<void>, open: (idea: string | null, still: () => boolean) => Promise<unknown>): { refresh(): void; stop(): void } {
   const box = qs(el, '.idea-none');
   const text = qs(box, '.idea-none-text');
   const go = qs<HTMLButtonElement>(box, '.idea-none-go');
@@ -22,8 +22,9 @@ export function mountProjectBrief(el: HTMLElement, ctx: ShellContext, m: Model, 
 
   async function read(p: Project | null): Promise<void> {
     const mine = ++token;
+    const still = (): boolean => mine === token;
     if (!p || !p.exists) {
-      await m.select(null);
+      await open(null, still);
       if (mine === token) show('project');
       return;
     }
@@ -32,13 +33,14 @@ export function mountProjectBrief(el: HTMLElement, ctx: ShellContext, m: Model, 
       const got = await ctx.engine.get<{ brief: Brief | null }>(`/api/projects/${encodeURIComponent(p.id)}/brief`);
       if (mine !== token) return;
       if (got.brief?.idea) {
-        if (m.current()?.idea !== got.brief.idea) await m.select(got.brief.idea);
+        if (m.current()?.idea !== got.brief.idea) await open(got.brief.idea, still);
         if (mine === token) show(null);
       } else {
-        await m.select(null);
+        await open(null, still);
         if (mine === token) show('none');
       }
     } catch (err) {
+      if (mine === token && m.current()?.project !== p.id) await open(null, still);
       if (mine === token) show(m.current() ? null : 'none', errorText(err));
     }
   }

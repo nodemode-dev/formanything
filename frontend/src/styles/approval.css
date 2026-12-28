@@ -36,7 +36,8 @@
 .fa-ask-more { max-height: var(--ask-more-h); overflow: auto; padding: var(--sp-3); border: 1px solid var(--line-1); border-radius: var(--radius-md); background: var(--surface-1); color: var(--text-secondary); font-size: var(--fs-12); }
 .fa-ask-more dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sp-1) var(--sp-3); margin: 0; }
 .fa-ask-more dt { color: var(--text-hint); }
-.fa-ask-more dd { margin: 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
+.fa-ask-more dd { margin: 0; font-family: var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.fa-ask-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .fa-ask-summary { margin: var(--sp-3) 0; overflow-wrap: anywhere; }
 
 .fa-trust-state { min-height: calc(var(--fs-12) * var(--line)); margin: 0; }

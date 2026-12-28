@@ -2,6 +2,40 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## New apps start on Vite 8.3.8 · 0.15.1 (template/frontend/package.json, template/frontend/package-lock.json, the four NOTICE.md, fixes.json vite-8-3-8)
+
+GHSA-p4f5-76q4-ffq7 (critical, Vite 8.3.0 to 8.3.6) lets a development server that is open to the network run foreign code. The template keeps its server closed (`server.host` is false) and no built app holds Vite, so an app made from it was not at risk; its author may open the server, though, and `npm audit` names it. The probe reads only the pin, so an app that moved to a later Vite by itself counts as done.
+
+## The Rust and Web entries name every Linux package · 0.15.1 (stacks/rust/files/apps/formstarter.json, stacks/web/files/apps/formstarter.json, fixes.json linux-packages)
+
+`toolchain.linux_packages` replaces formcompiler's list and does not add to it. The two kits wrote `libdbus-1-dev`, which their keyring crate needs, as if it were an addition, so a Linux build would have had no WebKitGTK. They give the whole list with it at the end. The Python and Go kits leave the field empty and keep formcompiler's own list.
+
+## The checker reads source folders called build, and a stricter check warns first · 0.15.1 (CONTRACT.md, tools/formapp.py)
+
+`target`, `dist` and `build` were left out at every depth, so a pane called `build` was never read, FormAnything's own among them, nor `backend/app/build` or `demos/build` in released apps. They are left out now only where the kits write them or where the app's `.gitignore` files name them (`is_output`, last rule wins, as git reads them). A fixed list of places alone would have read the build output of every app with another crate or an Android folder; the ignore files already say it. The checker still runs nothing, git included.
+
+The owner's rule is that an app which passes goes on passing, so what these folders hold against a MUST clause is reported as a SHOULD finding with the words "a warning for now" (`Report.warn`, `App.late`). The report keeps its shape: `level` is per finding, and the registry stops only on MUST. The files of these folders come last in `files()`, because `engine_line` answers with the first match and a warning must not hide a failure. A requirements line with `-r`, `-c` or `-e` passed although it pins nothing; it warns in the same way.
+
+Two refusals were wrong. `0.0.0.0` was found inside `Chrome/130.0.0.0`; it must stand alone now. A requirement with `--hash` values, the stricter way of pinning, was "not pinned", because lines were read one by one; `requirement_lines` joins what a backslash joins and keeps the first line's number.
+
+Run on 43 checkouts of the family with the old and the new checker: no app gained a MUST failure, none lost one, and no build folder of theirs holds a finding.
+
+## About names the app's own licence · 0.15.1 (template/TEMPLATE.json, fixes.json about-licence)
+
+The licence in Help, About stands inside a sentence, so the keyed rename did not reach it and an MIT app said Apache-2.0. It is a licence statement like the others now; all four kits use the template's `help.ts`. The sentence is right in every Apache-2.0 app, which is the default, so a probe on it alone would have accused most apps: a probe may carry `when`, read like the probe itself, and concerns only the apps in which it holds. A reader that does not know `when` tells an Apache-2.0 app of a fix it does not need, which does no harm.
+
+## new plans every file before it makes the folder · 0.15.1 (tools/formapp.py)
+
+The launcher is a file at the root with the id as its name, so an app called `docs`, `agents`, `setup`, `skills`, `apps` or `engine` met the folder of that name halfway: the message was the system's "File exists", and a folder with some twenty entries stayed behind and stopped the second try. `planned_files` now works out every path and every file's bytes first, and refuses an id that is also a file or folder of the app, without regard to case because macOS and Windows have none. Windows device names are refused as ids too. Only then is the folder made. When writing stops all the same, a full disk for one, `take_back` removes what this run made and nothing else; a folder that was there before stays.
+
+## A file the app cannot use is never written over · 0.15.1 (template/backend/app/doc/document.py, stacks/go/files/engine/internal/doc/doc.go, stacks/rust/files/engine/src/document.rs, stacks/web/files/frontend/src/engine/, stacks/web/files/src-tauri/, fixes.json unread-file-kept)
+
+Every kit read a damaged, unreadable or newer `notes.json` as "no notes yet", and the next change wrote an empty document over it. Authors replace the notes with their own document in the same class, so the fault travelled into real apps. Now only a missing file is a new start. A damaged file is renamed to `notes.json.unreadable-<time>`, never over one that is there, and the app starts empty. A file that could not be read is probably good, and one from a newer version is good for that version, so neither is moved: the app refuses every change with a sentence until the file can be read or the app is updated. The version is read before the rest, since a newer file may have another shape. The Web kit's shell gets one command more, `set_aside`, which takes only the names the app keeps; as a page the entry moves inside the browser's storage. The probe looks for the old lines and not for the new ones, because an app with a document of its own has neither.
+
+## The key's headers are named after the id on both sides · 0.15.1 (template/frontend/src/io/api.ts, template/frontend/src/ui/status.ts, template/backend/app/automation/stdio.py, template/backend/app/services/agent_programs.py, template/backend/app/core/guard.py, stacks/go/files/engine/internal/guard/guard.go, stacks/rust/files/engine/src/, fixes.json key-header)
+
+The template wrote the headers as `X-FormStarter-Token` in the window and the bridge and as `x-formstarter-token` in the Python and Rust guards. `new` replaces the first with the app's name and the second with its id, so FormDemo with the id formdemo worked and FormDemo with the id demo did not: its own window got no key and every request was refused. All of them now use the id, as the guard's tests and the harness pack already did; the Go kit used the name on both sides and moved with the shared window. The probe compares the two spellings inside `api.ts`, so an app whose id is its name in lower case is not told of a fault it does not have. A window that opens the launcher's address a second time now shows the engine's own sentence, that the key was given to another window, instead of only that the notes could not be read.
+
 ## A right-click does not open the browser's menu · 0.14.1 (template/frontend/src/ui/browser-menu.ts, template/frontend/src/ui/context-menu.ts, template/frontend/src/main.ts, template/frontend/public/splash.html, template/src-tauri/src/window_state.rs, stacks/web/files/frontend/src/main.ts, fixes.json right-click-menu)
 
 A right-click in any Form app opened the web view's menu (Back, Refresh, Save as, Print), and every app made from the template began with it. The template takes the family's `browser-menu.ts` whole, and its entry, its splash and its macOS crash page use it. The Web kit brings its own entry, so it has the call too; the other kits use the template's. The template's own right-click menu opens with text selected too: it used to leave that to the browser's Copy. The probe looks for the call, `hideBrowserMenu()`, and not the name, because the file alone does nothing.

@@ -33,7 +33,7 @@ The instead-of line is never written into `SPEC.md`: `SPEC.md` names no other pr
 
 1. `formanything_spec_read` with `id`. It answers `sections` (each with `key`, `title`, `path`, `present`, `placeholder` while it still holds the template's bracketed hint, `text` and `base`), `checklist`, `sources`, `borrowed`, `checks` (sources cited but not listed, listed but never cited, feature lines with no tag), `others` (sections of a paper made by 0.3.0 that the step does not edit) and `undo`.
 2. Work down the `checklist`. The first four items have `registry: true` and are what the registry asks: the instead-of line, the clean-room statement, every borrowed part with its provenance, every cited source listed. Then the goal, the non-goals, who it is for, the features. A `state` is `done`, `todo`, `warn` or `fail`; its `detail` is the sentence to pass on.
-3. To change a section, write its whole new body: `formanything_spec_write` with `id`, `section`, `text` and `base` (the base `spec_read` gave). Always send `base`. The text is Markdown with no level one or two heading (`###` for parts), no long dash and no emoji; an empty text empties the section. A section missing from the file is added in its place.
+3. To change a section, write its whole new body: `formanything_spec_write` with `id`, `section`, `text` and `base` (the base `spec_read` gave). Always send `base`. The text is Markdown of at most 60000 characters with no level one or two heading (`###` for parts), no long dash and no emoji, and every code block closed; the person sees all of it in the question, however long. An empty text empties the section. A section missing from the file is added in its place.
 4. For each public source, `formanything_spec_cite` with `id`, `address`, `kind`, `established`, and `title` and `read` (YYYY-MM-DD) when known. It lands as the next `[Sn]` at the end of Sources.
 5. For each part taken from family code, `formanything_spec_borrow` (`family-step`).
 6. Read again and repeat until the four registry items are `done`. Report the remaining `todo` and `warn` items in their own words.
@@ -44,7 +44,7 @@ The instead-of line is never written into `SPEC.md`: `SPEC.md` names no other pr
 | Code and field | Meaning | Next |
 | --- | --- | --- |
 | `bad_request` on `base` | the section changed since it was read (the person saved in the window, or another agent wrote) | read again, show the person the difference, write once more on the new base; never retry blind |
-| `bad_request` on `text` | a long dash, an emoji, a level one or two heading, or over the section's length | fix the text |
+| `bad_request` on `text` | a long dash, an emoji, a level one or two heading, a code block that is not closed, or over the section's length | fix the text; the person was not asked |
 | `bad_request` on `section` | not one of the nine keys | use a key from the table |
 | `no_spec` | the papers do not exist | `formanything_spec_init` |
 | `not_found` on `section` | `instead_of` with no `apps/products-row.json` in the project | the project is not from the template; fix the row first |

@@ -9,12 +9,18 @@ import re
 import sys
 import tomllib
 from datetime import date
+from fnmatch import fnmatchcase
 from pathlib import Path
 from urllib.parse import quote
 
 CONTRACT_VERSION = 1
 REPORT_FORMAT = "form-app-contract-report"
-SKIP_DIRS = {"node_modules", "venv", ".venv", "target", "dist", "build", ".git", "__pycache__"}
+SKIP_DIRS = {"node_modules", "venv", ".venv", ".git", "__pycache__"}
+OUTPUT_DIRS = {"target", "dist", "build"}
+KIT_OUTPUTS = {"dist", "frontend/dist", "backend/build", "src-tauri/target", "src-tauri/agent/target", "engine/target"}
+WIDE_ADDRESS = r"(?<![0-9])(?<![0-9]\.)0\.0\.0\.0(?!\.?[0-9])"
+PINNED_RE = re.compile(r"^[A-Za-z0-9._\-\[\],]+\s*==\s*[0-9A-Za-z.+!\-]+(?:\s+--hash=[a-z0-9]+:[0-9a-fA-F]+)*(\s*;.*)?$")
+UNPINNED_OPTION_RE = re.compile(r"^(?:-[rce]|--(?:requirement|constraint|editable)\b)")
 MAX_TEXT_BYTES = 4 * 1024 * 1024
 NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9.-]{1,40}\Z")
 NEW_NAME_RE = re.compile(r"^[a-z][a-z0-9-]{1,31}\Z")
@@ -178,7 +184,7 @@ LOOKS_AND_CHANGE: dict[str, tuple[str, str]] = {
     "4.8": ("frontend/index.html: the <html> tag, and whether an inline script comes before the module script", "Put data-theme=\"dark\" on <html>, and in <head>, before the module script, an inline script that applies the saved theme."),
     "4.9": ("the first entry of app.windows in src-tauri/tauri.conf.json", "Make the first window the splash (label splash, visible false, url splash.html) and show the main window once it has painted."),
     "4.10": ("every entry of dependencies and devDependencies in frontend/package.json", "Pin the package to one exact version (1.2.3, no ^ or ~); if its name holds icon, remove it and draw the icons as inline SVG in frontend/src/ui/icons.ts."),
-    "4.11": ("every line of backend/requirements.txt, and whether frontend/package-lock.json and src-tauri/Cargo.lock are there", "Pin each requirement as name==version, and commit the lock files npm and cargo write."),
+    "4.11": ("every line of backend/requirements.txt, and whether frontend/package-lock.json and src-tauri/Cargo.lock are there", "Pin each requirement as name==version in that file itself, and commit the lock files npm and cargo write."),
     "4.16": ("every CSS declaration under frontend/src outside the tokens file and the dock module, comments and url() aside", "Define the colour as a custom property in tokens.css and write var(--name) where the literal was."),
     "4.17": ("backend/<id>_engine.py, for the word --selfcheck", "Handle --selfcheck in the frozen entry: import the engine, mount every router, print one JSON object and exit non-zero when something is missing."),
     "4.18": ("the ports of the server and preview blocks of the Vite config", "Set the preview port to the window port plus one."),
@@ -330,6 +336,10 @@ class Report:
         _, level, _, rule = CLAUSE[number]
         self.problems.append({"clause": number, "level": level, "rule": rule, "message": message, "file": file, "line": line})
 
+    def warn(self, number: str, message: str, file: str | None = None, line: int | None = None) -> None:
+        self.fail(number, f"{message} (a warning for now, not a refusal)", file, line)
+        self.problems[-1]["level"] = "SHOULD"
+
     def data(self) -> dict:
         order = {"MUST": 0, "SHOULD": 1}
         problems = sorted(self.problems, key=lambda p: (order[p["level"]], clause_key(p["clause"]), p["file"] or "", p["line"] or 0))
@@ -408,15 +418,33 @@ class App:
         if self._files is None:
             found: list[str] = []
             for top, dirs, names in os.walk(self.root, followlinks=False):
-                dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
                 base = Path(top)
+                dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not (d in OUTPUT_DIRS and self.is_output((base / d).relative_to(self.root).as_posix())))
                 for n in sorted(names):
                     p = base / n
                     if p.is_symlink() or not p.is_file():
                         continue
                     found.append(p.relative_to(self.root).as_posix())
-            self._files = found
+            self._files = sorted(found, key=self.late)
         return self._files
+
+    def is_output(self, rel: str) -> bool:
+        if rel in KIT_OUTPUTS:
+            return True
+        parts = rel.split("/")
+        ignored = False
+        for depth in range(len(parts)):
+            for line in (self.text("/".join([*parts[:depth], ".gitignore"])) or "").splitlines():
+                rule = line.strip().rstrip("/")
+                keep = rule.startswith("!")
+                rule = rule.removeprefix("!")
+                seen = "/".join(parts[depth:]) if "/" in rule else parts[-1]
+                if rule and fnmatchcase(seen, rule.removeprefix("/")):
+                    ignored = not keep
+        return ignored
+
+    def late(self, rel: str) -> bool:
+        return not OUTPUT_DIRS.isdisjoint(rel.split("/")[:-1])
 
     def record_fault(self) -> str | None:
         if not self.is_file(STACK_RECORD):
@@ -836,9 +864,9 @@ def check_other_engine(app: App, r: Report) -> None:
             r.fail("4.2", f"{folder}/src/main.rs is missing", f"{folder}/src/main.rs")
     if stack != "web" and not app.engine_line(r"127\.0\.0\.1"):
         r.fail("4.3", "the engine never names 127.0.0.1", folder)
-    wide = app.engine_line(r"0\.0\.0\.0")
+    wide = app.engine_line(WIDE_ADDRESS)
     if wide:
-        r.fail("4.3", "the engine names 0.0.0.0", wide[0], wide[1])
+        (r.warn if app.late(wide[0]) else r.fail)("4.3", "the engine names 0.0.0.0", wide[0], wide[1])
     r.check("4.17")
     if not app.engine_line(r"(?i)self-?check"):
         r.fail("4.17", "the program does not handle --selfcheck", folder)
@@ -862,6 +890,20 @@ def check_other_engine(app: App, r: Report) -> None:
             r.fail("4.11", f"the lock file {folder}/Cargo.lock is missing", f"{folder}/Cargo.lock")
 
 
+def requirement_lines(text: str) -> list[tuple[int, str]]:
+    out: list[tuple[int, str]] = []
+    parts: list[str] = []
+    for i, line in enumerate(text.splitlines(), 1):
+        part = line.split("#", 1)[0].strip()
+        if not parts:
+            out.append((i, ""))
+        parts.append(part.removesuffix("\\").strip())
+        out[-1] = (out[-1][0], " ".join(p for p in parts if p))
+        if not part.endswith("\\"):
+            parts = []
+    return out
+
+
 def check_engine_window(app: App, r: Report) -> None:
     r.check("4.1", "4.2", "4.3", "4.4", "4.5", "4.6", "4.7", "4.8", "4.9", "4.10", "4.11")
     python = app.stack() == BASE_STACK
@@ -880,7 +922,7 @@ def check_engine_window(app: App, r: Report) -> None:
     else:
         if "127.0.0.1" not in engine:
             r.fail("4.3", "the frozen engine entry never names 127.0.0.1", engine_rel)
-        wide = line_of(engine, r"0\.0\.0\.0")
+        wide = line_of(engine, WIDE_ADDRESS)
         if wide:
             r.fail("4.3", "the frozen engine entry names 0.0.0.0", engine_rel, wide)
         r.check("4.17")
@@ -947,10 +989,11 @@ def check_engine_window(app: App, r: Report) -> None:
     for rel in app.files():
         if not rel.startswith("frontend/src/") or rel == tokens_rel:
             continue
+        say = r.warn if app.late(rel) else r.fail
         if rel.endswith(".css"):
             n = line_of(app.text(rel), r"z-index\s*:\s*-?[0-9]")
             if n:
-                r.fail("4.7", "a numeric z-index outside the tokens file", rel, n)
+                say("4.7", "a numeric z-index outside the tokens file", rel, n)
             if not rel.startswith("frontend/src/dock/"):
                 raw = raw_colours(app.text(rel) or "")
                 if raw:
@@ -958,7 +1001,7 @@ def check_engine_window(app: App, r: Report) -> None:
         elif rel.endswith((".ts", ".js")):
             n = line_of(app.text(rel), r"zIndex\s*[=:]\s*['\"`]?-?[0-9]")
             if n:
-                r.fail("4.7", "a numeric zIndex set from script", rel, n)
+                say("4.7", "a numeric zIndex set from script", rel, n)
     html = app.text("frontend/index.html")
     if html is not None:
         if not re.search(r"<html[^>]*\bdata-theme=", html):
@@ -986,11 +1029,12 @@ def check_engine_window(app: App, r: Report) -> None:
     elif req is None:
         r.fail("4.11", "backend/requirements.txt is missing", req_rel)
     else:
-        for i, line in enumerate(req.splitlines(), 1):
-            spec = line.split("#", 1)[0].strip()
+        for i, spec in requirement_lines(req):
+            if UNPINNED_OPTION_RE.match(spec):
+                r.warn("4.11", f"{spec} brings in packages this file does not pin with ==", req_rel, i)
             if not spec or spec.startswith("-"):
                 continue
-            if not re.match(r"^[A-Za-z0-9._\-\[\],]+\s*==\s*[0-9A-Za-z.+!\-]+(\s*;.*)?$", spec):
+            if not PINNED_RE.match(spec):
                 r.fail("4.11", f"{spec} is not pinned with ==", req_rel, i)
     for rel in ("frontend/package-lock.json", "src-tauri/Cargo.lock"):
         if not app.is_file(rel):
@@ -1237,14 +1281,15 @@ def check_skills_dock(app: App, r: Report) -> None:
                     r.fail("6.9", f"the {key} holds an XML tag", rel, line_of(app.text(rel), rf"^{key}:"))
         prefix = f"{root}/{pack}/"
         mine = [f for f in files if f.startswith(prefix) and not f.endswith(".pyc") and f.rsplit("/", 1)[-1] not in PACK_SKIP]
+        early = [f for f in mine if not app.late(f)]
         for f in mine:
             if f.lower().endswith(ARCHIVES):
-                r.fail("6.10", "an archive file in a skill pack", f)
+                (r.warn if app.late(f) else r.fail)("6.10", "an archive file in a skill pack", f)
         if len(mine) > 200:
-            r.fail("6.10", f"the pack holds {len(mine)} files, over 200", f"{root}/{pack}")
-        size = sum(app.path(f).stat().st_size for f in mine)
+            (r.fail if len(early) > 200 else r.warn)("6.10", f"the pack holds {len(mine)} files, over 200", f"{root}/{pack}")
+        size, early_size = (sum(app.path(f).stat().st_size for f in group) for group in (mine, early))
         if size >= 30 * 1024 * 1024:
-            r.fail("6.10", f"the pack is {size} bytes, not under 30 MB", f"{root}/{pack}")
+            (r.fail if early_size >= 30 * 1024 * 1024 else r.warn)("6.10", f"the pack is {size} bytes, not under 30 MB", f"{root}/{pack}")
         subdir = f"{root}/{pack}/sub-skills"
         sub_found[pack] = sorted(p.name for p in app.path(subdir).iterdir() if p.is_dir() and (p / "SUB-SKILL.md").is_file()) if app.is_dir(subdir) else []
     if packs and f"{lid}-harness" not in packs:
@@ -1767,16 +1812,17 @@ def check_laws(app: App, r: Report) -> None:
         if not name.endswith(TEXT_SUFFIXES) or app.path(rel).stat().st_size > MAX_TEXT_BYTES:
             continue
         text = app.text(rel) or ""
+        say = r.warn if app.late(rel) else r.fail
         if rel.endswith(".md"):
             n = line_of(text, EM_DASH)
             if n:
-                r.fail("9.8", f"{text.count(EM_DASH)} em dash(es) in markdown", rel, n)
+                say("9.8", f"{text.count(EM_DASH)} em dash(es) in markdown", rel, n)
             n = line_of(text, EN_DASH)
             if n:
                 r.fail("9.10", f"{text.count(EN_DASH)} en dash(es) in markdown", rel, n)
         m = PICTOGRAPH_RE.search(text)
         if m:
-            r.fail("9.9", f"an emoji or pictograph (U+{ord(m.group(0)):04X})", rel, text.count("\n", 0, m.start()) + 1)
+            say("9.9", f"an emoji or pictograph (U+{ord(m.group(0)):04X})", rel, text.count("\n", 0, m.start()) + 1)
 
 
 TEMPLATE_ID = "formstarter"
@@ -2492,6 +2538,7 @@ class Renamer:
 
 
 NEW_ID_RE = re.compile(r"^[a-z][a-z0-9]{1,31}\Z")
+DEVICE_ID_RE = re.compile(r"^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])\Z")
 DISPLAY_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{1,39}\Z")
 KIND_RE = re.compile(r"^[a-z][a-z-]{1,23}\Z")
 SUMMARY_BANNED = {EM_DASH, EN_DASH}
@@ -2693,6 +2740,8 @@ def new_values(args: argparse.Namespace, data: dict, taken: set[str], family: di
         raise NewError(f"the id {app_id!r} does not match the catalogue pattern ^[a-z][a-z0-9-]{{1,31}}$")
     if not NEW_ID_RE.match(app_id):
         raise NewError(f"the id {app_id!r} holds a hyphen: the template writes the id inside Python, Rust and tool names, so new takes lower-case letters and digits only")
+    if DEVICE_ID_RE.match(app_id):
+        raise NewError(f"the id {app_id!r} is a name Windows keeps for a device, so no file can carry it there: choose another")
     if app_id == base["id"]:
         raise NewError(f"the id {app_id!r} is the template's own")
     if app_id in taken:
@@ -2804,7 +2853,7 @@ def open_destination(dest: Path, kits: list[Path]) -> Path:
     return dest.resolve()
 
 
-def make_dirs(root: Path, rel_dir: str) -> None:
+def make_dirs(root: Path, rel_dir: str, made: list[Path]) -> None:
     at = root
     for part in [p for p in rel_dir.split("/") if p]:
         at = at / part
@@ -2812,11 +2861,12 @@ def make_dirs(root: Path, rel_dir: str) -> None:
             raise NewError(f"{at} became a symbolic link while new was writing")
         if not at.exists():
             os.mkdir(at)
+            made.append(at)
         elif not at.is_dir():
             raise NewError(f"{at} is not a folder")
 
 
-def write_new(sources: dict[str, Path], root: Path, plan: list[tuple[str, str]], renamer: Renamer, chosen: dict) -> list[str]:
+def planned_files(sources: dict[str, Path], plan: list[tuple[str, str]], renamer: Renamer, chosen: dict) -> list[tuple[str, bytes, int]]:
     overrides, added, edits = chosen["overrides"], chosen["added"], chosen["edits"]
     unplanned = sorted(set(edits) - {rel for rel, kind in plan if kind in ("renamed", "lock")})
     if unplanned:
@@ -2833,8 +2883,13 @@ def write_new(sources: dict[str, Path], root: Path, plan: list[tuple[str, str]],
     for out in added:
         if out in targets:
             raise NewError(f"{out} is written from the template's {targets[out]} and would be written again by new itself")
-    nofollow = getattr(os, "O_NOFOLLOW", 0)
-    written: list[str] = []
+    every = [*targets, *added]
+    plain = [out.lower() for out in every]
+    folders = {out[:at] for out in plain for at, sign in enumerate(out) if sign == "/"}
+    clash = next((out for out, low in zip(every, plain) if low in folders or plain.count(low) > 1), None)
+    if clash is not None:
+        app_id = renamer.values["id"]
+        raise NewError(f"the id {app_id} is the name of a file or folder every app has: choose another" if clash.lower() == app_id else f"{clash} would be written twice, or as a file and as a folder")
     jobs: list[tuple[str, bytes, int]] = []
     for rel, kind in plan:
         src = sources[rel]
@@ -2846,18 +2901,40 @@ def write_new(sources: dict[str, Path], root: Path, plan: list[tuple[str, str]],
             data = renamer.contents(text, kind, rel).encode("utf-8")
         jobs.append((renamer.rel(rel), data, src.lstat().st_mode & 0o777))
     jobs.extend((out, data, 0o644) for out, data in sorted(added.items()))
-    for out, data, mode in jobs:
-        target = root / out
-        make_dirs(root, out.rpartition("/")[0])
+    return jobs
+
+
+def take_back(made: list[Path]) -> None:
+    for path in reversed(made):
         try:
-            target.parent.resolve().relative_to(root)
-        except ValueError:
-            raise NewError(f"{out} would be written outside {root}")
-        fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | nofollow | getattr(os, "O_BINARY", 0), mode)
-        with os.fdopen(fd, "wb") as f:
-            f.write(data)
-        os.chmod(target, mode)
-        written.append(out)
+            if path.is_dir() and not path.is_symlink():
+                path.rmdir()
+            else:
+                path.unlink()
+        except OSError:
+            continue
+
+
+def write_new(root: Path, jobs: list[tuple[str, bytes, int]], made: list[Path]) -> list[str]:
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    written: list[str] = []
+    try:
+        for out, data, mode in jobs:
+            target = root / out
+            make_dirs(root, out.rpartition("/")[0], made)
+            try:
+                target.parent.resolve().relative_to(root)
+            except ValueError:
+                raise NewError(f"{out} would be written outside {root}")
+            fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | nofollow | getattr(os, "O_BINARY", 0), mode)
+            made.append(target)
+            with os.fdopen(fd, "wb") as f:
+                f.write(data)
+            os.chmod(target, mode)
+            written.append(out)
+    except BaseException:
+        take_back(made)
+        raise
     return sorted(written)
 
 
@@ -2878,8 +2955,10 @@ def cmd_new(args: argparse.Namespace) -> int:
         absent = sorted(set(overrides) - {rel for rel, _ in plan})
         if absent:
             raise NewError(f"{TEMPLATE_MAP} names {', '.join(absent)} as the licence file, but the template holds no such file")
+        jobs = planned_files(sources, plan, renamer, chosen)
+        fresh = not os.path.lexists(args.dest)
         root = open_destination(Path(args.dest), [template, STACKS_DIR])
-        files = write_new(sources, root, plan, renamer, chosen)
+        files = write_new(root, jobs, [root] if fresh else [])
     except (NewError, OSError) as e:
         if args.json:
             print(json.dumps({"error": str(e)}, ensure_ascii=False))

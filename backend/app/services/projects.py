@@ -1,4 +1,6 @@
+import errno
 import json
+import logging
 import os
 import re
 import threading
@@ -6,7 +8,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.services import kit_tool, licences, paths, settings, stacks
+from app.services import kit_tool, licences, paths, settings, stacks, summary_rule
 from app.services.bus import bus
 from app.services.errors import OpError
 
@@ -24,8 +26,8 @@ KIND_RE = re.compile(r"^[a-z][a-z-]{1,23}\Z")
 HUE_RE = re.compile(r"^#[0-9a-fA-F]{6}\Z")
 CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 NAME_MAX = 64
-SUMMARY_MAX = 200
 IDENTITY_MAX = 1024 * 1024
+log = logging.getLogger("formanything")
 _lock = threading.RLock()
 _UNSEEN = object()
 _seen: dict = {"stamp": _UNSEEN}
@@ -45,24 +47,45 @@ class _FileLock:
 
     def __enter__(self):
         _lock.acquire()
+        try:
+            self._take()
+        except BaseException:
+            _lock.release()
+            raise
+        return self
+
+    def _take(self) -> None:
         end = time.monotonic() + LOCK_WAIT
         while True:
             try:
                 fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-                os.write(fd, str(os.getpid()).encode())
-                os.close(fd)
-                return self
             except FileExistsError:
                 try:
                     if time.time() - self.path.stat().st_mtime > LOCK_STALE:
                         self.path.unlink()
                         continue
                 except OSError:
-                    continue
+                    pass
                 if time.monotonic() > end:
-                    _lock.release()
                     raise OpError("bad_request", "The projects list is busy with another change: try again in a moment.")
                 time.sleep(0.05)
+                continue
+            except OSError as exc:
+                if os.name == "nt" and isinstance(exc, PermissionError) and time.monotonic() <= end:
+                    time.sleep(0.05)
+                    continue
+                raise self._cannot(exc) from exc
+            try:
+                os.write(fd, str(os.getpid()).encode())
+            except OSError as exc:
+                os.close(fd)
+                self.path.unlink(missing_ok=True)
+                raise self._cannot(exc) from exc
+            os.close(fd)
+            return
+
+    def _cannot(self, exc: OSError) -> OpError:
+        return OpError("failed", f"The projects list could not be changed ({exc.strerror or exc}): see that the disk is not full and that FormAnything may write in {self.path.parent}, then try again.")
 
     def __exit__(self, *_exc) -> None:
         try:
@@ -99,8 +122,30 @@ def _load() -> list[dict]:
     return [r for r in rows if isinstance(r, dict) and isinstance(r.get("id"), str) and isinstance(r.get("path"), str)] if isinstance(rows, list) else []
 
 
+def _keep_unread(target: Path) -> None:
+    try:
+        data = json.loads(target.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and isinstance(data.get("projects"), list):
+            return
+    except FileNotFoundError:
+        return
+    except OSError as exc:
+        raise OpError("failed", f"The projects list could not be read ({exc.strerror or exc}), so nothing was saved over it: see that FormAnything may read {target}, then try again.") from exc
+    except ValueError:
+        pass
+    aside = target.with_name(f"{LIST_NAME}.unreadable-{time.strftime('%Y%m%d-%H%M%S')}")
+    try:
+        if aside.exists():
+            raise FileExistsError(errno.EEXIST, f"{aside.name} is there already")
+        os.rename(target, aside)
+    except OSError as exc:
+        raise OpError("failed", f"The projects list is damaged and could not be moved aside ({exc.strerror or exc}), so nothing was saved over it: move {target} away, then try again.") from exc
+    log.warning("the projects list was damaged: it is kept as %s, and a new list was started", aside)
+
+
 def _save(rows: list[dict]) -> None:
     target = _list_file()
+    _keep_unread(target)
     tmp = target.with_name(f"{LIST_NAME}.{os.getpid()}.tmp")
     tmp.write_text(json.dumps({"format": FORMAT, "format_version": 1, "projects": rows}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     os.replace(tmp, target)
@@ -343,7 +388,8 @@ def validate_new(body) -> dict:
     kind = body.get("kind")
     if kind not in (None, "") and (not isinstance(kind, str) or not KIND_RE.match(kind)):
         raise OpError("invalid_kind", "Write the kind as 2 to 24 lower-case letters and hyphens, such as viewer, or leave it empty.", "kind")
-    summary = _plain(body, "summary", "invalid_summary", SUMMARY_MAX, False)
+    summary = _plain(body, "summary", "invalid_summary", summary_rule.MAX, False)
+    summary_rule.check(summary or "", "invalid_summary")
     hue = body.get("hue")
     if hue not in (None, "") and (not isinstance(hue, str) or not HUE_RE.match(hue)):
         raise OpError("invalid_hue", "Write the hue as a colour #rrggbb, such as #5fd1b0, or leave it empty and the kit picks one no family app uses.", "hue")

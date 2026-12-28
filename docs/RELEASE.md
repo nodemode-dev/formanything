@@ -68,9 +68,9 @@ CI also runs `bash -n` on every shell script and requires each to be executable 
 ## The pull request
 
 - The branch is a working branch with any name except `main`, `compile_v*` and `gh-pages`. A release branch usually carries its version, for example `feat/close-0.5.0`.
-- Every commit is made as the project's one identity and carries no attribution line. A commit made under another name is re-authored by the maintainer's tool before it is pushed, and attribution lines are removed from messages; do not rely on that, write the commits right.
+- nodemode-ai's own work is committed as `nodemode-ai <mackin@nodemode.ai>`. A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email, and those commits reach `main` as they were made. No commit carries an attribution line.
 - The maintainer's own commits are signed when the branch is pushed. A contributor cannot sign for them, and an agent never signs or pushes.
-- The pull request text is a file written from the real commits, with the title as its first line and these five headings.
+- The pull request text is a file written from the real commits, with the title as its first line and these four headings.
 - `main` accepts changes only through a pull request. It merges when the checks pass on an up to date branch and a maintainer has approved it after its last push.
 - **A pull request is merged with a merge commit.** Never squash and never rebase-merge: a squash removes each commit and its signature from the history, and a rebase-merge drops the signatures. If `main` moved while the branch was waiting, `main` is merged into the branch and any conflict resolved before the push, not after.
 - A change that needs no new version, such as a line of the README, is its own small pull request and needs no build.
@@ -84,10 +84,9 @@ The pull request text looks like this:
 ## Commits
 ## Version
 ## Checks
-## Merging
 ```
 
-Summary is two to six bullets of what a person or a developer gets. Commits is one line per commit, oldest first and the release commit last, with no commit hashes, since signing at the push gives every commit a new one. The file is kept outside the repository and handed over beside the work: its first line is the title after `# `, as the maintainer's `fpush` reads it. Version names which sites were bumped. Checks says what was run and what it showed, then a line that begins "Not run:" with what was not. Merging says the pull request is merged with a merge commit and not squashed. The text has no emoji and no long dash.
+Summary is two to six bullets of what a person or a developer gets. Commits is one line per commit, oldest first and the release commit last, with no commit hashes, since signing at the push gives every commit a new one. The file is kept outside the repository and handed over beside the work: its first line is the title after `# `, as the maintainer's `fpush` reads it. Version names which sites were bumped. Checks says what was run and what it showed, then a line that begins "Not run:" with what was not. The text says only what the change is, not how to merge it or what comes next, and has no emoji and no long dash.
 
 ## The build
 
@@ -143,7 +142,7 @@ When a release has no section of its own in `CHANGELOG.md`, the draft's text is 
 
 ## Rules that never change
 
-- One identity on every commit, and no `Co-Authored-By`, `Claude-Session` or "Generated with" line in a commit or a pull request.
+- One identity on every commit of nodemode-ai's own work, everyone else's own identity on theirs, and no `Co-Authored-By`, `Claude-Session` or "Generated with" line in a commit or a pull request.
 - Another person's commits are never rewritten, re-authored, re-signed, rebased or squashed.
 - Merge commits only. No squash, no rebase-merge, no force push.
 - No agent and no contributor creates or pushes a `compile_v*` branch, publishes a release, or starts the release workflow.

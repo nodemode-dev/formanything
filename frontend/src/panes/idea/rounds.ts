@@ -3,6 +3,7 @@ import type { KeyedSpec } from '../../shell';
 import { I } from './strings';
 import type { Brief, Item, Model, PersonAct, Review, Rounds } from './model';
 import { currentRound, roundOf } from './items';
+import type { Saves } from './saves';
 
 export type Show = 'proposed' | 'round' | 'found' | 'reviews';
 
@@ -109,7 +110,7 @@ function line(b: Brief | null): string {
   return r.blocked || I.roundsBuilding(c, r.done, r.total);
 }
 
-export function mountRounds(card: HTMLElement, m: Model, onSaved: (error: string) => void): { paint(b: Brief | null): void; show(what: Show): void } {
+export function mountRounds(card: HTMLElement, m: Model, onSaved: (error: string) => void, saves: Saves): { paint(b: Brief | null): void; show(what: Show): void } {
   const lineEl = qs(card, '.idea-rounds-line');
   const startBtn = qs<HTMLButtonElement>(card, '.idea-start-go');
   const foundBtn = qs<HTMLButtonElement>(card, '.idea-found-go');
@@ -273,6 +274,11 @@ export function mountRounds(card: HTMLElement, m: Model, onSaved: (error: string
     }
   }
 
+  function saved(then: () => void): void {
+    if (saves.busy()) void saves.flush().then(then);
+    else then();
+  }
+
   function focusAfter(at: number, which: string): void {
     const rows = Array.from(propList.querySelectorAll<HTMLElement>('.idea-prop'));
     const same = rows.find((li) => Number(li.dataset.at) >= at) ?? rows[rows.length - 1];
@@ -289,13 +295,17 @@ export function mountRounds(card: HTMLElement, m: Model, onSaved: (error: string
     const at = Number(li.dataset.at);
     const which = btn.dataset.act ?? '';
     if (which === 'accept' || which === 'drop') {
-      void act(which, { index: at });
-      focusAfter(which === 'drop' ? at : at + 1, which);
+      saved(() => {
+        void act(which, { index: at });
+        focusAfter(which === 'drop' ? at : at + 1, which);
+      });
       return;
     }
     const to = Number(btn.dataset.to);
-    void act('order', { index: at, to });
-    propList.querySelector<HTMLElement>(`li[data-at="${to}"] [data-act="${which}"]`)?.focus();
+    saved(() => {
+      void act('order', { index: at, to });
+      propList.querySelector<HTMLElement>(`li[data-at="${to}"] [data-act="${which}"]`)?.focus();
+    });
   });
 
   startBtn.addEventListener('click', () => {

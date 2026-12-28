@@ -13,7 +13,7 @@ function label(b: Brief): string {
   return words ? (words.length > 80 ? `${words.slice(0, 79)}…` : words) : I.noWords;
 }
 
-export function mountIdeas(box: HTMLElement, ctx: ShellContext, m: Model, write: (p: Project) => Promise<void>, fresh: () => Promise<void>): { refresh(): void; stop(): void } {
+export function mountIdeas(box: HTMLElement, ctx: ShellContext, m: Model, write: (p: Project) => Promise<void>, open: (idea: string) => Promise<unknown>, fresh: () => Promise<void>): { refresh(): void; stop(): void } {
   box.innerHTML = `
     <div class="panel-head"><h2 class="panel-title" id="idea-ideas-title">${esc(I.ideasTitle)}</h2>
       <div class="panel-acts"><button class="btn sm idea-new" type="button" data-act="fresh">${icon('plus')}<span>${esc(I.newIdeaTitle)}</span></button></div>
@@ -103,7 +103,7 @@ export function mountIdeas(box: HTMLElement, ctx: ShellContext, m: Model, write:
     if (!btn || !row || btn.getAttribute('aria-disabled') === 'true') return;
     setText(error, '');
     try {
-      if (row.brief) await m.select(row.brief.idea);
+      if (row.brief) await open(row.brief.idea);
       else if (row.project) await write(row.project);
       refresh();
     } catch (err) {

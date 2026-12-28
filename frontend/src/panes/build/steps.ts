@@ -119,11 +119,15 @@ export function stepsHtml(): string {
   ).join('');
 }
 
+export function plainAddress(address: string): string {
+  return address.split('#')[0];
+}
+
 export function meta(r: StepRow, shown: Shown, now: number): string {
   if (shown === 'absent') return r.reason ?? '';
   if (shown === 'running') {
     const at = Date.parse(r.started_at ?? '');
-    const run = r.serves && r.address ? `${r.address} · ` : '';
+    const run = r.serves && r.address ? `${plainAddress(r.address)} · ` : '';
     return run + B.running(B.took(Number.isNaN(at) ? 0 : now - at));
   }
   if (shown === 'waiting') return B.waiting;

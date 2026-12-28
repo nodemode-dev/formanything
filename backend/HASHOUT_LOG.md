@@ -2,7 +2,7 @@
 
 Living log for the engine (Python, FastAPI). Source files stay comment-free; what they would have said lives here, newest entry first.
 
-Current build version: v0.15.0
+Current build version: v0.15.1
 
 ## Map
 
@@ -41,6 +41,71 @@ the dock's engine (contract clauses 1 to 16 of frontend/src/dock/CONTRACT.md):
     services/claude_code.py   the 0600 MCP config file with formanything_tab and formmcp, the Claude Code tab
     services/chat.py          the stream-JSON conversation, permission answers, replay
 ```
+
+---
+
+## A kit fix can concern some apps only · 0.15.1 (app/services/kit_fixes.py)
+
+About's wrong licence is a fault in an MIT app and the truth in an Apache-2.0 one, and a probe could not tell them apart. A probe's `when` is read by the same `_present`; an app in which it does not hold is passed over.
+
+---
+
+## The source search's limit counts matches · 0.15.1 (app/services/source_read.py)
+
+`_scan` compared the limit with the number of files that had a match, since `found` holds one entry for each file, so a limit of 60 gave up to 500 lines a file and `truncated` said false. It counts the matches of the finished files now.
+
+---
+
+## A whole spec section fits in the question · 0.15.1 (app/operations.py, app/services/consent.py, app/features/spec.py, app/services/spec.py, frontend/src/styles/approval.css, frontend/src/styles/missed.css)
+
+The person must see every argument in full, so a question refused any argument over 2000 characters, and a Features section, which is always written whole, never fitted. The limit stays for every other argument; a parameter may now say how much of it is shown (`Param.shown_max`), and `spec_write`'s text says 60000, the section's own limit. In such a text line breaks are shown as line breaks, since a page of `\u000a` cannot be read; a gap of two or more empty lines still shows its `\u000a` marks, so nothing can be pushed out of sight. The details already scroll inside a fixed height, and a missed question's arguments do now too. `write_ready` checks the text before the person is asked: a text the section would refuse was refused only after they had read and allowed it. The window's own routes took 64 KB, so a section an agent may write in accented letters or Chinese could not be saved again from the window: `BODY_MAX` in `op_routes.py` is 256 KB, four bytes for each of the 60000.
+
+---
+
+## A code block left open cannot take in the sections after it · 0.15.1 (app/services/spec.py)
+
+Headings inside a code block are not sections, and a block counted as open until the next line of backticks, so one fence without its end put every later section inside the one being edited: the pane showed them empty, and the next save wrote the file without them. A section with such a block is refused now, before anything is written. A paper that already has one is read with the block ending at the next section: `_code_lines` pairs the fences, and a section's title that stands only inside a block ends that block, over and over until every title is found. A title that is also there outside the blocks stays code, so an example that shows `## Goal` is left alone. A line such as three backticks, a word and three backticks opens nothing; the preview reads it the same way. `spec_undo` keeps a step it refuses: it was dropped, so trying once lost it.
+
+---
+
+## A brief is never larger than its reader takes, and one rule for the summary · 0.15.1 (app/services/brief.py, app/services/summary_rule.py, app/services/projects.py, app/services/idea_prompt.py, app/features/idea.py, app/features/projects.py)
+
+- The writer allowed 100 reviews of 4000 characters and 40 items, the reader refused a file over 256 KB: a brief with many long reviews was written once more and then gone from the guide, Brief and Ideas. `FILE_MAX` is 4 MB, above the 2 MB the limits come to at four bytes a sign, and `_write` measures before it writes, so nothing that is kept can be too large to read. A brief that was already past the old limit opens again as it is. Its person may have written a second one for the same project meanwhile, so a project's brief is the one started last (`_tied`): the one they see now stays, and the older one is in Ideas again.
+- The summary had three limits: 200 in the brief and in `validate_new`, 160 in the kit, New and the submission, and only the kit refused long dashes and pictographs. `summary_rule.check` holds the kit's rule for both, so an agent hears it at `idea_write` and not after the person has approved New. A brief kept with a longer summary still opens; it is asked to be shortened when it is settled for New, not when it belongs to an app already made.
+
+---
+
+## The projects lock lets go when its file cannot be made · 0.15.1 (app/services/projects.py)
+
+`_FileLock` takes the thread lock first and then makes `projects.lock`. Any error but "it exists" left the method with the thread lock held, so a full disk or a data folder that cannot be written once stopped every reader of the list until a restart. Whatever goes wrong now frees the thread lock, a lock file that could not be written is taken away again, and the refusal names the folder and the reason. On Windows opening a file that another process is just deleting is "access denied", so that is waited on like a held lock. A stale file that cannot be removed used to be tried again without a pause and without an end; it now meets the same five seconds.
+
+A damaged `projects.json` read as an empty list, and the next project opened was saved over it. `_save` looks at the file first (`_keep_unread`): one that is no projects list is renamed to `projects.json.unreadable-<time>`, and one that cannot be read or moved stops the change with a sentence.
+
+---
+
+## The guide reads the submission check's own word, and lets an old failure go · 0.15.1 (app/services/stages.py)
+
+`_submit` looked for `ok` in the kept check, whose field is `passed`, so the last stage was never done and the sentence about the commands and the pull request was never shown.
+
+A desktop step that failed held the guide on "A desktop step failed" even after a desktop build that passed: the freeze of every Web app left such a record. `_desktop` counts only failures that started after the last desktop build that passed.
+
+---
+
+## One search for Python, and one environment for programs outside · 0.15.1 (app/services/kit_tool.py, app/services/runtime.py, app/services/tool_paths.py, app/services/build_steps.py, app/services/submit_check.py, app/services/submit_git.py, app/services/submit_handoff.py, app/services/sources.py)
+
+- The packaged engine ran the kit's tool with the first `python3` of its own path. From the Dock on a Mac that is Apple's, too old for `tomllib`, so New and Check failed while Build had found a good one. `kit_tool.python` asks `tool_paths` as Build does, so the version is checked and the person's choice counts; the answer is kept until the folders searched change or the file goes. `checker_python` looks through the same names and folders, and still takes only a Python that has `jsonschema`. A source run keeps its own interpreter.
+- `runtime.outside_env()` is what a program that is not FormAnything's starts with. The one-file bootloader points `LD_LIBRARY_PATH` at its unpacked folder, and an AppImage's own launcher adds the folders under `APPDIR` before that, so the system's npm, git, cargo and Python loaded the package's OpenSSL and libstdc++. The value from before the bootloader comes back without the AppImage's folders, or the variable goes; the bootloader's `_PYI_` names go too. A source run keeps the person's own value. The dock's terminals and agents have their own functions and are not changed here.
+
+Checked with `sys.frozen` set in a source run; no packaged app was run.
+
+---
+
+## Run's address carries the app's key, and a step ends with its command · 0.15.1 (app/services/build.py, app/features/build.py, app/features/projects.py)
+
+- Since kit 0.11.0 a made app's window needs the one-time code its launcher prints, and Build gave an address of its own making, so the app opened with nothing in it. `_opens` takes the address with `#claim=` from the step's own lines, and falls back to the plain one (older apps, and Web apps, which have no engine). It is `Job.opens`, held in memory while Run serves; `steps.json`, the log's own line and the summary keep the plain address, because the code is worth nothing after the run.
+- `_spawn` read the output until every holder of the pipe closed it, so a tool that leaves a server behind in a session of its own (a compiler cache, a build daemon) kept its step running for ever, and a cancel could not reach it. A thread reads now and the step waits for its command: two seconds more for the last lines (five after a cancel, so the hard stop comes first), then the group is signalled, one second more, and the step goes on. The thread keeps reading and drops what comes, so the process left behind meets neither a closed nor a full pipe. The log and the sentence say that it is still running.
+- The Web kit has nothing to freeze, so the self-check is skipped for it when no engine was made; every other kit still fails there.
+- Forget is refused while a step or Run is going, before anybody is asked: the row is what `cancel` and `status` found the project by. Both now look at the running job first, so a row lost another way (the app's id changed on disk) still leaves a Stop.
 
 ---
 

@@ -17,7 +17,7 @@
     "rust_targets": "",
     "rust_cache": ["src-tauri"],
     "go": "",
-    "linux_packages": "libdbus-1-dev",
+    "linux_packages": "libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf libdbus-1-dev",
     "windows_msvc": false
   },
   "build": {

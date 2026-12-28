@@ -2,7 +2,7 @@
 
 Living log for the window: the shell, the shared styles, the engine client, the build files and the panes. Source files stay comment-free; what they would have said lives here. Newest entry first.
 
-Current build version: v0.15.0
+Current build version: v0.15.1
 
 ## Org-navi-map
 
@@ -35,6 +35,41 @@ frontend/
     └── panes/<name>/     one folder per pane, found by the shell (home, new, project, check, build: its style sheet is styles/build.css, its gate line is shared with project and check;
                           docs and prefs at the sidebar's foot)
 ```
+
+---
+
+## Vite 8.3.8 · 0.15.1 (package.json, package-lock.json)
+
+GHSA-p4f5-76q4-ffq7 (critical, Vite 8.3.0 to 8.3.6) lets a development server that is open to the network run foreign code. This one never is (`server.host` is false), and Vite does not ship in the app, so nobody was at risk. Pinned exactly; the lock file is npm's own and moves nothing but Vite. The kit's template has the same change (`kit/HASHOUT_LOG.md`).
+
+## One click answers one question · 0.15.1 (src/shell/approval.ts)
+
+With two questions waiting, the next one was painted into the same dialog with its buttons in the same place, so the second click of a double click allowed a request nobody had read. Allow once and Always allow are disabled for 600 ms each time another question is shown, longer than the systems' usual double click. Deny and Escape work at once, because no is always safe. A new question also starts at the top of its text.
+
+---
+
+## Spec text that is not saved stays with its project · 0.15.1 (src/panes/spec/index.ts, src/strings.ts)
+
+Opening another project filled every field from the new one and dropped what was typed. The typed text, with the saved text and the base it was typed over, is kept in memory by project before the project changes, and put back when that project is read again. It keeps its old base on purpose: with the base just read, a save would write over what an agent changed in the meantime, unseen. A field whose text equals what was read counts as saved. A save that ends after the project changed touches its own project's text, not the field on screen. Closing the page asks while any project has such text. Undo refuses while the section it would change has unsaved text, and its refusals stay on screen: the read after them used to clear them. Start the spec no longer replaces an instead-of line that is not saved.
+
+---
+
+## What is typed in a brief is saved where it was typed · 0.15.1 (src/panes/idea/saves.ts, index.ts, items.ts, rounds.ts, ideas.ts, project.ts, model.ts)
+
+A field saves 450 ms after the last key. Anything pressed inside that time ran first: Remove and Move changed the places of the list and the waiting edit, sent by place, hit another item; opening another idea or project changed the current one and the waiting text went there; and the agent button failed on an item's key.
+
+- `saves.ts` holds each waiting save with the function that sends it, and sends one after the other, so a save already on its way is waited for too. The idea and the text are taken when the key is pressed: a late save can only reach the idea it was typed in.
+- Remove, Up, Down, and accepting, dropping or moving a proposed item wait for the open saves. When an item's text was refused, the list is not moved: its box takes the focus and its line says why. A second press while one is running is ignored, since the places on screen are old by then. Settle stops when a field could not be saved.
+- Every change of idea goes through `leave`: send what waits, put away what was refused or not answered under its idea (`drafts`, in memory), clear the marks, then select. `takeUp` puts such text back when its idea is shown again and tries once more. Without this the refused text stayed in the box over the next idea. `fresh` counts the changes under way, so the box with the focus is filled too; while an idea is being made from the first words it is 0, and typing is never touched. A key pressed while `fresh` is above 0 is not saved: no idea is current then, so its save went to the idea that was about to open, with the text of the one before. With two changes under way only the first puts text away and only the last takes it up.
+- When the brief of a newly opened project cannot be read, the pane lets go of the project before it.
+
+Items still have no ids: an edit made while an agent adds or removes an item above it goes by place.
+
+---
+
+## Run's card opens the app with its key · 0.15.1 (src/panes/build/index.ts, src/panes/build/steps.ts, src/strings.ts)
+
+The address the engine gives for Run may end in `#claim=` and a code. The Address row and Open use it whole, since a copied address without the code opens an app that answers nothing; the row cuts it with an ellipsis and has it in its tooltip, so nothing moves. The step's own line and the sentence under it show `plainAddress`. The code works for one window, so the card's lead says to press Open once and reload that window.
 
 ---
 

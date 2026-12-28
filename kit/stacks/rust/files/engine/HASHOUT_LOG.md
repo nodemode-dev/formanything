@@ -2,6 +2,10 @@
 
 Living record of decisions and removed context for the engine, newest first. Read before editing.
 
+## A notes file the engine cannot use is never written over · kit fix unread-file-kept (src/document.rs)
+
+Only a missing `notes.json` starts empty. A damaged one is renamed to `notes.json.unreadable-<time>` and the log says so. One that cannot be read, or whose `version` is above `VERSION`, stays where it is: `refusal` holds the sentence, and `run` answers with it and puts the notes back before anything is saved. Raise `VERSION` whenever the format changes.
+
 ## One crate, two uses · 0.1.0 (src/lib.rs, src/main.rs, ../src-tauri/src/engine.rs)
 
 The desktop shell links the crate and calls `server::start` in its own process, so a start needs no second program, no key on standard output and no process to end. The same crate is the program `formstarter-engine`, which serves MCP on stdio, the command line and the engine from source. The window's files come through one function type, `Pages`: the program reads a folder, the shell hands over the files Tauri packed.

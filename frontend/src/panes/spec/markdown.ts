@@ -1,6 +1,7 @@
 import { esc } from '../../shell';
 
 const TAG = /\[((?:S\d+|B\d+|our own design)(?:[,;] ?(?:S\d+|B\d+|our own design))*)\]/g;
+const FENCE = /^\s*`{3,}[^`]*$/;
 
 function inline(text: string): string {
   const parts = text.split(/(`[^`]+`)/g);
@@ -32,13 +33,13 @@ export function markdown(source: string): string {
   for (const raw of source.split('\n')) {
     const line = raw.replace(/\s+$/, '');
     if (fence) {
-      if (line.trim().startsWith('```')) {
+      if (FENCE.test(line)) {
         out.push(`<pre>${esc(fence.join('\n'))}</pre>`);
         fence = null;
       } else fence.push(raw);
       continue;
     }
-    if (line.trim().startsWith('```')) {
+    if (FENCE.test(line)) {
       flushPara();
       flushList();
       fence = [];

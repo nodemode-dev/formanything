@@ -103,7 +103,7 @@ fn agent_key(data: &Path) -> Result<String, String> {
 }
 
 pub fn forward(address: &Address, key: &str, text: &str, version: &str, agent: &str) -> Result<String, Lost> {
-    let headers = [("Content-Type", "application/json"), ("Accept", "application/json"), (guard::HEADER, key), ("X-FormStarter-Agent", agent), ("MCP-Protocol-Version", version)];
+    let headers = [("Content-Type", "application/json"), ("Accept", "application/json"), (guard::HEADER, key), ("x-formstarter-agent", agent), ("MCP-Protocol-Version", version)];
     match post(address, "POST", "/mcp", &headers, text, CALL_WAIT)? {
         (200 | 202, body) => Ok(body),
         (status, body) => Err(Lost::Said(status, body.chars().take(300).collect())),

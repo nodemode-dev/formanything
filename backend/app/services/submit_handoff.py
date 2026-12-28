@@ -1,9 +1,8 @@
-import os
 import subprocess
 import tempfile
 from pathlib import Path
 
-from app.services import paths
+from app.services import paths, runtime
 from app.services import submit_sources as sources
 
 TOOL = "tools/handoff.py"
@@ -17,7 +16,7 @@ FILES = {
 
 
 def _env() -> dict:
-    env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON") and k not in ("GH_TOKEN", "GITHUB_TOKEN")}
+    env = {k: v for k, v in runtime.outside_env().items() if not k.startswith("PYTHON") and k not in ("GH_TOKEN", "GITHUB_TOKEN")}
     env["PYTHONIOENCODING"] = "utf-8"
     return env
 

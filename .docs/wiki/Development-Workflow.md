@@ -9,7 +9,7 @@ How changes are made to FormAnything: the conventions, what CI checks, and where
 | Surgical edits | an existing file is changed by hand, one region at a time; no patch, `sed -i`, codemod or edit script |
 | No comments in code | near-zero comments and no commented-out code. Why a thing is the way it is goes into the `HASHOUT_LOG.md` beside the code, in the same commit: `backend/HASHOUT_LOG.md`, `frontend/HASHOUT_LOG.md`, `src-tauri/HASHOUT_LOG.md`, `setup/HASHOUT_LOG.md`, `kit/HASHOUT_LOG.md`, `android/HASHOUT_LOG.md`. Read the log before editing that tree |
 | Versions with dots | `vx.y.z`, the same on every version site |
-| Commits | author and committer `nodemode-ai <mackin@nodemode.ai>`, no co-author, session or "Generated with" line. Style: `type(scope): lowercase sentence describing the effect (x.y.z)` |
+| Commits | author and committer `nodemode-ai <mackin@nodemode.ai>` for nodemode-ai's own work; a contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email; nobody else's commits are re-authored, re-signed, squashed or rebased. No co-author, session or "Generated with" line. Style: `type(scope): lowercase sentence describing the effect (x.y.z)` |
 | Pull requests | merged into `main` with a merge commit through the maintainer's `fpush`; never squashed or rebase-merged |
 | Characters | no emoji, no em dash and no en dash anywhere; use the interpunct, a comma, a colon or a new sentence |
 | One table | a new step is an operation in `backend/app/operations.py`'s table, so the window, the CLI and MCP stay the same (see [[Engine]]) |

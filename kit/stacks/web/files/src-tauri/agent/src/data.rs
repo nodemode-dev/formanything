@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{json, Value};
 
@@ -83,6 +84,16 @@ pub fn write(folder: &Path, files: &BTreeMap<String, String>) -> Result<(), Stri
         write_private(&folder.join(name), text).map_err(|e| format!("{name} could not be written ({e})"))?;
     }
     Ok(())
+}
+
+pub fn set_aside(folder: &Path, name: &str) -> Result<(), String> {
+    let path = folder.join(known(name)?);
+    let seconds = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or_default();
+    let aside = path.with_file_name(format!("{name}.unreadable-{seconds}"));
+    if aside.exists() {
+        return Err(format!("{} is there already", aside.display()));
+    }
+    fs::rename(&path, &aside).map_err(|e| e.to_string())
 }
 
 fn value(folder: &Path, name: &str) -> Value {

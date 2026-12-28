@@ -2,6 +2,10 @@
 
 Why the window is the way it is. Newest entry first.
 
+## The key's headers carry the id, and a refused claim says why · kit fix key-header (src/io/api.ts, src/ui/status.ts)
+
+The headers are `x-formstarter-token` and `x-formstarter-claim`, spelled with the app's id as the engine's guard spells them. Spelled with the display name they reach a guard that looks for the id, and an app whose id is not its name in lower case refuses its own window. When the launcher's one-time code was already used, the engine answers 409 with a sentence; `keyRefusal()` keeps it and the status bar shows it in place of the general one.
+
 ## Right-click does not open the browser's menu · kit fix right-click-menu (src/ui/browser-menu.ts, src/ui/context-menu.ts, src/main.ts, public/splash.html)
 
 The window is a web page in a web view, so a right-click opened the browser's own menu (Back, Refresh, Save as, Print). `browser-menu.ts` is the family's file, copied whole: one listener on `document`, in the bubble phase, so the app's own menus (`context-menu.ts`) run first. Those open with text selected too: they used to step aside there for the browser's Copy, and with that menu hidden a right-click opened nothing. The module keeps the browser's menu only where text is typed. `closest("input")` alone would keep it on sliders, checkboxes and colour swatches too, so those types are named and left out. The terminal is kept because xterm moves its text box under the pointer, so the menu there is Cut, Copy and Paste. Android is skipped: a long press selects text there and no browser menu exists. The splash has no module, so it carries the one line itself. A second window, or a frame the window can reach, needs its own call.

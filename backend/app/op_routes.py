@@ -9,7 +9,7 @@ from starlette.concurrency import run_in_threadpool
 from app import operations
 from app.services.errors import OpError, answer
 
-BODY_MAX = 64 * 1024
+BODY_MAX = 256 * 1024
 log = logging.getLogger("formanything")
 
 

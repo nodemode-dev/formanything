@@ -25,7 +25,7 @@ Write all of them down before running anything; `new` writes each one into dozen
 
 | Name | Rule | Example |
 | --- | --- | --- |
-| id (`--id`) | `^[a-z][a-z0-9]{1,31}$`: lower-case letters and digits, no hyphen, because it is written inside Python and Rust names. It is the launcher, the registry name and the catalogue id. | `formdemo` |
+| id (`--id`) | `^[a-z][a-z0-9]{1,31}$`: lower-case letters and digits, no hyphen, because it is written inside Python and Rust names. It is the launcher, the registry name and the catalogue id, so it cannot be the name of a file or folder every app has at its root (`docs`, `agents`, `setup`, `skills`, `apps`) or of a Windows device (`con`, `nul`). | `formdemo` |
 | display name (`--name`) | One word of letters and digits starting with a letter, 2 to 40 characters. `FormDemo`, never `Form Demo`. | `FormDemo` |
 | identifier (`--identifier`) | `^[a-z0-9]+(\.[a-z0-9-]+)+$`. Default `ai.nodemode.[id]`, which is what the family's signing and FormPortal expect for a build in nodemode-dev (clause 4.6). | `ai.nodemode.formdemo` |
 | kind (`--kind`) | `^[a-z][a-z-]{1,23}$`, the catalogue group. Default the id without `form` (formdemo is `demo`), never the template's `starter`. | `charts` |
@@ -75,7 +75,7 @@ git add -A
 git commit -m "chore(scaffold): start formdemo from the FormStarter template (0.1.0)"
 ```
 
-This is the one commit that stages the whole tree at once; every later commit stages its own paths. Use the commit identity the app's `CLAUDE.md` names (it says `nodemode-ai` until you change the Commits section to your own). The first commit being the template's output, untouched, lets a reviewer read every later change as the app's own work.
+This is the one commit that stages the whole tree at once; every later commit stages its own paths. Use the commit identity the app's `CLAUDE.md` names: the person making the app, as git is already set up on their computer, never `nodemode-ai` unless that is who is making it. The first commit being the template's output, untouched, lets a reviewer read every later change as the app's own work.
 
 ### 4. The first five minutes
 

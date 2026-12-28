@@ -3,7 +3,7 @@
   "format_version": 1,
   "about": [
     "Faults of the app template fixed after apps were made from it. Each entry says what a person sees while the fault is in an app, where the template now does it, and how to bring an app up to it, for an agent that has only the app and the entry.",
-    "probe tells, from the app's files and without running anything, that the fix is absent: look lists file patterns relative to the app's folder; the fix is present when every pattern in present matches somewhere in those files and no pattern in absent does.",
+    "probe tells, from the app's files and without running anything, that the fix is absent: look lists file patterns relative to the app's folder; the fix is present when every pattern in present matches somewhere in those files and no pattern in absent does. A probe with when, read the same way, concerns only the apps in which when holds.",
     "An app that does the same thing its own way, or that has no use for a fix, records it in any HASHOUT_LOG.md of the app with the words kit fix and the entry's id (kit fix palette-answer), saying how or why; a reader then counts the fix as present.",
     "The names in files are the template's (formstarter, FormStarter, FORMSTARTER_); in an app they carry the app's own id, name and prefix."
   ],
@@ -595,6 +595,22 @@
       }
     },
     {
+      "id": "key-header",
+      "since": "0.15.1",
+      "title": "The engine refuses the app's own window when the app's id is not its name in lower case",
+      "sees": "An app such as FormDemo with the id demo opens with nothing in it, and an agent outside it gets no answer: the window and the bridge name the header that carries the key after the app's name, and the engine looks for one named after its id.",
+      "files": ["frontend/src/io/api.ts", "backend/app/automation/stdio.py", "backend/app/services/agent_programs.py", "engine/src/programs.rs", "engine/src/stdio.rs", "engine/internal/guard/guard.go"],
+      "how": [
+        "Name the headers after the id, in lower case, wherever the app sends or reads them: x-<id>-token, x-<id>-claim and x-<id>-agent. In the window that is claimKey and keyHeaders in frontend/src/io/api.ts.",
+        "In a Python app change HEADER in backend/app/services/agent_programs.py and the two headers in backend/app/automation/stdio.py; backend/app/core/guard.py already uses the id. In a Rust app change HEADER in engine/src/programs.rs and the agent header in engine/src/stdio.rs. In a Go app change Header and ClaimHeader in engine/internal/guard/guard.go in the same commit as the window, because there both sides used the name.",
+        "Check: start the app with ./<app> boot, open the address it prints, and see that Home counts the notes and New Note adds one. Log it in frontend/HASHOUT_LOG.md."
+      ],
+      "probe": {
+        "look": ["frontend/src/io/api.ts"],
+        "absent": ["(?is)'([a-z0-9]+)-token'.*?'x-(?!\\1-token')[a-z0-9]+-token'"]
+      }
+    },
+    {
       "id": "right-click-menu",
       "since": "0.14.1",
       "title": "A right-click in the window opens the browser's menu",
@@ -610,6 +626,80 @@
       "probe": {
         "look": ["frontend/src/**/*.ts"],
         "present": ["\\bhideBrowserMenu\\(\\)"]
+      }
+    },
+    {
+      "id": "unread-file-kept",
+      "since": "0.15.1",
+      "title": "A saved file the app cannot read is replaced by an empty one",
+      "sees": "When the app's own file is damaged, cannot be read for a moment or was written by a newer version, the app opens empty without a word, and the next change writes over the file, so the person's work in it is gone.",
+      "files": ["backend/app/doc/document.py", "engine/internal/doc/doc.go", "engine/src/document.rs", "frontend/src/engine/document.ts", "frontend/src/engine/host.ts", "src-tauri/src/engine.rs", "src-tauri/agent/src/data.rs", "src-tauri/build.rs", "src-tauri/capabilities/default.json"],
+      "how": [
+        "Find where the app reads its own document when it starts: in the template it is load in backend/app/doc/document.py (Python), internal/doc/doc.go (Go), Inner::read in src/document.rs (Rust) and load in frontend/src/engine/document.ts (Web). Only a file that is not there means a new start.",
+        "A file that is not what the app writes (cut off, not JSON, another format, a part of the wrong kind) is renamed to <name>.unreadable-<time>, never over a file that is there, with a line in the log; then the app starts empty.",
+        "A file that cannot be read, one whose version is above the app's own, and a damaged one that cannot be renamed stay where they are: the app keeps the sentence that says so, and every change is refused with it before anything is changed or saved.",
+        "Read the version before the rest, since a newer file may have another shape, and raise the version whenever the app's own format changes.",
+        "In a Web app take setAside and readText from host.ts and the set_aside command in the shell (engine.rs, data.rs, its name in build.rs and engine:allow-set-aside in the capability). Do the same for every other file the app keeps a person's work in.",
+        "Check with a copy of a real file: cut its last lines, start the app and add something, and the cut file is still there beside the new one; set its version one higher, and the change is refused and the file is as it was. Log it beside the code."
+      ],
+      "probe": {
+        "look": ["**/document.py", "**/doc.go", "**/document.rs", "frontend/src/engine/document.ts"],
+        "absent": ["data\\.get\\(\"format\"\\) != FORMAT:\\s+return\\b", "held\\.Format != format \\{\\s+return\\b", "read_json\\(&folder\\.join\\(FILE\\)\\)", "kept\\.format !== FORMAT\\) return\\b"]
+      }
+    },
+    {
+      "id": "about-licence",
+      "since": "0.15.1",
+      "title": "About names Apache-2.0 in an app under another licence",
+      "sees": "Help, About ends with \"Runs locally, with no account. Apache-2.0.\" although the app was made under another licence, such as MIT or GPL-3.0-only.",
+      "files": ["frontend/src/ui/help.ts"],
+      "how": [
+        "In frontend/src/ui/help.ts, in the About dialog, write the app's own licence id in place of Apache-2.0: the id in the license field of frontend/package.json.",
+        "Check: open Help, About, and it names the licence that is in LICENSE. Log it in frontend/HASHOUT_LOG.md."
+      ],
+      "probe": {
+        "when": {
+          "look": ["frontend/package.json"],
+          "present": ["\"license\"\\s*:"],
+          "absent": ["\"license\"\\s*:\\s*\"Apache-2\\.0\""]
+        },
+        "look": ["frontend/src/**/*.ts"],
+        "absent": ["with no account\\. Apache-2\\.0\\."]
+      }
+    },
+    {
+      "id": "linux-packages",
+      "since": "0.15.1",
+      "title": "The Linux build of a Rust or Web app asks for one package in place of the needed list",
+      "sees": "Built by formcompiler or by the registry's candidate build on Linux, the app stops at install-desktop, because the web view's library is not there.",
+      "files": ["apps/formstarter.json"],
+      "how": [
+        "In apps/<app>.json set toolchain.linux_packages to \"libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf libdbus-1-dev\", with any package of the app's own after them. A value there replaces formcompiler's list and does not add to it; an empty one keeps that list.",
+        "Check: python3 -I kit/tools/formapp.py entry <folder> prints the whole list."
+      ],
+      "probe": {
+        "look": ["apps/*.json"],
+        "absent": ["\"linux_packages\"\\s*:\\s*\"libdbus-1-dev\""]
+      }
+    },
+    {
+      "id": "vite-8-3-8",
+      "since": "0.15.1",
+      "title": "The window's development tool, Vite, has a critical advisory",
+      "sees": "Nothing while the app runs: no built app holds Vite. npm audit reports GHSA-p4f5-76q4-ffq7 for Vite 8.3.0 to 8.3.6, whose development server can be made to run foreign code when it is open to the network.",
+      "files": [
+        "frontend/package.json",
+        "frontend/package-lock.json",
+        "NOTICE.md"
+      ],
+      "how": [
+        "In frontend/ run npm install --save-dev --save-exact vite@8.3.8; it writes package.json and package-lock.json. Name the new version where NOTICE.md lists the build tools.",
+        "Keep server.host and preview.host false in frontend/vite.config.ts, as the template has them.",
+        "Check: npm audit no longer names vite, and npm run build passes."
+      ],
+      "probe": {
+        "look": ["frontend/package.json"],
+        "absent": ["\"vite\"\\s*:\\s*\"[~^]?8\\.3\\.[0-6]\""]
       }
     }
   ]

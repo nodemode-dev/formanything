@@ -85,6 +85,7 @@
           "Code taken from any other source keeps its own licence and notice and gets its `NOTICE.md` row; the owners weigh the licence at review."
         ]
       },
+      {"files": ["frontend/src/ui/help.ts"], "text": "with no account. Apache-2.0.", "with": "with no account. {id}."},
       {"files": ["frontend/package-lock.json"], "text": "\"license\": \"Apache-2.0\",\n      \"dependencies\": {", "with": "\"license\": \"{id}\",\n      \"dependencies\": {"},
       {
         "files": ["src-tauri/tauri.conf.json"],

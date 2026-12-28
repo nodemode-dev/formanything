@@ -154,10 +154,11 @@ def _run(rows: dict) -> dict:
 
 
 def _desktop(rows: dict, ev: dict | None = None) -> dict:
-    bad = _failed(rows, DESKTOP_STEPS)
+    made = rows.get("desktop-build") or {}
+    since = str(made.get("started_at") or "") if made.get("state") == "passed" else ""
+    bad = _failed({n: r for n, r in rows.items() if str(r.get("started_at") or "") >= since}, DESKTOP_STEPS)
     if bad:
         return {"state": "failed", "step": bad["step"], "said": f"{bad.get('title') or bad['step']} failed."}
-    made = rows.get("desktop-build") or {}
     if made.get("state") == "passed":
         return {"state": "done", "step": None, "said": "The desktop app was built."}
     if made.get("state") == "running":
@@ -177,7 +178,7 @@ def _submit(pid: str) -> dict:
     yours = [r for r in rows if r["key"] not in PAPERS and r["key"] not in PERSONS and r["state"] == "missing"]
     mine = [r for r in rows if r["key"] in PERSONS and r["state"] == "missing"]
     kept = found.get("check") or {}
-    checked = bool(kept) and not found.get("stale", {}).get("check") and kept.get("ok") is True
+    checked = bool(kept) and not found.get("stale", {}).get("check") and kept.get("passed") is True
     return {"status": found, "papers": papers, "yours": yours, "mine": mine, "checked": checked}
 
 

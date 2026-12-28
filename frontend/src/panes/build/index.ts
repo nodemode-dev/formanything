@@ -2,7 +2,7 @@ import './build.css';
 import { ago, errorText, esc, icon, listState, qs, S, setAttr, setHtml, setText } from '../../shell';
 import type { CheckRun, Columns, PaneDef, Project, ShellContext } from '../../shell';
 import { LogView, LOG_SCREEN } from './log';
-import { foundLine, foundOutside, machineLine, ORDER, paintStep, shownState, stepsHtml } from './steps';
+import { foundLine, foundOutside, machineLine, ORDER, paintStep, plainAddress, shownState, stepsHtml } from './steps';
 import { F } from './found';
 import type { Overview, Ports, StepRow } from './steps';
 import { gateHtml, gateOf, GONE, paintGate } from './gate';
@@ -157,6 +157,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (key === 'address') {
       const a = qs<HTMLAnchorElement>(dd, 'a');
       setText(a, value || B.notRunning);
+      setAttr(a, 'title', value || null);
       setAttr(a, 'href', value || null);
     } else {
       setText(dd, value || S.common.none);
@@ -174,7 +175,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   function noteFor(step: string): void {
     const r = rows.get(step);
     if (!r) note = { text: '', tone: 'wait', glyph: 'review' };
-    else if (r.state === 'running' && r.serves && r.address) note = { text: B.answers(r.address), tone: 'up', glyph: 'check' };
+    else if (r.state === 'running' && r.serves && r.address) note = { text: B.answers(plainAddress(r.address)), tone: 'up', glyph: 'check' };
     else if (r.state === 'running') note = { text: r.described, tone: 'wait', glyph: 'wait' };
     else if (r.state === 'failed') note = { text: r.summary ?? '', tone: 'down', glyph: 'error' };
     else if (r.state === 'cancelled') note = { text: r.summary ?? '', tone: 'wait', glyph: 'stopped' };

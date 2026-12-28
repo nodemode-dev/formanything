@@ -29,6 +29,7 @@ class Param:
     local_path: bool = False
     cli_default: Any = None
     items: dict | None = None
+    shown_max: int | None = None
 
 
 @dataclass

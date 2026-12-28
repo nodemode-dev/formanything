@@ -95,7 +95,7 @@ register(
        "and its last run: state (none, waiting, running, passed, failed, cancelled), when, how long, the exit code, for a failure one sentence from the end of its log, and for a desktop build the bundles it made (name, kind, size in bytes, path). "
        "Each step also has evidence, read from the disk and never run: {found, what, when} for a step whose output is there even if FormAnything did not run it (the installs, the built window, the frozen engine, the Rust build, the bundles); bundles lists every bundle found. "
        "machine says which file each tool is and where it was found, or where FormAnything looked (chosen is what Where tools are holds, build_tools). "
-       "Also the app's ports, Run's address while it serves, where Rust builds (rust), and what the build cannot do on this computer (limits: signing, notarising, other systems' bundles).",
+       "Also the app's ports, Run's address while it serves (one that ends in #claim= and a code gives the app's key to the first window that opens it, once for each run, so leave it to the person unless they ask you to open the app), where Rust builds (rust), and what the build cannot do on this computer (limits: signing, notarising, other systems' bundles).",
        steps, [P_ID], route=("GET", "/api/projects/{id}/build/steps"), cli=("build", "steps")),
     Op("build_start", "Build", "Run one build step in the project's folder, with a fixed argument list, no shell, and FormAnything's own settings and any signing keys removed from the environment: "
        "doctor, install (--lite), install-desktop, build (the window), freeze (the engine, then the frozen engine's own --selfcheck), cargo-check (cargo check --locked in src-tauri), "

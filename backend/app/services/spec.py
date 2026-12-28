@@ -23,6 +23,7 @@ DAY = re.compile(r"^(\d{4})-(\d{2})-(\d{2})\Z")
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 LIMITS = {"address": 600, "kind": 120, "title": 200, "established": 2000, "used_for": 400}
 HEADING = re.compile(r"^## (.+?)\s*$")
+FENCE = re.compile(r"^\s*`{3,}[^`]*$")
 BORROWED = re.compile(r"^- \*\*\[B(\d+)\]\*\* (.*)$")
 BORROWED_REPO = re.compile(r"\(`([^`]+)`\)")
 BORROWED_PATH = re.compile(r" · `([^`]+)` · ")
@@ -43,6 +44,7 @@ SECTIONS = (
     {"key": "borrowed", "title": "Borrowed parts", "file": "PROVENANCE.md"},
 )
 SECTION = {m["key"]: m for m in SECTIONS}
+PAPER_TITLES = frozenset(m["title"].lower() for m in SECTIONS if m["file"] != ROW)
 PROSE = ("Goal", "Non-goals", "Who it is for", "Open questions")
 SECTION_MAX = 60000
 ALT_MAX = 60
@@ -278,13 +280,11 @@ def cross(spec_text: str, sources: list[dict], others: list[str] | None = None, 
         for mark in TAG.findall(CODE_SPAN.sub("", outside)):
             cited.update(SOURCE.findall(mark))
     unsourced = []
-    fenced = False
     skip = prose or set()
-    for number, line in enumerate(spec_text.splitlines(), 1):
-        if line.strip().startswith("```"):
-            fenced = not fenced
-            continue
-        if fenced or PLACEHOLDER.match(line.strip()):
+    lines = spec_text.splitlines()
+    code = _code_lines(lines)
+    for number, line in enumerate(lines, 1):
+        if number - 1 in code or PLACEHOLDER.match(line.strip()):
             continue
         marks = TAG.findall(CODE_SPAN.sub("", line))
         for mark in marks:
@@ -332,15 +332,37 @@ def _day(value) -> date:
         raise OpError("bad_request", f"read is not a real date: {exc}", "read") from exc
 
 
+def _code_lines(lines: list[str]) -> set[int]:
+    titles = {}
+    for number, line in enumerate(lines):
+        found = HEADING.match(line)
+        if found and _norm(found.group(1)) in PAPER_TITLES:
+            titles[number] = _norm(found.group(1))
+    ends: set[str] = set()
+    while True:
+        code: set[int] = set()
+        start = None
+        for number, line in enumerate(lines):
+            if titles.get(number) in ends:
+                start = None
+            elif FENCE.match(line):
+                if start is None:
+                    start = number
+                else:
+                    code.update(range(start, number + 1))
+                    start = None
+        hidden = set(titles.values()) - {title for number, title in titles.items() if number not in code}
+        if not hidden:
+            return code
+        ends |= hidden
+
+
 def _split(text: str) -> tuple[list[str], list[dict]]:
     lines = text.splitlines()
     parts: list[dict] = []
-    fenced = False
+    code = _code_lines(lines)
     for number, line in enumerate(lines):
-        if line.strip().startswith("```"):
-            fenced = not fenced
-            continue
-        found = None if fenced else HEADING.match(line)
+        found = None if number in code else HEADING.match(line)
         if found:
             if parts:
                 parts[-1]["end"] = number
@@ -527,6 +549,8 @@ def _clean_text(value, key: str) -> str:
         text = " ".join(text.split())
     elif any(HEADING.match(line) or line.startswith("# ") for line in text.splitlines()):
         raise OpError("bad_request", "a section's text cannot hold a heading of level one or two; use ### for its parts", "text")
+    elif sum(1 for line in text.splitlines() if FENCE.match(line)) % 2:
+        raise OpError("bad_request", "text opens a code block that is never closed, which would take in the sections after it; put a line of three backticks where the code ends", "text")
     return "\n".join(_trim(text.split("\n")))
 
 
@@ -586,12 +610,16 @@ def _write(root: Path, key: str, text: str | None) -> None:
     _save(target, _put(current["text"], meta["title"], text or "", order, meta.get("fallback", False)))
 
 
-def write(pid: str, section, text, base=None) -> dict:
-    if section not in SECTION:
+def checked(section, text) -> str:
+    if not isinstance(section, str) or section not in SECTION:
         raise OpError("bad_request", f"section is one of {', '.join(SECTION)}", "section")
+    return _clean_text(text, section)
+
+
+def write(pid: str, section, text, base=None) -> dict:
     if base is not None and not isinstance(base, str):
         raise OpError("bad_request", "base is the text the section's base was read as", "base")
-    clean = _clean_text(text, section)
+    clean = checked(section, text)
     root = projects.folder(pid)
     with _lock(pid):
         _exists, before = _current(root, section)
@@ -617,7 +645,6 @@ def undo(pid: str) -> dict:
         last = entries_[-1]
         _exists, now = _current(root, last["section"])
         if now != last["after"]:
-            entries_.pop()
             raise OpError("bad_request", f"the {SECTION[last['section']]['title']} section was changed outside this session's last edit, so that edit is not undone; read the spec again", "id")
         _write(root, last["section"], last["before"])
         entries_.pop()

@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.15.1 · 2026-12-25
+
+A fix release: what you write in Spec and Ideas stays where you wrote it, the app you build opens ready to use, and apps made from now on never write over a file they could not read.
+
+### Changed
+- Forget waits until the project's app or build step has been stopped in Build. Before, the app kept running with no way to stop it.
+- The one-line summary in Ideas and Brief follows the rule New has: at most 160 characters, no long dash and no emoji. Before, New refused it after the brief was settled.
+- Check also reads source folders named build, dist or target, and requirement lines that point to other packages. What it finds there is a warning for now and refuses nothing.
+
+### Fixed
+- Spec: a section with a code block that is never closed is refused with a sentence. Before, it hid the sections after it, and the next save removed them from the file. A file that already has one shows all its sections again.
+- Spec: text you have not saved is still there after you open another project and come back. Before, it was gone. Undo asks you to save or revert such text first, and says why when it refuses.
+- Ideas and Brief: what you type stays with the item and the idea you typed it in, also when you remove, move or open something right after. Before, it could land in another one or be lost.
+- Ideas and Brief: a brief with many long reviews stays readable, and briefs that had vanished open again.
+- Build: Open on the Run card opens your app with its key. Before, an app with an engine opened with nothing in it. The address is good for one window in each run; reload that window for a fresh look.
+- Build: Engine freeze passes for an app from the Web kit, so Build all goes on, and the guide goes on after a desktop build that passed.
+- Build: a step ends when its command ends, also when a tool leaves a program running. Before, it ran for ever and Cancel did nothing.
+- New, Check and Submit find Python the way Build does. Before, the installed app could take one that is too old. On Linux the programs FormAnything starts use your system's libraries, not the app's own.
+- New refuses at once a name every app already uses for a folder, such as Docs or Skills. Before, it stopped halfway and left a half-made folder.
+- A full disk or a folder that cannot be written no longer stops the projects list until a restart, and a damaged list is kept beside the new one.
+- Questions: a double click on Allow once answers one question and not the next one too. An agent can ask to write a whole spec section, up to 60000 characters, and you can read all of it before you answer.
+- The guide sees that a submission passed its check and tells you to open the pull request.
+- Search in pulled source stops at its limit and says when there is more.
+- Check accepts a browser's user agent and requirements pinned with hashes.
+- Apps made from now on, with any starter kit, keep a data file they cannot read and say so, open with their key also when the id is not the name in lower case, and name their own licence in About. Rust and Web apps name every package their Linux build needs. An app made earlier finds each of these under Kit fixes, with how to bring it in.
+
 ## v0.15.0 · 2026-12-25
 
 FormAnything opens on Android, and an app you make there can be saved out of it. This was checked on a computer that imitates Android, not on a phone or tablet.

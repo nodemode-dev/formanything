@@ -58,7 +58,8 @@ start, which always ask. Leave that choice to the person: never ask them to trus
   kind, bundle identifier, the window, preview and engine ports its files set, when it was opened
   and whether its folder is still there.
 - `formanything_projects_forget` (can change something): Remove a project from the list. No file is
-  deleted or moved. Needs the person's approval in the FormAnything window.
+  deleted or moved. Refused as build_busy while one of its build steps, or the app that Run serves,
+  is running. Needs the person's approval in the FormAnything window.
 - `formanything_icon_state` (reads only): Whether the app has its icon set under src-tauri/icons
   (set), whether it is still FormAnything's plain square stand-in (stand_in), the sentence to show
   when it is not ready (said), the app's accent colour, and whether the app's window packages, which
@@ -77,8 +78,10 @@ start, which always ask. Leave that choice to the person: never ask them to trus
   FormAnything did not run it (the installs, the built window, the frozen engine, the Rust build,
   the bundles); bundles lists every bundle found. machine says which file each tool is and where it
   was found, or where FormAnything looked (chosen is what Where tools are holds, build_tools). Also
-  the app's ports, Run's address while it serves, where Rust builds (rust), and what the build
-  cannot do on this computer (limits: signing, notarising, other systems' bundles).
+  the app's ports, Run's address while it serves (one that ends in #claim= and a code gives the
+  app's key to the first window that opens it, once for each run, so leave it to the person unless
+  they ask you to open the app), where Rust builds (rust), and what the build cannot do on this
+  computer (limits: signing, notarising, other systems' bundles).
 - `formanything_build_start` (can change something): Run one build step in the project's folder,
   with a fixed argument list, no shell, and FormAnything's own settings and any signing keys removed
   from the environment: doctor, install (--lite), install-desktop, build (the window), freeze (the
@@ -233,8 +236,8 @@ start, which always ask. Leave that choice to the person: never ask them to trus
   app stands in for, kept as alt_of in apps/products-row.json (at most 60 characters; empty means
   nothing). A missing section is added in its place. Give base, the section's base from spec_read,
   so a change made since is not overwritten. Each write can be undone with spec_undo while the
-  engine runs. Long dashes and emoji are refused. Needs the person's approval in the FormAnything
-  window.
+  engine runs. Long dashes, emoji and a code block that is not closed are refused. Needs the
+  person's approval in the FormAnything window.
 - `formanything_spec_undo` (can change something): Undo the last section write made through
   spec_write since the engine started, one step each call, putting the section back as it was.
   Refused when the section has been changed in another way since. Needs the person's approval in the
@@ -371,7 +374,8 @@ Arguments:
   (default: the kit's).
 - `kind` (string, optional): The catalogue kind, 2 to 24 lower-case letters and hyphens (default:
   the id without form, never the template's starter).
-- `summary` (string, optional): One sentence on what the app does.
+- `summary` (string, optional): One sentence on what the app does, at most 160 characters, without
+  long dashes or emoji.
 - `hue` (string, optional): The app's hue, its accent and its colour in FormPortal, #rrggbb
   (default: one the kit picks from the id, far from every family app's hue).
 - `licence` (string, optional): The SPDX licence id: Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause,
@@ -445,8 +449,9 @@ Arguments:
 
 **Forget project**
 
-Remove a project from the list. No file is deleted or moved. Needs the person's approval in the
-FormAnything window.
+Remove a project from the list. No file is deleted or moved. Refused as build_busy while one of its
+build steps, or the app that Run serves, is running. Needs the person's approval in the FormAnything
+window.
 
 This tool can change something, may remove or replace something, waits for the person's approval in
 the window.
@@ -487,9 +492,10 @@ bytes, path). Each step also has evidence, read from the disk and never run: {fo
 a step whose output is there even if FormAnything did not run it (the installs, the built window,
 the frozen engine, the Rust build, the bundles); bundles lists every bundle found. machine says
 which file each tool is and where it was found, or where FormAnything looked (chosen is what Where
-tools are holds, build_tools). Also the app's ports, Run's address while it serves, where Rust
-builds (rust), and what the build cannot do on this computer (limits: signing, notarising, other
-systems' bundles).
+tools are holds, build_tools). Also the app's ports, Run's address while it serves (one that ends in #claim=
+and a code gives the app's key to the first window that opens it, once for each run, so leave it to
+the person unless they ask you to open the app), where Rust builds (rust), and what the build cannot
+do on this computer (limits: signing, notarising, other systems' bundles).
 
 This tool reads only, the same call twice has the effect of one.
 
@@ -773,7 +779,8 @@ Arguments:
   when not given.
 - `kind` (string, optional): The kind of work it does, 2 to 24 lower-case letters and hyphens, such
   as viewer.
-- `summary` (string, optional): One line, at most 200 characters, on what the app does.
+- `summary` (string, optional): One line, at most 160 characters, on what the app does, without long
+  dashes or emoji.
 - `instead_of` (string, optional): What a person uses today that this app stands in for, at most 120
   characters; empty for an original app. The only field that may name another product.
 - `who_for` (string, optional): Who the app is for, at most 300 characters.
@@ -1149,8 +1156,8 @@ statement (the clean-room statement), sources and borrowed in spec/PROVENANCE.md
 one line saying what the app stands in for, kept as alt_of in apps/products-row.json (at most 60
 characters; empty means nothing). A missing section is added in its place. Give base, the section's
 base from spec_read, so a change made since is not overwritten. Each write can be undone with
-spec_undo while the engine runs. Long dashes and emoji are refused. Needs the person's approval in
-the FormAnything window.
+spec_undo while the engine runs. Long dashes, emoji and a code block that is not closed are refused.
+Needs the person's approval in the FormAnything window.
 
 This tool can change something, waits for the person's approval in the window.
 
@@ -1159,7 +1166,7 @@ Arguments:
 - `id` (string, required): The project's id (projects_list lists them).
 - `section` (one of `goal`, `non_goals`, `audience`, `instead_of`, `features`, `open_questions`,
   `statement`, `sources`, `borrowed`, required): Which section.
-- `text` (string, required): The section's new text; empty empties it.
+- `text` (string, required): The section's new text, at most 60000 characters; empty empties it.
 - `base` (string, optional): The section's base from spec_read; a section changed since is refused.
 
 ## formanything_spec_undo
