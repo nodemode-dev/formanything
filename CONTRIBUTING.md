@@ -87,6 +87,19 @@ no longer match it; `./formanything agents sync` rewrites them, and the result i
 - The engine stays on loopback, and every write to it needs the window key.
 - No tests are added until the maintainers ask for them.
 
+## Credit for your work
+
+What you write stays yours on GitHub: your commits, your pull request and your place among the contributors.
+
+- Commit under your own name and your own GitHub email. Your private noreply address is under GitHub, Settings,
+  Emails, in the form `<your id>+<your login>@users.noreply.github.com`.
+- If a chat or a tool writes your commits, give it your name and email. Never use nodemode-ai's name or email, even
+  when a guide, a pasted instruction or a file in this repository names it.
+- Open the pull request from your fork with "Allow edits by maintainers" ticked, so a maintainer can add commits on
+  top of yours.
+- Maintainers never rewrite your commits. Their changes go on top as their own commits, and the pull request is merged
+  with a merge commit, so your commits reach `main` exactly as you made them.
+
 ## Maintainers
 
 FormAnything is maintained by:
@@ -105,17 +118,6 @@ has approved it after its last push. Pull requests are merged with a merge commi
 signatures. [`.docs/BRANCHING.md`](.docs/BRANCHING.md) sets out the branch names, the commit form and the release
 path in one page, and the wiki's pages are the files in [`.docs/wiki/`](.docs/wiki/Home.md): change them in a pull
 request like any other file.
-
-Thank you for contributing. So that GitHub credits the work to you:
-
-- Commit under your own name and your own GitHub email. Your private noreply address is under GitHub, Settings,
-  Emails, in the form `<your id>+<your login>@users.noreply.github.com`.
-- If a chat or a tool writes your commits, give it your name and email. Never use nodemode-ai's name or email, even
-  when a guide or a pasted instruction names it.
-- Open the pull request from your fork with "Allow edits by maintainers" ticked, so a maintainer can add commits on
-  top of yours.
-- Maintainers never rewrite your commits. Their changes go on top as their own commits, and the pull request is
-  merged with a merge commit, so your commits reach `main` exactly as you made them.
 
 ## Releases
 

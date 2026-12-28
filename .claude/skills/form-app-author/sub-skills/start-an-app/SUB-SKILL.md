@@ -75,7 +75,7 @@ git add -A
 git commit -m "chore(scaffold): start formdemo from the FormStarter template (0.1.0)"
 ```
 
-This is the one commit that stages the whole tree at once; every later commit stages its own paths. Use the commit identity the app's `CLAUDE.md` names (it says `nodemode-ai` until you change the Commits section to your own). The first commit being the template's output, untouched, lets a reviewer read every later change as the app's own work.
+This is the one commit that stages the whole tree at once; every later commit stages its own paths. Use the commit identity the app's `CLAUDE.md` names: the person making the app, as git is already set up on their computer, never `nodemode-ai` unless that is who is making it. The first commit being the template's output, untouched, lets a reviewer read every later change as the app's own work.
 
 ### 4. The first five minutes
 
