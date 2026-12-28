@@ -681,6 +681,26 @@
         "look": ["apps/*.json"],
         "absent": ["\"linux_packages\"\\s*:\\s*\"libdbus-1-dev\""]
       }
+    },
+    {
+      "id": "vite-8-3-8",
+      "since": "0.15.1",
+      "title": "The window's development tool, Vite, has a critical advisory",
+      "sees": "Nothing while the app runs: no built app holds Vite. npm audit reports GHSA-p4f5-76q4-ffq7 for Vite 8.3.0 to 8.3.6, whose development server can be made to run foreign code when it is open to the network.",
+      "files": [
+        "frontend/package.json",
+        "frontend/package-lock.json",
+        "NOTICE.md"
+      ],
+      "how": [
+        "In frontend/ run npm install --save-dev --save-exact vite@8.3.8; it writes package.json and package-lock.json. Name the new version where NOTICE.md lists the build tools.",
+        "Keep server.host and preview.host false in frontend/vite.config.ts, as the template has them.",
+        "Check: npm audit no longer names vite, and npm run build passes."
+      ],
+      "probe": {
+        "look": ["frontend/package.json"],
+        "absent": ["\"vite\"\\s*:\\s*\"[~^]?8\\.3\\.[0-6]\""]
+      }
     }
   ]
 }

@@ -38,6 +38,10 @@ frontend/
 
 ---
 
+## Vite 8.3.8 · 0.15.1 (package.json, package-lock.json)
+
+GHSA-p4f5-76q4-ffq7 (critical, Vite 8.3.0 to 8.3.6) lets a development server that is open to the network run foreign code. This one never is (`server.host` is false), and Vite does not ship in the app, so nobody was at risk. Pinned exactly; the lock file is npm's own and moves nothing but Vite. The kit's template has the same change (`kit/HASHOUT_LOG.md`).
+
 ## One click answers one question · 0.15.1 (src/shell/approval.ts)
 
 With two questions waiting, the next one was painted into the same dialog with its buttons in the same place, so the second click of a double click allowed a request nobody had read. Allow once and Always allow are disabled for 600 ms each time another question is shown, longer than the systems' usual double click. Deny and Escape work at once, because no is always safe. A new question also starts at the top of its text.

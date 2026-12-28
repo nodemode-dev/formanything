@@ -2,6 +2,10 @@
 
 Why the Form App Contract and its tools are the way they are. Newest entry first.
 
+## New apps start on Vite 8.3.8 · 0.15.1 (template/frontend/package.json, template/frontend/package-lock.json, the four NOTICE.md, fixes.json vite-8-3-8)
+
+GHSA-p4f5-76q4-ffq7 (critical, Vite 8.3.0 to 8.3.6) lets a development server that is open to the network run foreign code. The template keeps its server closed (`server.host` is false) and no built app holds Vite, so an app made from it was not at risk; its author may open the server, though, and `npm audit` names it. The probe reads only the pin, so an app that moved to a later Vite by itself counts as done.
+
 ## The Rust and Web entries name every Linux package · 0.15.1 (stacks/rust/files/apps/formstarter.json, stacks/web/files/apps/formstarter.json, fixes.json linux-packages)
 
 `toolchain.linux_packages` replaces formcompiler's list and does not add to it. The two kits wrote `libdbus-1-dev`, which their keyring crate needs, as if it were an addition, so a Linux build would have had no WebKitGTK. They give the whole list with it at the end. The Python and Go kits leave the field empty and keep formcompiler's own list.
