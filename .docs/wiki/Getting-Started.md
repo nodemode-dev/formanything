@@ -2,7 +2,7 @@
 
 ## Install the released app
 
-The current release is v0.15.1. Download it from https://formai.tools/download/ (the download index) or install it with FormPortal. Each release carries:
+The current release is v0.15.2. Download it from https://formai.tools/download/ (the download index) or install it with FormPortal. Each release carries:
 
 | System | Files |
 | --- | --- |

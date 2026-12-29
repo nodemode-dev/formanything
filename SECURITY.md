@@ -25,7 +25,7 @@ can be held or declined.
 
 ## What counts
 
-FormAnything runs on your own machine. At 0.15.1 it is a window (ports 6269 and 6270) with the agent dock, an engine
+FormAnything runs on your own machine. At 0.15.2 it is a window (ports 6269 and 6270) with the agent dock, an engine
 on 8269 that keeps a list of projects, makes new apps from the kit's template, checks and builds them, reads the
 family's public apps, keeps their clean-room papers and prepares and checks a submission, a command line and an MCP
 server over the same engine, and the contract kit. The things that matter most are the ways something outside the
@@ -64,7 +64,8 @@ machine, or a page that is not FormAnything's window, could get further than it 
   It runs the kit's tool with a fixed argument list and no shell, each value joined to its option, and `new` writes
   only into `<folder>/<id>`, which must not exist or be empty. The routes that write (`POST /api/projects/new`,
   `POST /api/projects/open`, `DELETE /api/projects/{id}`, `POST /api/projects/{id}/check`) need the window key; the
-  reads (the list, a project, its tree, a file, its last report) need none. A read outside the project, a link
+  reads (the list, a project, its tree, a file, its last report) need none on a computer. On Android everything under
+  `/api/` needs it, reads too (0.15.2). A read outside the project, a link
   followed, a file deleted or changed by an open, forget, tree, file or check, a write by `new` outside the new
   app's folder, or a typed value that reaches a shell, is a vulnerability. With an engine running, the command line sends its writes to the engine's `/mcp` as an agent;
   with none it runs the operation in its own process. Either needs a person who can already run programs as you and
@@ -176,7 +177,7 @@ bugs: please open an issue for those.
 
 ## What FormAnything sends over the network
 
-FormAnything 0.15.1 collects nothing about you and has no account, no telemetry and no update check. It sends
+FormAnything 0.15.2 collects nothing about you and has no account, no telemetry and no update check. It sends
 nothing about you or your projects anywhere. It makes these requests, each only when you or your agent ask for it:
 
 - **The family list** (`formanything_family`, `./formanything cli family`): one GET of the public
@@ -203,4 +204,4 @@ nothing about you or your projects anywhere. It makes these requests, each only 
 The Submit step reads the project and git on this computer and writes only its own state and the prepared folder; it
 sends nothing, and it never pushes, signs, runs `gh` or opens a pull request.
 
-Any other request from FormAnything 0.15.1, or any of these sending something of yours, is a vulnerability.
+Any other request from FormAnything 0.15.2, or any of these sending something of yours, is a vulnerability.
