@@ -9,7 +9,7 @@ The current release is v0.15.1. Download it from https://formai.tools/download/ 
 | macOS | dmg for Apple silicon (arm64) and for Intel (x64) |
 | Windows x64 | setup.exe (NSIS), msi, and a portable zip |
 | Linux x64 | AppImage, deb and rpm |
-| Android 14 or later, arm64 | `formanything-0.15.1-android-arm64.apk` |
+| Android 14 or later, arm64 | `formanything-0.15.2-android-arm64.apk` |
 
 The APK installs on 64-bit Arm devices with Android 14 or later: download it on the device and allow the browser or file manager to install it when Android asks. The Android app is new in v0.13.0 and has not been run on a physical device by the developers; [[Manual-Android]] says what it can and cannot do, and [[Android]] how it is built. The Linux desktop packages are unsigned, and nothing in FormAnything was run on macOS or Windows (see the manual's "What is not proven").
 

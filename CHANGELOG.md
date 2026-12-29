@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.15.2 · 2026-12-29
+
+A small release for Android. On macOS, Windows and Linux nothing changes.
+
+### Changed
+- On Android the engine answers only FormAnything's own window, and agents that have the agent token.
+
 ## v0.15.1 · 2026-12-25
 
 A fix release: what you write in Spec and Ideas stays where you wrote it, the app you build opens ready to use, and apps made from now on never write over a file they could not read.
