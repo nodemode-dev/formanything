@@ -59,3 +59,11 @@ Round two of the shared files: the provider no longer declares a permission of i
 **The rest.** The shell sends `form-resume` in onResume and pauses the WebView in onStop. A touch or pen screen no longer counts as a mouse. WebView's own usage statistics are off (`MetricsOptOut`).
 
 Run: the Kotlin and the release manifest compile with SDK 35, and Gradle's Python source task holds the seven files. Nothing was run on a device or emulator. Left open: a failed copy can leave an empty document where the person chose to save.
+
+## 7. The engine answers its own window only · _v0.15.2, logged 2026-12-29 (backend/formanything_android.py `OwnWindowOnly`, MainActivity.kt `open`)
+
+Every app on a device can reach 127.0.0.1. Whatever is under `/api/`, sockets too, needs the window key. The check wraps the whole app in the start file, so a route added later has it, and the desktop engine is untouched. `/mcp` keeps its own agent token.
+
+Reads the window makes without the header, downloads and sockets carry the key as a cookie (HttpOnly, SameSite=Strict) that the shell sets before it loads the page. The check takes the cookie for GET, HEAD and sockets only; a change still needs the header.
+
+Run: the engine started through `formanything_android.start` on Linux, asked with and without the key, and the built window in Chrome with the cookie. No APK was built and no device was tried.
