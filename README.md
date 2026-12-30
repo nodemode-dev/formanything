@@ -185,6 +185,21 @@ FormAnything collects nothing about you and has no account, no telemetry and no 
 
 Submit sends nothing: it reads the app and git on this computer and writes only its own state and the prepared folder. [`SECURITY.md`](SECURITY.md) lists the same requests.
 
+<!-- formbench:start -->
+## FormBench
+
+<p>
+  <a href="https://formai.tools/benchmarks/formanything/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://formai.tools/benchmarks/formanything/score-dark.svg">
+      <img src="https://formai.tools/benchmarks/formanything/score.svg" alt="FormAnything's current FormBench scores: Parity and Beyond" width="720">
+    </picture>
+  </a>
+</p>
+
+How FormAnything compares with what it replaces and with its open rivals, check by check: [formai.tools/benchmarks/formanything](https://formai.tools/benchmarks/formanything/). The picture always shows the newest scores.
+<!-- formbench:end -->
+
 ## Download
 
 | Platform | Download | Release |
